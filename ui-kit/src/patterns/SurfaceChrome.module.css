@@ -3211,11 +3211,11 @@
   gap: var(--sk-space-sm);
 }
 
-/* Dark mode is flat: one colour per surface instead of a light-to-dark fade. */
-[data-theme='dark'] .invoiceSettingsHeader {
+/* Flat in every mode: one colour per surface instead of a light-to-dark fade. */
+[data-theme] .invoiceSettingsHeader {
   background: var(--sk-color-bg-subtle);
 }
 
-[data-theme='dark'] .invoiceSettingsPreview {
+[data-theme] .invoiceSettingsPreview {
   background: var(--sk-color-bg-muted);
 }

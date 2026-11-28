@@ -67,7 +67,7 @@
   }
 }
 
-/* Dark mode is flat: one colour per surface instead of a light-to-dark fade. */
-[data-theme='dark'] .tone-surface {
+/* Flat in every mode: one colour per surface instead of a light-to-dark fade. */
+[data-theme] .tone-surface {
   background: var(--sk-color-bg-surface);
 }

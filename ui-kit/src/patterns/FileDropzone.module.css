@@ -294,11 +294,11 @@
   }
 }
 
-/* Dark mode is flat: one colour per surface instead of a light-to-dark fade. */
-[data-theme='dark'] .fileInputLabel:hover:not(:disabled) {
+/* Flat in every mode: one colour per surface instead of a light-to-dark fade. */
+[data-theme] .fileInputLabel:hover:not(:disabled) {
   background: color-mix(in srgb, var(--sk-color-highlight) 5%, transparent);
 }
 
-[data-theme='dark'] .uploadBtn {
+[data-theme] .uploadBtn {
   background: var(--sk-color-accent);
 }

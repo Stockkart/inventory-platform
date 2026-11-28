@@ -335,6 +335,11 @@
   filter: brightness(0) invert(1);
 }
 
+/* The light-mode rail is light, so keep the wordmark dark there. */
+[data-theme='light'] .sidebarLogo {
+  filter: brightness(0);
+}
+
 .sidebarLogoCollapsed {
   max-width: 36px;
 }
@@ -1513,7 +1518,7 @@
   }
 }
 
-/* Dark mode is flat: one colour per surface instead of a light-to-dark fade. */
-[data-theme='dark'] .shellHeader {
+/* Flat in every mode: one colour per surface instead of a light-to-dark fade. */
+[data-theme] .shellHeader {
   background: var(--sk-color-bg-header);
 }

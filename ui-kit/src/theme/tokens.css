@@ -469,7 +469,7 @@
 
 /* Dark mode rail: near-black neutral like the page, with only a soft glow of the accent, and
    a quieter selection. `:root[data-theme='dark']` outranks the accent blocks above, which set
-   the strong light-mode gradient stops. */
+   the strong gradient stops. */
 :root[data-theme='dark'] {
   --sk-sidebar-from: #1a1b1e;
   --sk-sidebar-mid: #131416;
@@ -482,7 +482,29 @@
   --sk-sidebar-active-bg: color-mix(in srgb, var(--sk-sidebar-highlight) 16%, transparent);
   --sk-sidebar-icon-bg: color-mix(in srgb, var(--sk-sidebar-highlight) 12%, transparent);
   --sk-sidebar-edge: var(--sk-color-border-default);
-  /* Dark mode is flat: one colour per surface, no light-to-dark fades. */
+}
+
+/* Light mode rail: a light panel one step off the white page, dark text, and the accent only on
+   the selected item and icon chips. Outranks the accent blocks above like the dark block. */
+:root[data-theme='light'] {
+  --sk-sidebar-from: var(--sk-color-bg-surface);
+  --sk-sidebar-mid: var(--sk-color-bg-surface);
+  --sk-sidebar-to: var(--sk-color-bg-surface);
+  --sk-sidebar-glow: transparent;
+  --sk-sidebar-highlight: var(--sk-color-accent);
+  --sk-sidebar-active-text: var(--sk-color-accent-text);
+  --sk-sidebar-text: var(--sk-color-text-primary);
+  --sk-sidebar-text-strong: var(--sk-color-text-primary);
+  --sk-sidebar-text-muted: var(--sk-color-text-secondary);
+  --sk-sidebar-text-faint: var(--sk-color-text-muted);
+  --sk-sidebar-line: var(--sk-color-border-default);
+  --sk-sidebar-active-bg: color-mix(in srgb, var(--sk-sidebar-highlight) 10%, transparent);
+  --sk-sidebar-icon-bg: color-mix(in srgb, var(--sk-sidebar-highlight) 8%, transparent);
+  --sk-sidebar-edge: var(--sk-color-border-default);
+}
+
+/* Flat in every mode: one colour per surface, no light-to-dark fades. */
+:root[data-theme] {
   --sk-gradient-sidebar: var(--sk-sidebar-mid);
   --sk-gradient-brand: var(--sk-color-accent);
   --sk-gradient-brand-horizontal: var(--sk-color-accent);

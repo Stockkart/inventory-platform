@@ -488,13 +488,13 @@
   }
 }
 
-/* Dark mode is flat: one colour per surface instead of a light-to-dark fade. */
-[data-theme='dark'] .onboardingSidebar,
-[data-theme='dark'] .onboardingSidebarCompact {
+/* Flat in every mode: one colour per surface instead of a light-to-dark fade. */
+[data-theme] .onboardingSidebar,
+[data-theme] .onboardingSidebarCompact {
   background: var(--sk-color-bg-elevated);
 }
 
-[data-theme='dark'] .onboardingMain,
-[data-theme='dark'] .authMain {
+[data-theme] .onboardingMain,
+[data-theme] .authMain {
   background: var(--sk-color-bg-canvas);
 }

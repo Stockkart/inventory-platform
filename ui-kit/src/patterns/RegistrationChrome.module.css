@@ -835,11 +835,11 @@
   margin-top: 0.25rem;
 }
 
-/* Dark mode is flat: one colour per surface instead of a light-to-dark fade. */
-[data-theme='dark'] .pageReviewBannerContent {
+/* Flat in every mode: one colour per surface instead of a light-to-dark fade. */
+[data-theme] .pageReviewBannerContent {
   background: color-mix(in srgb, var(--sk-color-highlight) 10%, transparent);
 }
 
-[data-theme='dark'] .vendorSharedSection {
+[data-theme] .vendorSharedSection {
   background: var(--sk-color-bg-subtle);
 }

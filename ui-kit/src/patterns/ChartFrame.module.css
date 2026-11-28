@@ -295,7 +295,7 @@
   }
 }
 
-/* Dark mode is flat: one colour per surface instead of a light-to-dark fade. */
-[data-theme='dark'] .metricCard {
+/* Flat in every mode: one colour per surface instead of a light-to-dark fade. */
+[data-theme] .metricCard {
   background: var(--sk-color-bg-elevated);
 }

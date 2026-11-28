@@ -2638,11 +2638,11 @@
   box-shadow: inset 0 0 0 3px var(--sk-color-bg-elevated);
 }
 
-/* Dark mode is flat: one colour per surface instead of a light-to-dark fade. */
-[data-theme='dark'] .detailCardPricing {
+/* Flat in every mode: one colour per surface instead of a light-to-dark fade. */
+[data-theme] .detailCardPricing {
   background: color-mix(in srgb, var(--sk-color-highlight) 8%, transparent);
 }
 
-[data-theme='dark'] .historyHintCard {
+[data-theme] .historyHintCard {
   background: var(--sk-color-bg-subtle);
 }
