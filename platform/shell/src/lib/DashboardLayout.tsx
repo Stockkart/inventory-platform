@@ -90,6 +90,8 @@ import {
   User,
   Maximize,
   Minimize,
+  Search,
+  X,
 } from 'lucide-react';
 import { ContextualHelpPanel } from './ContextualHelpPanel';
 import { NavIcon } from './NavIcon';
@@ -434,6 +436,25 @@ export function DashboardLayout({
     exitFullscreen,
   ]);
 
+  // Sidebar search: a page matches on its own name or its group's name.
+  const [navQuery, setNavQuery] = useState('');
+  const navSearchRef = useRef<HTMLInputElement>(null);
+  const navSearchGroups = useMemo(() => {
+    const q = navQuery.trim().toLowerCase();
+    if (!q) return filteredMenuGroups;
+    return filteredMenuGroups
+      .map((group) =>
+        group.label.toLowerCase().includes(q)
+          ? group
+          : { ...group, items: group.items.filter((i) => i.label.toLowerCase().includes(q)) },
+      )
+      .filter((group) => group.items.length > 0);
+  }, [filteredMenuGroups, navQuery]);
+  const navSearchMatches = useMemo(
+    () => (navQuery.trim() ? navSearchGroups.flatMap((g) => g.items) : []),
+    [navSearchGroups, navQuery],
+  );
+
   const allMenuItems = useMemo(
     () => filteredMenuGroups.flatMap((g) => g.items),
     [filteredMenuGroups],
@@ -664,11 +685,73 @@ export function DashboardLayout({
               </IconButton>
             </Inline>
 
-            <Box as="nav" className={shellChrome.sidebarNav}>
+            {/* Sidebar search: typing filters the menu below in place. */}
+            <Box className={shellChrome.sidebarSearchWrap}>
               {sidebarOpen ? (
-                filteredMenuGroups.map((group) => {
+                <Box className={shellChrome.sidebarSearch}>
+                  <Search size={15} className={shellChrome.sidebarSearchIcon} aria-hidden />
+                  <Input
+                    ref={navSearchRef}
+                    type="search"
+                    value={navQuery}
+                    onChange={(e) => setNavQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        e.stopPropagation();
+                        setNavQuery('');
+                      } else if (e.key === 'Enter' && navSearchMatches.length > 0) {
+                        e.preventDefault();
+                        navigate(navSearchMatches[0].path);
+                        setNavQuery('');
+                        navSearchRef.current?.blur();
+                      }
+                    }}
+                    placeholder="Search pages"
+                    aria-label="Search pages"
+                    autoComplete="off"
+                    spellCheck={false}
+                    className={shellChrome.sidebarSearchInput}
+                  />
+                  {navQuery && (
+                    <IconButton
+                      label="Clear search"
+                      size="sm"
+                      className={shellChrome.sidebarSearchClear}
+                      onClick={() => {
+                        setNavQuery('');
+                        navSearchRef.current?.focus();
+                      }}
+                    >
+                      <X size={14} />
+                    </IconButton>
+                  )}
+                </Box>
+              ) : (
+                <IconButton
+                  label="Search pages"
+                  size="sm"
+                  className={shellChrome.sidebarSearchCollapsedButton}
+                  onClick={() => {
+                    setSidebarOpen(true);
+                    requestAnimationFrame(() => navSearchRef.current?.focus());
+                  }}
+                >
+                  <Search size={15} />
+                </IconButton>
+              )}
+            </Box>
+
+            <Box as="nav" className={shellChrome.sidebarNav}>
+              {sidebarOpen && navQuery.trim() && navSearchGroups.length === 0 ? (
+                <Text variant="micro" className={shellChrome.sidebarSearchEmpty}>
+                  No pages match
+                </Text>
+              ) : sidebarOpen ? (
+                navSearchGroups.map((group) => {
                   const isExpanded =
-                    expandedGroups.has(group.id) || isPathInGroup(group.id, currentPath);
+                    Boolean(navQuery.trim()) ||
+                    expandedGroups.has(group.id) ||
+                    isPathInGroup(group.id, currentPath);
                   return (
                     <Box key={group.id} className={navGroupBlockClassName}>
                       <Button
@@ -700,6 +783,7 @@ export function DashboardLayout({
                               key={item.path}
                               to={item.path}
                               className={navItemClassName(item.path === activeNavPath)}
+                              onClick={() => setNavQuery('')}
                             >
                               <Box
                                 as="span"
