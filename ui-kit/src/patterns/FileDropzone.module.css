@@ -4,9 +4,9 @@
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  background: var(--sk-color-bg-elevated, var(--bg-card));
-  border: 1.5px dashed var(--sk-color-border-default, var(--border-color));
-  border-radius: var(--sk-radius-lg, 12px);
+  background: var(--sk-color-bg-elevated);
+  border: 1.5px dashed var(--sk-color-border-default);
+  border-radius: var(--sk-radius-lg);
   padding: 1rem 1.1rem;
   transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
   position: relative;
@@ -15,13 +15,9 @@
 }
 
 .container:hover {
-  border-color: var(--sk-color-brand, #3b82f6);
-  background: color-mix(
-    in srgb,
-    var(--sk-color-brand, #3b82f6) 5%,
-    var(--sk-color-bg-elevated, #fff)
-  );
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--sk-color-brand, #3b82f6) 12%, transparent);
+  border-color: var(--sk-color-brand);
+  background: color-mix(in srgb, var(--sk-color-brand) 5%, var(--sk-color-bg-elevated));
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--sk-color-brand) 12%, transparent);
 }
 
 .optionLabel {
@@ -75,15 +71,24 @@
   left: -100%;
   width: 100%;
   height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.1), transparent);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--sk-color-highlight) 10%, transparent),
+    transparent
+  );
   transition: left 0.5s;
 }
 
 .fileInputLabel:hover:not(:disabled) {
-  border-color: #3b82f6;
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.05) 0%, rgba(6, 182, 212, 0.05) 100%);
+  border-color: var(--sk-color-highlight);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--sk-color-highlight) 5%, transparent) 0%,
+    color-mix(in srgb, var(--sk-color-highlight-alt) 5%, transparent) 100%
+  );
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--sk-color-highlight) 15%, transparent);
 }
 
 .fileInputLabel:hover:not(:disabled)::before {
@@ -105,14 +110,18 @@
   padding: 0.875rem 1.75rem;
   border: none;
   border-radius: 10px;
-  background: linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%);
-  color: white;
+  background: linear-gradient(
+    135deg,
+    var(--sk-color-highlight) 0%,
+    var(--sk-color-highlight-alt) 100%
+  );
+  color: var(--sk-color-on-accent);
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.3s ease;
   flex: 1;
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--sk-color-highlight) 30%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -121,7 +130,7 @@
 
 .uploadBtn:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--sk-color-highlight) 40%, transparent);
 }
 
 .uploadBtn:disabled {
@@ -155,7 +164,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--sk-color-brand, #3b82f6);
+  color: var(--sk-color-accent-text);
 }
 
 .fileName {
@@ -207,7 +216,7 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.4rem 0.5rem;
-  background: rgba(59, 130, 246, 0.06);
+  background: color-mix(in srgb, var(--sk-color-highlight) 6%, transparent);
   border: 1px solid var(--border-color);
   border-radius: 8px;
   font-size: 0.85rem;
@@ -231,7 +240,7 @@
 }
 
 .fileRemoveBtn:hover {
-  color: #dc2626;
+  color: var(--sk-color-danger-text);
 }
 
 .placeholder {
@@ -245,7 +254,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--sk-color-text-secondary, var(--text-secondary));
+  color: var(--sk-color-text-secondary);
   opacity: 0.9;
 }
 
@@ -255,16 +264,16 @@
   align-items: center;
   gap: 1rem;
   padding: 1.5rem;
-  background: var(--color-primary, #1e3a5f);
+  background: var(--color-primary, var(--sk-color-accent));
   border: 2px solid transparent;
   border-radius: 8px;
-  color: #fff;
+  color: var(--sk-color-on-accent);
   animation: fadeIn 0.3s ease-in;
 }
 
 .progressText {
   font-size: 0.95rem;
-  color: #fff;
+  color: var(--sk-color-on-accent);
   font-weight: 500;
   text-align: center;
 }
@@ -283,4 +292,13 @@
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+/* Dark mode is flat: one colour per surface instead of a light-to-dark fade. */
+[data-theme='dark'] .fileInputLabel:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sk-color-highlight) 5%, transparent);
+}
+
+[data-theme='dark'] .uploadBtn {
+  background: var(--sk-color-accent);
 }

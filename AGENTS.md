@@ -118,8 +118,11 @@ General:
 - Use the owning chrome map: `shellChrome`, `journeyChrome`, `chartChrome`, `productChrome`, `registrationChrome`, `accountingChrome`, `surfaceChrome`, `searchChrome`. Other class maps exported from `ui-kit/src/patterns/index.ts`: `pageStyles`, `accordionStyles`, `vendorStyles`, `uploadLayoutStyles`, `denseDataGrid`. Do not create a new global CSS system. Example: `core/analytics/src/ui/SalesByGroupChart.tsx`.
 - A class is usable only once its key is in the `as const` map. Add the CSS rule and the key in the same change. Keys equal class names. Example: `ui-kit/src/patterns/SurfaceChrome.tsx`.
 - Name view-specific keys `<view><Element>`, e.g. `invoiceSettingsHeader`. Example: `ui-kit/src/patterns/SurfaceChrome.tsx`.
-- Colours, spacing and radii use `var(--sk-*, <fallback>)`. In `ui-kit/src/patterns/SurfaceChrome.module.css` about 275 lines use a fallback, under 20 do not. Example: `.profileHeroTitle` in `ui-kit/src/patterns/SurfaceChrome.module.css`.
-  - Exceptions: about 45 raw hex lines in the same file (e.g. the `.profileHeroIcon` colour). Do not add more.
+- Colours, spacing and radii use `var(--sk-*)` with no fallback (`tokens.css` is always loaded). Example: `.profileHeroTitle` in `ui-kit/src/patterns/SurfaceChrome.module.css`.
+  - No colour literal (`#fff`, `rgba(…)`, `white`) in any ui-kit CSS outside `ui-kit/src/theme/tokens.css`; `ui-kit/src/theme/noHardcodedColours.test.ts` fails the build on one. Tints are `color-mix(in srgb, var(--sk-…) N%, transparent)`.
+  - Text and icons use the text-safe tokens: `--sk-color-accent-text` (not `--sk-color-accent`/`-brand`), `--sk-color-success-text`, `-warning-text`, `-danger-text`, `-info-text`. The plain accent and status tokens are fills; text on a fill is `--sk-color-on-accent`.
+  - No new `[data-theme='dark'] .x` rules: if a class looks wrong in dark mode, its rule uses the wrong token. The few left (logo inversion, cafe tones, header shadow, invoice preview stage) say why.
+  - Charts (Recharts) take token strings directly: `stroke="var(--sk-color-border-default)"`. Example: `core/analytics/src/ui/RevenueChart.tsx`.
 - No inline `style={{}}`. The `cssModuleImportBan` lint message still suggests "inline styles"; the team rule overrides it. Example: `core/user/src/ui/InvoiceSeriesSection.tsx`.
   - Exceptions: `core/product/src/ui/cardLayout/CardLayoutPreview.tsx`, `core/product/src/pages/BarcodesPage.tsx`, `core/user/src/journey/onboarding/onboarding.tsx`, `platform/shell/src/lib/KeyboardShortcutsModal.tsx`.
 - Wrap Recharts in `chartChrome.plot`; `min-height` alone renders blank charts. Example: `core/analytics/src/ui/SalesByGroupChart.tsx`.
@@ -129,6 +132,7 @@ Token or class:
 
 - Add a `--sk-*` token in `ui-kit/src/theme/tokens.css` only for a semantic value (colour, space, radius, shadow, z, font) that changes with theme, or that two or more chrome or primitive CSS files need.
 - Define a new token in both the `:root, [data-theme='light']` block and the `[data-theme='dark']` block. Example: `--sk-gradient-brand`, used by `ui-kit/src/forms/forms.module.css` and `ui-kit/src/patterns/MarketingCtaBand.module.css`.
+- Themes are mode (light, dark, system) × accent (`ui-kit/src/theme/accents.ts`). An accent block (`[data-accent='teal']` and `[data-theme='dark'][data-accent='teal']`) overrides only accent-coloured tokens: `--sk-color-brand*`, `--sk-gradient-brand*`, `--sk-color-accent-text`, `--sk-color-highlight*`, `--sk-color-link*`, `--sk-color-focus-ring`, `--sk-sidebar-*`. To add an accent: add it to `THEME_ACCENTS` and `ThemeAccent`, add both blocks and its `--sk-swatch-*` pair; `ui-kit/src/theme/contrast.property.test.ts` checks every pair in every look.
 - Otherwise add a class to the owning chrome map, built from existing tokens.
 
 Shared classes:

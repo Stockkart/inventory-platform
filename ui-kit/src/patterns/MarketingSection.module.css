@@ -18,7 +18,11 @@
 }
 
 .tone-surface {
-  background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(59, 130, 246, 0.06), transparent 60%),
+  background: radial-gradient(
+      ellipse 80% 60% at 50% 0%,
+      color-mix(in srgb, var(--sk-color-highlight) 6%, transparent),
+      transparent 60%
+    ),
     var(--sk-color-bg-surface);
 }
 
@@ -61,4 +65,9 @@
     padding-top: var(--sk-space-lg);
     padding-bottom: var(--sk-space-marketing-y-sm);
   }
+}
+
+/* Dark mode is flat: one colour per surface instead of a light-to-dark fade. */
+[data-theme='dark'] .tone-surface {
+  background: var(--sk-color-bg-surface);
 }

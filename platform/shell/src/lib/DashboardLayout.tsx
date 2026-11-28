@@ -12,7 +12,6 @@ import { shopsApi } from '@inventory-platform/user/shops';
 import { isWorkerRole } from '@inventory-platform/access';
 import type { DashboardLayoutProps } from '@inventory-platform/shell/types';
 import type { Location as LocationType } from '@inventory-platform/user/types';
-import { ThemeToggle } from './ThemeToggle';
 import {
   Alert,
   AppShell,
@@ -43,6 +42,7 @@ import {
   Stack,
   Text,
   cn,
+  ThemeMenu,
 } from '@inventory-platform/ui-kit';
 import { ToastProvider } from './ToastProvider';
 import { getDashboardMenuGroupsWithCapabilities } from './capabilityNav';
@@ -1053,7 +1053,7 @@ export function DashboardLayout({
                 <Box aria-hidden className={shellChrome.headerDivider} />
 
                 <Inline gap="sm" align="center" minWidth="0">
-                  <ThemeToggle
+                  <ThemeMenu
                     size="sm"
                     variant="outline"
                     className={shellChrome.headerThemeToggle}

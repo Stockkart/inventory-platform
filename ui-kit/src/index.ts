@@ -4,11 +4,22 @@ export * from './tokens';
 // Theme
 export {
   ThemeProvider,
-  ThemeToggle,
+  ThemeMenu,
+  ThemeAccentPicker,
+  ThemeModePicker,
   useTheme,
+  THEME_ACCENTS,
+  THEME_MODES,
+  THEME_PRE_PAINT_SCRIPT,
+  accentLabel,
+  modeLabel,
   type Theme,
   type ThemeMode,
+  type ThemeAccent,
   type ThemeContextValue,
+  type ThemeMenuProps,
+  type ThemeAccentPickerProps,
+  type ThemeModePickerProps,
 } from './theme';
 
 // Layout — Layer 1

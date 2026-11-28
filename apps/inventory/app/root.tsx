@@ -8,7 +8,12 @@ import {
   type LinksFunction,
 } from 'react-router';
 import { GoogleOAuthProvider } from '@react-oauth/google';
-import { ThemeProvider, AuthInitializer, ScrollbarReveal } from '@inventory-platform/shell';
+import {
+  ThemeProvider,
+  AuthInitializer,
+  ScrollbarReveal,
+  THEME_PRE_PAINT_SCRIPT,
+} from '@inventory-platform/shell';
 import { QueryProvider } from '@inventory-platform/query';
 import '../styles.css';
 
@@ -55,23 +60,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta name="build-sha" content={BUILD_SHA} />
         <Meta />
         <Links />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                try {
-                  var theme = localStorage.getItem('theme');
-                  if (theme) {
-                    document.documentElement.setAttribute('data-theme', theme);
-                  } else {
-                    var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                    document.documentElement.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
-                  }
-                } catch (e) {}
-              })();
-            `,
-          }}
-        />
+        <script dangerouslySetInnerHTML={{ __html: THEME_PRE_PAINT_SCRIPT }} />
       </head>
       <body>
         <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID || ''}>

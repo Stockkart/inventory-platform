@@ -43,7 +43,7 @@
   flex: 1 1 auto;
   align-self: stretch;
   width: 100%;
-  min-height: calc(100dvh - var(--header-height, 64px) - var(--sk-space-xl, 2rem));
+  min-height: calc(100dvh - var(--header-height) - var(--sk-space-xl));
 }
 
 .centeredLoaderLabel {
@@ -68,22 +68,22 @@
 
 .success {
   background: var(--sk-color-success-soft);
-  color: var(--sk-color-success);
+  color: var(--sk-color-success-text);
 }
 
 .warning {
   background: var(--sk-color-warning-soft);
-  color: var(--sk-color-warning);
+  color: var(--sk-color-warning-text);
 }
 
 .danger {
   background: var(--sk-color-danger-soft);
-  color: var(--sk-color-danger);
+  color: var(--sk-color-danger-text);
 }
 
 .info {
   background: var(--sk-color-info-soft);
-  color: var(--sk-color-info);
+  color: var(--sk-color-info-text);
 }
 
 .tag {
@@ -106,7 +106,7 @@
   justify-content: center;
   border-radius: var(--sk-radius-full);
   background: var(--sk-color-accent);
-  color: #fff;
+  color: var(--sk-color-on-accent);
   font-weight: 600;
 }
 
@@ -158,26 +158,26 @@
 
 .alertInfo {
   background: var(--sk-color-info-soft);
-  border-color: rgba(2, 132, 199, 0.25);
-  color: var(--sk-color-info);
+  border-color: color-mix(in srgb, var(--sk-color-highlight-alt) 25%, transparent);
+  color: var(--sk-color-info-text);
 }
 
 .alertSuccess {
   background: var(--sk-color-success-soft);
-  border-color: rgba(5, 150, 105, 0.25);
-  color: var(--sk-color-success);
+  border-color: color-mix(in srgb, var(--sk-color-success) 25%, transparent);
+  color: var(--sk-color-success-text);
 }
 
 .alertWarning {
   background: var(--sk-color-warning-soft);
-  border-color: rgba(217, 119, 6, 0.25);
-  color: var(--sk-color-warning);
+  border-color: color-mix(in srgb, var(--sk-color-warning) 25%, transparent);
+  color: var(--sk-color-warning-text);
 }
 
 .alertDanger {
   background: var(--sk-color-danger-soft);
-  border-color: rgba(220, 38, 38, 0.25);
-  color: var(--sk-color-danger);
+  border-color: color-mix(in srgb, var(--sk-color-danger) 25%, transparent);
+  color: var(--sk-color-danger-text);
 }
 
 .toast {
@@ -186,12 +186,13 @@
   gap: 0.75rem;
   width: min(100vw - 2rem, 26rem);
   padding: 0.875rem 0.875rem 0.875rem 0.75rem;
-  border-radius: var(--sk-radius-xl, 14px);
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default) 80%, transparent);
-  background: color-mix(in srgb, var(--sk-color-bg-elevated) 92%, transparent);
+  border-radius: var(--sk-radius-xl);
+  border: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-elevated);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 28px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 4%, transparent),
+    0 12px 28px color-mix(in srgb, var(--sk-color-shadow) 12%, transparent);
   color: var(--sk-color-text-primary);
   animation: skToastIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -214,9 +215,9 @@
   flex-shrink: 0;
   width: 2rem;
   height: 2rem;
-  border-radius: var(--sk-radius-lg, 12px);
+  border-radius: var(--sk-radius-lg);
   background: var(--sk-color-info-soft);
-  color: var(--sk-color-info);
+  color: var(--sk-color-info-text);
 }
 
 .toastBody {
@@ -253,7 +254,7 @@
 
 .toastDefault .toastIcon {
   background: var(--sk-color-brand-soft);
-  color: var(--sk-color-brand);
+  color: var(--sk-color-accent-text);
 }
 
 .toastSuccess {
@@ -267,7 +268,7 @@
 
 .toastSuccess .toastIcon {
   background: var(--sk-color-success-soft);
-  color: var(--sk-color-success);
+  color: var(--sk-color-success-text);
 }
 
 .toastError {
@@ -281,7 +282,7 @@
 
 .toastError .toastIcon {
   background: var(--sk-color-danger-soft);
-  color: var(--sk-color-danger);
+  color: var(--sk-color-danger-text);
 }
 
 .toastWarning {
@@ -295,7 +296,7 @@
 
 .toastWarning .toastIcon {
   background: var(--sk-color-warning-soft);
-  color: var(--sk-color-warning);
+  color: var(--sk-color-warning-text);
 }
 
 .progress {
@@ -318,4 +319,11 @@
 
 .progress::-moz-progress-bar {
   background: var(--sk-color-accent);
+}
+
+/* Dark mode is flat: one colour per surface instead of a light-to-dark fade. */
+[data-theme='dark'] .toastSuccess,
+[data-theme='dark'] .toastError,
+[data-theme='dark'] .toastWarning {
+  background: var(--sk-color-bg-elevated);
 }

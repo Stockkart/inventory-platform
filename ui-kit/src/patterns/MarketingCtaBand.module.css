@@ -13,10 +13,14 @@
   inset: 0;
   background: radial-gradient(
       ellipse 60% 80% at 10% 20%,
-      rgba(255, 255, 255, 0.18),
+      color-mix(in srgb, var(--sk-color-on-accent) 18%, transparent),
       transparent 55%
     ),
-    radial-gradient(ellipse 50% 60% at 90% 80%, rgba(255, 255, 255, 0.12), transparent 50%);
+    radial-gradient(
+      ellipse 50% 60% at 90% 80%,
+      color-mix(in srgb, var(--sk-color-on-accent) 12%, transparent),
+      transparent 50%
+    );
   pointer-events: none;
 }
 
@@ -34,7 +38,7 @@
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.25;
-  color: #ffffff;
+  color: var(--sk-color-on-accent);
   margin: 0;
 }
 
@@ -42,7 +46,7 @@
   margin: 0;
   font-size: 1.1rem;
   line-height: 1.6;
-  color: rgba(255, 255, 255, 0.92);
+  color: color-mix(in srgb, var(--sk-color-on-accent) 92%, transparent);
 }
 
 @media (max-width: 768px) {

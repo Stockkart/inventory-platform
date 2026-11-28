@@ -1,7 +1,7 @@
 .backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--sk-color-overlay);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
@@ -17,7 +17,7 @@
   display: flex;
   align-items: stretch;
   padding: 0;
-  background: rgba(15, 23, 42, 0.28);
+  background: var(--sk-color-overlay-soft);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   animation: drawerBackdropIn 0.22s ease-out;
@@ -98,10 +98,10 @@
   flex-direction: column;
   background: linear-gradient(
       180deg,
-      color-mix(in srgb, #3b82f6 5%, transparent) 0%,
+      color-mix(in srgb, var(--sk-color-highlight) 5%, transparent) 0%,
       transparent 7.5rem
     ),
-    var(--sk-color-bg-elevated, #fff);
+    var(--sk-color-bg-elevated);
   overflow: hidden;
 }
 
@@ -111,18 +111,18 @@
 }
 
 .drawerLeft {
-  border-right: 1px solid
-    color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 85%, transparent);
+  border-right: 1px solid var(--sk-color-border-default);
   border-radius: 0 18px 18px 0;
-  box-shadow: 8px 0 32px rgba(15, 23, 42, 0.1), 2px 0 8px rgba(15, 23, 42, 0.04);
+  box-shadow: 8px 0 32px color-mix(in srgb, var(--sk-color-shadow) 10%, transparent),
+    2px 0 8px color-mix(in srgb, var(--sk-color-shadow) 4%, transparent);
   animation: drawerSlideInLeft 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .drawerRight {
-  border-left: 1px solid
-    color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 85%, transparent);
+  border-left: 1px solid var(--sk-color-border-default);
   border-radius: 18px 0 0 18px;
-  box-shadow: -8px 0 32px rgba(15, 23, 42, 0.1), -2px 0 8px rgba(15, 23, 42, 0.04);
+  box-shadow: -8px 0 32px color-mix(in srgb, var(--sk-color-shadow) 10%, transparent),
+    -2px 0 8px color-mix(in srgb, var(--sk-color-shadow) 4%, transparent);
   animation: drawerSlideInRight 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -188,8 +188,8 @@
   max-width: 16rem;
   padding: 0.35rem 0.6rem;
   border-radius: var(--sk-radius-sm);
-  background: #0f172a;
-  color: #fff;
+  background: var(--sk-color-bg-inverse);
+  color: var(--sk-color-text-inverse);
   font-size: 0.8rem;
   pointer-events: none;
   bottom: calc(100% + 6px);
@@ -237,22 +237,21 @@
 
 .floatingPanel {
   position: fixed;
-  z-index: var(--sk-z-floating, 8000);
+  z-index: var(--sk-z-floating);
   display: flex;
   flex-direction: column;
-  background: var(--sk-color-bg-elevated, #ffffff);
-  border: 1px solid var(--sk-color-border-default, #e2e8f0);
-  border-radius: var(--sk-radius-lg, 12px);
-  box-shadow: var(--sk-shadow-lg, 0 12px 32px rgba(15, 23, 42, 0.12));
-  max-height: calc(100vh - 2 * var(--sk-space-md, 16px));
+  background: var(--sk-color-bg-elevated);
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-lg);
+  box-shadow: var(--sk-shadow-lg);
+  max-height: calc(100vh - 2 * var(--sk-space-md));
   overflow: hidden;
   animation: floatingPanelIn 0.16s ease-out;
 }
 
 .floatingPanel:focus-visible {
   outline: none;
-  box-shadow: var(--sk-shadow-lg, 0 12px 32px rgba(15, 23, 42, 0.12)),
-    0 0 0 3px var(--sk-color-focus-ring, rgba(30, 58, 95, 0.35));
+  box-shadow: var(--sk-shadow-lg), 0 0 0 3px var(--sk-color-focus-ring);
 }
 
 .floatingPanelDragging {
@@ -265,13 +264,13 @@
 .floatingPanelHeader {
   display: flex;
   align-items: center;
-  gap: var(--sk-space-sm, 8px);
-  padding: var(--sk-space-sm, 8px);
-  border-bottom: 1px solid var(--sk-color-border-default, #e2e8f0);
-  background: var(--sk-color-bg-header, #f3f6fb);
+  gap: var(--sk-space-sm);
+  padding: var(--sk-space-sm);
+  border-bottom: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-header);
   cursor: grab;
   touch-action: none;
-  border-radius: var(--sk-radius-lg, 12px) var(--sk-radius-lg, 12px) 0 0;
+  border-radius: var(--sk-radius-lg) var(--sk-radius-lg) 0 0;
 }
 
 .floatingPanelHeaderDragging {
@@ -283,22 +282,22 @@
 .floatingPanelHandle {
   display: flex;
   flex: 0 0 auto;
-  padding: var(--sk-space-xs, 4px);
-  border-radius: var(--sk-radius-sm, 4px);
-  color: var(--sk-color-text-muted, #64748b);
+  padding: var(--sk-space-xs);
+  border-radius: var(--sk-radius-sm);
+  color: var(--sk-color-text-muted);
 }
 
 .floatingPanelHandle:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--sk-color-focus-ring, rgba(30, 58, 95, 0.35));
+  box-shadow: 0 0 0 2px var(--sk-color-focus-ring);
 }
 
 .floatingPanelTitle {
   flex: 1 1 auto;
   margin: 0;
-  font-size: var(--sk-text-caption, 0.8125rem);
+  font-size: var(--sk-text-caption);
   font-weight: 600;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -307,7 +306,7 @@
 .floatingPanelActions {
   display: flex;
   align-items: center;
-  gap: var(--sk-space-xs, 4px);
+  gap: var(--sk-space-xs);
   flex: 0 0 auto;
 }
 
@@ -332,4 +331,9 @@
   .floatingPanel {
     animation: none;
   }
+}
+
+/* Dark mode is flat: one colour per surface instead of a light-to-dark fade. */
+[data-theme='dark'] .drawer {
+  background: var(--sk-color-bg-elevated);
 }
