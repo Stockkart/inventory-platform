@@ -282,11 +282,11 @@
   background: var(--sk-gradient-brand);
   border-color: transparent;
   border-radius: var(--sk-radius-full);
-  box-shadow: 0 6px 16px color-mix(in srgb, var(--sk-color-link) 28%, transparent);
+  box-shadow: none;
 }
 
 .variant-brand:hover:not(:disabled) {
-  filter: brightness(1.05);
+  background: var(--sk-color-accent-hover);
 }
 
 .variant-onBrand {
@@ -295,7 +295,7 @@
   background: var(--sk-color-on-accent);
   border-color: transparent;
   border-radius: var(--sk-radius-full);
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--sk-color-shadow) 12%, transparent);
+  box-shadow: none;
 }
 
 .variant-onBrand:hover:not(:disabled) {

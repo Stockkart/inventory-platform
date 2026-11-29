@@ -233,6 +233,12 @@ export {
   type SectionHeadingProps,
   MarketingHero,
   type MarketingHeroProps,
+  MarketingScreenshot,
+  type MarketingScreenshotImage,
+  type MarketingScreenshotProps,
+  MarketingFeatureRow,
+  type MarketingFeaturePoint,
+  type MarketingFeatureRowProps,
   MarketingCtaBand,
   type MarketingCtaBandProps,
   MarketingFooter,
@@ -310,6 +316,7 @@ export {
 
 // Hooks
 export { useMatchMedia } from './utils/useMatchMedia';
+export { useRevealOnScroll, type RevealState } from './utils/useRevealOnScroll';
 
 // Icons
 export { Icon, type IconProps } from './icons';

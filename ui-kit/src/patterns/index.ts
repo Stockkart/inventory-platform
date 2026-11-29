@@ -85,6 +85,16 @@ export { StatBlock, StatsRow, type StatBlockProps, type StatsRowProps } from './
 export { MarketingSection, type MarketingSectionProps } from './MarketingSection';
 export { SectionHeading, type SectionHeadingProps } from './SectionHeading';
 export { MarketingHero, type MarketingHeroProps } from './MarketingHero';
+export {
+  MarketingScreenshot,
+  type MarketingScreenshotImage,
+  type MarketingScreenshotProps,
+} from './MarketingScreenshot';
+export {
+  MarketingFeatureRow,
+  type MarketingFeaturePoint,
+  type MarketingFeatureRowProps,
+} from './MarketingFeatureRow';
 export { MarketingCtaBand, type MarketingCtaBandProps } from './MarketingCtaBand';
 export { MarketingFooter, type MarketingFooterProps } from './MarketingFooter';
 export { PlanCard, type PlanCardProps } from './PlanCard';
