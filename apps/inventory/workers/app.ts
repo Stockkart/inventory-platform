@@ -24,6 +24,13 @@ const requestHandler = createRequestHandler(
 
 export default {
   fetch(request: Request, env: Record<string, unknown>, ctx: WorkerContext) {
+    // One address for the site: www.stockkart.co.in/... -> stockkart.co.in/... (same path and
+    // query), as on the old host.
+    const url = new URL(request.url);
+    if (url.hostname.startsWith('www.')) {
+      url.hostname = url.hostname.slice('www.'.length);
+      return Response.redirect(url.toString(), 301);
+    }
     return requestHandler(request, { cloudflare: { env, ctx } });
   },
 };
