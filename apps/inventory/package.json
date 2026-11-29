@@ -54,6 +54,9 @@
           },
           {
             "env": "VITE_BUILD_SHA"
+          },
+          {
+            "env": "CLOUDFLARE_ENV"
           }
         ]
       }
