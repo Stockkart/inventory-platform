@@ -34,11 +34,8 @@ export const meta: MetaFunction = () => [
 const BUILD_SHA = import.meta.env.VITE_BUILD_SHA || 'local';
 
 export const links: LinksFunction = () => [
-  {
-    rel: 'icon',
-    href: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>',
-    type: 'image/svg+xml',
-  },
+  { rel: 'icon', href: '/assets/icons/favicon-32.png', type: 'image/png', sizes: '32x32' },
+  { rel: 'apple-touch-icon', href: '/assets/icons/apple-touch-icon.png', sizes: '180x180' },
   { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
   {
     rel: 'preconnect',
