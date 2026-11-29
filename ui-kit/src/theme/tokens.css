@@ -24,20 +24,20 @@
   --sk-color-text-inverse: #ffffff;
   --sk-color-border-default: #e2e8f0;
   --sk-color-border-strong: #cbd5e1;
-  /* Royal navy: #1e3a5f read as near-black on white (owner review, 28 Nov). 8.7:1 under white text. */
-  --sk-color-brand: #1e40af;
-  --sk-color-brand-hover: #1e3a8a;
+  /* Brand aligned to sidebar navy */
+  --sk-color-brand: #1e3a5f;
+  --sk-color-brand-hover: #15233b;
   --sk-color-brand-cyan: #3b82f6;
-  --sk-color-brand-soft: rgba(30, 64, 175, 0.12);
-  --sk-gradient-brand: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
-  --sk-gradient-brand-horizontal: linear-gradient(90deg, #1e3a8a 0%, #1e40af 100%);
+  --sk-color-brand-soft: rgba(30, 58, 95, 0.12);
+  --sk-gradient-brand: linear-gradient(135deg, #243b5c 0%, #1e3a5f 100%);
+  --sk-gradient-brand-horizontal: linear-gradient(90deg, #1e3a5f 0%, #243b5c 100%);
 
   --sk-color-accent: var(--sk-color-brand);
   --sk-color-accent-hover: var(--sk-color-brand-hover);
   --sk-color-accent-soft: var(--sk-color-brand-soft);
   /* Accent-coloured text and icons on ordinary surfaces (selected tab, eyebrow, active value).
      The fill above is for backgrounds under --sk-color-on-accent text. */
-  --sk-color-accent-text: #1e40af;
+  --sk-color-accent-text: #1e3a5f;
   /* Text and icons on an accent, danger or success fill. */
   --sk-color-on-accent: #ffffff;
   /* Brighter accent hue for selection borders, tints and decorative gradients. */
@@ -76,7 +76,7 @@
     );
 
   /* Accent picker swatches: each previews its own accent in every theme (fill, sidebar). */
-  --sk-swatch-navy-fill: #1e40af;
+  --sk-swatch-navy-fill: #1e3a5f;
   --sk-swatch-navy-rail: #15233b;
   --sk-swatch-teal-fill: #0f766e;
   --sk-swatch-teal-rail: #0f2f2d;
@@ -109,14 +109,14 @@
   --sk-color-warning-soft: rgba(217, 119, 6, 0.12);
   --sk-color-danger: #dc2626;
   --sk-color-danger-soft: rgba(220, 38, 38, 0.12);
-  --sk-color-info: #1e40af;
-  --sk-color-info-soft: rgba(30, 64, 175, 0.12);
+  --sk-color-info: #1e3a5f;
+  --sk-color-info-soft: rgba(30, 58, 95, 0.12);
   /* Status colours for text and icons on surfaces and on their soft backgrounds (≥ 4.5:1).
      The base status colours above are for fills, borders and dots. */
   --sk-color-success-text: #047857;
   --sk-color-warning-text: #92400e;
   --sk-color-danger-text: #b91c1c;
-  --sk-color-info-text: #1e40af;
+  --sk-color-info-text: #1e3a5f;
   /* Categorical palette: tells sibling groups apart (e.g. cafe menu sections). Not status colours. */
   --sk-color-category-1: #1d4ed8;
   --sk-color-category-2: #c2410c;
@@ -124,7 +124,7 @@
   --sk-color-category-4: #0f766e;
   --sk-color-category-5: #b45309;
   --sk-color-category-6: #a21caf;
-  --sk-color-focus-ring: rgba(30, 64, 175, 0.35);
+  --sk-color-focus-ring: rgba(30, 58, 95, 0.35);
   --sk-color-hover: rgba(15, 23, 42, 0.04);
 
   --sk-space-none: 0;
