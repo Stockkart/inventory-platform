@@ -26,9 +26,14 @@
       "name": "stockkart-web",
       "workers_dev": true,
       "observability": { "enabled": true },
-      "limits": { "cpu_ms": 500 }
-      // Once the domain's DNS is on Cloudflare, serve it from this Worker, e.g.:
-      // "routes": [{ "pattern": "stockkart.example", "custom_domain": true }],
+      "limits": { "cpu_ms": 500 },
+      // The domain's DNS must be on Cloudflare (zone stockkart.co.in active) before the first
+      // production deploy: the deploy then creates the DNS records and certificates for both
+      // names. www redirects to the bare domain (workers/app.ts).
+      "routes": [
+        { "pattern": "stockkart.co.in", "custom_domain": true },
+        { "pattern": "www.stockkart.co.in", "custom_domain": true }
+      ]
     }
   }
 }
