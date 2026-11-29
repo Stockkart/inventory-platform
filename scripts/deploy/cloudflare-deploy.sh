@@ -44,7 +44,7 @@ export WRANGLER_SEND_METRICS=false
 # --- 1. remember what is live now (for the rollback hint) --------------------
 PREVIOUS_SHA=""
 if [[ -n "${WEB_URL:-}" ]]; then
-  page=$(curl -fsS --max-time 20 "${WEB_URL%/}/" 2>/dev/null || true)
+  page=$(curl -fsS --max-time 20 --user-agent "$DEPLOY_USER_AGENT" "${WEB_URL%/}/" 2>/dev/null || true)
   PREVIOUS_SHA=$(grep -Eo '<meta[^>]*name="build-sha"[^>]*>' <<<"$page" | grep -Eo 'content="[^"]*"' |
     head -1 | sed -E 's/content="([^"]*)"/\1/' || true)
   log "Cloudflare: ${WEB_URL} serves '${PREVIOUS_SHA:-<unknown>}' now"

@@ -98,6 +98,9 @@ poll() {
 # fails on non-2xx (callers decide); if curl cannot connect, HTTP_STATUS is 000.
 HTTP_STATUS=000
 HTTP_BODY=""
+# Cloudflare's Browser Integrity Check (always on for *.workers.dev) can answer error 1010 to
+# requests with a default library User-Agent, so every request names the pipeline instead.
+DEPLOY_USER_AGENT="stockkart-deploy/1.0 (+https://github.com/Stockkart/inventory-platform)"
 http_json() {
   local method=$1 url=$2
   shift 2
@@ -106,6 +109,7 @@ http_json() {
   HTTP_STATUS=$(curl --silent --show-error --location \
     --request "$method" "$url" \
     --header 'Accept: application/json' \
+    --user-agent "$DEPLOY_USER_AGENT" \
     --output "$body_file" --write-out '%{http_code}' \
     --max-time 30 "$@" 2>/dev/null || echo 000)
   HTTP_BODY=$(cat "$body_file")
