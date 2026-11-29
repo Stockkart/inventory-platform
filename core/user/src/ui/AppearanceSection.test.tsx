@@ -28,23 +28,23 @@ function renderBoth() {
 }
 
 describe('AppearanceSection', () => {
-  it('shows the current mode and accent, and says it is saved on this device', () => {
+  it('starts on Dark / Navy and says where the choice is saved', () => {
     renderBoth();
-    expect(screen.getByRole('radio', { name: 'System' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: 'Dark' })).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('radio', { name: 'Navy' })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByText(/saved on this device only/i)).toBeInTheDocument();
+    expect(screen.getByText(/for you in this shop/i)).toBeInTheDocument();
   });
 
   it('applies a pick everywhere and the header menu agrees (R5.4)', async () => {
     const user = renderBoth();
-    await user.click(screen.getByRole('radio', { name: 'Dark' }));
+    await user.click(screen.getByRole('radio', { name: 'Light' }));
     await user.click(screen.getByRole('radio', { name: 'Rose' }));
 
-    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
     expect(document.documentElement.getAttribute('data-accent')).toBe('rose');
-    expect(screen.getByRole('button', { name: 'Theme: Dark, Rose' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Theme: Light, Rose' })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Theme: Dark, Rose' }));
+    await user.click(screen.getByRole('button', { name: 'Theme: Light, Rose' }));
     const menuRose = screen
       .getAllByRole('radio', { name: 'Rose' })
       .filter((radio) => radio.getAttribute('aria-checked') === 'true');

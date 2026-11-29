@@ -5,17 +5,19 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { DEFAULT_ACCENT } from './accents';
 import {
   DARK_QUERY,
-  THEME_ACCENT_KEY,
-  THEME_MODE_KEY,
+  DEFAULT_MODE,
   applyTheme,
+  isThemeStorageKey,
   readThemePrefs,
   resolveTheme,
+  setActiveThemeScope,
   systemPrefersDark,
   writeThemePrefs,
 } from './themeStorage';
@@ -33,31 +35,42 @@ export interface ThemeProviderProps {
   defaultMode?: ThemeMode;
   /** Explicit accent for Storybook; not saved. */
   defaultAccent?: ThemeAccent;
+  /**
+   * Who is signed in where (`themeScope(userId, shopId)`): each user + shop keeps its own choice.
+   * Null or omitted: signed out, the device-wide choice is used.
+   */
+  scope?: string | null;
 }
 
 export function ThemeProvider({
   children,
   defaultMode = 'system',
   defaultAccent,
+  scope = null,
 }: ThemeProviderProps) {
   const fixed = defaultMode !== 'system' || defaultAccent !== undefined;
   // Start from what the server can know, so hydration matches; the saved choice is loaded
   // before the first paint below. The pre-paint script has already themed the page.
-  const [mode, setModeState] = useState<ThemeMode>(defaultMode);
+  const [mode, setModeState] = useState<ThemeMode>(fixed ? defaultMode : DEFAULT_MODE);
   const [accent, setAccentState] = useState<ThemeAccent>(defaultAccent ?? DEFAULT_ACCENT);
   const [prefersDark, setPrefersDark] = useState(false);
   const [ready, setReady] = useState(false);
   const theme: Theme = resolveTheme(mode, prefersDark);
+  // The latest choice, so a mode pick and an accent pick in the same tick both get saved.
+  const prefsRef = useRef({ mode, accent });
+  prefsRef.current = { mode, accent };
 
+  // On load, sign-in, sign-out and shop switch: load that user + shop's choice.
   useLayoutEffect(() => {
     setPrefersDark(systemPrefersDark());
     if (!fixed) {
-      const prefs = readThemePrefs();
+      setActiveThemeScope(scope);
+      const prefs = readThemePrefs(scope);
       setModeState(prefs.mode);
       setAccentState(prefs.accent);
     }
     setReady(true);
-  }, [fixed]);
+  }, [fixed, scope]);
 
   useEffect(() => {
     if (ready) applyTheme(theme, accent);
@@ -75,31 +88,31 @@ export function ThemeProvider({
   useEffect(() => {
     if (fixed || typeof window === 'undefined') return;
     const onStorage = (event: StorageEvent) => {
-      if (event.key !== THEME_MODE_KEY && event.key !== THEME_ACCENT_KEY && event.key !== null) {
-        return;
-      }
-      const prefs = readThemePrefs();
+      if (!isThemeStorageKey(event.key, scope)) return;
+      const prefs = readThemePrefs(scope);
       setModeState(prefs.mode);
       setAccentState(prefs.accent);
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
-  }, [fixed]);
+  }, [fixed, scope]);
 
   const setMode = useCallback(
     (next: ThemeMode) => {
+      prefsRef.current = { ...prefsRef.current, mode: next };
       setModeState(next);
-      if (!fixed) writeThemePrefs({ mode: next, accent });
+      if (!fixed) writeThemePrefs(prefsRef.current, scope);
     },
-    [fixed, accent],
+    [fixed, scope],
   );
 
   const setAccent = useCallback(
     (next: ThemeAccent) => {
+      prefsRef.current = { ...prefsRef.current, accent: next };
       setAccentState(next);
-      if (!fixed) writeThemePrefs({ mode, accent: next });
+      if (!fixed) writeThemePrefs(prefsRef.current, scope);
     },
-    [fixed, mode],
+    [fixed, scope],
   );
 
   const toggleTheme = useCallback(() => {

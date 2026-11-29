@@ -35,8 +35,8 @@ export function AppearanceSection() {
           Appearance
         </Text>
         <Text color="secondary">
-          Choose how Stockkart looks. This is saved on this device only; other devices and other
-          people are not affected.
+          Choose how Stockkart looks for you in this shop. It is saved on this device; your other
+          shops and other people keep their own.
         </Text>
       </Stack>
 

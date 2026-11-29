@@ -11,6 +11,7 @@ export {
   THEME_ACCENTS,
   THEME_MODES,
   THEME_PRE_PAINT_SCRIPT,
+  themeScope,
   accentLabel,
   modeLabel,
   type Theme,

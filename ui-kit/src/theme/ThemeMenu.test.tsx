@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeMenu } from './ThemeMenu';
 import { ThemeProvider, useTheme } from './ThemeProvider';
-import { THEME_ACCENT_KEY, THEME_MODE_KEY } from './themeStorage';
+import { THEME_ACCENT_KEY, THEME_MODE_KEY, themeScope } from './themeStorage';
 
 /** A matchMedia stand-in whose dark preference the test can flip. */
 function installMatchMedia(initialDark: boolean) {
@@ -63,6 +63,7 @@ describe('ThemeProvider', () => {
 
   it('in System mode follows the device without a reload (R2.1)', () => {
     const media = installMatchMedia(false);
+    localStorage.setItem(THEME_MODE_KEY, 'system');
     render(
       <ThemeProvider>
         <Probe />
@@ -88,6 +89,65 @@ describe('ThemeProvider', () => {
     });
     expect(screen.getByLabelText('state')).toHaveTextContent('dark dark amber');
     expect(root().getAttribute('data-accent')).toBe('amber');
+  });
+
+  it('starts on Dark / Navy and keeps a choice per user + shop', () => {
+    installMatchMedia(false);
+    const ravi = themeScope('ravi', 'shop-a');
+    const raviOther = themeScope('ravi', 'shop-b');
+    function Pick() {
+      const { setMode, setAccent } = useTheme();
+      return (
+        <button
+          type="button"
+          onClick={() => {
+            setMode('light');
+            setAccent('teal');
+          }}
+        >
+          Pick light teal
+        </button>
+      );
+    }
+    const { rerender } = render(
+      <ThemeProvider scope={ravi}>
+        <Probe />
+        <Pick />
+      </ThemeProvider>,
+    );
+    expect(screen.getByLabelText('state')).toHaveTextContent('dark dark navy');
+    act(() => screen.getByRole('button', { name: 'Pick light teal' }).click());
+    expect(screen.getByLabelText('state')).toHaveTextContent('light light teal');
+
+    // Same person, other shop: nothing chosen there yet.
+    rerender(
+      <ThemeProvider scope={raviOther}>
+        <Probe />
+        <Pick />
+      </ThemeProvider>,
+    );
+    expect(screen.getByLabelText('state')).toHaveTextContent('dark dark navy');
+    expect(root().getAttribute('data-theme')).toBe('dark');
+
+    // Signed out: the device-wide choice (untouched by the picks above).
+    rerender(
+      <ThemeProvider scope={null}>
+        <Probe />
+        <Pick />
+      </ThemeProvider>,
+    );
+    expect(screen.getByLabelText('state')).toHaveTextContent('dark dark navy');
+    expect(localStorage.getItem(THEME_MODE_KEY)).toBeNull();
+
+    // Back in the first shop: the earlier pick is still there.
+    rerender(
+      <ThemeProvider scope={ravi}>
+        <Probe />
+        <Pick />
+      </ThemeProvider>,
+    );
+    expect(screen.getByLabelText('state')).toHaveTextContent('light light teal');
+    expect(root().getAttribute('data-accent')).toBe('teal');
   });
 
   it('does not save picks when Storybook fixes the theme', () => {
@@ -117,7 +177,7 @@ describe('ThemeMenu', () => {
 
   it('names the current mode and accent', () => {
     renderMenu();
-    expect(screen.getByRole('button', { name: 'Theme: System, Navy' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Theme: Dark, Navy' })).toHaveAttribute(
       'aria-expanded',
       'false',
     );
@@ -129,16 +189,16 @@ describe('ThemeMenu', () => {
     const panel = screen.getByRole('dialog', { name: 'Theme' });
     expect(panel).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Dark' }));
+    await user.click(screen.getByRole('button', { name: 'Light' }));
     await user.click(screen.getByRole('radio', { name: 'Indigo' }));
 
     expect(screen.getByRole('dialog', { name: 'Theme' })).toBeInTheDocument();
-    expect(screen.getByLabelText('state')).toHaveTextContent('dark dark indigo');
+    expect(screen.getByLabelText('state')).toHaveTextContent('light light indigo');
     expect(root().getAttribute('data-accent')).toBe('indigo');
-    expect(localStorage.getItem(THEME_MODE_KEY)).toBe('dark');
+    expect(localStorage.getItem(THEME_MODE_KEY)).toBe('light');
     expect(localStorage.getItem(THEME_ACCENT_KEY)).toBe('indigo');
     expect(screen.getByRole('radio', { name: 'Indigo' })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByRole('button', { name: 'Theme: Dark, Indigo' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Theme: Light, Indigo' })).toBeInTheDocument();
   });
 
   it('moves between accents with the arrow keys (R4.4)', async () => {
@@ -147,7 +207,7 @@ describe('ThemeMenu', () => {
     screen.getByRole('radio', { name: 'Navy' }).focus();
     await user.keyboard('{ArrowRight}');
     expect(screen.getByRole('radio', { name: 'Teal' })).toHaveFocus();
-    expect(screen.getByLabelText('state')).toHaveTextContent('light system teal');
+    expect(screen.getByLabelText('state')).toHaveTextContent('dark dark teal');
     await user.keyboard('{ArrowLeft}{ArrowLeft}');
     expect(screen.getByRole('radio', { name: 'Amber' })).toHaveFocus();
   });
@@ -156,7 +216,8 @@ describe('ThemeMenu', () => {
     const user = renderMenu();
     const trigger = screen.getByRole('button', { name: /^Theme:/ });
     await user.click(trigger);
-    expect(screen.getByRole('button', { name: 'System' })).toHaveFocus();
+    // Focus starts on the current mode.
+    expect(screen.getByRole('button', { name: 'Dark' })).toHaveFocus();
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
