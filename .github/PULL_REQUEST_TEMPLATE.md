@@ -8,7 +8,7 @@
 
 <!-- Auto-labels also apply from paths. Call out anything surprising. -->
 
-- [ ] `core/*` domain(s):
+- [ ] `core/*` domain(s)
 - [ ] `platform/*`:
 - [ ] `ui-kit`:
 - [ ] `plugins/*`:
