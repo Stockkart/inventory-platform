@@ -125,10 +125,13 @@ Cloudflare side, once:
 2. Create an API token from the **Edit Cloudflare Workers** template, scoped to this account.
 3. The first deploy creates both Workers. Their `*.workers.dev` URLs go into `WEB_URL` until
    the domain is moved.
-4. The domain: move its DNS to Cloudflare (add the site, copy every existing record, then
-   change the nameservers at the registrar), then add a custom domain to `stockkart-web`
-   (Workers & Pages → stockkart-web → Settings → Domains & Routes, or `routes` in
-   `wrangler.jsonc`) and set the production `WEB_URL` to it.
+4. The domain `stockkart.co.in` (registrar: Hostinger): its DNS zone must be active on
+   Cloudflare (add the domain on the Free plan, keep the non-website records such as
+   `google-site-verification`, delete the old apex/`www` A and AAAA records, then set the two
+   Cloudflare nameservers at the registrar). The production Worker's `routes` in
+   `wrangler.jsonc` then attach `stockkart.co.in` and `www.stockkart.co.in` on deploy, with
+   DNS records and certificates; `www` redirects to the bare domain. Production `WEB_URL` is
+   `https://stockkart.co.in`.
 5. Backend: set each environment's `CLIENT_URL` (the one CORS origin) to the new `WEB_URL`.
 
 Secret scanning and push protection are enabled on the repository, and `CI hygiene` fails
