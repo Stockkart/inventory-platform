@@ -44,7 +44,6 @@ import {
   type EmployeeStatus,
 } from '@inventory-platform/hr/types';
 import { useHrAccess } from '../access/useHrAccess';
-import { HrInbox } from '../ui/HrInbox';
 import {
   useCreateEmployeeMutation,
   useEmployeeDesignationsQuery,
@@ -399,7 +398,6 @@ export function EmployeesPage() {
                 Add employee
               </Button>
             ) : null}
-            <HrInbox />
           </>
         }
       />

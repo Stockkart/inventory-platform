@@ -370,12 +370,6 @@
   max-width: 64rem;
 }
 
-/* HR inbox bell: positioning context for the absolutely placed NotificationDot. */
-.hrInboxAnchor {
-  position: relative;
-  display: inline-flex;
-}
-
 /* ── Join-request drawer (worker-app R4.14–R4.17) ─────────────────────────────────────────────
    Header · scrolling body · sticky footer inside `Drawer size="lg"`. Every value is a token, so
    both web themes come from tokens.css; nothing here is theme-specific. */

@@ -72,4 +72,6 @@ export type {
   InventoryLowEvent,
   CustomReminderInput,
   PageMeta,
+  HeaderNotification,
+  HeaderNotificationSource,
 } from './notification.types.js';

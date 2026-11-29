@@ -11,6 +11,7 @@ import { useFullscreen } from './useFullscreen';
 import { shopsApi } from '@inventory-platform/user/shops';
 import { isWorkerRole } from '@inventory-platform/access';
 import type { DashboardLayoutProps } from '@inventory-platform/shell/types';
+import type { HeaderNotificationSource } from '@inventory-platform/contracts';
 import type { Location as LocationType } from '@inventory-platform/user/types';
 import {
   Alert,
@@ -91,6 +92,7 @@ import {
   Maximize,
   Minimize,
   Search,
+  Users,
   X,
 } from 'lucide-react';
 import { ContextualHelpPanel } from './ContextualHelpPanel';
@@ -149,10 +151,35 @@ function bestMatchingNavItemPath(
     .sort((a, b) => b.path.length - a.path.length)[0]?.path;
 }
 
+const NO_DOMAIN_NOTIFICATIONS: HeaderNotificationSource = {
+  items: [],
+  markRead: () => undefined,
+  clearAll: () => undefined,
+};
+function useNoDomainNotifications(): HeaderNotificationSource {
+  return NO_DOMAIN_NOTIFICATIONS;
+}
+
+/** One row of the header bell: a reminder, a low-stock alert or a domain (HR) notification. */
+type BellRow = {
+  id: string;
+  title: string;
+  message: string;
+  createdAt: string;
+  read: boolean;
+  kind: 'low-stock' | 'reminder' | 'domain';
+  path?: string;
+};
+
+function newestFirst(a: BellRow, b: BellRow) {
+  return (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0);
+}
+
 export function DashboardLayout({
   children,
   verticalPlugin = null,
   baseMenuGroups,
+  useDomainNotifications = useNoDomainNotifications,
 }: DashboardLayoutProps) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -307,6 +334,19 @@ export function DashboardLayout({
   const { notifications, unreadCount, markAsRead, clearAll } = useNotifications(
     user?.shopId ?? undefined,
   );
+  const domainNotifications = useDomainNotifications();
+  const bellRows = useMemo<BellRow[]>(
+    () =>
+      [
+        ...notifications.map((n) => ({
+          ...n,
+          kind: n.type === 'INVENTORY_LOW' ? ('low-stock' as const) : ('reminder' as const),
+        })),
+        ...domainNotifications.items.map((n) => ({ ...n, kind: 'domain' as const })),
+      ].sort(newestFirst),
+    [notifications, domainNotifications.items],
+  );
+  const bellUnread = unreadCount + domainNotifications.items.filter((n) => !n.read).length;
 
   useEffect(() => {
     if (shop?.name) {
@@ -333,7 +373,14 @@ export function DashboardLayout({
   }, [userMenuOpen, showNotificationMenu]);
 
   const handleNotificationClick = useCallback(
-    (id: string) => {
+    (row: BellRow) => {
+      if (row.kind === 'domain') {
+        if (!row.read) domainNotifications.markRead(row.id);
+        setShowNotificationMenu(false);
+        if (row.path) navigate(row.path);
+        return;
+      }
+      const id = row.id;
       const n = notifications.find((n) => n.id === id);
       if (!n) return;
 
@@ -353,7 +400,7 @@ export function DashboardLayout({
 
       setShowNotificationMenu(false);
     },
-    [notifications, markAsRead, navigate],
+    [notifications, markAsRead, navigate, domainNotifications],
   );
 
   const currentPath = location.pathname;
@@ -987,13 +1034,13 @@ export function DashboardLayout({
                       }}
                     >
                       <Bell size={18} aria-hidden />
-                      {unreadCount > 0 ? (
+                      {bellUnread > 0 ? (
                         <Box
                           as="span"
                           className={shellChrome.notificationBadge}
-                          aria-label={`${unreadCount} unread notifications`}
+                          aria-label={`${bellUnread} unread notifications`}
                         >
-                          {unreadCount > 99 ? '99+' : unreadCount}
+                          {bellUnread > 99 ? '99+' : bellUnread}
                         </Box>
                       ) : null}
                     </IconButton>
@@ -1005,18 +1052,21 @@ export function DashboardLayout({
                             Notifications
                           </Text>
                           <Box className={shellChrome.notificationPanelMeta}>
-                            {unreadCount > 0 ? (
+                            {bellUnread > 0 ? (
                               <Box as="span" className={shellChrome.notificationUnreadCount}>
-                                {unreadCount > 99 ? '99+' : unreadCount}
+                                {bellUnread > 99 ? '99+' : bellUnread}
                               </Box>
                             ) : null}
-                            {notifications.length > 0 ? (
+                            {bellRows.length > 0 ? (
                               <Button
                                 type="button"
                                 variant="ghost"
                                 size="sm"
                                 className={shellChrome.notificationClearBtn}
-                                onClick={() => clearAll()}
+                                onClick={() => {
+                                  clearAll();
+                                  domainNotifications.clearAll();
+                                }}
                               >
                                 Clear all
                               </Button>
@@ -1024,19 +1074,19 @@ export function DashboardLayout({
                           </Box>
                         </Box>
 
-                        {notifications.length === 0 ? (
+                        {bellRows.length === 0 ? (
                           <Box className={shellChrome.notificationEmpty}>
                             <Text as="p" className={shellChrome.notificationEmptyTitle}>
                               You’re all caught up
                             </Text>
                             <Text as="p" className={shellChrome.notificationEmptyHint}>
-                              Low-stock alerts and reminders will show up here.
+                              Low-stock alerts, reminders and HR requests show up here.
                             </Text>
                           </Box>
                         ) : (
                           <Box className={shellChrome.notificationPanelList}>
-                            {notifications.map((n) => {
-                              const isLowStock = n.type === 'INVENTORY_LOW';
+                            {bellRows.map((n) => {
+                              const isLowStock = n.kind === 'low-stock';
                               return (
                                 <Button
                                   key={n.id}
@@ -1048,7 +1098,7 @@ export function DashboardLayout({
                                     shellChrome.notificationRow,
                                     !n.read && shellChrome.notificationRowUnread,
                                   )}
-                                  onClick={() => handleNotificationClick(n.id)}
+                                  onClick={() => handleNotificationClick(n)}
                                 >
                                   <Box
                                     as="span"
@@ -1062,6 +1112,8 @@ export function DashboardLayout({
                                   >
                                     {isLowStock ? (
                                       <TriangleAlert size={14} strokeWidth={2.25} />
+                                    ) : n.kind === 'domain' ? (
+                                      <Users size={14} strokeWidth={2.25} />
                                     ) : (
                                       <CalendarClock size={14} strokeWidth={2.25} />
                                     )}

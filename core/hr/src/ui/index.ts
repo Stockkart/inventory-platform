@@ -92,3 +92,10 @@ export {
   type RejectReasonModalProps,
 } from './RejectReasonModal';
 export { JoinRequestPhoto, photoPath, type JoinRequestPhotoProps } from './JoinRequestPhoto';
+export {
+  useHrHeaderNotifications,
+  hrNotificationPath,
+  HR_LEAVE_PATH,
+  MY_HR_PATH,
+  HR_JOIN_REQUESTS_PATH,
+} from './hrHeaderNotifications';
