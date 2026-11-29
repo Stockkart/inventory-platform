@@ -5,6 +5,7 @@ import {
   formatRupees,
   planListPriceLabel,
   plansForSelection,
+  upgradeCreditLabel,
 } from './planPricing';
 
 function plan(overrides: Partial<PlanResponse>): PlanResponse {
@@ -149,5 +150,29 @@ describe('plansForSelection', () => {
     const extraUser = plan({ id: 'u', planName: 'Extra User Plan', selectable: false });
     const older = plan({ id: 'o', planName: 'Older API plan' });
     expect(plansForSelection([starter, extraUser, older])).toEqual([starter, older]);
+  });
+});
+
+describe('upgradeCreditLabel', () => {
+  it('names the plan and the days left', () => {
+    expect(
+      upgradeCreditLabel({
+        upgradeCredit: 5478.9,
+        upgradeFromPlanName: 'Professional',
+        upgradeDaysLeft: 200,
+      }),
+    ).toBe('Unused Professional credit (200 days left)');
+    expect(
+      upgradeCreditLabel({
+        upgradeCredit: 27.4,
+        upgradeFromPlanName: 'Starter',
+        upgradeDaysLeft: 1,
+      }),
+    ).toBe('Unused Starter credit (1 day left)');
+  });
+
+  it('is null without a credit, as on a plain purchase or an older API', () => {
+    expect(upgradeCreditLabel({})).toBeNull();
+    expect(upgradeCreditLabel({ upgradeCredit: 0, upgradeFromPlanName: 'Starter' })).toBeNull();
   });
 });

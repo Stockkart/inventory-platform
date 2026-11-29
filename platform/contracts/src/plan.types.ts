@@ -252,6 +252,15 @@ export interface QuoteResponse {
   subtotal: number;
   discountTotal: number;
   walletCredit: number;
+  /**
+   * Upgrade while the paid plan has days left: what the shop paid for those unused days, already
+   * taken off `grandTotal`. Null or absent when the cart is not an upgrade, and on older APIs.
+   */
+  upgradeCredit?: number | null;
+  /** The plan being upgraded from, for the credit line. */
+  upgradeFromPlanName?: string | null;
+  /** Whole days left on that plan. */
+  upgradeDaysLeft?: number | null;
   /** Prices include tax; no tax line is itemised yet. */
   taxInclusive: boolean;
   grandTotal: number;

@@ -57,6 +57,10 @@ export interface PlanCheckoutResponse {
   subtotal?: number;
   discountTotal?: number;
   walletCredit?: number;
+  /** Upgrade mid-term: unused value of the current plan taken off `amount`. */
+  upgradeCredit?: number | null;
+  upgradeFromPlanName?: string | null;
+  upgradeDaysLeft?: number | null;
   /** Pay before this or the order expires. */
   expiresAt?: string;
   razorpay?: {

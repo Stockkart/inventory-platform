@@ -73,6 +73,24 @@ export function formatRupees(amount: number): string {
 }
 
 /** What the plan is sold for per year. */
+/**
+ * Label for the upgrade credit line of a quote, e.g. "Unused Professional credit (200 days)". Null
+ * when the quote has no credit. The amount itself comes from the server as `upgradeCredit`.
+ */
+export function upgradeCreditLabel(quote: {
+  upgradeCredit?: number | null;
+  upgradeFromPlanName?: string | null;
+  upgradeDaysLeft?: number | null;
+}): string | null {
+  if (quote.upgradeCredit == null || quote.upgradeCredit <= 0) {
+    return null;
+  }
+  const plan = quote.upgradeFromPlanName ? `${quote.upgradeFromPlanName} ` : 'plan ';
+  const days = quote.upgradeDaysLeft;
+  const left = days != null && days > 0 ? ` (${days} ${days === 1 ? 'day' : 'days'} left)` : '';
+  return `Unused ${plan}credit${left}`;
+}
+
 export function planYearlyPrice(plan: PlanResponse): number {
   return plan.arcPrice ?? plan.price ?? 0;
 }
