@@ -41,7 +41,6 @@ import { deliverHrFile } from '../api/download';
 import { useHrDownload, useMonthRegisterQuery } from '../queries/hooks';
 import { AttendanceDayDrawer } from '../ui/AttendanceDayDrawer';
 import { EmployeeNameLink } from '../ui/EmployeeNameLink';
-import { HrInbox } from '../ui/HrInbox';
 import { RegisterFilterBar } from '../ui/RegisterFilterBar';
 import { AttendanceLegend, AttendanceMark } from '../ui/AttendanceMark';
 
@@ -128,10 +127,7 @@ export function AttendanceMonthPage() {
 
   return (
     <Stack gap="md">
-      <PageHeader
-        description="Everyone's attendance for the month, with totals."
-        actions={<HrInbox />}
-      />
+      <PageHeader description="Everyone's attendance for the month, with totals." />
 
       <Box className={hrChrome.hrPageToolbar}>
         <MonthPicker value={period} onChange={setPeriod} max={thisMonth} label="Month" />

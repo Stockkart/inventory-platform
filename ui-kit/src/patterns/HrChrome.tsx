@@ -72,7 +72,6 @@ export const hrChrome = {
   /** HR tab on the Profile page. */
   hrSettingsSection: styles.hrSettingsSection,
   /** Wrapper of the HR inbox bell, so the unread dot sits on its corner. */
-  hrInboxAnchor: styles.hrInboxAnchor,
   /** Join-request drawer (R4.14–R4.17): flex column filling `Drawer size="lg"`. */
   hrJoinDrawer: styles.hrJoinDrawer,
   /** Header: 56 px avatar · name over status chip and relative time · close button. */

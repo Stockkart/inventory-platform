@@ -1012,7 +1012,7 @@ export function useRequestProfileMutation() {
 
 // ---- notifications inbox (run F5) ----
 
-/** Poll every 60 s while an HR page is open, and on window focus (design D11). */
+/** Poll every 60 s while a dashboard tab is visible, and on window focus (design D11). */
 export const HR_INBOX_POLL_MS = 60_000;
 /** Rows kept on screen; older ones drop off (the server keeps them 90 days). */
 const HR_INBOX_KEEP = 50;
@@ -1029,8 +1029,7 @@ function byNewest(a: HrNotificationResponse, b: HrNotificationResponse) {
 
 /**
  * The HR inbox. Each poll asks only for rows newer than the cursor the last poll returned, and
- * merges them into what is already cached (keyed by shop, so the cursor survives page changes
- * within HR). The server delivers bursts of more than 20 rows over the next polls.
+ * merges them into what is already cached (keyed by shop, so the cursor survives page changes). The server delivers bursts of more than 20 rows over the next polls.
  */
 export function useHrInbox(enabled = true) {
   const shopId = useHrShopId();

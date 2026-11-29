@@ -4,11 +4,23 @@ export * from './tokens';
 // Theme
 export {
   ThemeProvider,
-  ThemeToggle,
+  ThemeMenu,
+  ThemeAccentPicker,
+  ThemeModePicker,
   useTheme,
+  THEME_ACCENTS,
+  THEME_MODES,
+  THEME_PRE_PAINT_SCRIPT,
+  themeScope,
+  accentLabel,
+  modeLabel,
   type Theme,
   type ThemeMode,
+  type ThemeAccent,
   type ThemeContextValue,
+  type ThemeMenuProps,
+  type ThemeAccentPickerProps,
+  type ThemeModePickerProps,
 } from './theme';
 
 // Layout — Layer 1
@@ -222,6 +234,12 @@ export {
   type SectionHeadingProps,
   MarketingHero,
   type MarketingHeroProps,
+  MarketingScreenshot,
+  type MarketingScreenshotImage,
+  type MarketingScreenshotProps,
+  MarketingFeatureRow,
+  type MarketingFeaturePoint,
+  type MarketingFeatureRowProps,
   MarketingCtaBand,
   type MarketingCtaBandProps,
   MarketingFooter,
@@ -299,6 +317,7 @@ export {
 
 // Hooks
 export { useMatchMedia } from './utils/useMatchMedia';
+export { useRevealOnScroll, type RevealState } from './utils/useRevealOnScroll';
 
 // Icons
 export { Icon, type IconProps } from './icons';

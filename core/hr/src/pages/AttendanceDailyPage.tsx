@@ -33,7 +33,6 @@ import {
   type SaveAttendanceDayRow,
 } from '@inventory-platform/hr/types';
 import { useHrAccess } from '../access/useHrAccess';
-import { HrInbox } from '../ui/HrInbox';
 import {
   useDailyRegisterQuery,
   useMarkUnmarkedPresentMutation,
@@ -193,10 +192,7 @@ export function AttendanceDailyPage() {
 
   return (
     <Stack gap="md">
-      <PageHeader
-        description="Mark who came in today. Changes are saved together."
-        actions={<HrInbox />}
-      />
+      <PageHeader description="Mark who came in today. Changes are saved together." />
 
       <Box className={hrChrome.hrPageToolbar}>
         <DateStepper
