@@ -3,7 +3,7 @@
 Everything deploys through GitHub Actions. The frontend runs on **Cloudflare Workers**
 (Workers Paid plan, $5/month): pages are server-rendered by a Worker, and every file in
 `apps/inventory/build/client` (JS, CSS, images) is served by Cloudflare directly, free and
-uncounted. There are two Workers, defined in `apps/inventory/wrangler.jsonc`:
+uncounted. There are two workers, defined in `apps/inventory/wrangler.jsonc`:
 
 | Environment | Worker                  | URL variable | Deployed by                                                                         |
 | ----------- | ----------------------- | ------------ | ----------------------------------------------------------------------------------- |
