@@ -1556,6 +1556,16 @@
     left: 0;
   }
 
+  /* The bell is not at the screen edge on a phone, so a panel aligned to it ran off the left
+     side. Pin it under the header, full width minus a small margin. */
+  .popoverNotification {
+    position: fixed;
+    top: calc(var(--header-height) + 0.45rem);
+    left: 0.625rem;
+    right: 0.625rem;
+    width: auto;
+  }
+
   .mobileMenuFloating {
     display: flex;
     position: fixed;
