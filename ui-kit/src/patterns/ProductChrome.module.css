@@ -1,11 +1,11 @@
 .sectionDivider {
-  border-top: 1px solid var(--sk-color-border-default, var(--border-color));
+  border-top: 1px solid var(--sk-color-border-default);
   padding-top: 1rem;
   margin-top: 1rem;
 }
 
 .sectionDividerLg {
-  border-top: 1px solid var(--sk-color-border-default, var(--border-color));
+  border-top: 1px solid var(--sk-color-border-default);
   padding-top: 1.5rem;
   margin-top: 1.5rem;
 }
@@ -17,7 +17,7 @@
 }
 
 .stickySurface {
-  background: var(--sk-color-bg-elevated, var(--bg-card));
+  background: var(--sk-color-bg-elevated);
 }
 
 .flexGrow2 {
@@ -36,7 +36,7 @@
 .summaryRowTotal {
   padding: 0.75rem 0 0;
   margin-top: 0.45rem;
-  border-top: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 90%, transparent);
+  border-top: 1px solid var(--sk-color-border-default);
 }
 
 .summaryRowTotalLabel {
@@ -45,7 +45,7 @@
   font-weight: 650;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 .summaryRowTotalValue {
@@ -54,20 +54,24 @@
   font-weight: 750;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
   line-height: 1.1;
 }
 
 .detailCard {
   padding: 1rem;
-  background: rgba(0, 0, 0, 0.02);
-  border: 1px solid var(--sk-color-border-default, var(--border-color));
+  background: var(--sk-color-bg-subtle);
+  border: 1px solid var(--sk-color-border-default);
   border-radius: 12px;
 }
 
 .detailCardPricing {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.08), rgba(6, 182, 212, 0.08));
-  border-color: rgba(59, 130, 246, 0.2);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--sk-color-highlight) 8%, transparent),
+    color-mix(in srgb, var(--sk-color-highlight-alt) 8%, transparent)
+  );
+  border-color: color-mix(in srgb, var(--sk-color-highlight) 20%, transparent);
 }
 
 /* --- migrated from core/product scanSellStyles --- */
@@ -95,14 +99,18 @@
 }
 .searchInputWrapper {
   padding: 0.4rem 0.5rem 0.4rem 0.75rem;
-  background: var(--sk-color-bg-elevated, #fff);
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 94%, transparent);
-  border-radius: var(--sk-radius-md, 8px);
+  background: var(--sk-color-bg-elevated);
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-md);
   transition: border-color 0.15s ease;
   box-shadow: none;
 }
 .searchInputWrapperFocused {
-  border-color: color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 55%, #94a3b8);
+  border-color: color-mix(
+    in srgb,
+    var(--sk-color-border-default) 55%,
+    var(--sk-color-border-strong)
+  );
   box-shadow: none;
 }
 .searchInput {
@@ -137,15 +145,14 @@
   border-radius: 0;
   margin-bottom: 0;
   border: none;
-  border-bottom: 1px solid
-    color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
+  border-bottom: 1px solid var(--sk-color-border-default);
   box-sizing: border-box;
 }
 .dropdownItem:last-child {
   border-bottom: none;
 }
 .dropdownItem:hover {
-  background: color-mix(in srgb, var(--sk-color-bg-muted, #f8fafc) 75%, transparent);
+  background: var(--sk-color-bg-muted);
 }
 .dropdownItemName {
   overflow: hidden;
@@ -157,8 +164,8 @@
 .dropdownFooter {
   flex-shrink: 0;
   padding: 0.55rem 0.85rem;
-  border-top: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
-  background: var(--sk-color-bg-elevated, var(--bg-card));
+  border-top: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-elevated);
 }
 
 /* --- Catalog typeahead (product name prefill on registration) --- */
@@ -177,10 +184,12 @@
   max-width: min(440px, 94vw);
   max-height: 300px;
   overflow-y: auto;
-  background: var(--sk-color-bg-elevated, #fff);
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, #94a3b8);
-  border-radius: var(--sk-radius-xl, 14px);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 14px 32px rgba(15, 23, 42, 0.1);
+  background: var(--sk-color-bg-elevated);
+  border: 1px solid
+    color-mix(in srgb, var(--sk-color-border-default) 88%, var(--sk-color-border-strong));
+  border-radius: var(--sk-radius-xl);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 4%, transparent),
+    0 14px 32px color-mix(in srgb, var(--sk-color-shadow) 10%, transparent);
   animation: skTypeaheadIn 0.14s ease-out;
 }
 @keyframes skTypeaheadIn {
@@ -206,8 +215,7 @@
   padding: 0.72rem 0.95rem;
   min-height: 0;
   border: none;
-  border-bottom: 1px solid
-    color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 90%, transparent);
+  border-bottom: 1px solid var(--sk-color-border-default);
   border-radius: 0;
   background: transparent;
   cursor: pointer;
@@ -220,7 +228,7 @@
 }
 .typeaheadItem:hover,
 .typeaheadItem:focus-visible {
-  background: color-mix(in srgb, var(--sk-color-bg-muted, #f1f5f9) 88%, transparent);
+  background: var(--sk-color-bg-muted);
   outline: none;
 }
 .typeaheadItemName {
@@ -234,7 +242,7 @@
   font-size: 0.875rem;
   line-height: 1.3;
   letter-spacing: -0.015em;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
   text-align: left;
 }
 .typeaheadItemMeta {
@@ -258,7 +266,7 @@
   font-weight: 450;
   line-height: 1.25;
   letter-spacing: 0.01em;
-  color: var(--sk-color-text-muted, #64748b);
+  color: var(--sk-color-text-muted);
   text-align: left;
 }
 .typeaheadUnitChip {
@@ -271,19 +279,19 @@
   justify-content: center;
   min-width: 2.4rem;
   padding: 0.22rem 0.5rem;
-  border-radius: var(--sk-radius-sm, 4px);
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 78%, transparent);
+  border-radius: var(--sk-radius-sm);
+  border: 1px solid var(--sk-color-border-default);
   font-size: 0.64rem;
   font-weight: 650;
   letter-spacing: 0.045em;
   text-transform: uppercase;
-  color: var(--sk-color-text-secondary, #475569);
-  background: var(--sk-color-bg-muted, #f1f5f9);
+  color: var(--sk-color-text-secondary);
+  background: var(--sk-color-bg-muted);
 }
 .typeaheadEmpty {
   padding: 0.8rem 0.95rem;
   font-size: 0.8rem;
-  color: var(--sk-color-text-muted, #64748b);
+  color: var(--sk-color-text-muted);
 }
 
 /* min-width: 0 — as a flex item the card otherwise refuses to be narrower than the cart
@@ -295,7 +303,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 4%, transparent);
 }
 .cartSectionBody {
   flex: 1;
@@ -314,17 +322,14 @@
   padding: 0.15rem 0 0.35rem;
 }
 .viewToggleActive {
-  border-color: color-mix(in srgb, var(--sk-color-brand, #355a82) 40%, transparent);
-  background: color-mix(in srgb, #eff6ff 85%, #fff);
-  color: #355a82;
+  border-color: color-mix(in srgb, var(--sk-color-brand) 40%, transparent);
+  background: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--sk-color-highlight) 8%, var(--sk-color-bg-elevated)) 85%,
+    var(--sk-color-bg-elevated)
+  );
+  color: var(--sk-color-accent-text);
   font-weight: 600;
-}
-
-/* The light rule pins a pale blue fill and a dark blue text colour, neither of
-   which flips. The brand tokens already carry a dark variant, so use those. */
-[data-theme='dark'] .viewToggleActive {
-  background: var(--sk-color-brand-soft, rgba(147, 197, 253, 0.18));
-  color: var(--sk-color-brand, #93c5fd);
 }
 .itemEditFields {
   min-width: 0;
@@ -333,7 +338,7 @@
   padding: 0.75rem 0 0 !important;
   margin-top: 0.15rem;
   border: none !important;
-  border-top: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent) !important;
+  border-top: 1px solid var(--sk-color-border-default) !important;
   border-radius: 0 !important;
   background: transparent !important;
 }
@@ -342,7 +347,7 @@
   font-weight: 650 !important;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--sk-color-text-secondary, #94a3b8) !important;
+  color: var(--sk-color-text-secondary) !important;
 }
 .itemPriceBlock {
   flex-wrap: wrap;
@@ -355,19 +360,19 @@
   flex: 0 0 auto;
   min-height: 2.15rem !important;
   padding: 0.35rem 0.55rem !important;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 92%, transparent) !important;
+  border: 1px solid var(--sk-color-border-default) !important;
   border-radius: 6px !important;
   font-size: 0.875rem !important;
   font-weight: 600 !important;
   text-align: right;
   font-variant-numeric: tabular-nums;
-  background: var(--sk-color-bg-elevated, #fff) !important;
+  background: var(--sk-color-bg-elevated) !important;
   box-shadow: none !important;
 }
 .itemSellingPriceInput:focus,
 .itemSellingPriceInput:focus-visible {
   outline: none !important;
-  border-color: color-mix(in srgb, #355a82 40%, transparent) !important;
+  border-color: color-mix(in srgb, var(--sk-color-accent) 40%, transparent) !important;
   box-shadow: none !important;
 }
 .itemAdditionalInput {
@@ -375,19 +380,19 @@
   max-width: none;
   min-height: 2.15rem !important;
   padding: 0.35rem 0.55rem !important;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 92%, transparent) !important;
+  border: 1px solid var(--sk-color-border-default) !important;
   border-radius: 6px !important;
   font-size: 0.875rem !important;
   font-weight: 550 !important;
   text-align: right;
   font-variant-numeric: tabular-nums;
-  background: var(--sk-color-bg-elevated, #fff) !important;
+  background: var(--sk-color-bg-elevated) !important;
   box-shadow: none !important;
 }
 .itemAdditionalInput:focus,
 .itemAdditionalInput:focus-visible {
   outline: none !important;
-  border-color: color-mix(in srgb, #355a82 40%, transparent) !important;
+  border-color: color-mix(in srgb, var(--sk-color-accent) 40%, transparent) !important;
   box-shadow: none !important;
 }
 .itemRateSelect {
@@ -400,15 +405,15 @@
   min-width: 0;
   min-height: 2.15rem !important;
   padding: 0.35rem 0.55rem !important;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 92%, transparent) !important;
+  border: 1px solid var(--sk-color-border-default) !important;
   border-radius: 6px !important;
-  background: var(--sk-color-bg-elevated, #fff) !important;
+  background: var(--sk-color-bg-elevated) !important;
   box-shadow: none !important;
 }
 .itemUnitSelect:focus,
 .itemUnitSelect:focus-visible {
   outline: none !important;
-  border-color: color-mix(in srgb, #355a82 40%, transparent) !important;
+  border-color: color-mix(in srgb, var(--sk-color-accent) 40%, transparent) !important;
   box-shadow: none !important;
 }
 .itemSaleRowInline {
@@ -425,16 +430,12 @@
 .cartActions {
   margin-top: auto;
   padding-top: 1rem;
-  border-top: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 90%, transparent);
+  border-top: 1px solid var(--sk-color-border-default);
 }
 .customerBlock {
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 92%, transparent);
-  border-radius: var(--sk-radius-md, 8px);
-  background: color-mix(
-    in srgb,
-    var(--sk-color-bg-muted, #f8fafc) 55%,
-    var(--sk-color-bg-elevated, #fff)
-  );
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-md);
+  background: var(--sk-color-bg-subtle);
   overflow: hidden;
   box-shadow: none;
 }
@@ -442,8 +443,8 @@
   flex-shrink: 0;
   margin: 0.75rem 0.75rem 0;
   border-radius: 10px;
-  background: var(--sk-color-bg-elevated, #fff);
-  border-color: color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 82%, transparent);
+  background: var(--sk-color-bg-elevated);
+  border-color: var(--sk-color-border-default);
 }
 .customerToggle {
   width: 100%;
@@ -457,16 +458,16 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--sk-color-text-secondary, var(--text-secondary));
+  color: var(--sk-color-text-secondary);
 }
 .customerToggleIcon {
   font-size: 0.7rem;
-  color: var(--sk-color-text-muted, var(--text-tertiary));
+  color: var(--sk-color-text-muted);
   flex-shrink: 0;
 }
 .customerForm {
   padding: 0.85rem;
-  border-top: 1px solid var(--sk-color-border-default, var(--border-color));
+  border-top: 1px solid var(--sk-color-border-default);
 }
 .customerPartyStack {
   display: flex;
@@ -492,7 +493,7 @@
   flex: 0 0 auto;
   width: 2.5rem !important;
   padding-inline: 0 !important;
-  border-radius: var(--sk-radius-md, 8px) !important;
+  border-radius: var(--sk-radius-md) !important;
 }
 .customerPartyActions {
   display: grid;
@@ -506,10 +507,10 @@
   max-height: 12rem;
   overflow-y: auto;
   padding: 0.35rem;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 90%, transparent);
-  border-radius: var(--sk-radius-md, 8px);
-  background: var(--sk-color-bg-elevated, #fff);
-  box-shadow: 0 8px 20px color-mix(in srgb, #0f172a 6%, transparent);
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-md);
+  background: var(--sk-color-bg-elevated);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--sk-color-shadow) 6%, transparent);
 }
 .customerPartyResult {
   display: flex !important;
@@ -522,7 +523,7 @@
   padding: 0.65rem 0.75rem !important;
   text-align: left;
   border: 1px solid transparent !important;
-  border-radius: var(--sk-radius-md, 8px) !important;
+  border-radius: var(--sk-radius-md) !important;
   background: transparent !important;
   box-shadow: none !important;
   color: inherit !important;
@@ -531,15 +532,11 @@
   transition: background-color 0.12s ease, border-color 0.12s ease;
 }
 .customerPartyResult:hover:not(:disabled) {
-  background: color-mix(
-    in srgb,
-    var(--sk-color-brand, #355a82) 5%,
-    var(--sk-color-bg-elevated, #fff)
-  ) !important;
+  background: color-mix(in srgb, var(--sk-color-brand) 5%, var(--sk-color-bg-elevated)) !important;
   border-color: color-mix(
     in srgb,
-    var(--sk-color-brand, #355a82) 22%,
-    var(--sk-color-border-default, #e2e8f0)
+    var(--sk-color-brand) 22%,
+    var(--sk-color-border-default)
   ) !important;
 }
 .customerPartySelected {
@@ -547,14 +544,9 @@
   flex-direction: column;
   gap: 0.35rem;
   padding: 0.75rem 0.85rem;
-  border: 1px solid
-    color-mix(in srgb, var(--sk-color-brand, #355a82) 28%, var(--sk-color-border-default, #e2e8f0));
-  border-radius: var(--sk-radius-md, 8px);
-  background: color-mix(
-    in srgb,
-    var(--sk-color-brand, #355a82) 4%,
-    var(--sk-color-bg-elevated, #fff)
-  );
+  border: 1px solid color-mix(in srgb, var(--sk-color-brand) 28%, var(--sk-color-border-default));
+  border-radius: var(--sk-radius-md);
+  background: color-mix(in srgb, var(--sk-color-brand) 4%, var(--sk-color-bg-elevated));
 }
 .customerPartySelectedTop {
   display: flex;
@@ -568,13 +560,9 @@
   align-items: stretch;
   gap: 0.55rem;
   padding: 0.85rem 0.9rem;
-  border-radius: var(--sk-radius-md, 8px);
-  background: color-mix(
-    in srgb,
-    var(--sk-color-bg-muted, #f8fafc) 82%,
-    var(--sk-color-bg-elevated, #fff)
-  );
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
+  border-radius: var(--sk-radius-md);
+  background: var(--sk-color-bg-subtle);
+  border: 1px solid var(--sk-color-border-default);
 }
 .customerPartyEmptyLead {
   display: flex;
@@ -588,23 +576,19 @@
   height: 2rem;
   flex-shrink: 0;
   border-radius: 999px;
-  background: color-mix(
-    in srgb,
-    var(--sk-color-brand, #355a82) 10%,
-    var(--sk-color-bg-elevated, #fff)
-  );
-  color: var(--sk-color-brand, #355a82);
+  background: color-mix(in srgb, var(--sk-color-brand) 10%, var(--sk-color-bg-elevated));
+  color: var(--sk-color-accent-text);
 }
 .customerPartyEmptyTitle {
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
   line-height: 1.3;
 }
 .customerPartyEmptyHint {
   font-size: 0.75rem;
   line-height: 1.4;
-  color: var(--sk-color-text-muted, #64748b);
+  color: var(--sk-color-text-muted);
 }
 .customerInput {
   flex: 1;
@@ -620,15 +604,15 @@
   gap: 0.55rem;
   width: 100%;
   padding: 0.85rem 0.95rem;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 78%, transparent);
+  border: 1px solid var(--sk-color-border-default);
   border-radius: 10px;
-  background: var(--sk-color-bg-elevated, #fff);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.035);
+  background: var(--sk-color-bg-elevated);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 3.5%, transparent);
 }
 .cartLineFlush {
   padding: 0 !important;
   min-width: 0;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 82%, transparent) !important;
+  border: 1px solid var(--sk-color-border-default) !important;
   border-radius: 10px !important;
   /* Mixes into `bg-elevated`, not a literal `#fff`. The token is #ffffff in light
      (so this renders identically) but #1e293b in dark — with the literal, the dark
@@ -636,14 +620,13 @@
      its text stayed light. */
   background: color-mix(
     in srgb,
-    var(--sk-color-bg-muted, #f8fafc) 42%,
-    var(--sk-color-bg-elevated, #fff)
+    var(--sk-color-bg-muted) 42%,
+    var(--sk-color-bg-elevated)
   ) !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 3%, transparent) !important;
 }
 .cartLineFlush:last-child {
-  border-bottom: 1px solid
-    color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 82%, transparent) !important;
+  border-bottom: 1px solid var(--sk-color-border-default) !important;
 }
 .cartLineBody {
   padding: 0.9rem 1rem !important;
@@ -663,19 +646,19 @@
   font-weight: 650 !important;
   letter-spacing: -0.015em;
   line-height: 1.3 !important;
-  color: var(--sk-color-text-primary, #0f172a) !important;
+  color: var(--sk-color-text-primary) !important;
   text-align: left;
 }
 .cartLineName:hover:not(:disabled) {
   background: transparent !important;
-  color: #355a82 !important;
+  color: var(--sk-color-accent-text) !important;
 }
 .cartLineTitle {
   font-size: 0.9375rem;
   font-weight: 650;
   letter-spacing: -0.015em;
   line-height: 1.3;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 .cartLineMenu,
 .cartLineStock {
@@ -684,7 +667,7 @@
 .cartLineMeta {
   font-size: 0.78rem;
   line-height: 1.35;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 .cartLineActions {
   display: flex;
@@ -707,7 +690,7 @@
   font-weight: 700;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
   white-space: nowrap;
 }
 .cartLineRemove {
@@ -716,10 +699,10 @@
   padding: 0.1rem 0.15rem !important;
   font-size: 0.75rem !important;
   font-weight: 550 !important;
-  color: var(--sk-color-text-secondary, #94a3b8) !important;
+  color: var(--sk-color-text-secondary) !important;
 }
 .cartLineRemove:hover:not(:disabled) {
-  color: var(--sk-color-danger, #dc2626) !important;
+  color: var(--sk-color-danger-text) !important;
   background: transparent !important;
 }
 .detailModalContent {
@@ -730,7 +713,7 @@
 .detailModalHeader {
   flex-shrink: 0;
   padding: 1.5rem 1.75rem;
-  border-bottom: 1px solid var(--sk-color-border-default, var(--border-color));
+  border-bottom: 1px solid var(--sk-color-border-default);
 }
 .detailModalBody {
   flex: 1;
@@ -741,7 +724,7 @@
 .detailModalSection {
   margin-bottom: 2rem;
   padding-bottom: 1.5rem;
-  border-bottom: 1px solid var(--sk-color-border-default, var(--border-color));
+  border-bottom: 1px solid var(--sk-color-border-default);
 }
 .detailModalSectionFlush {
   margin-bottom: 0;
@@ -749,11 +732,11 @@
   border-bottom: none;
 }
 .detailPriceValue {
-  color: #10b981;
+  color: var(--sk-color-success-text);
   font-weight: 700;
 }
 .detailMrpValue {
-  color: #6366f1;
+  color: var(--sk-color-accent-text);
   font-weight: 600;
 }
 .detailTotalValue {
@@ -780,15 +763,11 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: color-mix(
-    in srgb,
-    var(--sk-color-bg-muted, #f8fafc) 55%,
-    var(--sk-color-bg-elevated, #fff)
-  );
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 85%, transparent);
+  background: var(--sk-color-bg-subtle);
+  border: 1px solid var(--sk-color-border-default);
   border-radius: 14px;
   overflow: hidden;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--sk-color-shadow) 4%, transparent);
 }
 .cafeOrderPanel {
   flex: 1;
@@ -816,8 +795,7 @@
   gap: 0.75rem;
   padding: 0.35rem 0.15rem 0.75rem;
   margin-bottom: 0.15rem;
-  border-bottom: 1px solid
-    color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 80%, transparent);
+  border-bottom: 1px solid var(--sk-color-border-default);
   background: transparent;
   flex-shrink: 0;
 }
@@ -825,7 +803,7 @@
   font-size: 1rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 .cafeOrderCount {
   font-size: 0.72rem;
@@ -851,17 +829,17 @@
   text-align: center;
   padding: 1.5rem 1rem;
   font-size: 0.88rem;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 .cafeAnalytics {
   flex-shrink: 0;
   margin: 0 0.75rem 0.75rem;
   padding: 0.75rem 0.9rem !important;
   font-size: 0.82rem;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 82%, transparent) !important;
+  border: 1px solid var(--sk-color-border-default) !important;
   border-radius: 10px !important;
-  background: var(--sk-color-bg-elevated, #fff) !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  background: var(--sk-color-bg-elevated) !important;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 3%, transparent);
 }
 .cafeCheckoutBarInner {
   width: 100%;
@@ -885,7 +863,7 @@
   font-weight: 700;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
   white-space: nowrap;
 }
 
@@ -940,13 +918,13 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 4%, transparent);
 }
 
 .cafeCatalogTabs {
   flex-shrink: 0;
   overflow-x: auto;
-  border-bottom: 1px solid var(--sk-color-border-default, var(--border-color));
+  border-bottom: 1px solid var(--sk-color-border-default);
 }
 
 .cafeCatalogScroll {
@@ -1055,7 +1033,7 @@
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 .cafeCatalogPortionList {
@@ -1082,7 +1060,7 @@
   height: 22px;
   border-radius: 50%;
   background: var(--cafe-tone-soft, var(--sk-color-accent-soft));
-  color: var(--cafe-tone, var(--sk-color-brand));
+  color: var(--cafe-tone, var(--sk-color-accent-text));
   font-size: 1rem;
   font-weight: 600;
   line-height: 1;
@@ -1134,20 +1112,16 @@
   gap: 0.4rem;
   padding: 0.35rem 0.7rem;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 85%, transparent);
-  background: color-mix(
-    in srgb,
-    var(--sk-color-bg-muted, #f8fafc) 55%,
-    var(--sk-color-bg-elevated, #fff)
-  );
+  border: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-subtle);
   font-size: 0.78rem;
   font-weight: 600;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
   letter-spacing: -0.01em;
 }
 
 .menuAdminStatValue {
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1158,10 +1132,10 @@
 }
 
 .menuAdminSection {
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 82%, transparent);
+  border: 1px solid var(--sk-color-border-default);
   border-radius: 12px;
-  background: var(--sk-color-bg-elevated, #fff);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.035);
+  background: var(--sk-color-bg-elevated);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 3.5%, transparent);
   overflow: hidden;
 }
 
@@ -1171,13 +1145,8 @@
   gap: 0.55rem;
   flex-wrap: wrap;
   padding: 0.75rem 0.9rem;
-  background: color-mix(
-    in srgb,
-    var(--sk-color-bg-muted, #f8fafc) 70%,
-    var(--sk-color-bg-elevated, #fff)
-  );
-  border-bottom: 1px solid
-    color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
+  background: var(--sk-color-bg-subtle);
+  border-bottom: 1px solid var(--sk-color-border-default);
 }
 
 .menuAdminSectionTitle {
@@ -1196,12 +1165,8 @@
 .menuAdminSectionTitle:hover,
 .menuAdminSectionTitle:focus,
 .menuAdminSectionTitle:focus-visible {
-  border-color: color-mix(
-    in srgb,
-    var(--sk-color-border-default, #e2e8f0) 75%,
-    transparent
-  ) !important;
-  background: var(--sk-color-bg-elevated, #fff) !important;
+  border-color: var(--sk-color-border-default) !important;
+  background: var(--sk-color-bg-elevated) !important;
   box-shadow: none !important;
 }
 
@@ -1210,11 +1175,7 @@
   flex-direction: column;
   gap: 0.75rem;
   padding: 0.85rem 0.9rem 1rem;
-  background: color-mix(
-    in srgb,
-    var(--sk-color-bg-muted, #f8fafc) 35%,
-    var(--sk-color-bg-elevated, #fff)
-  );
+  background: var(--sk-color-bg-subtle);
 }
 
 .menuAdminItemGrid {
@@ -1228,20 +1189,20 @@
   flex-direction: column;
   gap: 0.65rem;
   padding: 0.85rem 0.9rem;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 82%, transparent);
+  border: 1px solid var(--sk-color-border-default);
   border-radius: 10px;
-  background: var(--sk-color-bg-elevated, #fff);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  background: var(--sk-color-bg-elevated);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 3%, transparent);
   transition: border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
 }
 
 .menuAdminItem:hover {
   border-color: color-mix(
     in srgb,
-    var(--sk-color-text-primary, #0f172a) 12%,
-    var(--sk-color-border-default, #e2e8f0)
+    var(--sk-color-text-primary) 12%,
+    var(--sk-color-border-default)
   );
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.045);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--sk-color-shadow) 4.5%, transparent);
 }
 
 .menuAdminItemUnavailable {
@@ -1264,7 +1225,7 @@
 .menuAdminItemPricePrefix {
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 .menuAdminItemPrice {
@@ -1284,7 +1245,7 @@
   display: grid;
   gap: 0.45rem;
   padding-top: 0.55rem;
-  border-top: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
+  border-top: 1px solid var(--sk-color-border-default);
 }
 
 .menuAdminPortionHead {
@@ -1309,7 +1270,7 @@
 
 .menuAdminPortionHint {
   font-size: 0.75rem;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 .menuAdminItemMeta {
@@ -1318,13 +1279,13 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding-top: 0.55rem;
-  border-top: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
+  border-top: 1px solid var(--sk-color-border-default);
 }
 
 .menuAdminItemMetaLabel {
   font-size: 0.75rem;
   font-weight: 550;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 .menuAdminDeleteSection {
@@ -1333,11 +1294,11 @@
   padding: 0.25rem 0.45rem !important;
   font-size: 0.75rem !important;
   font-weight: 550 !important;
-  color: var(--sk-color-text-secondary, #94a3b8) !important;
+  color: var(--sk-color-text-secondary) !important;
 }
 
 .menuAdminDeleteSection:hover:not(:disabled) {
-  color: var(--sk-color-danger, #dc2626) !important;
+  color: var(--sk-color-danger-text) !important;
   background: transparent !important;
 }
 
@@ -1347,17 +1308,13 @@
 }
 
 .paymentCreditSummary {
-  border-color: color-mix(
-    in srgb,
-    #d97706 35%,
-    var(--sk-color-border-default, var(--border-color, #e2e8f0))
-  );
-  background: color-mix(in srgb, #f59e0b 6%, var(--sk-color-bg-elevated, #fff));
+  border-color: color-mix(in srgb, var(--sk-color-warning) 35%, var(--sk-color-border-default));
+  background: color-mix(in srgb, var(--sk-color-warning) 6%, var(--sk-color-bg-elevated));
 }
 
 /* Payment method split */
 .requiredMark {
-  color: #dc2626;
+  color: var(--sk-color-danger-text);
   font-weight: 600;
 }
 
@@ -1374,18 +1331,18 @@
 }
 
 .tenderBadgeCash {
-  background: color-mix(in srgb, #10b981 10%, transparent);
-  color: #047857;
+  background: color-mix(in srgb, var(--sk-color-success) 10%, transparent);
+  color: var(--sk-color-success-text);
 }
 
 .tenderBadgeOnline {
-  background: color-mix(in srgb, #355a82 10%, transparent);
-  color: #355a82;
+  background: color-mix(in srgb, var(--sk-color-accent) 10%, transparent);
+  color: var(--sk-color-accent-text);
 }
 
 .tenderBadgeCredit {
-  background: color-mix(in srgb, #d97706 12%, transparent);
-  color: #b45309;
+  background: color-mix(in srgb, var(--sk-color-warning) 12%, transparent);
+  color: var(--sk-color-warning-text);
 }
 
 .tenderPrefix {
@@ -1394,7 +1351,7 @@
   top: 50%;
   transform: translateY(-50%);
   font-weight: 500;
-  color: var(--sk-color-text-secondary, var(--text-secondary));
+  color: var(--sk-color-text-secondary);
   pointer-events: none;
 }
 
@@ -1405,14 +1362,14 @@
 
 .tenderCreditHighlight {
   font-variant-numeric: tabular-nums;
-  color: #b45309;
+  color: var(--sk-color-warning-text);
 }
 
 /* History filters */
 .historyFiltersBar {
   margin-bottom: 1.5rem;
   padding-bottom: 1.25rem;
-  border-bottom: 1px solid var(--sk-color-border-default, var(--border-color));
+  border-bottom: 1px solid var(--sk-color-border-default);
 }
 
 .historyFilterField {
@@ -1443,12 +1400,12 @@
 .historyHintNew {
   padding: 0.2rem 0.55rem;
   border-radius: 999px;
-  background: color-mix(in srgb, #059669 10%, white);
-  border: 1px solid color-mix(in srgb, #059669 18%, transparent);
+  background: color-mix(in srgb, var(--sk-color-success) 10%, var(--sk-color-bg-elevated));
+  border: 1px solid color-mix(in srgb, var(--sk-color-success) 18%, transparent);
 }
 
 .historyNewLabel {
-  color: #047857;
+  color: var(--sk-color-success-text);
   letter-spacing: 0.01em;
 }
 
@@ -1457,14 +1414,14 @@
   max-width: 100%;
   padding: 0.5rem 0.65rem 0.55rem;
   border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
+  border: 1px solid var(--sk-color-border-default);
   background: linear-gradient(
     135deg,
-    color-mix(in srgb, #0f766e 6%, #ffffff) 0%,
-    color-mix(in srgb, #f8fafc 96%, #ffffff) 48%,
-    #ffffff 100%
+    color-mix(in srgb, var(--sk-color-category-4) 6%, var(--sk-color-bg-elevated)) 0%,
+    var(--sk-color-bg-subtle) 48%,
+    var(--sk-color-bg-elevated) 100%
   );
-  box-shadow: 0 1px 0 color-mix(in srgb, #0f172a 3%, transparent);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--sk-color-shadow) 3%, transparent);
   position: relative;
   overflow: hidden;
 }
@@ -1476,7 +1433,7 @@
   top: 0;
   bottom: 0;
   width: 3px;
-  background: color-mix(in srgb, #0f766e 72%, #94a3b8);
+  background: color-mix(in srgb, var(--sk-color-category-4) 72%, var(--sk-color-text-muted));
   border-radius: 10px 0 0 10px;
 }
 
@@ -1486,7 +1443,7 @@
 }
 
 .historyLabel {
-  color: #0f766e;
+  color: var(--sk-color-category-4);
   letter-spacing: 0.01em;
 }
 
@@ -1498,8 +1455,8 @@
   height: 1.25rem;
   padding: 0 0.35rem;
   border-radius: 999px;
-  background: color-mix(in srgb, #0f766e 12%, white);
-  color: #0f766e;
+  background: color-mix(in srgb, var(--sk-color-category-4) 12%, var(--sk-color-bg-elevated));
+  color: var(--sk-color-category-4);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   font-size: 0.6875rem;
@@ -1511,63 +1468,12 @@
   height: auto;
   padding: 0.15rem 0.35rem;
   border-radius: 999px;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 .historyToggle.historyToggle:hover:not(:disabled) {
-  background: color-mix(in srgb, #0f766e 8%, white);
-  color: #0f766e;
-}
-
-/*
- * Dark mode for the customer-history hints.
- *
- * These were authored light-only: they mix accents into a literal `white` and
- * pin text to a fixed dark teal. The surrounding text colours come from
- * `--sk-color-text-*`, which do flip, so in dark mode the card kept its white
- * gradient while the text turned light — the "Bought before" detail line ended
- * up white-on-white. Mixing into `--sk-color-bg-surface` instead keeps the tint
- * but follows the theme, and the accents lighten so they stay legible on a dark
- * surface rather than sinking into it.
- */
-[data-theme='dark'] .historyHintNew {
-  background: color-mix(in srgb, #34d399 14%, var(--sk-color-bg-surface, #111827));
-  border-color: color-mix(in srgb, #34d399 30%, transparent);
-}
-
-[data-theme='dark'] .historyNewLabel {
-  color: #6ee7b7;
-}
-
-[data-theme='dark'] .historyHintCard {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, #2dd4bf 12%, var(--sk-color-bg-surface, #111827)) 0%,
-    var(--sk-color-bg-surface, #111827) 60%
-  );
-  box-shadow: none;
-}
-
-[data-theme='dark'] .historyHintCard::before {
-  background: color-mix(in srgb, #2dd4bf 65%, #475569);
-}
-
-[data-theme='dark'] .historyLabel {
-  color: #5eead4;
-}
-
-[data-theme='dark'] .historyCountChip {
-  background: color-mix(in srgb, #2dd4bf 20%, transparent);
-  color: #5eead4;
-}
-
-[data-theme='dark'] .historyToggle.historyToggle:hover:not(:disabled) {
-  background: color-mix(in srgb, #2dd4bf 16%, transparent);
-  color: #5eead4;
-}
-
-[data-theme='dark'] .historyInvoiceChip {
-  background: var(--sk-color-bg-elevated, #1e293b);
+  background: color-mix(in srgb, var(--sk-color-category-4) 8%, var(--sk-color-bg-elevated));
+  color: var(--sk-color-category-4);
 }
 
 .historyEntryList {
@@ -1582,8 +1488,7 @@
 .historyEntryItemBorder {
   margin-top: 0.2rem;
   padding-top: 0.35rem;
-  border-top: 1px dashed
-    color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 92%, transparent);
+  border-top: 1px dashed var(--sk-color-border-default);
 }
 
 .historyEntryRow {
@@ -1618,13 +1523,13 @@
   margin-left: 0.35rem;
   padding: 0.12rem 0.45rem;
   border-radius: 999px;
-  background: color-mix(in srgb, #ffffff 70%, #f1f5f9);
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
+  background: var(--sk-color-bg-subtle);
+  border: 1px solid var(--sk-color-border-default);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.65rem;
   letter-spacing: -0.01em;
   white-space: nowrap;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 .historyChevron {
@@ -1669,22 +1574,19 @@
 }
 
 .historySubrowTr {
-  background: color-mix(in srgb, #0f766e 5%, #f8fafc) !important;
+  background: color-mix(
+    in srgb,
+    var(--sk-color-category-4) 5%,
+    var(--sk-color-bg-surface)
+  ) !important;
 }
 
 .historySubrowTr:hover {
-  background: color-mix(in srgb, #0f766e 7%, #f8fafc) !important;
-}
-
-/* The light rule is 95% #f8fafc — effectively white, and it never flips, so this
-   full-width subrow stayed a white band across a dark grid. Keep the teal tint,
-   mix it into the surface instead. */
-[data-theme='dark'] .historySubrowTr {
-  background: color-mix(in srgb, #2dd4bf 10%, var(--sk-color-bg-surface, #111827)) !important;
-}
-
-[data-theme='dark'] .historySubrowTr:hover {
-  background: color-mix(in srgb, #2dd4bf 15%, var(--sk-color-bg-surface, #111827)) !important;
+  background: color-mix(
+    in srgb,
+    var(--sk-color-category-4) 7%,
+    var(--sk-color-bg-surface)
+  ) !important;
 }
 
 .historySubrowCell {
@@ -1696,7 +1598,7 @@
 /* Quotation stack */
 .quotationStack {
   margin-bottom: 0.85rem;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 3%, transparent);
 }
 
 .quotationScroll {
@@ -1706,13 +1608,9 @@
 }
 
 .quotationPill {
-  border-color: color-mix(
-    in srgb,
-    var(--sk-color-border-default, #e2e8f0) 95%,
-    transparent
-  ) !important;
+  border-color: var(--sk-color-border-default) !important;
   background: transparent !important;
-  color: var(--sk-color-text-primary, #0f172a) !important;
+  color: var(--sk-color-text-primary) !important;
   border-radius: 6px !important;
   min-height: 1.85rem !important;
   padding: 0.2rem 0.65rem !important;
@@ -1723,20 +1621,18 @@
   flex-shrink: 0;
   border-radius: 8px !important;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 92%, transparent) !important;
-  background: var(--sk-color-bg-elevated, #fff) !important;
+  border: 1px solid var(--sk-color-border-default) !important;
+  background: var(--sk-color-bg-elevated) !important;
 }
 
 .quotationTabActive {
-  border-color: color-mix(in srgb, #355a82 45%, transparent) !important;
-  background: color-mix(in srgb, #eff6ff 85%, #fff) !important;
+  border-color: color-mix(in srgb, var(--sk-color-accent) 45%, transparent) !important;
+  background: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--sk-color-highlight) 8%, var(--sk-color-bg-elevated)) 85%,
+    var(--sk-color-bg-elevated)
+  ) !important;
   box-shadow: none;
-}
-
-/* Same pale-blue-on-literal-white problem as .viewToggleActive above. */
-[data-theme='dark'] .quotationTabActive {
-  border-color: color-mix(in srgb, var(--sk-color-brand, #93c5fd) 45%, transparent) !important;
-  background: var(--sk-color-brand-soft, rgba(147, 197, 253, 0.18)) !important;
 }
 
 .quotationTabBtn {
@@ -1752,12 +1648,11 @@
   width: 1.7rem;
   flex-shrink: 0;
   border-radius: 0;
-  border-left: 1px solid
-    color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
+  border-left: 1px solid var(--sk-color-border-default);
 }
 
 .billingAside {
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 3%, transparent);
 }
 
 .billingAsideHeader {
@@ -1771,13 +1666,13 @@
   font-size: 0.9375rem;
   font-weight: 650;
   letter-spacing: -0.01em;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 
 .billingAsideHint {
   margin: 0;
   font-size: 0.75rem;
-  color: var(--sk-color-text-secondary, #94a3b8);
+  color: var(--sk-color-text-secondary);
 }
 
 .billingAnalyticsLabel {
@@ -1786,12 +1681,12 @@
   font-weight: 650;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--sk-color-text-secondary, #94a3b8);
+  color: var(--sk-color-text-secondary);
 }
 
 /* Process / history underline tabs */
 .processTabBar {
-  border-bottom: 1px solid var(--sk-color-border-default, var(--border-color));
+  border-bottom: 1px solid var(--sk-color-border-default);
 }
 
 .processTab {
@@ -1802,7 +1697,7 @@
 }
 
 .processTabActive {
-  border-bottom-color: #355a82;
+  border-bottom-color: var(--sk-color-accent);
 }
 
 .helperLine {
@@ -1821,15 +1716,9 @@
 
 .selectedCard {
   cursor: pointer;
-  border-color: #355a82 !important;
-  box-shadow: 0 0 0 3px color-mix(in srgb, #355a82 18%, transparent);
-  background: color-mix(in srgb, #355a82 4%, var(--sk-color-bg-elevated, #fff));
-}
-
-/* Background now follows the theme (see the bg-elevated mix above); this text
-   colour was pinned dark and would otherwise sit dark-on-dark. */
-[data-theme='dark'] .selectedCard {
-  color: var(--sk-color-brand, #93c5fd);
+  border-color: var(--sk-color-accent) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sk-color-accent) 18%, transparent);
+  background: color-mix(in srgb, var(--sk-color-accent) 4%, var(--sk-color-bg-elevated));
 }
 
 .clickableCard {
@@ -1839,15 +1728,15 @@
 }
 
 .clickableCard:hover {
-  border-color: color-mix(in srgb, #355a82 45%, var(--sk-color-border-default, #e2e8f0));
-  box-shadow: 0 4px 14px color-mix(in srgb, #0f172a 6%, transparent);
-  background: color-mix(in srgb, #355a82 2.5%, var(--sk-color-bg-elevated, #fff));
+  border-color: color-mix(in srgb, var(--sk-color-accent) 45%, var(--sk-color-border-default));
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--sk-color-shadow) 6%, transparent);
+  background: color-mix(in srgb, var(--sk-color-accent) 2.5%, var(--sk-color-bg-elevated));
 }
 
 .clickableCard:focus-visible {
   outline: none;
-  border-color: #355a82;
-  box-shadow: 0 0 0 3px color-mix(in srgb, #355a82 22%, transparent);
+  border-color: var(--sk-color-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sk-color-accent) 22%, transparent);
 }
 
 .clickableCard:active {
@@ -1882,7 +1771,7 @@
   font-size: 1.05rem;
   font-weight: 700;
   letter-spacing: -0.015em;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
   line-height: 1.25;
 }
 
@@ -1892,7 +1781,7 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--sk-color-text-secondary, #94a3b8);
+  color: var(--sk-color-text-secondary);
 }
 
 .salePickGrid {
@@ -1920,14 +1809,14 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--sk-color-text-secondary, #94a3b8);
+  color: var(--sk-color-text-secondary);
 }
 
 .salePickValue {
   margin: 0;
   font-size: 0.875rem;
   font-weight: 500;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1940,7 +1829,7 @@
 }
 
 .salePickValueMuted {
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
   font-weight: 500;
 }
 
@@ -1949,13 +1838,13 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem 0.85rem;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
   font-size: 0.8125rem;
 }
 
 .salePickMetaStrong {
   font-weight: 600;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1965,13 +1854,13 @@
   align-self: center;
   gap: 0.35rem;
   flex-shrink: 0;
-  color: #355a82;
+  color: var(--sk-color-accent-text);
   font-size: 0.8125rem;
   font-weight: 600;
 }
 
 .salePickActionMuted {
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 .paymentMethodChip {
@@ -1982,8 +1871,8 @@
 }
 
 .paymentMethodChipIdle {
-  background: var(--sk-color-bg-canvas, #fff) !important;
-  border-color: var(--sk-color-border-default, #e2e8f0) !important;
+  background: var(--sk-color-bg-elevated) !important;
+  border-color: var(--sk-color-border-default) !important;
 }
 
 .qtyStepper {
@@ -2021,9 +1910,10 @@
 .returnDetailPanel {
   margin: 0;
   padding: 1.15rem 1.25rem 1.25rem;
-  border-top: 1px solid color-mix(in srgb, #355a82 18%, var(--sk-color-border-default, #e2e8f0));
-  background: color-mix(in srgb, #355a82 3.5%, var(--sk-color-bg-elevated, #fff));
-  border-radius: 0 0 var(--sk-radius-md, 8px) var(--sk-radius-md, 8px);
+  border-top: 1px solid
+    color-mix(in srgb, var(--sk-color-accent) 18%, var(--sk-color-border-default));
+  background: color-mix(in srgb, var(--sk-color-accent) 3.5%, var(--sk-color-bg-elevated));
+  border-radius: 0 0 var(--sk-radius-md) var(--sk-radius-md);
 }
 
 .salePickHeader {
@@ -2031,7 +1921,7 @@
 }
 
 .salePickHeader:focus-visible {
-  outline: 2px solid color-mix(in srgb, #355a82 45%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--sk-color-accent) 45%, transparent);
   outline-offset: -2px;
 }
 
@@ -2058,7 +1948,7 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
   line-height: 1.2;
 }
 
@@ -2078,7 +1968,7 @@
   gap: 0.5rem;
   margin-top: 0.85rem;
   padding-top: 0.85rem;
-  border-top: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 90%, transparent);
+  border-top: 1px solid var(--sk-color-border-default);
 }
 
 .historyRecordFooterAfterItems {
@@ -2089,8 +1979,8 @@
 .historyItemsPanel {
   margin: 0;
   padding: 1rem 1.25rem 1.15rem;
-  border-top: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 92%, transparent);
-  background: color-mix(in srgb, #0f172a 2%, var(--sk-color-bg-elevated, #fff));
+  border-top: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-subtle);
 }
 
 .rowActionsCell {
@@ -2104,11 +1994,11 @@
 }
 
 .rowRemoveButton {
-  color: var(--sk-color-danger);
+  color: var(--sk-color-danger-text);
 }
 
 .rowRemoveButton:hover:not(:disabled) {
-  color: var(--sk-color-danger);
+  color: var(--sk-color-danger-text);
   background: color-mix(in srgb, var(--sk-color-danger) 12%, transparent);
 }
 
@@ -2125,13 +2015,13 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 .historyItemsTable :global(th) {
   font-size: 0.75rem !important;
   font-weight: 600 !important;
-  color: var(--sk-color-text-secondary, #64748b) !important;
+  color: var(--sk-color-text-secondary) !important;
 }
 
 .historyItemsTable :global(td) {
@@ -2140,42 +2030,42 @@
 }
 
 .estimateBar {
-  background: var(--sk-color-bg-canvas, var(--bg-primary));
+  background: var(--sk-color-bg-elevated);
 }
 
 .estimateCreditBar {
-  background: var(--hover-bg, rgba(59, 130, 246, 0.06));
+  background: var(--hover-bg);
 }
 
 .paymentSectionTop {
   margin-top: 0.5rem;
   padding-top: 1rem;
-  border-top: 1px solid var(--sk-color-border-default, var(--border-color));
+  border-top: 1px solid var(--sk-color-border-default);
 }
 
 .checkoutTotalRow {
   padding: 1rem 0;
   margin-top: 0.5rem;
-  border-top: 2px solid var(--sk-color-border-default, var(--border-color));
+  border-top: 2px solid var(--sk-color-border-default);
 }
 
 .checkoutLineRow {
   padding: 0.75rem 0;
-  border-bottom: 1px solid var(--sk-color-border-default, var(--border-color));
+  border-bottom: 1px solid var(--sk-color-border-default);
 }
 
 .successCheck {
   width: 100px;
   height: 100px;
   border-radius: 50%;
-  background: #10b981;
+  background: var(--sk-color-success);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .successCheckMark {
-  color: #fff;
+  color: var(--sk-color-on-accent);
   font-size: 3rem;
   line-height: 1;
 }
@@ -2185,7 +2075,7 @@
 }
 
 .creditLink {
-  color: #047857;
+  color: var(--sk-color-success-text);
   font-weight: 600;
   text-decoration: none;
 }
@@ -2205,12 +2095,12 @@
 .cardSectionDivider {
   margin-bottom: 1.5rem;
   padding-bottom: 1rem;
-  border-bottom: 1px solid var(--sk-color-border-default, var(--border-color));
+  border-bottom: 1px solid var(--sk-color-border-default);
 }
 
 .hairlineRule {
   height: 1px;
-  background: var(--sk-color-border-default, var(--border-color));
+  background: var(--sk-color-border-default);
   margin: 0.5rem 0;
 }
 
@@ -2242,13 +2132,13 @@
 .softDivider {
   margin-top: 0.5rem;
   padding-top: 0.5rem;
-  border-top: 1px solid var(--sk-color-border-default, var(--border-color));
+  border-top: 1px solid var(--sk-color-border-default);
 }
 
 .priceGrandRow {
   margin-top: 0.5rem;
   padding-top: 0.75rem;
-  border-top: 2px solid var(--sk-color-border-default, var(--border-color));
+  border-top: 2px solid var(--sk-color-border-default);
 }
 
 .priceGrandValue {
@@ -2281,7 +2171,7 @@
 
 .filterToolbarBottom {
   padding-bottom: 0.25rem;
-  border-bottom: 1px solid var(--sk-color-border-default, var(--border-color));
+  border-bottom: 1px solid var(--sk-color-border-default);
 }
 
 .qtyInputMd {
@@ -2289,8 +2179,8 @@
 }
 
 .correctionGroup {
-  border: 1px solid var(--sk-color-border-default, var(--border-color));
-  border-radius: var(--sk-radius-md, 8px);
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-md);
   padding: 0.9rem 1rem 0.55rem;
 }
 
@@ -2313,7 +2203,7 @@
 
 .correctionMetaCell {
   white-space: nowrap;
-  color: var(--sk-color-text-secondary, var(--text-secondary));
+  color: var(--sk-color-text-secondary);
   font-size: 0.8125rem;
 }
 
@@ -2344,7 +2234,7 @@
 }
 
 .statusMuted {
-  color: var(--sk-color-text-secondary, var(--text-secondary));
+  color: var(--sk-color-text-secondary);
   font-size: 0.8125rem;
 }
 
@@ -2360,10 +2250,10 @@
 .searchResultCard:hover {
   border-color: color-mix(
     in srgb,
-    var(--sk-color-text-primary, #0f172a) 14%,
+    var(--sk-color-text-primary) 14%,
     var(--sk-color-border-default)
   );
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--sk-color-shadow) 5%, transparent);
 }
 
 .searchResultBody {
@@ -2386,7 +2276,7 @@
   font-size: 1.05rem;
   font-weight: 600;
   line-height: 1.3;
-  color: var(--sk-color-text-primary, var(--text-primary));
+  color: var(--sk-color-text-primary);
   letter-spacing: -0.015em;
 }
 
@@ -2400,8 +2290,8 @@
 }
 
 .searchResultBadgeBasic {
-  background: var(--sk-color-bg-muted, #f1f5f9);
-  color: var(--sk-color-text-secondary, #475569);
+  background: var(--sk-color-bg-muted);
+  color: var(--sk-color-text-secondary);
 }
 
 .searchResultStack {
@@ -2418,13 +2308,13 @@
   margin: 0;
   font-size: 0.8125rem;
   line-height: 1.4;
-  color: var(--sk-color-text-secondary, var(--text-secondary));
+  color: var(--sk-color-text-secondary);
 }
 
 .searchResultLineStrong {
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--sk-color-text-primary, var(--text-primary));
+  color: var(--sk-color-text-primary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2433,7 +2323,7 @@
   height: 1px;
   border: 0;
   margin: 0;
-  background: var(--sk-color-border-default, var(--border-color));
+  background: var(--sk-color-border-default);
 }
 
 .searchResultChips {
@@ -2446,10 +2336,10 @@
   display: inline-flex;
   align-items: center;
   padding: 0.15rem 0.45rem;
-  border-radius: var(--sk-radius-full, 999px);
-  border: 1px solid var(--sk-color-border-default, var(--border-color));
+  border-radius: var(--sk-radius-full);
+  border: 1px solid var(--sk-color-border-default);
   background: transparent;
-  color: var(--sk-color-text-secondary, #475569);
+  color: var(--sk-color-text-secondary);
   font-size: 0.7rem;
   font-weight: 500;
   line-height: 1.2;
@@ -2458,7 +2348,7 @@
 .searchResultDesc {
   margin: 0;
   font-size: 0.8125rem;
-  color: var(--sk-color-text-secondary, var(--text-secondary));
+  color: var(--sk-color-text-secondary);
   font-style: italic;
   line-height: 1.4;
   display: -webkit-box;
@@ -2477,11 +2367,11 @@
   font-weight: 700;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 
 .searchResultStockLow {
-  color: var(--sk-color-danger, #dc2626);
+  color: var(--sk-color-danger-text);
 }
 
 .searchResultMetrics {
@@ -2497,7 +2387,7 @@
   font-weight: 650;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--sk-color-text-secondary, #94a3b8);
+  color: var(--sk-color-text-secondary);
 }
 
 .searchResultMetricValue {
@@ -2505,7 +2395,7 @@
   font-size: 0.8125rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
   line-height: 1.3;
 }
 
@@ -2542,7 +2432,7 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 1.15rem 1.35rem;
-  border-bottom: 1px solid var(--sk-color-border-default, var(--border-color));
+  border-bottom: 1px solid var(--sk-color-border-default);
   flex-shrink: 0;
 }
 
@@ -2560,17 +2450,17 @@
   width: 2.75rem;
   height: 2.75rem;
   flex-shrink: 0;
-  border-radius: var(--sk-radius-md, 10px);
-  background: color-mix(in srgb, var(--sk-color-brand, #355a82) 12%, transparent);
-  color: var(--sk-color-brand, #355a82);
+  border-radius: var(--sk-radius-md);
+  background: color-mix(in srgb, var(--sk-color-brand) 12%, transparent);
+  color: var(--sk-color-accent-text);
 }
 
 .detailSection {
   margin-bottom: 1.35rem;
   padding: 1rem 1.05rem;
-  border: 1px solid var(--sk-color-border-default, var(--border-color));
-  border-radius: var(--sk-radius-lg, 12px);
-  background: var(--sk-color-bg-elevated, #fff);
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-lg);
+  background: var(--sk-color-bg-elevated);
 }
 
 .detailSectionHeader {
@@ -2579,7 +2469,7 @@
   gap: 0.55rem;
   margin-bottom: 0.9rem;
   padding-bottom: 0.65rem;
-  border-bottom: 1px solid var(--sk-color-border-default, var(--border-color));
+  border-bottom: 1px solid var(--sk-color-border-default);
 }
 
 .detailSectionIcon {
@@ -2588,9 +2478,9 @@
   width: 1.85rem;
   height: 1.85rem;
   flex-shrink: 0;
-  border-radius: var(--sk-radius-md, 8px);
-  background: color-mix(in srgb, var(--sk-color-brand, #355a82) 10%, transparent);
-  color: var(--sk-color-brand, #355a82);
+  border-radius: var(--sk-radius-md);
+  background: color-mix(in srgb, var(--sk-color-brand) 10%, transparent);
+  color: var(--sk-color-accent-text);
 }
 
 .detailFieldRow {
@@ -2609,8 +2499,8 @@
   margin-top: 0.1rem;
   flex-shrink: 0;
   border-radius: 999px;
-  background: var(--sk-color-bg-muted, #f1f5f9);
-  color: var(--sk-color-text-secondary, #64748b);
+  background: var(--sk-color-bg-muted);
+  color: var(--sk-color-text-secondary);
 }
 
 .detailFieldBody {
@@ -2628,13 +2518,13 @@
   height: 1.75rem;
   flex-shrink: 0;
   border-radius: 999px;
-  background: var(--sk-color-bg-muted, #f1f5f9);
-  color: var(--sk-color-text-secondary, #64748b);
+  background: var(--sk-color-bg-muted);
+  color: var(--sk-color-text-secondary);
 }
 
 .detailCardPricing .detailCardIcon {
-  background: color-mix(in srgb, var(--sk-color-brand, #355a82) 12%, transparent);
-  color: var(--sk-color-brand, #355a82);
+  background: color-mix(in srgb, var(--sk-color-brand) 12%, transparent);
+  color: var(--sk-color-accent-text);
 }
 
 /* Print invoice — printer type choice cards */
@@ -2656,9 +2546,9 @@
   padding: 0.875rem 1rem !important;
   text-align: left;
   cursor: pointer;
-  border: 1px solid var(--sk-color-border-default, #e2e8f0) !important;
-  border-radius: var(--sk-radius-lg, 12px) !important;
-  background: var(--sk-color-bg-elevated, #fff) !important;
+  border: 1px solid var(--sk-color-border-default) !important;
+  border-radius: var(--sk-radius-lg) !important;
+  background: var(--sk-color-bg-elevated) !important;
   box-shadow: none !important;
   color: inherit !important;
   font: inherit !important;
@@ -2667,23 +2557,15 @@
 }
 
 .printOption:hover:not(:disabled) {
-  border-color: color-mix(
-    in srgb,
-    var(--sk-color-brand, #355a82) 40%,
-    var(--sk-color-border-default, #e2e8f0)
-  );
-  box-shadow: 0 4px 14px color-mix(in srgb, #0f172a 5%, transparent);
-  background: color-mix(
-    in srgb,
-    var(--sk-color-brand, #355a82) 2.5%,
-    var(--sk-color-bg-elevated, #fff)
-  );
+  border-color: color-mix(in srgb, var(--sk-color-brand) 40%, var(--sk-color-border-default));
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--sk-color-shadow) 5%, transparent);
+  background: color-mix(in srgb, var(--sk-color-brand) 2.5%, var(--sk-color-bg-elevated));
 }
 
 .printOption:focus-visible {
   outline: none;
-  border-color: var(--sk-color-brand, #355a82);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sk-color-brand, #355a82) 22%, transparent);
+  border-color: var(--sk-color-brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sk-color-brand) 22%, transparent);
 }
 
 .printOption:disabled {
@@ -2692,22 +2574,14 @@
 }
 
 .printOptionSelected {
-  border-color: var(--sk-color-brand, #355a82);
-  background: color-mix(
-    in srgb,
-    var(--sk-color-brand, #355a82) 6%,
-    var(--sk-color-bg-elevated, #fff)
-  );
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sk-color-brand, #355a82) 16%, transparent);
+  border-color: var(--sk-color-brand);
+  background: color-mix(in srgb, var(--sk-color-brand) 6%, var(--sk-color-bg-elevated));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sk-color-brand) 16%, transparent);
 }
 
 .printOptionSelected:hover:not(:disabled) {
-  border-color: var(--sk-color-brand, #355a82);
-  background: color-mix(
-    in srgb,
-    var(--sk-color-brand, #355a82) 7%,
-    var(--sk-color-bg-elevated, #fff)
-  );
+  border-color: var(--sk-color-brand);
+  background: color-mix(in srgb, var(--sk-color-brand) 7%, var(--sk-color-bg-elevated));
 }
 
 .printOptionIcon {
@@ -2716,14 +2590,14 @@
   width: 2.5rem;
   height: 2.5rem;
   flex-shrink: 0;
-  border-radius: var(--sk-radius-md, 8px);
-  background: var(--sk-color-bg-muted, #f1f5f9);
-  color: var(--sk-color-text-secondary, #64748b);
+  border-radius: var(--sk-radius-md);
+  background: var(--sk-color-bg-muted);
+  color: var(--sk-color-text-secondary);
 }
 
 .printOptionSelected .printOptionIcon {
-  background: color-mix(in srgb, var(--sk-color-brand, #355a82) 14%, transparent);
-  color: var(--sk-color-brand, #355a82);
+  background: color-mix(in srgb, var(--sk-color-brand) 14%, transparent);
+  color: var(--sk-color-accent-text);
 }
 
 .printOptionBody {
@@ -2738,13 +2612,13 @@
   font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.3;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 
 .printOptionDesc {
   font-size: 0.8125rem;
   line-height: 1.35;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 .printOptionRadio {
@@ -2752,29 +2626,23 @@
   height: 1.125rem;
   flex-shrink: 0;
   border-radius: 999px;
-  border: 2px solid var(--sk-color-border-strong, #cbd5e1);
-  background: var(--sk-color-bg-elevated, #fff);
+  border: 2px solid var(--sk-color-border-strong);
+  background: var(--sk-color-bg-elevated);
   box-sizing: border-box;
   transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .printOptionSelected .printOptionRadio {
-  border-color: var(--sk-color-brand, #355a82);
-  background: var(--sk-color-brand, #355a82);
-  box-shadow: inset 0 0 0 3px var(--sk-color-bg-elevated, #fff);
+  border-color: var(--sk-color-brand);
+  background: var(--sk-color-brand);
+  box-shadow: inset 0 0 0 3px var(--sk-color-bg-elevated);
 }
 
-/* Accent + semantic text pinned to 700-weight shades picked for white
-   backgrounds. Same hues, light enough to read on a dark surface. */
-[data-theme='dark'] .cartLineName:hover:not(:disabled),
-[data-theme='dark'] .tenderBadgeOnline,
-[data-theme='dark'] .processTabActive,
-[data-theme='dark'] .clickableCard:focus-visible,
-[data-theme='dark'] .salePickAction {
-  color: var(--sk-color-brand, #93c5fd);
+/* Flat in every mode: one colour per surface instead of a light-to-dark fade. */
+[data-theme] .detailCardPricing {
+  background: color-mix(in srgb, var(--sk-color-highlight) 8%, transparent);
 }
 
-[data-theme='dark'] .tenderBadgeCash,
-[data-theme='dark'] .creditLink {
-  color: #6ee7b7;
+[data-theme] .historyHintCard {
+  background: var(--sk-color-bg-subtle);
 }

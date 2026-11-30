@@ -477,7 +477,7 @@ export function BarcodesPage() {
                           selected
                             ? {
                                 background:
-                                  'color-mix(in srgb, var(--sk-color-brand, #1e3a5f) 10%, white)',
+                                  'color-mix(in srgb, var(--sk-color-accent) 10%, var(--sk-color-bg-elevated))',
                               }
                             : undefined
                         }
