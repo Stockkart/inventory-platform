@@ -51,9 +51,9 @@ import { AskLeaveModal } from '../ui/AskLeaveModal';
 import { AttendanceCalendar } from '../ui/AttendanceCalendar';
 import { CheckInCard } from '../ui/CheckInCard';
 import { paymentText } from '../ui/EmployeeProfileTab';
-import { HrInbox } from '../ui/HrInbox';
 import { LeaveBalancesTable } from '../ui/LeaveBalancesTable';
 import { LeaveRequestsTable } from '../ui/LeaveRequestsTable';
+import { MyPairingCard } from '../ui/MyPairingCard';
 
 /** Months a request touches (YYYY-MM), first and last. */
 function monthsOf(r: LeaveRequestResponse): string[] {
@@ -287,8 +287,10 @@ export function MyHrPage() {
   const me = profile.data;
   return (
     <Stack gap="lg">
-      <PageHeader description="Your own attendance, leave and payslips." actions={<HrInbox />} />
+      <PageHeader description="Your own attendance, leave and payslips." />
       <CheckInCard />
+      {/* Own Attendance app pairing (R2.13); the card renders only for a linked employee. */}
+      <MyPairingCard />
       {profile.error ? <Alert variant="danger">{profile.error.message}</Alert> : null}
       {me ? (
         <Card>

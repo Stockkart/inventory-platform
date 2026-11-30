@@ -85,10 +85,10 @@
   color: var(--sk-color-text-inverse);
 }
 .color-danger {
-  color: var(--sk-color-danger);
+  color: var(--sk-color-danger-text);
 }
 .color-success {
-  color: var(--sk-color-success);
+  color: var(--sk-color-success-text);
 }
 
 .weight-normal {

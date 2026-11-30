@@ -16,14 +16,14 @@ interface ProfitByGroupPieChartProps {
 }
 
 const COLORS = [
-  '#3b82f6',
-  '#06b6d4',
-  '#f59e0b',
-  '#10b981',
-  '#6366f1',
-  '#ec4899',
-  '#14b8a6',
-  '#8b5cf6',
+  'var(--sk-color-category-1)',
+  'var(--sk-color-highlight-alt)',
+  'var(--sk-color-category-5)',
+  'var(--sk-color-success)',
+  'var(--sk-color-highlight)',
+  'var(--sk-color-category-3)',
+  'var(--sk-color-category-4)',
+  'var(--sk-color-category-6)',
 ];
 
 export function ProfitByGroupPieChart({ data, groupBy }: ProfitByGroupPieChartProps) {
@@ -86,7 +86,7 @@ export function ProfitByGroupPieChart({ data, groupBy }: ProfitByGroupPieChartPr
                 return `${name}: ${(percent * 100).toFixed(0)}%`;
               }}
               outerRadius={120}
-              fill="#8884d8"
+              fill="var(--sk-color-category-1)"
               dataKey="value"
             >
               {pieData.map((entry, index) => (
@@ -109,7 +109,7 @@ export function ProfitByGroupPieChart({ data, groupBy }: ProfitByGroupPieChartPr
               }}
               contentStyle={{
                 backgroundColor: 'white',
-                border: '1px solid #e5e7eb',
+                border: '1px solid var(--sk-color-border-default)',
                 borderRadius: '6px',
                 padding: '8px',
               }}
