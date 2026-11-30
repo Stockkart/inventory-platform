@@ -26,7 +26,7 @@
 
 .navButton:hover {
   border-color: var(--sk-color-brand);
-  color: var(--sk-color-brand);
+  color: var(--sk-color-accent-text);
   background: var(--sk-color-bg-canvas);
 }
 

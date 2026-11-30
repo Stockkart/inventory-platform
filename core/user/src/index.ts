@@ -38,6 +38,7 @@ export {
   VendorEditForm,
   ShopProfileForm,
   InvoiceSettingsSection,
+  AppearanceSection,
   InvoiceSeriesSection,
   InviteForm,
   RoleBadge,

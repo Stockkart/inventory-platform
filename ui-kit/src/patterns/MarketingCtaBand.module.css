@@ -1,53 +1,44 @@
+/* Closing call to action: plain page, one large line, the buttons. */
 .band {
   width: 100%;
-  padding-block: var(--sk-space-marketing-y);
   padding-inline: var(--sk-space-lg);
-  background: var(--sk-gradient-brand);
-  position: relative;
-  overflow: hidden;
-}
-
-.band::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-      ellipse 60% 80% at 10% 20%,
-      rgba(255, 255, 255, 0.18),
-      transparent 55%
-    ),
-    radial-gradient(ellipse 50% 60% at 90% 80%, rgba(255, 255, 255, 0.12), transparent 50%);
-  pointer-events: none;
+  background: var(--sk-color-bg-canvas);
 }
 
 .inner {
-  position: relative;
-  z-index: 1;
-  max-width: 720px;
+  max-width: 1280px;
   margin-inline: auto;
+  padding-block: 5rem;
+  border-top: 1px solid var(--sk-color-border-default);
   text-align: center;
 }
 
 .title {
-  font-family: var(--sk-font-display);
-  font-size: clamp(1.6rem, 3vw, 2.15rem);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
-  color: #ffffff;
   margin: 0;
+  max-width: 18ch;
+  font-family: var(--sk-font-display);
+  font-size: clamp(2rem, 4.6vw, 3.25rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  color: var(--sk-color-text-primary);
+  text-wrap: balance;
 }
 
 .lead {
   margin: 0;
-  font-size: 1.1rem;
+  max-width: 32rem;
+  font-size: 1.125rem;
   line-height: 1.6;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--sk-color-text-secondary);
 }
 
 @media (max-width: 768px) {
   .band {
-    padding-block: var(--sk-space-marketing-y-sm);
     padding-inline: var(--sk-space-md);
+  }
+
+  .inner {
+    padding-block: 4rem;
   }
 }
