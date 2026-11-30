@@ -908,8 +908,8 @@
 /* My Plan "Add-ons & top-ups": a collapsed disclosure row that opens to a grid of add-on cards. */
 .planTopUp {
   border-radius: var(--sk-radius-md, 8px);
-  border: 1px solid var(--sk-color-border-default, #e2e8f0);
-  background: var(--sk-color-bg-elevated, #fff);
+  border: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-elevated);
 }
 
 .planTopUpToggle {
@@ -921,7 +921,7 @@
   border-radius: var(--sk-radius-md, 8px);
   text-align: left;
   white-space: normal;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 
 .planTopUpHeading {
@@ -945,12 +945,12 @@
   margin: 0;
   font-size: 0.8125rem;
   font-weight: 400;
-  color: var(--sk-color-text-muted, #64748b);
+  color: var(--sk-color-text-muted);
 }
 
 .planTopUpChevron {
   flex-shrink: 0;
-  color: var(--sk-color-text-muted, #64748b);
+  color: var(--sk-color-text-muted);
   transition: transform 0.15s ease;
 }
 
@@ -960,7 +960,7 @@
 
 .planTopUpBody {
   padding: 1rem;
-  border-top: 1px solid var(--sk-color-border-default, #e2e8f0);
+  border-top: 1px solid var(--sk-color-border-default);
 }
 
 .planTopUpGrid {
@@ -979,12 +979,12 @@
   min-width: 0;
   padding: 0.9rem 1rem;
   border-radius: var(--sk-radius-md, 8px);
-  border: 1px solid var(--sk-color-border-default, #e2e8f0);
-  background: var(--sk-color-bg-surface, #fff);
+  border: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-surface);
 }
 
 .planTopUpCardMuted {
-  background: var(--sk-color-bg-muted, #f8fafc);
+  background: var(--sk-color-bg-muted);
 }
 
 .planTopUpCardHead {
@@ -998,21 +998,21 @@
   margin: 0;
   font-size: 0.9375rem;
   font-weight: 700;
-  color: var(--sk-color-brand, #1e3a5f);
+  color: var(--sk-color-brand);
 }
 
 .planTopUpGrant {
   margin: 0;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--sk-color-success, #15803d);
+  color: var(--sk-color-success);
 }
 
 .planTopUpDescription {
   margin: 0;
   font-size: 0.8125rem;
   line-height: 1.45;
-  color: var(--sk-color-text-secondary, #475569);
+  color: var(--sk-color-text-secondary);
 }
 
 .planTopUpPrice {
@@ -1020,7 +1020,7 @@
   font-size: 1.125rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 
 .planTopUpActions {
