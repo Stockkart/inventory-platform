@@ -55,8 +55,12 @@
   width: fit-content;
   padding: 0.2rem 0.65rem;
   border-radius: var(--sk-radius-full);
-  background: linear-gradient(135deg, #0d9488 0%, #14b8a6 100%);
-  color: #fff;
+  background: linear-gradient(
+    135deg,
+    var(--sk-color-category-4) 0%,
+    var(--sk-color-category-4) 100%
+  );
+  color: var(--sk-color-on-accent);
   font-size: 0.75rem;
   font-weight: 600;
 }
@@ -150,7 +154,7 @@
   margin-top: 0.1rem;
   border-radius: var(--sk-radius-full);
   background: var(--sk-color-success-soft);
-  color: var(--sk-color-success);
+  color: var(--sk-color-success-text);
   font-size: 0.6875rem;
   font-weight: 700;
 }

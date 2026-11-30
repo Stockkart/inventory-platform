@@ -1,5 +1,5 @@
 # Branch deploy: a pull request labelled `deploy:staging` is built and deployed to
-# the staging Vercel project; every further push while the label is present
+# the staging Cloudflare Worker; every further push while the label is present
 # redeploys. Never touches production. Fork PRs are refused (no secrets).
 name: Branch → staging
 
@@ -76,7 +76,7 @@ jobs:
               `|---|---|`,
               `| Commit | \`${SHA.slice(0, 12)}\` |`,
               `| Staging site | ${STAGING_URL || '—'} |`,
-              `| Vercel deployment | ${DEPLOY_URL || '—'} |`,
+              `| Cloudflare deployment | ${DEPLOY_URL || '—'} |`,
               `| Run | [logs](${RUN_URL}) |`,
               `| Updated | ${when} |`,
               '',

@@ -16,8 +16,8 @@
   min-width: 10rem;
   padding: 0 0.75rem;
   border: 1px solid var(--sk-color-border-default);
-  border-radius: var(--sk-radius-md, 8px);
-  background: var(--sk-color-bg-surface, #fff);
+  border-radius: var(--sk-radius-md);
+  background: var(--sk-color-bg-surface);
   color: var(--sk-color-text-primary);
   font-family: var(--sk-font-sans);
   font-size: 0.875rem;
@@ -54,9 +54,9 @@
   max-width: calc(100vw - 2rem);
   padding: 0.6rem;
   border: 1px solid var(--sk-color-border-default);
-  border-radius: var(--sk-radius-lg, 12px);
-  background: var(--sk-color-bg-elevated, var(--sk-color-bg-surface, #fff));
-  box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.25);
+  border-radius: var(--sk-radius-lg);
+  background: var(--sk-color-bg-elevated);
+  box-shadow: 0 10px 30px -10px color-mix(in srgb, var(--sk-color-shadow) 25%, transparent);
   transform: translateX(-50%);
 }
 
@@ -84,7 +84,7 @@
   box-sizing: border-box;
   height: 2.25rem;
   border: 1px solid transparent;
-  border-radius: var(--sk-radius-md, 8px);
+  border-radius: var(--sk-radius-md);
   background: transparent;
   color: var(--sk-color-text-primary);
   font-family: var(--sk-font-sans);
@@ -110,6 +110,6 @@
 .monthSelected {
   border-color: var(--sk-color-accent);
   background: var(--sk-color-accent-soft);
-  color: var(--sk-color-accent);
+  color: var(--sk-color-accent-text);
   font-weight: 600;
 }
