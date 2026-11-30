@@ -13,7 +13,7 @@
 }
 
 .headerDropTarget {
-  box-shadow: inset 3px 0 0 var(--sk-color-brand-cyan, #3b82f6);
+  box-shadow: inset 3px 0 0 var(--sk-color-brand-cyan);
 }
 
 .resizeHandle {
@@ -42,7 +42,7 @@
 .resizeHandle:hover::after,
 .resizeHandle:focus-visible::after,
 .resizeHandleActive::after {
-  background: var(--sk-color-brand-cyan, #3b82f6);
+  background: var(--sk-color-brand-cyan);
 }
 
 .resizeHandle:focus-visible {
@@ -58,7 +58,7 @@
 
 .managerRow {
   padding: 0.35rem 0;
-  border-bottom: 1px solid var(--sk-color-border-default, var(--border-color));
+  border-bottom: 1px solid var(--sk-color-border-default);
 }
 
 .widthInput {

@@ -28,7 +28,7 @@ Resolved versions from `pnpm-lock.yaml`; ranges in `package.json`.
 
 ## Nx workspace structure and project boundaries
 
-- There are 24 projects (`pnpm exec nx show projects`). Tags come from each package's `package.json` `nx.tags`. ui-kit declares its tag in both `ui-kit/package.json` and `ui-kit/project.json`.
+- There are 27 projects (`pnpm exec nx show projects`). Tags come from each package's `package.json` `nx.tags`. ui-kit declares its tag in both `ui-kit/package.json` and `ui-kit/project.json`.
 - Boundaries are enforced by `@nx/enforce-module-boundaries` in root `eslint.config.mjs`:
 
 | Source tag      | Projects                           | May import tags                |
@@ -38,6 +38,8 @@ Resolved versions from `pnpm-lock.yaml`; ranges in `package.json`.
 | `type:core`     | `core/*`                           | platform, core, ui-kit         |
 | `type:platform` | `platform/*`                       | platform, plugin, core, ui-kit |
 | `type:ui-kit`   | `ui-kit`                           | ui-kit only                    |
+
+- `scope:attendance` (`platform/attendance-protocol`) adds a second constraint on top of its `type:*` one: it may import `scope:attendance` and `type:platform` only, because the same code is vendored into the Stockkart Team app (`stockkart-team-app/packages/attendance-protocol`, kept identical by that repository's `scripts/protocol-parity.mjs`; change both copies, platform first, then app) and the app cannot load core, ui-kit or plugins.
 
 - `type:journey` is declared in the config. No project carries it.
 - `apps/inventory` composes only through `@inventory-platform/plugin-registry/routes` (plus the `plugin-registry` barrel, `shell`, `query`, `session`, `routing`). A `no-restricted-imports` block in root `eslint.config.mjs` bans domain packages, `*/api`, `*/ui` and `*/pages/*` there. Example: `apps/inventory/app/routes.tsx`.
@@ -53,14 +55,14 @@ Resolved versions from `pnpm-lock.yaml`; ranges in `package.json`.
 ```text
 apps/inventory/      route composer, providers, global reset only
 core/<domain>/       one business domain each
-platform/<infra>/    access, api-client, contracts, query, routing, schema, session, shell
+platform/<infra>/    access, api-client, attendance-protocol, contracts, query, routing, schema, session, shell
 plugins/cafe/        vertical extras
 plugins/registry/    merges core + plugin routes, nav, profile tabs
 ui-kit/              design system: primitives, patterns, chrome maps, tokens
 .github/             CI workflows, labels, CODEOWNERS, package-tracking script
 .cursor/rules/       Cursor rules (architecture, domains, new package, ui-kit)
 docs/deploying.md    deploy guide
-scripts/deploy/      Vercel deploy and verify scripts
+scripts/deploy/      Cloudflare deploy and verify scripts
 ```
 
 | Package         | Owns                                                               |
@@ -79,7 +81,7 @@ scripts/deploy/      Vercel deploy and verify scripts
 | `checkout`      | **scaffold only** — real checkout still in `product`               |
 | `notifications` | **scaffold only** — bell UI in `platform/shell`                    |
 
-- Platform: access (capabilities), api-client (HTTP), contracts (shared types), query (QueryClient, key factory), routing (`RouteModule`, nav types), schema (vertical fields), session (auth, shop, toasts), shell (dashboard chrome).
+- Platform: access (capabilities), api-client (HTTP), attendance-protocol (Stockkart Team app wire types and pure helpers, no React; the app repository carries an identical copy), contracts (shared types), query (QueryClient, key factory), routing (`RouteModule`, nav types), schema (vertical fields), session (auth, shop, toasts), shell (dashboard chrome).
 - Standard domain layout: `api/ model/ queries/ pages/ ui/ routes/ routes.ts nav.ts index.ts`. Example: `core/reminders/src/routes.ts`.
   - `core/checkout` and `core/notifications` have only `queries/` (keys only) and `index.ts`.
   - `core/pricing` has no `ui/`.
@@ -116,8 +118,11 @@ General:
 - Use the owning chrome map: `shellChrome`, `journeyChrome`, `chartChrome`, `productChrome`, `registrationChrome`, `accountingChrome`, `surfaceChrome`, `searchChrome`. Other class maps exported from `ui-kit/src/patterns/index.ts`: `pageStyles`, `accordionStyles`, `vendorStyles`, `uploadLayoutStyles`, `denseDataGrid`. Do not create a new global CSS system. Example: `core/analytics/src/ui/SalesByGroupChart.tsx`.
 - A class is usable only once its key is in the `as const` map. Add the CSS rule and the key in the same change. Keys equal class names. Example: `ui-kit/src/patterns/SurfaceChrome.tsx`.
 - Name view-specific keys `<view><Element>`, e.g. `invoiceSettingsHeader`. Example: `ui-kit/src/patterns/SurfaceChrome.tsx`.
-- Colours, spacing and radii use `var(--sk-*, <fallback>)`. In `ui-kit/src/patterns/SurfaceChrome.module.css` about 275 lines use a fallback, under 20 do not. Example: `.profileHeroTitle` in `ui-kit/src/patterns/SurfaceChrome.module.css`.
-  - Exceptions: about 45 raw hex lines in the same file (e.g. the `.profileHeroIcon` colour). Do not add more.
+- Colours, spacing and radii use `var(--sk-*)` with no fallback (`tokens.css` is always loaded). Example: `.profileHeroTitle` in `ui-kit/src/patterns/SurfaceChrome.module.css`.
+  - No colour literal (`#fff`, `rgba(…)`, `white`) in any ui-kit CSS outside `ui-kit/src/theme/tokens.css`; `ui-kit/src/theme/noHardcodedColours.test.ts` fails the build on one. Tints are `color-mix(in srgb, var(--sk-…) N%, transparent)`.
+  - Text and icons use the text-safe tokens: `--sk-color-accent-text` (not `--sk-color-accent`/`-brand`), `--sk-color-success-text`, `-warning-text`, `-danger-text`, `-info-text`. The plain accent and status tokens are fills; text on a fill is `--sk-color-on-accent`.
+  - No new `[data-theme='dark'] .x` rules: if a class looks wrong in dark mode, its rule uses the wrong token. The few left (logo inversion, cafe tones, header shadow, invoice preview stage) say why.
+  - Charts (Recharts) take token strings directly: `stroke="var(--sk-color-border-default)"`. Example: `core/analytics/src/ui/RevenueChart.tsx`.
 - No inline `style={{}}`. The `cssModuleImportBan` lint message still suggests "inline styles"; the team rule overrides it. Example: `core/user/src/ui/InvoiceSeriesSection.tsx`.
   - Exceptions: `core/product/src/ui/cardLayout/CardLayoutPreview.tsx`, `core/product/src/pages/BarcodesPage.tsx`, `core/user/src/journey/onboarding/onboarding.tsx`, `platform/shell/src/lib/KeyboardShortcutsModal.tsx`.
 - Wrap Recharts in `chartChrome.plot`; `min-height` alone renders blank charts. Example: `core/analytics/src/ui/SalesByGroupChart.tsx`.
@@ -127,6 +132,7 @@ Token or class:
 
 - Add a `--sk-*` token in `ui-kit/src/theme/tokens.css` only for a semantic value (colour, space, radius, shadow, z, font) that changes with theme, or that two or more chrome or primitive CSS files need.
 - Define a new token in both the `:root, [data-theme='light']` block and the `[data-theme='dark']` block. Example: `--sk-gradient-brand`, used by `ui-kit/src/forms/forms.module.css` and `ui-kit/src/patterns/MarketingCtaBand.module.css`.
+- Themes are mode (light, dark, system) × accent (`ui-kit/src/theme/accents.ts`). An accent block (`[data-accent='teal']` and `[data-theme='dark'][data-accent='teal']`) overrides only accent-coloured tokens: `--sk-color-brand*`, `--sk-gradient-brand*`, `--sk-color-accent-text`, `--sk-color-highlight*`, `--sk-color-link*`, `--sk-color-focus-ring`, `--sk-sidebar-*`. To add an accent: add it to `THEME_ACCENTS` and `ThemeAccent`, add both blocks and its `--sk-swatch-*` pair; `ui-kit/src/theme/contrast.property.test.ts` checks every pair in every look.
 - Otherwise add a class to the owning chrome map, built from existing tokens.
 
 Shared classes:
@@ -177,19 +183,19 @@ Worked examples:
 
 - App code reads variables through `import.meta.env`. Example: `apps/inventory/app/root.tsx`.
   - Exception: `apps/inventory/vite.config.mts` reads `VITE_ALLOWED_HOSTS` from `process.env` (runs in Node).
-- `VITE_*` values are public in the bundle (`scripts/deploy/vercel-deploy.sh`). Never put a secret in one.
+- `VITE_*` values are public in the bundle (`scripts/deploy/cloudflare-deploy.sh`). Never put a secret in one.
 - Read the API base only via `apiClient`. Exceptions: the helpers listed above.
 - To add a variable, add its name to `.env-example` and to the `env` inputs of `nx.targets.build` in `apps/inventory/package.json`.
 
-| Name                    | Purpose                           | Read in                                 | Declared in                                            |
-| ----------------------- | --------------------------------- | --------------------------------------- | ------------------------------------------------------ |
-| `VITE_API_URL`          | API base URL                      | `platform/api-client/src/lib/client.ts` | `.env-example`, `docker-compose.yml`, build inputs     |
-| `VITE_GOOGLE_CLIENT_ID` | Google OAuth client               | `apps/inventory/app/root.tsx`           | `.env-example`, build inputs                           |
-| `VITE_FACEBOOK_APP_ID`  | reserved, not read by source      | —                                       | `.env-example`, build inputs                           |
-| `VITE_RAZORPAY_KEY_ID`  | optional; backend returns the key | —                                       | `.env-example`, build inputs                           |
-| `VITE_MOBILE_API_URL`   | mobile upload base                | `core/product/src/api/upload.api.ts`    | build inputs only                                      |
-| `VITE_BUILD_SHA`        | deployed-commit meta tag          | `apps/inventory/app/root.tsx`           | build inputs; set by `scripts/deploy/vercel-deploy.sh` |
-| `VITE_ALLOWED_HOSTS`    | dev-server allowed hosts          | `apps/inventory/vite.config.mts`        | not declared                                           |
+| Name                    | Purpose                           | Read in                                 | Declared in                                                |
+| ----------------------- | --------------------------------- | --------------------------------------- | ---------------------------------------------------------- |
+| `VITE_API_URL`          | API base URL                      | `platform/api-client/src/lib/client.ts` | `.env-example`, `docker-compose.yml`, build inputs         |
+| `VITE_GOOGLE_CLIENT_ID` | Google OAuth client               | `apps/inventory/app/root.tsx`           | `.env-example`, build inputs                               |
+| `VITE_FACEBOOK_APP_ID`  | reserved, not read by source      | —                                       | `.env-example`, build inputs                               |
+| `VITE_RAZORPAY_KEY_ID`  | optional; backend returns the key | —                                       | `.env-example`, build inputs                               |
+| `VITE_MOBILE_API_URL`   | mobile upload base                | `core/product/src/api/upload.api.ts`    | build inputs only                                          |
+| `VITE_BUILD_SHA`        | deployed-commit meta tag          | `apps/inventory/app/root.tsx`           | build inputs; set by `scripts/deploy/cloudflare-deploy.sh` |
+| `VITE_ALLOWED_HOSTS`    | dev-server allowed hosts          | `apps/inventory/vite.config.mts`        | not declared                                               |
 
 Other names in `.env-example` and `docker-compose.yml`: `INVENTORY_PLATFORM_PORT` (host port), `NODE_ENV` (Node environment), `DB_URI` and `CLIENT_URL` (backend service, commented out in compose).
 
@@ -221,7 +227,7 @@ Other names in `.env-example` and `docker-compose.yml`: `INVENTORY_PLATFORM_PORT
 
 ## Testing
 
-- Test targets exist only in `core/product`, `core/user` (`vitest.config.ts` + `vitest.setup.ts`) and `platform/schema` (`vite.config.mts`). Example: `core/user/vitest.config.ts`.
+- Test targets exist only in `core/product`, `core/user`, `core/hr`, `ui-kit` (`vitest.config.ts` + `vitest.setup.ts`), `platform/schema` and `platform/attendance-protocol` (`vite.config.mts`). Example: `core/user/vitest.config.ts`. `ui-kit` tests render primitives in jsdom with no workspace aliases (`ui-kit/src/overlay/Modal.test.tsx`).
 - Put `<name>.test.ts(x)` next to the source file. Example: `core/product/src/search/searchUrl.test.ts`.
 - `core/product/vitest.config.ts` runs `src/ui/**` in jsdom and everything else in node. Render tests live under `src/ui/`.
 - Render-test ui components with behaviour (forms, flows, tab order). Example: `core/user/src/ui/CustomerEditForm.test.tsx`.
@@ -251,7 +257,7 @@ cp .env-example .env && docker-compose up          # frontend container only; fi
 
 - Short project names work (`nx lint product`).
 - The `NODE_ENV` values here (`development`, `production`) are the only env values in this file. They are shell overrides for running tests, not configuration. With `NODE_ENV=production` vitest loads the production React build and render tests fail.
-- CI runs lint (`.github/workflows/eslint.yml`), format (`.github/workflows/format.yml`), test + build + typecheck (`.github/workflows/ci.yml`) and package tracking.
+- CI runs lint (`.github/workflows/eslint.yml`), format (`.github/workflows/format.yml`), test + build + typecheck (`.github/workflows/ci.yml`) and package tracking. The Stockkart Team app has its own repository and CI (`stockkart-team-app`); nothing mobile is built here.
 
 Status, run in the task workspace on 2026-10-17 (pnpm 10.24.0, Node 20.20.2):
 
@@ -263,7 +269,7 @@ Status, run in the task workspace on 2026-10-17 (pnpm 10.24.0, Node 20.20.2):
 | `nx run-many -t test --all` with `NODE_ENV=production` | fail: `TypeError: React.act is not a function`; `core/user` 20/32 and `core/product` 27/218 fail, `platform/schema` passes |
 | `nx build inventory`                                   | pass                                                                                                                       |
 | `node .github/scripts/check-package-tracking.mjs`      | pass                                                                                                                       |
-| `pnpm run format:check`                                | pass on tracked files; fails locally after `nx typecheck` (29 files in gitignored `out-tsc/`, not in `.prettierignore`)    |
+| `pnpm run format:check`                                | pass (`out-tsc/`, the vitest `tsBuildInfo` output, is in `.prettierignore`)                                                |
 
 ## Do and Don't
 
