@@ -4,6 +4,8 @@
   flex-direction: column;
   width: 100%;
   min-height: 420px;
+  /* The price row sizes its figures to the card's width (cqi), so a narrow card never clips. */
+  container-type: inline-size;
   background: var(--sk-color-bg-elevated);
   border: 1px solid var(--sk-color-border-default);
   border-radius: var(--sk-radius-xl);
@@ -83,18 +85,21 @@
 
 .priceRow {
   display: flex;
-  align-items: flex-end;
-  gap: var(--sk-space-xs);
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--sk-space-xs);
+  row-gap: 0.25rem;
   margin-top: var(--sk-space-xs);
 }
 
 .price {
   font-family: var(--sk-font-display);
-  font-size: 2.25rem;
+  font-size: clamp(1.75rem, 11cqi, 2.25rem);
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1;
   margin: 0;
+  white-space: nowrap;
   color: var(--sk-color-text-primary);
 }
 
@@ -102,13 +107,13 @@
   color: var(--sk-color-text-muted);
   font-size: 1.1rem;
   font-weight: 600;
-  padding-bottom: 0.25rem;
+  white-space: nowrap;
 }
 
 .period {
   color: var(--sk-color-text-secondary);
   font-size: 0.95rem;
-  padding-bottom: 0.2rem;
+  white-space: nowrap;
 }
 
 .oneTime {
