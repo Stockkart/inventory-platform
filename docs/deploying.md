@@ -1,24 +1,22 @@
 # Deploying the frontend
 
-Everything deploys through GitHub Actions. Vercel's Git integration is **not**
-connected to this repository; the pipeline builds in Actions and uploads the
-result with the Vercel CLI. There are two Vercel projects:
+Everything deploys through GitHub Actions. The frontend runs on **Cloudflare Workers**
+(Workers Paid plan, $5/month): pages are server-rendered by a Worker, and every file in
+`apps/inventory/build/client` (JS, CSS, images) is served by Cloudflare directly, free and
+uncounted. There are two Workers, defined in `apps/inventory/wrangler.jsonc`:
 
-| Environment | Vercel project                                                                                         | URL variable | Deployed by                                                                         |
-| ----------- | ------------------------------------------------------------------------------------------------------ | ------------ | ----------------------------------------------------------------------------------- |
-| staging     | staging project (`VERCEL_PROJECT_ID` of the `staging` GitHub environment)                              | `WEB_URL`    | every merge to `main`; any PR labelled `deploy:staging`                             |
-| production  | production project (`VERCEL_PROJECT_ID` of the `production` / `production-manual` GitHub environments) | `WEB_URL`    | every merge to `main` after staging is verified; `promote-to-production` (approval) |
+| Environment | Worker                  | URL variable | Deployed by                                                                         |
+| ----------- | ----------------------- | ------------ | ----------------------------------------------------------------------------------- |
+| staging     | `stockkart-web-staging` | `WEB_URL`    | every merge to `main`; any PR labelled `deploy:staging`                             |
+| production  | `stockkart-web`         | `WEB_URL`    | every merge to `main` after staging is verified; `promote-to-production` (approval) |
 
-In Vercel's vocabulary each project's main domain is its "production" target, so
-the pipeline always deploys with `--prod`; which real environment that is depends
-only on the project id. Build-time variables (`VITE_API_URL`,
-`VITE_GOOGLE_CLIENT_ID`, …) live in each Vercel project's settings, enabled for the
-**Production** environment and **not marked Sensitive** (sensitive values cannot be
-pulled and would be baked in as the literal `[SENSITIVE]`; every `VITE_*` value is
-public in the bundle anyway). They are pulled by `vercel pull`; the pipeline adds
-`VITE_BUILD_SHA=<commit>`, which
-`apps/inventory/app/root.tsx` renders as `<meta name="build-sha">` so the deploy
-can be verified.
+The build picks the Worker with `CLOUDFLARE_ENV` (`staging` or `production`) and writes its
+config to `apps/inventory/build/server/wrangler.json`; `wrangler deploy` in
+`apps/inventory` uploads exactly that. Build-time variables (`VITE_API_URL`,
+`VITE_GOOGLE_CLIENT_ID`, …) are GitHub **environment variables** of each environment (every
+`VITE_*` value is public in the bundle, so none of them is a secret). The pipeline adds
+`VITE_BUILD_SHA=<commit>`, which `apps/inventory/app/root.tsx` renders as
+`<meta name="build-sha">` so the deploy can be verified.
 
 ## The normal release
 
@@ -29,7 +27,8 @@ can be verified.
 3. "Verify" means the pipeline fetches the environment's `WEB_URL` and checks the
    page carries `<meta name="build-sha" content="<sha>">`. If staging fails,
    production is not touched.
-4. Each deploy writes a summary (sha, previous sha, Vercel deployment link). The
+4. Each deploy writes a summary (sha, previous sha, Worker version and a link to its
+   deployments in the Cloudflare dashboard). The
    repo's **Environments** page shows "what is where".
 
 Backend and frontend release independently. When a change needs both, merge the
@@ -68,10 +67,10 @@ Actions → **promote-to-production** → Run workflow, with the full 40-charact
 `production-manual` environment to approve, then builds for production, deploys
 and verifies.
 
-Only commits that render the `build-sha` meta tag (everything from the pipeline
-commit onwards) can be promoted; older commits cannot be verified and are refused up
-front. The deploy scripts are always taken from the workflow's own commit, so an
-older application commit is deployed with current tooling.
+Only commits from the move to Cloudflare onwards (they have
+`apps/inventory/wrangler.jsonc`) can be promoted; older commits are refused up front. The
+deploy scripts are always taken from the workflow's own commit, so an older application commit
+is deployed with current tooling.
 
 Rule with no exceptions: **nothing reaches production without having been verified
 on staging first** — a merge to `main` does both in one run, the PR label requires
@@ -86,36 +85,57 @@ sha and a reason such as `rollback: <what broke>`. Approve.
 
 ## Running the deploy scripts by hand
 
+Wrangler needs Node.js 22.12 or later.
+
 ```bash
 pnpm install --frozen-lockfile
-npm i -g vercel@62.2.0
-export VERCEL_TOKEN=… VERCEL_ORG_ID=… VERCEL_PROJECT_ID=<staging or prod project>
-scripts/deploy/vercel-deploy.sh <sha>            # pull → build → deploy --prebuilt --prod
-scripts/deploy/verify-frontend.sh https://<host> <sha> 5
+export CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_ENV=staging   # or production
+export VITE_API_URL=https://<backend>/api/v1 WEB_URL=https://<host>
+scripts/deploy/cloudflare-deploy.sh <sha>       # nx build → wrangler deploy
+scripts/deploy/verify-frontend.sh "$WEB_URL" <sha> 5
 ```
 
-`vercel pull` writes `.vercel/` (git-ignored). Run from the repository root.
+Run from the repository root. To try the built Worker locally without deploying:
+`pnpm exec nx build inventory`, then `pnpm exec wrangler dev` in `apps/inventory`.
+`nx dev inventory` stays on React Router's Node dev server (the Alpine dev image cannot run
+Cloudflare's runtime).
 
 ## GitHub configuration this relies on
 
-| Environment         | Reviewers                          | Deployment branches | Secrets        | Variables                                        |
-| ------------------- | ---------------------------------- | ------------------- | -------------- | ------------------------------------------------ |
-| `staging`           | none                               | any                 | `VERCEL_TOKEN` | `VERCEL_PROJECT_ID` (staging project), `WEB_URL` |
-| `production`        | none                               | `main` only         | `VERCEL_TOKEN` | `VERCEL_PROJECT_ID` (prod project), `WEB_URL`    |
-| `production-manual` | team `stockkart-release-approvers` | any                 | `VERCEL_TOKEN` | `VERCEL_PROJECT_ID` (prod project), `WEB_URL`    |
+| Environment         | Reviewers                          | Deployment branches | Secrets                | Variables                                                         |
+| ------------------- | ---------------------------------- | ------------------- | ---------------------- | ----------------------------------------------------------------- |
+| `staging`           | none                               | any                 | `CLOUDFLARE_API_TOKEN` | `WEB_URL`, `VITE_API_URL` (staging backend), optional `VITE_*`    |
+| `production`        | none                               | `main` only         | `CLOUDFLARE_API_TOKEN` | `WEB_URL`, `VITE_API_URL` (production backend), optional `VITE_*` |
+| `production-manual` | team `stockkart-release-approvers` | any                 | `CLOUDFLARE_API_TOKEN` | same as `production`                                              |
 
-Repository variables: `VERCEL_ORG_ID`; optional `VERCEL_CLI_VERSION` (default `62.2.0`).
-Labels: `deploy:staging`, `deploy:production` (kept in sync from `.github/labels.yml`).
+Optional `VITE_*` variables: `VITE_MOBILE_API_URL`, `VITE_GOOGLE_CLIENT_ID`,
+`VITE_FACEBOOK_APP_ID`, `VITE_RAZORPAY_KEY_ID`. Repository variable: `CLOUDFLARE_ACCOUNT_ID`.
+Labels: `deploy:staging`, `deploy:production` (kept in sync from `.github/labels.yml`). The
+deploy job checks these settings first and names every missing one.
 
-`production` and `production-manual` point at the same Vercel project; two
-environments exist only because GitHub attaches reviewers per environment. The
-`main`-only branch rule on `production` is what keeps a branch commit from
-skipping the approval.
+`production` and `production-manual` deploy the same Worker; two environments exist only
+because GitHub attaches reviewers per environment. The `main`-only branch rule on
+`production` is what keeps a branch commit from skipping the approval.
 
-Vercel side, once: disconnect Git from both projects (Settings → Git), create a
-token, note the org id and both project ids, confirm each project's build-time
-variables. Secret scanning and push protection are enabled on the repository, and
-`CI hygiene` fails any PR that tracks a `.env` file.
+Cloudflare side, once:
+
+1. Subscribe the account to **Workers Paid** ($5/month; a home page render takes about 20 ms
+   of CPU and the Free plan allows 10 ms). Set a spending limit under Workers & Pages →
+   Plans.
+2. Create an API token from the **Edit Cloudflare Workers** template, scoped to this account.
+3. The first deploy creates both Workers. Their `*.workers.dev` URLs go into `WEB_URL` until
+   the domain is moved.
+4. The domain `stockkart.co.in` (registrar: Hostinger): its DNS zone must be active on
+   Cloudflare (add the domain on the Free plan, keep the non-website records such as
+   `google-site-verification`, delete the old apex/`www` A and AAAA records, then set the two
+   Cloudflare nameservers at the registrar). The production Worker's `routes` in
+   `wrangler.jsonc` then attach `stockkart.co.in` and `www.stockkart.co.in` on deploy, with
+   DNS records and certificates; `www` redirects to the bare domain. Production `WEB_URL` is
+   `https://stockkart.co.in`.
+5. Backend: set each environment's `CLIENT_URL` (the one CORS origin) to the new `WEB_URL`.
+
+Secret scanning and push protection are enabled on the repository, and `CI hygiene` fails
+any PR that tracks a `.env` file.
 
 ## Workflows
 

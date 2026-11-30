@@ -131,7 +131,6 @@ export function getDashboardMenuGroupsWithCapabilities(
   plugin?: NavCapablePlugin | null,
   entitlements?: PlanEntitlementsView | null,
 ): DashboardMenuGroup[] {
-  void role;
   let groups = baseMenuGroups;
   if (capabilities?.sellSurface === 'MENU_LIST') {
     const capItems = plugin?.navContributions?.length
@@ -141,7 +140,7 @@ export function getDashboardMenuGroupsWithCapabilities(
   }
 
   return filterMenuGroupsByEntitlements(
-    filterDashboardMenuGroupsByAccess(filterReturnsGroup(groups, capabilities), access),
+    filterDashboardMenuGroupsByAccess(filterReturnsGroup(groups, capabilities), access, role),
     entitlements,
   );
 }

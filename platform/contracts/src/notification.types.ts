@@ -55,3 +55,27 @@ export interface PageMeta {
   totalItems: number;
   totalPages: number;
 }
+
+/**
+ * A notification from a domain (HR today) shown in the dashboard header bell next to reminders
+ * and low-stock alerts. The shell cannot import domains, so the app passes it a hook returning a
+ * `HeaderNotificationSource` (composed in plugin-registry).
+ */
+export interface HeaderNotification {
+  id: string;
+  title: string;
+  message: string;
+  /** ISO time; the bell lists newest first across every source. */
+  createdAt: string;
+  read: boolean;
+  /** Where a click on the row goes. */
+  path: string;
+}
+
+export interface HeaderNotificationSource {
+  items: HeaderNotification[];
+  /** Mark one row read (the shell then navigates to its `path`). */
+  markRead: (id: string) => void;
+  /** "Clear all" in the bell: mark every row read and stop listing them. */
+  clearAll: () => void;
+}

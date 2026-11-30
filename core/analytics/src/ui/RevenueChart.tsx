@@ -68,19 +68,23 @@ export function RevenueChart({ data }: RevenueChartProps) {
       <Box className={chartChrome.plot}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={chartData} margin={{ top: 10, right: 24, left: 4, bottom: 8 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="var(--sk-color-border-default)"
+              vertical={false}
+            />
             <XAxis
               dataKey="period"
-              stroke="#94a3b8"
-              tick={{ fontSize: 11, fill: '#64748b' }}
+              stroke="var(--sk-color-border-strong)"
+              tick={{ fontSize: 11, fill: 'var(--sk-color-text-muted)' }}
               tickLine={false}
-              axisLine={{ stroke: '#e2e8f0' }}
+              axisLine={{ stroke: 'var(--sk-color-border-default)' }}
             />
             {(showRevenue || showAOV) && (
               <YAxis
                 yAxisId="left"
-                stroke="#94a3b8"
-                tick={{ fontSize: 11, fill: '#64748b' }}
+                stroke="var(--sk-color-border-strong)"
+                tick={{ fontSize: 11, fill: 'var(--sk-color-text-muted)' }}
                 tickLine={false}
                 axisLine={false}
               />
@@ -89,8 +93,8 @@ export function RevenueChart({ data }: RevenueChartProps) {
               <YAxis
                 yAxisId="right"
                 orientation="right"
-                stroke="#94a3b8"
-                tick={{ fontSize: 11, fill: '#64748b' }}
+                stroke="var(--sk-color-border-strong)"
+                tick={{ fontSize: 11, fill: 'var(--sk-color-text-muted)' }}
                 tickLine={false}
                 axisLine={false}
               />
@@ -104,11 +108,11 @@ export function RevenueChart({ data }: RevenueChartProps) {
                 return value;
               }}
               contentStyle={{
-                backgroundColor: '#fff',
-                border: '1px solid #e2e8f0',
+                backgroundColor: 'var(--sk-color-bg-elevated)',
+                border: '1px solid var(--sk-color-border-default)',
                 borderRadius: '10px',
                 padding: '10px 12px',
-                boxShadow: '0 8px 24px rgba(15, 23, 42, 0.08)',
+                boxShadow: 'var(--sk-shadow-md)',
               }}
             />
             <Legend wrapperStyle={{ paddingTop: '12px' }} />
@@ -117,10 +121,10 @@ export function RevenueChart({ data }: RevenueChartProps) {
                 yAxisId="left"
                 type="monotone"
                 dataKey="revenue"
-                stroke="#3b82f6"
+                stroke="var(--sk-color-highlight)"
                 strokeWidth={2.5}
                 name="Revenue"
-                dot={{ r: 3.5, fill: '#3b82f6', strokeWidth: 0 }}
+                dot={{ r: 3.5, fill: 'var(--sk-color-highlight)', strokeWidth: 0 }}
                 activeDot={{ r: 5 }}
               />
             ) : null}
@@ -129,10 +133,10 @@ export function RevenueChart({ data }: RevenueChartProps) {
                 yAxisId="left"
                 type="monotone"
                 dataKey="aov"
-                stroke="#06b6d4"
+                stroke="var(--sk-color-highlight-alt)"
                 strokeWidth={2.5}
                 name="Avg Order Value"
-                dot={{ r: 3.5, fill: '#06b6d4', strokeWidth: 0 }}
+                dot={{ r: 3.5, fill: 'var(--sk-color-highlight-alt)', strokeWidth: 0 }}
                 activeDot={{ r: 5 }}
               />
             ) : null}
@@ -141,10 +145,10 @@ export function RevenueChart({ data }: RevenueChartProps) {
                 yAxisId="right"
                 type="monotone"
                 dataKey="purchases"
-                stroke="#f59e0b"
+                stroke="var(--sk-color-category-5)"
                 strokeWidth={2.5}
                 name="Purchases"
-                dot={{ r: 3.5, fill: '#f59e0b', strokeWidth: 0 }}
+                dot={{ r: 3.5, fill: 'var(--sk-color-category-5)', strokeWidth: 0 }}
                 activeDot={{ r: 5 }}
               />
             ) : null}
