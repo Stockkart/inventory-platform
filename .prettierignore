@@ -1,13 +1,16 @@
 # Build outputs
 dist
 build
+out-tsc
 coverage
 storybook-static
 .react-router
 
 # Tooling caches
 .nx
+.wrangler
 node_modules
+.pnpm-store
 
 # Lockfiles (formatting churn, no value)
 pnpm-lock.yaml

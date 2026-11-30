@@ -9,9 +9,10 @@ import {
 import { useNotifications } from './useNotifications';
 import { useFullscreen } from './useFullscreen';
 import { shopsApi } from '@inventory-platform/user/shops';
+import { isWorkerRole } from '@inventory-platform/access';
 import type { DashboardLayoutProps } from '@inventory-platform/shell/types';
+import type { HeaderNotificationSource } from '@inventory-platform/contracts';
 import type { Location as LocationType } from '@inventory-platform/user/types';
-import { ThemeToggle } from './ThemeToggle';
 import {
   Alert,
   AppShell,
@@ -42,6 +43,7 @@ import {
   Stack,
   Text,
   cn,
+  ThemeMenu,
 } from '@inventory-platform/ui-kit';
 import { ToastProvider } from './ToastProvider';
 import { getDashboardMenuGroupsWithCapabilities } from './capabilityNav';
@@ -89,6 +91,9 @@ import {
   User,
   Maximize,
   Minimize,
+  Search,
+  Users,
+  X,
 } from 'lucide-react';
 import { ContextualHelpPanel } from './ContextualHelpPanel';
 import { NavIcon } from './NavIcon';
@@ -146,11 +151,36 @@ function bestMatchingNavItemPath(
     .sort((a, b) => b.path.length - a.path.length)[0]?.path;
 }
 
+const NO_DOMAIN_NOTIFICATIONS: HeaderNotificationSource = {
+  items: [],
+  markRead: () => undefined,
+  clearAll: () => undefined,
+};
+function useNoDomainNotifications(): HeaderNotificationSource {
+  return NO_DOMAIN_NOTIFICATIONS;
+}
+
+/** One row of the header bell: a reminder, a low-stock alert or a domain (HR) notification. */
+type BellRow = {
+  id: string;
+  title: string;
+  message: string;
+  createdAt: string;
+  read: boolean;
+  kind: 'low-stock' | 'reminder' | 'domain';
+  path?: string;
+};
+
+function newestFirst(a: BellRow, b: BellRow) {
+  return (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0);
+}
+
 export function DashboardLayout({
   children,
   verticalPlugin = null,
   baseMenuGroups,
   planEntitlements = null,
+  useDomainNotifications = useNoDomainNotifications,
 }: DashboardLayoutProps) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -306,6 +336,19 @@ export function DashboardLayout({
   const { notifications, unreadCount, markAsRead, clearAll } = useNotifications(
     user?.shopId ?? undefined,
   );
+  const domainNotifications = useDomainNotifications();
+  const bellRows = useMemo<BellRow[]>(
+    () =>
+      [
+        ...notifications.map((n) => ({
+          ...n,
+          kind: n.type === 'INVENTORY_LOW' ? ('low-stock' as const) : ('reminder' as const),
+        })),
+        ...domainNotifications.items.map((n) => ({ ...n, kind: 'domain' as const })),
+      ].sort(newestFirst),
+    [notifications, domainNotifications.items],
+  );
+  const bellUnread = unreadCount + domainNotifications.items.filter((n) => !n.read).length;
 
   useEffect(() => {
     if (shop?.name) {
@@ -332,7 +375,14 @@ export function DashboardLayout({
   }, [userMenuOpen, showNotificationMenu]);
 
   const handleNotificationClick = useCallback(
-    (id: string) => {
+    (row: BellRow) => {
+      if (row.kind === 'domain') {
+        if (!row.read) domainNotifications.markRead(row.id);
+        setShowNotificationMenu(false);
+        if (row.path) navigate(row.path);
+        return;
+      }
+      const id = row.id;
       const n = notifications.find((n) => n.id === id);
       if (!n) return;
 
@@ -352,7 +402,7 @@ export function DashboardLayout({
 
       setShowNotificationMenu(false);
     },
-    [notifications, markAsRead, navigate],
+    [notifications, markAsRead, navigate, domainNotifications],
   );
 
   const currentPath = location.pathname;
@@ -434,6 +484,25 @@ export function DashboardLayout({
     toggleFullscreen,
     exitFullscreen,
   ]);
+
+  // Sidebar search: a page matches on its own name or its group's name.
+  const [navQuery, setNavQuery] = useState('');
+  const navSearchRef = useRef<HTMLInputElement>(null);
+  const navSearchGroups = useMemo(() => {
+    const q = navQuery.trim().toLowerCase();
+    if (!q) return filteredMenuGroups;
+    return filteredMenuGroups
+      .map((group) =>
+        group.label.toLowerCase().includes(q)
+          ? group
+          : { ...group, items: group.items.filter((i) => i.label.toLowerCase().includes(q)) },
+      )
+      .filter((group) => group.items.length > 0);
+  }, [filteredMenuGroups, navQuery]);
+  const navSearchMatches = useMemo(
+    () => (navQuery.trim() ? navSearchGroups.flatMap((g) => g.items) : []),
+    [navSearchGroups, navQuery],
+  );
 
   const allMenuItems = useMemo(
     () => filteredMenuGroups.flatMap((g) => g.items),
@@ -665,11 +734,73 @@ export function DashboardLayout({
               </IconButton>
             </Inline>
 
-            <Box as="nav" className={shellChrome.sidebarNav}>
+            {/* Sidebar search: typing filters the menu below in place. */}
+            <Box className={shellChrome.sidebarSearchWrap}>
               {sidebarOpen ? (
-                filteredMenuGroups.map((group) => {
+                <Box className={shellChrome.sidebarSearch}>
+                  <Search size={15} className={shellChrome.sidebarSearchIcon} aria-hidden />
+                  <Input
+                    ref={navSearchRef}
+                    type="search"
+                    value={navQuery}
+                    onChange={(e) => setNavQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        e.stopPropagation();
+                        setNavQuery('');
+                      } else if (e.key === 'Enter' && navSearchMatches.length > 0) {
+                        e.preventDefault();
+                        navigate(navSearchMatches[0].path);
+                        setNavQuery('');
+                        navSearchRef.current?.blur();
+                      }
+                    }}
+                    placeholder="Search pages"
+                    aria-label="Search pages"
+                    autoComplete="off"
+                    spellCheck={false}
+                    className={shellChrome.sidebarSearchInput}
+                  />
+                  {navQuery && (
+                    <IconButton
+                      label="Clear search"
+                      size="sm"
+                      className={shellChrome.sidebarSearchClear}
+                      onClick={() => {
+                        setNavQuery('');
+                        navSearchRef.current?.focus();
+                      }}
+                    >
+                      <X size={14} />
+                    </IconButton>
+                  )}
+                </Box>
+              ) : (
+                <IconButton
+                  label="Search pages"
+                  size="sm"
+                  className={shellChrome.sidebarSearchCollapsedButton}
+                  onClick={() => {
+                    setSidebarOpen(true);
+                    requestAnimationFrame(() => navSearchRef.current?.focus());
+                  }}
+                >
+                  <Search size={15} />
+                </IconButton>
+              )}
+            </Box>
+
+            <Box as="nav" className={shellChrome.sidebarNav}>
+              {sidebarOpen && navQuery.trim() && navSearchGroups.length === 0 ? (
+                <Text variant="micro" className={shellChrome.sidebarSearchEmpty}>
+                  No pages match
+                </Text>
+              ) : sidebarOpen ? (
+                navSearchGroups.map((group) => {
                   const isExpanded =
-                    expandedGroups.has(group.id) || isPathInGroup(group.id, currentPath);
+                    Boolean(navQuery.trim()) ||
+                    expandedGroups.has(group.id) ||
+                    isPathInGroup(group.id, currentPath);
                   return (
                     <Box key={group.id} className={navGroupBlockClassName}>
                       <Button
@@ -701,6 +832,7 @@ export function DashboardLayout({
                               key={item.path}
                               to={item.path}
                               className={navItemClassName(item.path === activeNavPath)}
+                              onClick={() => setNavQuery('')}
                             >
                               <Box
                                 as="span"
@@ -904,13 +1036,13 @@ export function DashboardLayout({
                       }}
                     >
                       <Bell size={18} aria-hidden />
-                      {unreadCount > 0 ? (
+                      {bellUnread > 0 ? (
                         <Box
                           as="span"
                           className={shellChrome.notificationBadge}
-                          aria-label={`${unreadCount} unread notifications`}
+                          aria-label={`${bellUnread} unread notifications`}
                         >
-                          {unreadCount > 99 ? '99+' : unreadCount}
+                          {bellUnread > 99 ? '99+' : bellUnread}
                         </Box>
                       ) : null}
                     </IconButton>
@@ -922,18 +1054,21 @@ export function DashboardLayout({
                             Notifications
                           </Text>
                           <Box className={shellChrome.notificationPanelMeta}>
-                            {unreadCount > 0 ? (
+                            {bellUnread > 0 ? (
                               <Box as="span" className={shellChrome.notificationUnreadCount}>
-                                {unreadCount > 99 ? '99+' : unreadCount}
+                                {bellUnread > 99 ? '99+' : bellUnread}
                               </Box>
                             ) : null}
-                            {notifications.length > 0 ? (
+                            {bellRows.length > 0 ? (
                               <Button
                                 type="button"
                                 variant="ghost"
                                 size="sm"
                                 className={shellChrome.notificationClearBtn}
-                                onClick={() => clearAll()}
+                                onClick={() => {
+                                  clearAll();
+                                  domainNotifications.clearAll();
+                                }}
                               >
                                 Clear all
                               </Button>
@@ -941,19 +1076,19 @@ export function DashboardLayout({
                           </Box>
                         </Box>
 
-                        {notifications.length === 0 ? (
+                        {bellRows.length === 0 ? (
                           <Box className={shellChrome.notificationEmpty}>
                             <Text as="p" className={shellChrome.notificationEmptyTitle}>
                               You’re all caught up
                             </Text>
                             <Text as="p" className={shellChrome.notificationEmptyHint}>
-                              Low-stock alerts and reminders will show up here.
+                              Low-stock alerts, reminders and HR requests show up here.
                             </Text>
                           </Box>
                         ) : (
                           <Box className={shellChrome.notificationPanelList}>
-                            {notifications.map((n) => {
-                              const isLowStock = n.type === 'INVENTORY_LOW';
+                            {bellRows.map((n) => {
+                              const isLowStock = n.kind === 'low-stock';
                               return (
                                 <Button
                                   key={n.id}
@@ -965,7 +1100,7 @@ export function DashboardLayout({
                                     shellChrome.notificationRow,
                                     !n.read && shellChrome.notificationRowUnread,
                                   )}
-                                  onClick={() => handleNotificationClick(n.id)}
+                                  onClick={() => handleNotificationClick(n)}
                                 >
                                   <Box
                                     as="span"
@@ -979,6 +1114,8 @@ export function DashboardLayout({
                                   >
                                     {isLowStock ? (
                                       <TriangleAlert size={14} strokeWidth={2.25} />
+                                    ) : n.kind === 'domain' ? (
+                                      <Users size={14} strokeWidth={2.25} />
                                     ) : (
                                       <CalendarClock size={14} strokeWidth={2.25} />
                                     )}
@@ -1054,7 +1191,7 @@ export function DashboardLayout({
                 <Box aria-hidden className={shellChrome.headerDivider} />
 
                 <Inline gap="sm" align="center" minWidth="0">
-                  <ThemeToggle
+                  <ThemeMenu
                     size="sm"
                     variant="outline"
                     className={shellChrome.headerThemeToggle}
@@ -1094,20 +1231,22 @@ export function DashboardLayout({
 
                         <UserMenuShopSection onClose={() => setUserMenuOpen(false)} />
 
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          fullWidth
-                          align="start"
-                          leftIcon={<User size={16} aria-hidden />}
-                          className={`${shellChrome.menuItem} ${shellChrome.menuItemBordered}`}
-                          onClick={() => {
-                            setUserMenuOpen(false);
-                            navigate('/dashboard/profile');
-                          }}
-                        >
-                          View profile
-                        </Button>
+                        {isWorkerRole(user?.role) ? null : (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            fullWidth
+                            align="start"
+                            leftIcon={<User size={16} aria-hidden />}
+                            className={`${shellChrome.menuItem} ${shellChrome.menuItemBordered}`}
+                            onClick={() => {
+                              setUserMenuOpen(false);
+                              navigate('/dashboard/profile');
+                            }}
+                          >
+                            View profile
+                          </Button>
+                        )}
 
                         <Button
                           type="button"
