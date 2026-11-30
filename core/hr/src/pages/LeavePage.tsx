@@ -36,7 +36,6 @@ import {
   useLeaveRequestsQuery,
 } from '../queries/hooks';
 import { HR_SETTINGS_PROFILE_PATH } from '../ui/HrGetStartedCard';
-import { HrInbox } from '../ui/HrInbox';
 import { LeaveBalancesTable } from '../ui/LeaveBalancesTable';
 import { LeaveDecisionModal } from '../ui/LeaveDecisionModal';
 import { LeaveRequestsTable } from '../ui/LeaveRequestsTable';
@@ -224,7 +223,6 @@ export function LeavePage() {
             >
               Manage leave types
             </Button>
-            <HrInbox />
           </>
         }
       />

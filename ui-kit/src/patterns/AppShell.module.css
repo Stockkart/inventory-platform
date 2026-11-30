@@ -32,12 +32,11 @@
   display: flex;
   flex-direction: column;
   border: none;
-  border-right: 1px solid rgba(15, 23, 42, 0.35);
+  border-right: 1px solid var(--sk-sidebar-edge);
   box-sizing: border-box;
-  color: #e2e8f0;
-  /* Strong depth: lighter navy top-left → deep navy bottom-right */
-  background: radial-gradient(110% 75% at 0% 0%, rgba(59, 130, 246, 0.32) 0%, transparent 52%),
-    linear-gradient(160deg, #1e3a5f 0%, #15233b 42%, #0b1220 100%);
+  color: var(--sk-sidebar-text);
+  /* Strong depth: lighter accent top-left → deep accent bottom-right */
+  background: var(--sk-gradient-sidebar);
 }
 
 .shellHeader {
@@ -47,16 +46,18 @@
   right: 0;
   z-index: 110;
   flex-shrink: 0;
-  height: var(--header-height, 64px);
+  height: var(--header-height);
   box-sizing: border-box;
-  border-bottom: 1px solid color-mix(in srgb, #1e3a5f 14%, var(--sk-color-border-default, #e2e8f0));
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--sk-color-accent) 14%, var(--sk-color-border-default));
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, #1e3a5f 8%, var(--sk-color-bg-header, #f3f6fb)) 0%,
-    var(--sk-color-bg-header, #f3f6fb) 28%,
-    color-mix(in srgb, var(--sk-color-brand, #1e3a5f) 4%, var(--sk-color-bg-header, #f8fafc)) 100%
+    color-mix(in srgb, var(--sk-color-accent) 8%, var(--sk-color-bg-header)) 0%,
+    var(--sk-color-bg-header) 28%,
+    color-mix(in srgb, var(--sk-color-brand) 4%, var(--sk-color-bg-header)) 100%
   );
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.65) inset, 0 1px 2px rgba(15, 35, 59, 0.04);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--sk-color-bg-elevated) 65%, transparent) inset,
+    0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 4%, transparent);
   overflow: visible;
 }
 
@@ -64,14 +65,14 @@
    near-white on the right whatever the theme. The inset white sheen is also a
    light-mode treatment and reads as a bright seam on a dark header. */
 [data-theme='dark'] .shellHeader {
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--sk-shadow-sm);
 }
 
 .mainColumn {
   min-width: 0;
   min-height: 100vh;
   min-height: 100dvh;
-  padding-top: var(--header-height, 64px);
+  padding-top: var(--header-height);
   box-sizing: border-box;
 }
 
@@ -99,15 +100,15 @@
   height: 1.15rem;
   padding: 0 0.28rem;
   border-radius: 999px;
-  border: 2px solid var(--sk-color-bg-header, var(--sk-color-bg-canvas, #fff));
-  background: var(--sk-color-danger, #dc2626);
-  color: #fff;
+  border: 2px solid var(--sk-color-bg-header);
+  background: var(--sk-color-danger);
+  color: var(--sk-color-on-accent);
   font-size: 0.625rem;
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.18);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 18%, transparent);
   pointer-events: none;
   box-sizing: border-box;
   transform: translateZ(0);
@@ -121,9 +122,9 @@
   width: 0.55rem;
   height: 0.55rem;
   border-radius: 999px;
-  border: 2px solid var(--sk-color-bg-header, var(--sk-color-bg-canvas, #fff));
-  background: var(--sk-color-danger, #dc2626);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.18);
+  border: 2px solid var(--sk-color-bg-header);
+  background: var(--sk-color-danger);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 18%, transparent);
   pointer-events: none;
   box-sizing: border-box;
 }
@@ -137,7 +138,7 @@
   font-size: 0.875rem;
   line-height: 1.4;
   font-weight: 500;
-  color: #cbd5e1;
+  color: var(--sk-sidebar-text-muted);
   border-radius: 8px;
   box-sizing: border-box;
   border-left: 3px solid transparent;
@@ -145,16 +146,16 @@
 }
 
 .navLink:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #f8fafc;
+  background: color-mix(in srgb, var(--sk-sidebar-text-strong) 8%, transparent);
+  color: var(--sk-sidebar-text-strong);
 }
 
 .navLinkActive {
-  background: rgba(59, 130, 246, 0.28);
-  color: #ffffff;
+  background: var(--sk-sidebar-active-bg);
+  color: var(--sk-sidebar-text-strong);
   font-weight: 650;
-  border-left-color: #3b82f6;
-  box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.2);
+  border-left-color: var(--sk-sidebar-highlight);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sk-sidebar-highlight) 20%, transparent);
 }
 
 .navLinkCollapsed {
@@ -199,7 +200,7 @@
   gap: 0.5rem;
   padding: 0.45rem 0.45rem 0.45rem 0.5rem;
   margin: 0.5rem 0.15rem 0.1rem;
-  color: #f8fafc !important;
+  color: var(--sk-sidebar-text-strong) !important;
   font-size: 0.875rem;
   font-weight: 650;
   text-transform: none;
@@ -212,8 +213,8 @@
 }
 
 .navGroup:hover {
-  color: #ffffff !important;
-  background: rgba(255, 255, 255, 0.08) !important;
+  color: var(--sk-sidebar-text-strong) !important;
+  background: color-mix(in srgb, var(--sk-sidebar-text-strong) 8%, transparent) !important;
 }
 
 .navGroupIcon {
@@ -224,8 +225,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #93c5fd;
-  background: rgba(59, 130, 246, 0.18);
+  color: var(--sk-sidebar-active-text);
+  background: var(--sk-sidebar-icon-bg);
   border-radius: 7px;
 }
 
@@ -253,7 +254,7 @@
 .navGroupChevron {
   flex-shrink: 0;
   opacity: 0.85;
-  color: #e2e8f0;
+  color: var(--sk-sidebar-text);
   transition: transform 0.2s ease;
 }
 
@@ -272,7 +273,7 @@
   padding: 0.2rem 0.2rem 0.55rem;
   margin: 0 0.15rem 0.1rem 0.55rem;
   padding-left: 1.15rem;
-  border-left: 1px solid rgba(148, 163, 184, 0.2);
+  border-left: 1px solid color-mix(in srgb, var(--sk-sidebar-text-faint) 20%, transparent);
 }
 
 /* Sidebar chrome */
@@ -282,25 +283,25 @@
   justify-content: center;
   width: 2rem;
   height: 2rem;
-  background: var(--sk-color-bg-elevated, var(--bg-secondary));
-  border: 1px solid var(--sk-color-border-default, var(--border-color));
+  background: var(--sk-color-bg-elevated);
+  border: 1px solid var(--sk-color-border-default);
   border-radius: var(--sk-radius-md);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  color: var(--sk-color-text-primary, var(--text-primary));
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--sk-color-shadow) 15%, transparent);
+  color: var(--sk-color-text-primary);
 }
 
 .sidebarHeader {
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  height: var(--header-height, 64px);
-  min-height: var(--header-height, 64px);
-  max-height: var(--header-height, 64px);
+  height: var(--header-height);
+  min-height: var(--header-height);
+  max-height: var(--header-height);
   padding: 0 1rem;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  border-bottom: 1px solid color-mix(in srgb, var(--sk-sidebar-text-faint) 16%, transparent);
   flex-shrink: 0;
   overflow: hidden;
-  background: rgba(15, 23, 42, 0.18);
+  background: color-mix(in srgb, var(--sk-sidebar-to) 18%, transparent);
 }
 
 .sidebarHeaderCollapsed {
@@ -334,21 +335,103 @@
   filter: brightness(0) invert(1);
 }
 
+/* The light-mode rail is light, so keep the wordmark dark there. */
+[data-theme='light'] .sidebarLogo {
+  filter: brightness(0);
+}
+
 .sidebarLogoCollapsed {
   max-width: 36px;
 }
 
 .sidebarToggle {
   flex-shrink: 0;
-  color: #cbd5e1;
+  color: var(--sk-sidebar-text-muted);
 }
 
 .sidebarToggle:hover {
-  color: #f8fafc;
+  color: var(--sk-sidebar-text-strong);
 }
 
 .sidebarToggleCollapsed {
   order: 2;
+}
+
+/* Sidebar search: a plain field on the rail; typing filters the menu below. */
+.sidebarSearchWrap {
+  flex-shrink: 0;
+  padding: 0.75rem 0.75rem 0.25rem;
+}
+
+.sidebarSearch {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.sidebarSearchIcon {
+  position: absolute;
+  left: 0.6rem;
+  color: var(--sk-sidebar-text-faint);
+  pointer-events: none;
+}
+
+.sidebarSearch .sidebarSearchInput {
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.4rem 2rem 0.4rem 2rem;
+  border: 1px solid var(--sk-sidebar-line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--sk-sidebar-text-strong) 4%, transparent);
+  color: var(--sk-sidebar-text-strong);
+  font-size: 0.8125rem;
+  box-shadow: none;
+}
+
+.sidebarSearch .sidebarSearchInput::placeholder {
+  color: var(--sk-sidebar-text-faint);
+}
+
+.sidebarSearch .sidebarSearchInput:hover {
+  border-color: color-mix(in srgb, var(--sk-sidebar-highlight) 35%, transparent);
+}
+
+.sidebarSearch .sidebarSearchInput:focus {
+  outline: none;
+  border-color: var(--sk-sidebar-highlight);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sk-sidebar-highlight) 18%, transparent);
+}
+
+/* The browser's own clear button; ours sits in the same place. */
+.sidebarSearchInput::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.sidebarSearchClear {
+  position: absolute;
+  right: 0.25rem;
+  color: var(--sk-sidebar-text-faint);
+}
+
+.sidebarSearchClear:hover {
+  color: var(--sk-sidebar-text-strong);
+  background: color-mix(in srgb, var(--sk-sidebar-text-strong) 8%, transparent);
+}
+
+.sidebarSearchCollapsedButton {
+  width: 100%;
+  color: var(--sk-sidebar-text-faint);
+}
+
+.sidebarSearchCollapsedButton:hover {
+  color: var(--sk-sidebar-text-strong);
+  background: color-mix(in srgb, var(--sk-sidebar-text-strong) 8%, transparent);
+}
+
+.sidebarSearchEmpty {
+  display: block;
+  padding: 0.75rem 1.25rem;
+  color: var(--sk-sidebar-text-faint);
 }
 
 .sidebarNav {
@@ -361,9 +444,9 @@
 .sidebarFooter {
   flex-shrink: 0;
   margin-top: auto;
-  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  border-top: 1px solid color-mix(in srgb, var(--sk-sidebar-text-faint) 14%, transparent);
   padding: 0.5rem;
-  background: rgba(15, 23, 42, 0.28);
+  background: color-mix(in srgb, var(--sk-sidebar-to) 28%, transparent);
 }
 
 .supportToggle {
@@ -372,14 +455,14 @@
   gap: 0.5rem;
   padding: 0.45rem 0.65rem;
   justify-content: flex-start;
-  color: #94a3b8;
+  color: var(--sk-sidebar-text-faint);
   font-size: 0.8125rem;
   border-radius: 8px;
 }
 
 .supportToggle:hover {
-  background: rgba(148, 163, 184, 0.1);
-  color: #f1f5f9;
+  background: color-mix(in srgb, var(--sk-sidebar-text-faint) 10%, transparent);
+  color: var(--sk-sidebar-text-strong);
 }
 
 .supportToggleCollapsed {
@@ -402,7 +485,7 @@
 
 .supportPanel {
   margin-top: 0.5rem;
-  background: var(--sk-color-bg-canvas, var(--bg-primary));
+  background: var(--sk-color-bg-canvas);
   max-height: 320px;
   overflow-y: auto;
 }
@@ -411,7 +494,7 @@
   min-height: 60px;
   max-height: 120px;
   overflow-y: auto;
-  background: var(--sk-color-bg-elevated, var(--bg-secondary));
+  background: var(--sk-color-bg-elevated);
 }
 
 .chatBubble {
@@ -422,14 +505,14 @@
 }
 
 .chatBubbleUser {
-  background: rgba(59, 130, 246, 0.2);
-  color: var(--sk-color-text-primary, var(--text-primary));
+  background: color-mix(in srgb, var(--sk-color-highlight) 20%, transparent);
+  color: var(--sk-color-text-primary);
   margin-left: 1rem;
 }
 
 .chatBubbleSupport {
-  background: var(--sk-color-bg-surface, var(--bg-card));
-  color: var(--sk-color-text-secondary, var(--text-secondary));
+  background: var(--sk-color-bg-surface);
+  color: var(--sk-color-text-secondary);
   margin-right: 1rem;
 }
 
@@ -459,7 +542,7 @@
 .headerTitle {
   margin: 0;
   letter-spacing: -0.02em;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
   position: relative;
   padding-left: 0.85rem;
 }
@@ -473,7 +556,7 @@
   width: 3px;
   height: 1.15em;
   border-radius: 999px;
-  background: linear-gradient(180deg, #3d5a80 0%, #355a82 100%);
+  background: linear-gradient(180deg, var(--sk-color-accent) 0%, var(--sk-color-accent) 100%);
 }
 
 .headerActions {
@@ -486,33 +569,23 @@
   width: 2.25rem;
   height: 2.25rem;
   border-radius: var(--sk-radius-full);
-  border: 1px solid color-mix(in srgb, #2a4a6e 10%, var(--sk-color-border-default, #e2e8f0));
-  background: color-mix(in srgb, #fff 82%, #e8eef8);
-  color: #475569;
-  box-shadow: 0 1px 1px rgba(15, 35, 59, 0.04);
+  border: 1px solid color-mix(in srgb, var(--sk-color-accent) 10%, var(--sk-color-border-default));
+  background: var(--sk-color-bg-subtle);
+  color: var(--sk-color-text-secondary);
+  box-shadow: 0 1px 1px color-mix(in srgb, var(--sk-color-shadow) 4%, transparent);
 }
 
 .headerIconButton:hover {
-  color: #355a82;
-  border-color: color-mix(in srgb, var(--sk-color-brand, #355a82) 35%, transparent);
-  background: color-mix(
-    in srgb,
-    var(--sk-color-brand, #355a82) 8%,
-    var(--sk-color-bg-elevated, #fff)
-  );
-}
-
-/* Background now follows the theme (see the bg-elevated mix above); this text
-   colour was pinned dark and would otherwise sit dark-on-dark. */
-[data-theme='dark'] .headerIconButton:hover {
-  color: var(--sk-color-brand, #93c5fd);
+  color: var(--sk-color-accent-text);
+  border-color: color-mix(in srgb, var(--sk-color-brand) 35%, transparent);
+  background: color-mix(in srgb, var(--sk-color-brand) 8%, var(--sk-color-bg-elevated));
 }
 
 .headerDivider {
   width: 1px;
   height: 1.625rem;
   margin: 0 0.75rem;
-  background: color-mix(in srgb, #2a4a6e 14%, transparent);
+  background: color-mix(in srgb, var(--sk-color-accent) 14%, transparent);
   flex-shrink: 0;
 }
 
@@ -523,8 +596,8 @@
   border-radius: var(--sk-radius-full);
   font-size: 0.8125rem;
   white-space: nowrap;
-  border: 1px solid color-mix(in srgb, #2a4a6e 10%, var(--sk-color-border-default, #e2e8f0));
-  background: color-mix(in srgb, #fff 82%, #e8eef8);
+  border: 1px solid color-mix(in srgb, var(--sk-color-accent) 10%, var(--sk-color-border-default));
+  background: var(--sk-color-bg-subtle);
 }
 
 .headerUserTrigger {
@@ -532,36 +605,15 @@
   align-items: center;
   gap: 0.5rem;
   height: 2.25rem;
-  background: color-mix(in srgb, #fff 78%, #e2eaf6);
-  border: 1px solid color-mix(in srgb, #2a4a6e 12%, var(--sk-color-border-default, #e2e8f0));
-  color: var(--sk-color-text-primary, var(--text-primary));
+  background: var(--sk-color-bg-subtle);
+  border: 1px solid color-mix(in srgb, var(--sk-color-accent) 12%, var(--sk-color-border-default));
+  color: var(--sk-color-text-primary);
   padding: 0 0.75rem 0 0.25rem;
   border-radius: var(--sk-radius-full);
   font-size: 0.8125rem;
   max-width: 12rem;
   min-width: 0;
-  box-shadow: 0 1px 1px rgba(15, 35, 59, 0.04);
-}
-
-/* The header controls put a literal #fff first in their mix, so they stayed white
-   pills on the dark header. Mirror the light recipe with theme tokens: elevated
-   surface tinted toward the canvas, and text that is legible on it. */
-[data-theme='dark'] .headerIconButton,
-[data-theme='dark'] .headerThemeToggle {
-  background: color-mix(
-    in srgb,
-    var(--sk-color-bg-elevated, #1e293b) 82%,
-    var(--sk-color-bg-canvas, #0f172a)
-  );
-  color: var(--sk-color-text-secondary, #cbd5e1);
-}
-
-[data-theme='dark'] .headerUserTrigger {
-  background: color-mix(
-    in srgb,
-    var(--sk-color-bg-elevated, #1e293b) 78%,
-    var(--sk-color-bg-canvas, #0f172a)
-  );
+  box-shadow: 0 1px 1px color-mix(in srgb, var(--sk-color-shadow) 4%, transparent);
 }
 
 .popoverNotification {
@@ -571,13 +623,14 @@
   display: flex;
   flex-direction: column;
   width: min(22rem, calc(100vw - 1.25rem));
-  max-height: min(26rem, calc(100vh - var(--header-height, 64px) - 1.25rem));
+  max-height: min(26rem, calc(100vh - var(--header-height) - 1.25rem));
   padding: 0;
   overflow: hidden;
-  background-color: var(--sk-color-bg-elevated, #fff);
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
+  background-color: var(--sk-color-bg-elevated);
+  border: 1px solid var(--sk-color-border-default);
   border-radius: 14px;
-  box-shadow: 0 4px 6px rgba(15, 23, 42, 0.04), 0 16px 40px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 4px 6px color-mix(in srgb, var(--sk-color-shadow) 4%, transparent),
+    0 16px 40px color-mix(in srgb, var(--sk-color-shadow) 12%, transparent);
 }
 
 .popoverUserMenu {
@@ -588,10 +641,11 @@
   max-width: none;
   min-width: 0;
   overflow: hidden;
-  background-color: var(--sk-color-bg-elevated, #fff);
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
+  background-color: var(--sk-color-bg-elevated);
+  border: 1px solid var(--sk-color-border-default);
   border-radius: 14px;
-  box-shadow: 0 4px 6px rgba(15, 23, 42, 0.04), 0 16px 40px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 4px 6px color-mix(in srgb, var(--sk-color-shadow) 4%, transparent),
+    0 16px 40px color-mix(in srgb, var(--sk-color-shadow) 12%, transparent);
 }
 
 .notificationPanelHeader {
@@ -601,13 +655,8 @@
   gap: 0.75rem;
   flex-shrink: 0;
   padding: 0.85rem 1rem 0.75rem;
-  border-bottom: 1px solid
-    color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
-  background: color-mix(
-    in srgb,
-    var(--sk-color-bg-muted, #f8fafc) 55%,
-    var(--sk-color-bg-elevated, #fff)
-  );
+  border-bottom: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-subtle);
 }
 
 .notificationPanelTitle {
@@ -615,7 +664,7 @@
   font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 
 .notificationPanelMeta {
@@ -633,8 +682,8 @@
   height: 1.2rem;
   padding: 0 0.4rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--sk-color-brand, #355a82) 12%, transparent);
-  color: #355a82;
+  background: color-mix(in srgb, var(--sk-color-brand) 12%, transparent);
+  color: var(--sk-color-accent-text);
   font-size: 0.6875rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -646,11 +695,11 @@
   padding: 0.15rem 0.35rem !important;
   font-size: 0.75rem !important;
   font-weight: 550 !important;
-  color: var(--sk-color-text-secondary, #64748b) !important;
+  color: var(--sk-color-text-secondary) !important;
 }
 
 .notificationClearBtn:hover:not(:disabled) {
-  color: var(--sk-color-text-primary, #0f172a) !important;
+  color: var(--sk-color-text-primary) !important;
   background: transparent !important;
 }
 
@@ -677,14 +726,14 @@
   margin: 0;
   font-size: 0.875rem;
   font-weight: 650;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 
 .notificationEmptyHint {
   margin: 0;
   font-size: 0.78rem;
   line-height: 1.4;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 .notificationRow {
@@ -703,23 +752,15 @@
 }
 
 .notificationRow:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--sk-color-bg-muted, #f8fafc) 85%, transparent) !important;
+  background: var(--sk-color-bg-muted) !important;
 }
 
 .notificationRowUnread {
-  background: color-mix(
-    in srgb,
-    var(--sk-color-brand, #355a82) 5%,
-    var(--sk-color-bg-elevated, #fff)
-  ) !important;
+  background: color-mix(in srgb, var(--sk-color-brand) 5%, var(--sk-color-bg-elevated)) !important;
 }
 
 .notificationRowUnread:hover:not(:disabled) {
-  background: color-mix(
-    in srgb,
-    var(--sk-color-brand, #355a82) 9%,
-    var(--sk-color-bg-elevated, #fff)
-  ) !important;
+  background: color-mix(in srgb, var(--sk-color-brand) 9%, var(--sk-color-bg-elevated)) !important;
 }
 
 .notificationTypeIcon {
@@ -734,13 +775,13 @@
 }
 
 .notificationTypeIconLow {
-  background: color-mix(in srgb, #f59e0b 14%, transparent);
-  color: #b45309;
+  background: color-mix(in srgb, var(--sk-color-warning) 14%, transparent);
+  color: var(--sk-color-warning-text);
 }
 
 .notificationTypeIconReminder {
-  background: color-mix(in srgb, #355a82 12%, transparent);
-  color: #355a82;
+  background: color-mix(in srgb, var(--sk-color-accent) 12%, transparent);
+  color: var(--sk-color-accent-text);
 }
 
 .notificationRowBody {
@@ -765,14 +806,14 @@
   font-weight: 650;
   letter-spacing: -0.015em;
   line-height: 1.3;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 
 .notificationRowMessage {
   margin: 0;
   font-size: 0.75rem;
   line-height: 1.45;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
   white-space: pre-line;
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -784,9 +825,9 @@
   width: 0.45rem;
   height: 0.45rem;
   border-radius: 999px;
-  background-color: var(--sk-color-brand, #355a82);
+  background-color: var(--sk-color-brand);
   flex-shrink: 0;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sk-color-brand, #355a82) 16%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sk-color-brand) 16%, transparent);
 }
 
 .preLine {
@@ -799,13 +840,8 @@
 
 .menuSection {
   padding: 0.95rem 1rem;
-  border-bottom: 1px solid
-    color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
-  background: color-mix(
-    in srgb,
-    var(--sk-color-bg-muted, #f8fafc) 45%,
-    var(--sk-color-bg-elevated, #fff)
-  );
+  border-bottom: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-subtle);
 }
 
 .menuUserName {
@@ -813,14 +849,14 @@
   font-size: 0.9rem;
   font-weight: 650;
   letter-spacing: -0.015em;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 
 .menuUserEmail {
   margin: 0.1rem 0 0;
   font-size: 0.75rem;
   line-height: 1.35;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
   word-break: break-all;
 }
 
@@ -836,20 +872,20 @@
 }
 
 .menuItemBordered {
-  border-top: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
+  border-top: 1px solid var(--sk-color-border-default);
 }
 
 .menuItemDanger {
-  color: var(--sk-color-danger, #dc2626) !important;
+  color: var(--sk-color-danger-text) !important;
 }
 
 .menuItemDanger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--sk-color-danger, #dc2626) 6%, transparent) !important;
+  background: color-mix(in srgb, var(--sk-color-danger) 6%, transparent) !important;
 }
 
 .mainSurface {
   min-height: 100%;
-  background-color: var(--sk-color-bg-canvas, var(--bg-primary));
+  background-color: var(--sk-color-bg-canvas);
   transition: background-color 0.3s ease;
 }
 
@@ -857,7 +893,7 @@
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
-  background: #000;
+  background: var(--sk-color-video-bg);
 }
 
 .videoIframe {
@@ -873,7 +909,7 @@
   height: 44px;
   flex-shrink: 0;
   background: var(--sk-color-accent-soft);
-  color: var(--sk-color-accent);
+  color: var(--sk-color-accent-text);
 }
 
 .autoGridSm {
@@ -937,7 +973,7 @@
   position: fixed;
   top: max(1rem, env(safe-area-inset-top, 0px));
   right: max(1rem, env(safe-area-inset-right, 0px));
-  z-index: var(--sk-z-toast, 9500);
+  z-index: var(--sk-z-toast);
   width: min(100vw - 2rem, 26rem);
   pointer-events: none;
 }
@@ -989,7 +1025,7 @@
 
 .cmdFooter {
   border-top: 1px solid var(--sk-color-border-default);
-  background: var(--sk-color-bg-muted, var(--sk-color-bg-canvas));
+  background: var(--sk-color-bg-muted);
   font-size: 0.75rem;
 }
 
@@ -1099,9 +1135,8 @@
   flex-direction: column;
   gap: 0.85rem;
   padding: 0.85rem 1rem 1rem;
-  border-bottom: 1px solid
-    color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
-  background: var(--sk-color-bg-elevated, #fff);
+  border-bottom: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-elevated);
 }
 
 .shopSectionLabel {
@@ -1110,7 +1145,7 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--sk-color-text-secondary, #94a3b8);
+  color: var(--sk-color-text-secondary);
 }
 
 .shopCurrentCard {
@@ -1120,12 +1155,8 @@
   min-width: 0;
   padding: 0.65rem 0.75rem;
   border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 82%, transparent);
-  background: color-mix(
-    in srgb,
-    var(--sk-color-bg-muted, #f8fafc) 60%,
-    var(--sk-color-bg-elevated, #fff)
-  );
+  border: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-subtle);
 }
 
 .shopCurrentIcon {
@@ -1136,8 +1167,8 @@
   height: 1.85rem;
   flex-shrink: 0;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--sk-color-brand, #355a82) 12%, transparent);
-  color: #355a82;
+  background: color-mix(in srgb, var(--sk-color-brand) 12%, transparent);
+  color: var(--sk-color-accent-text);
 }
 
 .shopCurrentName {
@@ -1147,7 +1178,7 @@
   font-size: 0.8125rem;
   font-weight: 650;
   letter-spacing: -0.01em;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1175,18 +1206,14 @@
   padding: 0.65rem 0.75rem !important;
   text-align: left;
   border-radius: 10px !important;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 82%, transparent) !important;
-  background: var(--sk-color-bg-elevated, #fff) !important;
+  border: 1px solid var(--sk-color-border-default) !important;
+  background: var(--sk-color-bg-elevated) !important;
   box-shadow: none !important;
 }
 
 .shopSwitchBtn:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--sk-color-brand, #355a82) 28%, transparent) !important;
-  background: color-mix(
-    in srgb,
-    var(--sk-color-brand, #355a82) 4%,
-    var(--sk-color-bg-elevated, #fff)
-  ) !important;
+  border-color: color-mix(in srgb, var(--sk-color-brand) 28%, transparent) !important;
+  background: color-mix(in srgb, var(--sk-color-brand) 4%, var(--sk-color-bg-elevated)) !important;
 }
 
 .shopSwitchBtnMain {
@@ -1204,7 +1231,7 @@
   font-size: 0.8125rem;
   font-weight: 650;
   letter-spacing: -0.01em;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1216,7 +1243,7 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--sk-color-text-secondary, #94a3b8);
+  color: var(--sk-color-text-secondary);
 }
 
 .shopSwitchBtnMeta {
@@ -1226,7 +1253,7 @@
   flex-shrink: 0;
   font-size: 0.75rem;
   font-weight: 550;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 .shopActions {
@@ -1236,7 +1263,7 @@
 }
 
 .accentText {
-  color: var(--sk-color-accent);
+  color: var(--sk-color-accent-text);
 }
 
 /* ──────────────────────────────────────────────────────
@@ -1286,14 +1313,14 @@
 
 .shopDropdownItemActive {
   background: var(--sk-color-accent-soft);
-  color: var(--sk-color-accent);
+  color: var(--sk-color-accent-text);
 }
 
 .shopDropdownAdd {
   padding: 0.75rem 1rem;
   border-radius: 0;
   border-top: 1px solid var(--sk-color-border-default);
-  color: var(--sk-color-accent);
+  color: var(--sk-color-accent-text);
   justify-content: flex-start;
 }
 
@@ -1313,8 +1340,7 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 1.35rem 1.25rem 1.1rem;
-  border-bottom: 1px solid
-    color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 80%, transparent);
+  border-bottom: 1px solid var(--sk-color-border-default);
   flex-shrink: 0;
 }
 
@@ -1333,8 +1359,8 @@
   height: 2.35rem;
   flex-shrink: 0;
   border-radius: 11px;
-  color: #355a82;
-  background: color-mix(in srgb, #355a82 12%, transparent);
+  color: var(--sk-color-accent-text);
+  background: color-mix(in srgb, var(--sk-color-accent) 12%, transparent);
 }
 
 .helpPanelEyebrow {
@@ -1343,7 +1369,7 @@
   font-weight: 650;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 .helpPanelTitle {
@@ -1352,7 +1378,7 @@
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.2;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 
 .helpPanelPath {
@@ -1364,8 +1390,8 @@
   font-size: 0.6875rem;
   font-weight: 500;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  color: var(--sk-color-text-secondary, #64748b);
-  background: color-mix(in srgb, var(--sk-color-bg-canvas, #f8fafc) 88%, #94a3b8);
+  color: var(--sk-color-text-secondary);
+  background: var(--sk-color-bg-muted);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1393,8 +1419,8 @@
   min-height: 14rem;
   padding: 1.5rem 0.75rem;
   border-radius: 14px;
-  border: 1px dashed color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 90%, transparent);
-  background: color-mix(in srgb, var(--sk-color-bg-canvas, #f8fafc) 70%, transparent);
+  border: 1px dashed var(--sk-color-border-default);
+  background: var(--sk-color-bg-canvas);
 }
 
 .helpEmptyIcon {
@@ -1404,15 +1430,15 @@
   width: 3rem;
   height: 3rem;
   border-radius: 999px;
-  color: #64748b;
-  background: color-mix(in srgb, #94a3b8 14%, transparent);
+  color: var(--sk-color-text-muted);
+  background: var(--sk-color-bg-muted);
 }
 
 .helpEmptyTitle {
   margin: 0;
   font-size: 1rem;
   font-weight: 650;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 
 .helpEmptyHint {
@@ -1420,7 +1446,7 @@
   max-width: 16.5rem;
   font-size: 0.8125rem;
   line-height: 1.5;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 .helpVideoList {
@@ -1436,15 +1462,15 @@
   gap: 0.75rem;
   padding: 0.85rem 0.9rem;
   border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 82%, transparent);
-  background: var(--sk-color-bg-elevated, #fff);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  border: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-elevated);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 3%, transparent);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .helpVideoCard:hover {
-  border-color: color-mix(in srgb, #355a82 35%, var(--sk-color-border-default, #e2e8f0));
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+  border-color: color-mix(in srgb, var(--sk-color-accent) 35%, var(--sk-color-border-default));
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--sk-color-shadow) 6%, transparent);
 }
 
 .helpVideoTitle {
@@ -1452,14 +1478,14 @@
   font-size: 0.9rem;
   font-weight: 650;
   line-height: 1.3;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 
 .helpVideoDesc {
   margin: 0.25rem 0 0;
   font-size: 0.775rem;
   line-height: 1.4;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 .helpVideoActions {
@@ -1476,13 +1502,13 @@
   width: 2rem;
   height: 2rem;
   border-radius: 8px;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
   text-decoration: none;
 }
 
 .helpExternalLink:hover {
-  color: #355a82;
-  background: color-mix(in srgb, #355a82 10%, transparent);
+  color: var(--sk-color-accent-text);
+  background: color-mix(in srgb, var(--sk-color-accent) 10%, transparent);
 }
 
 /* ──────────────────────────────────────────────────────
@@ -1495,7 +1521,7 @@
 
 .videoEmbed {
   aspect-ratio: 16 / 9;
-  background: #000;
+  background: var(--sk-color-video-bg);
 }
 
 .iframeFill {
@@ -1514,7 +1540,7 @@
   height: 44px;
   flex-shrink: 0;
   background: var(--sk-color-accent-soft);
-  color: var(--sk-color-accent);
+  color: var(--sk-color-accent-text);
 }
 
 .autoFitSm {
@@ -1530,6 +1556,16 @@
     left: 0;
   }
 
+  /* The bell is not at the screen edge on a phone, so a panel aligned to it ran off the left
+     side. Pin it under the header, full width minus a small margin. */
+  .popoverNotification {
+    position: fixed;
+    top: calc(var(--header-height) + 0.45rem);
+    left: 0.625rem;
+    right: 0.625rem;
+    width: auto;
+  }
+
   .mobileMenuFloating {
     display: flex;
     position: fixed;
@@ -1542,7 +1578,7 @@
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.35);
+    background: var(--sk-color-overlay);
     z-index: 150;
   }
 
@@ -1569,12 +1605,7 @@
   }
 }
 
-/* Accent text pinned to a 700-weight blue chosen for contrast against white.
-   The brand token already carries a light variant for dark surfaces. */
-[data-theme='dark'] .notificationUnreadCount,
-[data-theme='dark'] .notificationTypeIconReminder,
-[data-theme='dark'] .shopCurrentIcon,
-[data-theme='dark'] .helpPanelIcon,
-[data-theme='dark'] .helpExternalLink:hover {
-  color: var(--sk-color-brand, #93c5fd);
+/* Flat in every mode: one colour per surface instead of a light-to-dark fade. */
+[data-theme] .shellHeader {
+  background: var(--sk-color-bg-header);
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ChevronRight, Play } from 'lucide-react';
 import { resourcesApi } from '@inventory-platform/shell/api';
@@ -6,27 +6,22 @@ import type { TutorialResourceResponse } from '@inventory-platform/shell/types';
 import { YouTubeHelpModal } from '@inventory-platform/shell';
 import { Button, MarketingHero } from '@inventory-platform/ui-kit';
 
-const backgrounds = [
-  '/assets/logo/inventory-pic.png',
-  '/assets/logo/inventory-pic2.png',
-  '/assets/logo/inventory-pic3.png',
-];
+/** Dashboard of a demo shop (sample data, no real customer), one per theme. */
+const screenshot = {
+  light: '/assets/home/dashboard-light.webp',
+  dark: '/assets/home/dashboard-dark.webp',
+  alt: 'StockKart dashboard showing today’s revenue, orders and low-stock items',
+  width: 2600,
+  height: 1640,
+};
 
 const DEMO_VIDEO_KEY = 'stockkart-overview';
 
 export function Hero() {
-  const [currentIndex, setCurrentIndex] = useState(0);
   const [demoVideo, setDemoVideo] = useState<TutorialResourceResponse | null>(null);
   const [demoOpen, setDemoOpen] = useState(false);
   const [demoLoading, setDemoLoading] = useState(false);
   const navigate = useNavigate();
-
-  useEffect(() => {
-    const id = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % backgrounds.length);
-    }, 5000);
-    return () => clearInterval(id);
-  }, []);
 
   const handleWatchDemo = async () => {
     if (demoVideo) {
@@ -54,8 +49,7 @@ export function Hero() {
   return (
     <>
       <MarketingHero
-        backgrounds={backgrounds}
-        activeIndex={currentIndex}
+        screenshot={screenshot}
         headline="Inventory that scales with your business"
         support="Everything you need to manage stock, sales, and operations in one place."
         actions={
@@ -70,7 +64,7 @@ export function Hero() {
             </Button>
             <Button
               type="button"
-              variant="inverseOutline"
+              variant="outline"
               size="lg"
               onClick={() => void handleWatchDemo()}
               disabled={demoLoading}

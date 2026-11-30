@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '../utils/cn';
-import { Box, Stack, Text } from '../layout';
+import { Box, Inline, Stack, Text } from '../layout';
 import styles from './MarketingCtaBand.module.css';
 
 export interface MarketingCtaBandProps {
@@ -22,7 +22,9 @@ export function MarketingCtaBand({ title, lead, actions, className }: MarketingC
             {lead}
           </Text>
         ) : null}
-        {actions}
+        <Inline gap="md" justify="center" flexWrap>
+          {actions}
+        </Inline>
       </Stack>
     </Box>
   );

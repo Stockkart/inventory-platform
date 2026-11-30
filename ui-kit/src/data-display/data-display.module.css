@@ -89,7 +89,7 @@
 }
 
 .tabActive {
-  color: var(--sk-color-accent);
+  color: var(--sk-color-accent-text);
   border-bottom-color: var(--sk-color-accent);
   font-weight: 600;
 }

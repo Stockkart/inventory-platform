@@ -5,7 +5,7 @@ import {
   Button,
   Inline,
   Link as UiLink,
-  ThemeToggle,
+  ThemeMenu,
   journeyChrome,
 } from '@inventory-platform/ui-kit';
 import { useAuthStore } from '@inventory-platform/session';
@@ -59,7 +59,7 @@ export function JourneyHeader() {
         ) : null}
 
         <Inline gap="sm" align="center">
-          <ThemeToggle />
+          <ThemeMenu />
           {isAuthenticated ? (
             <Button variant="brand" size="sm" onClick={() => navigate('/dashboard')}>
               Dashboard
