@@ -8,8 +8,15 @@ import {
   type LinksFunction,
 } from 'react-router';
 import { GoogleOAuthProvider } from '@react-oauth/google';
-import { ThemeProvider, AuthInitializer, ScrollbarReveal } from '@inventory-platform/shell';
+import {
+  ThemeProvider,
+  AuthInitializer,
+  ScrollbarReveal,
+  THEME_PRE_PAINT_SCRIPT,
+  themeScope,
+} from '@inventory-platform/shell';
 import { QueryProvider } from '@inventory-platform/query';
+import { useAuthStore } from '@inventory-platform/session';
 import '../styles.css';
 
 export const meta: MetaFunction = () => [
@@ -29,11 +36,22 @@ export const meta: MetaFunction = () => [
 const BUILD_SHA = import.meta.env.VITE_BUILD_SHA || 'local';
 
 export const links: LinksFunction = () => [
+  // The navy building on light tab bars, a light one when the device is in dark mode.
   {
     rel: 'icon',
-    href: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>',
-    type: 'image/svg+xml',
+    href: '/assets/icons/favicon-32.png',
+    type: 'image/png',
+    sizes: '32x32',
+    media: '(prefers-color-scheme: light)',
   },
+  {
+    rel: 'icon',
+    href: '/assets/icons/favicon-32-dark.png',
+    type: 'image/png',
+    sizes: '32x32',
+    media: '(prefers-color-scheme: dark)',
+  },
+  { rel: 'apple-touch-icon', href: '/assets/icons/apple-touch-icon.png', sizes: '180x180' },
   { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
   {
     rel: 'preconnect',
@@ -55,30 +73,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta name="build-sha" content={BUILD_SHA} />
         <Meta />
         <Links />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                try {
-                  var theme = localStorage.getItem('theme');
-                  if (theme) {
-                    document.documentElement.setAttribute('data-theme', theme);
-                  } else {
-                    var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                    document.documentElement.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
-                  }
-                } catch (e) {}
-              })();
-            `,
-          }}
-        />
+        <script dangerouslySetInnerHTML={{ __html: THEME_PRE_PAINT_SCRIPT }} />
       </head>
       <body>
         <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID || ''}>
           <QueryProvider>
-            <ThemeProvider>
+            <UserShopThemeProvider>
               <AuthInitializer>{children}</AuthInitializer>
-            </ThemeProvider>
+            </UserShopThemeProvider>
           </QueryProvider>
         </GoogleOAuthProvider>
         <ScrollbarReveal />
@@ -87,6 +89,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </body>
     </html>
   );
+}
+
+/** Each signed-in user keeps a theme per shop; signed-out pages use the device-wide one. */
+function UserShopThemeProvider({ children }: { children: React.ReactNode }) {
+  const scope = useAuthStore((s) => themeScope(s.user?.userId, s.user?.shopId));
+  return <ThemeProvider scope={scope}>{children}</ThemeProvider>;
 }
 
 export default function App() {

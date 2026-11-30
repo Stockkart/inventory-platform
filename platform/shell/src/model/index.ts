@@ -15,6 +15,11 @@ export interface DashboardLayoutProps {
   children: ReactNode;
   verticalPlugin?: DashboardVerticalPlugin | null;
   baseMenuGroups: import('@inventory-platform/routing').DashboardMenuGroup[];
+  /**
+   * Domain notifications for the header bell (HR today), composed in plugin-registry. Called as a
+   * hook on every render, so pass a module-level function, never an inline one.
+   */
+  useDomainNotifications?: () => import('@inventory-platform/contracts').HeaderNotificationSource;
 }
 
 export type Theme = 'light' | 'dark';

@@ -4,9 +4,9 @@
 # that was not verified on staging in the same run (or, for the PR label path,
 # currently serving on staging).
 #
-# Any commit in the repository can be promoted, including ones from before the
-# pipeline existed. Those do not render the build-sha tag, so the deploy proves
-# only that the site answers (see _deploy.yml) rather than which commit it serves.
+# Any commit from the move to Cloudflare onwards can be promoted; older ones have no
+# apps/inventory/wrangler.jsonc and are refused up front. Every such commit renders the
+# build-sha tag, so the `reachable` verification fallback below never triggers any more.
 #
 # TODO(temporary-old-commit-deploys): deploying commits that predate the build-sha tag
 # is a stop-gap while older builds still need to be deployable. To remove it:
@@ -58,6 +58,19 @@ jobs:
             echo "found commit $SHA"
           else
             echo "::error::commit '$SHA' is not in this repository (unpushed branch? typo?)"
+            exit 1
+          fi
+
+      # The deploy builds a Cloudflare Worker from apps/inventory/wrangler.jsonc; commits from
+      # before the move to Cloudflare have no such file and would fail halfway, so refuse them here.
+      - name: Commit must be deployable to Cloudflare
+        env:
+          SHA: ${{ inputs.sha }}
+        run: |
+          if git cat-file -e "${SHA}:apps/inventory/wrangler.jsonc" 2>/dev/null; then
+            echo "commit $SHA has apps/inventory/wrangler.jsonc"
+          else
+            echo "::error::commit '$SHA' predates Cloudflare hosting (no apps/inventory/wrangler.jsonc) and cannot be deployed"
             exit 1
           fi
 

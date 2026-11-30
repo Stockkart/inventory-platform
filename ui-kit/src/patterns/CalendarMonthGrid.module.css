@@ -40,8 +40,8 @@
   height: 3rem;
   padding: 0.25rem;
   border: 1px solid var(--sk-color-border-default);
-  border-radius: var(--sk-radius-md, 8px);
-  background: var(--sk-color-bg-surface, #fff);
+  border-radius: var(--sk-radius-md);
+  background: var(--sk-color-bg-surface);
   color: var(--sk-color-text-primary);
   font-size: 0.8125rem;
   vertical-align: top;

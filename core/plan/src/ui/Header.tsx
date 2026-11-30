@@ -4,7 +4,7 @@ import {
   Button,
   Inline,
   Link,
-  ThemeToggle,
+  ThemeMenu,
   useMatchMedia,
   surfaceChrome,
 } from '@inventory-platform/ui-kit';
@@ -48,7 +48,7 @@ export function Header() {
         ) : null}
 
         <Inline gap="sm" align="center">
-          <ThemeToggle />
+          <ThemeMenu />
           {isAuthenticated ? (
             <Button variant="brand" size="md" onClick={() => navigate('/dashboard')}>
               Dashboard

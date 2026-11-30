@@ -20,9 +20,9 @@
 .card {
   overflow: hidden;
   border-radius: 14px;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 82%, transparent);
-  background: var(--sk-color-bg-elevated, #fff);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  border: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-elevated);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 3%, transparent);
 }
 
 .emptyHint {
@@ -37,8 +37,7 @@
   gap: 0.75rem;
   flex-wrap: wrap;
   padding-bottom: 0.75rem;
-  border-bottom: 1px solid
-    color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 78%, transparent);
+  border-bottom: 1px solid var(--sk-color-border-default);
 }
 
 .chartTitle {
@@ -46,7 +45,7 @@
   font-size: 0.95rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 
 .chartLegendRow {
@@ -60,9 +59,9 @@
 .filterCard {
   overflow: hidden;
   border-radius: 14px;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 82%, transparent);
-  background: var(--sk-color-bg-elevated, #fff);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  border: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-elevated);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 3%, transparent);
 }
 
 .filterBody {
@@ -93,7 +92,7 @@
   gap: 0.85rem;
   flex-wrap: wrap;
   padding-top: 0.85rem;
-  border-top: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 70%, transparent);
+  border-top: 1px solid var(--sk-color-border-default);
 }
 
 .filterActionsEnd {
@@ -113,14 +112,14 @@
   gap: 0.35rem;
   padding: 1rem 1.05rem;
   border-radius: 14px;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 82%, transparent);
+  border: 1px solid var(--sk-color-border-default);
   background: linear-gradient(
       165deg,
-      color-mix(in srgb, #3b82f6 6%, transparent) 0%,
+      color-mix(in srgb, var(--sk-color-highlight) 6%, transparent) 0%,
       transparent 55%
     ),
-    var(--sk-color-bg-elevated, #fff);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    var(--sk-color-bg-elevated);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 3%, transparent);
   min-height: 6.5rem;
 }
 
@@ -130,7 +129,7 @@
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 .metricValue {
@@ -139,29 +138,28 @@
   font-weight: 750;
   letter-spacing: -0.03em;
   line-height: 1.15;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 
 .metricHint {
   margin: 0;
   font-size: 0.75rem;
   line-height: 1.35;
-  color: var(--sk-color-text-muted, #94a3b8);
+  color: var(--sk-color-text-muted);
 }
 
 /* Period comparison */
 .comparisonCard {
   overflow: hidden;
   border-radius: 14px;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 82%, transparent);
-  background: var(--sk-color-bg-elevated, #fff);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  border: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-elevated);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 3%, transparent);
 }
 
 .comparisonHeader {
   padding: 1rem 1.2rem 0.85rem;
-  border-bottom: 1px solid
-    color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 75%, transparent);
+  border-bottom: 1px solid var(--sk-color-border-default);
 }
 
 .comparisonTitle {
@@ -169,7 +167,7 @@
   font-size: 0.95rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 
 .comparisonBody {
@@ -184,8 +182,7 @@
   flex-direction: column;
   gap: 0.65rem;
   padding: 1rem 1.2rem 1.15rem;
-  border-right: 1px solid
-    color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 75%, transparent);
+  border-right: 1px solid var(--sk-color-border-default);
 }
 
 .comparisonTile:last-child {
@@ -196,7 +193,7 @@
   margin: 0;
   font-size: 0.8125rem;
   font-weight: 650;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 
 .comparisonRow {
@@ -209,14 +206,14 @@
 .comparisonRowLabel {
   margin: 0;
   font-size: 0.75rem;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 .comparisonRowValue {
   margin: 0;
   font-size: 0.875rem;
   font-weight: 650;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 
 .comparisonDelta {
@@ -226,11 +223,11 @@
 }
 
 .comparisonDeltaUp {
-  color: #059669;
+  color: var(--sk-color-success-text);
 }
 
 .comparisonDeltaDown {
-  color: #dc2626;
+  color: var(--sk-color-danger-text);
 }
 
 .collapsibleCard {
@@ -272,8 +269,7 @@
 
   .comparisonTile {
     border-right: none;
-    border-bottom: 1px solid
-      color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 75%, transparent);
+    border-bottom: 1px solid var(--sk-color-border-default);
   }
 
   .comparisonTile:last-child {
@@ -297,4 +293,9 @@
   .metricGrid {
     grid-template-columns: 1fr;
   }
+}
+
+/* Flat in every mode: one colour per surface instead of a light-to-dark fade. */
+[data-theme] .metricCard {
+  background: var(--sk-color-bg-elevated);
 }

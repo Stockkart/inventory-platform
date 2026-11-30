@@ -1,0 +1,158 @@
+/* Feature row: title and lead on top; a wide, short screenshot (~65%) with the points beside it. */
+.row {
+  width: 100%;
+  padding-inline: var(--sk-space-lg);
+  background: var(--sk-color-bg-canvas);
+}
+
+.inner {
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-block: 4.5rem;
+  border-top: 1px solid var(--sk-color-border-default);
+}
+
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 3rem;
+  align-items: start;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--sk-font-display);
+  font-size: clamp(1.75rem, 3.4vw, 2.6rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--sk-color-text-primary);
+  text-wrap: balance;
+}
+
+.lead {
+  margin: 0;
+  max-width: 34rem;
+  font-size: 1.125rem;
+  line-height: 1.6;
+  color: var(--sk-color-text-secondary);
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 13fr) minmax(0, 7fr);
+  gap: clamp(2rem, 4vw, 3.5rem);
+  align-items: center;
+  margin-top: 3rem;
+}
+
+/* Alternate rows put the screenshot on the right. */
+.reverse .body {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 13fr);
+}
+
+.reverse .shot {
+  order: 2;
+}
+
+/* Points: a short stack beside the screenshot, each an icon with a title and one line. */
+.points {
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.point {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  column-gap: 0.9rem;
+  row-gap: 0.2rem;
+  align-items: start;
+}
+
+.pointIcon {
+  grid-row: span 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: 8px;
+  background: var(--sk-color-bg-surface);
+  color: var(--sk-color-accent-text);
+}
+
+.pointTitle {
+  margin: 0;
+  font-size: 0.975rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--sk-color-text-primary);
+}
+
+.pointText {
+  margin: 0;
+  font-size: 0.925rem;
+  line-height: 1.55;
+  color: var(--sk-color-text-secondary);
+}
+
+/* Fade up once when the row first scrolls into view (see useRevealOnScroll). */
+.row[data-reveal='hidden'] .inner {
+  opacity: 0;
+  transform: translateY(28px);
+}
+
+.row[data-reveal='shown'] .inner {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.7s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (max-width: 900px) {
+  .head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .body,
+  .reverse .body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+    margin-top: 2rem;
+  }
+
+  .reverse .shot {
+    order: 0;
+  }
+
+  .points {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .row {
+    padding-inline: var(--sk-space-md);
+  }
+
+  .inner {
+    padding-block: 3.5rem;
+  }
+
+  .lead {
+    font-size: 1.02rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .points {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

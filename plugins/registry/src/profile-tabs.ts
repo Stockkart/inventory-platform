@@ -1,5 +1,5 @@
 import { createElement } from 'react';
-import { registerProfileTab } from '@inventory-platform/user';
+import { AppearanceSection, registerProfileTab } from '@inventory-platform/user';
 import {
   BarcodeLabelLayoutSection,
   ProductCardLayoutSection,
@@ -21,6 +21,8 @@ export const PRODUCT_ENTRY_COLUMNS_PROFILE_TAB_ID = 'entry-columns';
 export const RATE_RULES_PROFILE_TAB_ID = 'rate-rules';
 /** HR settings tab (`?tab=hr`); always listed, the section itself handles read-only and access. */
 export const HR_SETTINGS_PROFILE_TAB_ID = 'hr';
+/** Mode and accent for this browser (`?tab=appearance`); always listed, always last. */
+export const APPEARANCE_PROFILE_TAB_ID = 'appearance';
 
 let registered = false;
 
@@ -74,5 +76,11 @@ export function registerComposedProfileTabs(): void {
     id: HR_SETTINGS_PROFILE_TAB_ID,
     label: 'HR',
     render: () => createElement(HrSettingsSection),
+  });
+  // Registered after HR with no anchor, so it is the last tab.
+  registerProfileTab({
+    id: APPEARANCE_PROFILE_TAB_ID,
+    label: 'Appearance',
+    render: () => createElement(AppearanceSection),
   });
 }
