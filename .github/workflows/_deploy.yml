@@ -1,11 +1,15 @@
-# Reusable: build the frontend for one Vercel project and deploy it, then verify
-# the project's domain serves the requested commit.
+# Reusable: build the frontend for one Cloudflare Worker and deploy it, then verify
+# the environment's URL serves the requested commit.
 #
-# `environment` selects both the Vercel project (via the environment's
-# VERCEL_PROJECT_ID variable) and the gate:
-#   staging           – Vercel staging project, no reviewers
-#   production        – Vercel production project, no reviewers, main only (release.yml)
-#   production-manual – Vercel production project, required reviewers, any sha (promote.yml)
+# `environment` selects both the Worker (staging -> stockkart-web-staging, production and
+# production-manual -> stockkart-web, see apps/inventory/wrangler.jsonc) and the gate:
+#   staging           – staging Worker, no reviewers
+#   production        – production Worker, no reviewers, main only (release.yml)
+#   production-manual – production Worker, required reviewers, any sha (promote.yml)
+#
+# Each GitHub environment holds: secret CLOUDFLARE_API_TOKEN; variables WEB_URL and
+# VITE_API_URL (plus optional VITE_MOBILE_API_URL, VITE_GOOGLE_CLIENT_ID, VITE_FACEBOOK_APP_ID,
+# VITE_RAZORPAY_KEY_ID). Repository variable CLOUDFLARE_ACCOUNT_ID.
 name: _deploy
 
 on:
@@ -26,7 +30,7 @@ on:
         default: ''
     outputs:
       deployment_url:
-        description: Unique Vercel deployment URL
+        description: Cloudflare dashboard page of the Worker's deployments
         value: ${{ jobs.deploy.outputs.deployment_url }}
       web_url:
         description: Public URL of the environment that was deployed
@@ -37,33 +41,51 @@ permissions:
 
 jobs:
   deploy:
-    name: Build and deploy (Vercel)
+    name: Build and deploy (Cloudflare)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment:
       name: ${{ inputs.environment }}
       url: ${{ vars.WEB_URL }}
     # Staging: newest push wins (an older staging job is cancelled). Production and
-    # production-manual share a group because they are the same Vercel project, and
+    # production-manual share a group because they are the same Worker, and
     # a production deploy is never interrupted.
     concurrency:
       group: web-${{ inputs.environment == 'staging' && 'staging' || 'production' }}
       cancel-in-progress: ${{ inputs.environment == 'staging' }}
     outputs:
-      deployment_url: ${{ steps.vercel.outputs.deployment_url }}
+      deployment_url: ${{ steps.cloudflare.outputs.deployment_url }}
       web_url: ${{ vars.WEB_URL }}
     env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_ENV: ${{ inputs.environment == 'staging' && 'staging' || 'production' }}
       WEB_URL: ${{ vars.WEB_URL }}
-      VERCEL_CLI_VERSION: ${{ vars.VERCEL_CLI_VERSION || '62.2.0' }}
+      # Build-time values baked into the bundle (all public). VITE_BUILD_SHA is set by the script.
+      VITE_API_URL: ${{ vars.VITE_API_URL }}
+      VITE_MOBILE_API_URL: ${{ vars.VITE_MOBILE_API_URL }}
+      VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
+      VITE_FACEBOOK_APP_ID: ${{ vars.VITE_FACEBOOK_APP_ID }}
+      VITE_RAZORPAY_KEY_ID: ${{ vars.VITE_RAZORPAY_KEY_ID }}
     steps:
       - name: Guard — only release.yml may use the automatic gate
         if: inputs.environment == 'production' && github.ref != 'refs/heads/main'
         run: |
           echo "::error::environment 'production' is reserved for pushes to main (got ${{ github.ref }}). Use promote-to-production."
           exit 1
+
+      # Names every missing setting at once, before anything is built.
+      - name: Check environment configuration
+        run: |
+          missing=()
+          [[ -n "$CLOUDFLARE_API_TOKEN" ]] || missing+=("secret CLOUDFLARE_API_TOKEN (environment '${{ inputs.environment }}')")
+          [[ -n "$CLOUDFLARE_ACCOUNT_ID" ]] || missing+=("variable CLOUDFLARE_ACCOUNT_ID (repository)")
+          [[ -n "$WEB_URL" ]] || missing+=("variable WEB_URL (environment '${{ inputs.environment }}')")
+          [[ -n "$VITE_API_URL" ]] || missing+=("variable VITE_API_URL (environment '${{ inputs.environment }}')")
+          if ((${#missing[@]})); then
+            printf '::error::missing %s\n' "${missing[@]}"
+            exit 1
+          fi
 
       - name: Checkout source at ${{ inputs.sha }}
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -86,21 +108,19 @@ jobs:
           version: 9.8.0
           run_install: false
 
+      # Node 22: Wrangler 4 requires Node.js 22.12 or later.
       - name: Set up Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 20
+          node-version: 22
           cache: pnpm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Install Vercel CLI
-        run: npm install --global "vercel@${VERCEL_CLI_VERSION}"
-
-      - name: Build and deploy to Vercel
-        id: vercel
-        run: .pipeline/scripts/deploy/vercel-deploy.sh "${{ inputs.sha }}"
+      - name: Build and deploy to Cloudflare
+        id: cloudflare
+        run: .pipeline/scripts/deploy/cloudflare-deploy.sh "${{ inputs.sha }}"
 
       # Commits from before the pipeline do not render <meta name="build-sha">, so for them
       # the check is only that the site answers; the summary says which check ran.
@@ -126,10 +146,10 @@ jobs:
         env:
           SUMMARY_ENVIRONMENT: ${{ inputs.environment == 'staging' && 'staging' || 'production' }}
           SUMMARY_SHA: ${{ inputs.sha }}
-          SUMMARY_PREVIOUS: ${{ steps.vercel.outputs.previous_sha }}
+          SUMMARY_PREVIOUS: ${{ steps.cloudflare.outputs.previous_sha }}
           SUMMARY_RESULT: ${{ job.status == 'success' && 'success' || 'failed' }}
-          SUMMARY_DEPLOYMENT_ID: ${{ steps.vercel.outputs.deployment_url }}
-          SUMMARY_DEPLOYMENT_URL: ${{ steps.vercel.outputs.deployment_url }}
+          SUMMARY_DEPLOYMENT_ID: ${{ steps.cloudflare.outputs.version_id }}
+          SUMMARY_DEPLOYMENT_URL: ${{ steps.cloudflare.outputs.deployment_url }}
           SUMMARY_BASE_URL: ${{ vars.WEB_URL }}
           SUMMARY_ACTOR: ${{ github.actor }}
           SUMMARY_REASON: ${{ inputs.reason }}
