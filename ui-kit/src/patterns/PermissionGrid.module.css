@@ -2,8 +2,8 @@
 .scroll {
   max-width: 100%;
   overflow-x: auto;
-  border: 1px solid var(--sk-color-border-default, #e2e8f0);
-  border-radius: var(--sk-radius-lg, 12px);
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-lg);
 }
 
 .table {
@@ -36,8 +36,8 @@
 
 .headCell {
   padding: 0.6rem 0.75rem;
-  border-bottom: 1px solid var(--sk-color-border-default, #e2e8f0);
-  background: var(--sk-color-bg-muted, #f1f5f9);
+  border-bottom: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-muted);
   color: var(--sk-color-text-secondary);
   font-size: 0.75rem;
   font-weight: 600;
@@ -51,8 +51,8 @@
   left: 0;
   z-index: 1;
   padding: 0.6rem 0.75rem;
-  border-top: 1px solid var(--sk-color-border-default, #e2e8f0);
-  background: var(--sk-color-bg-surface, #fff);
+  border-top: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-surface);
   text-align: left;
   font-weight: 400;
 }
@@ -80,7 +80,7 @@
 
 .cell {
   padding: 0.4rem 0.75rem;
-  border-top: 1px solid var(--sk-color-border-default, #e2e8f0);
+  border-top: 1px solid var(--sk-color-border-default);
   text-align: center;
 }
 

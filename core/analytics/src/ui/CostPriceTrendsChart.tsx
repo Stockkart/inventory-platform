@@ -75,9 +75,11 @@ export function CostPriceTrendsChart({ data }: CostPriceTrendsChartProps) {
       <Box className={chartChrome.plot}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={chartData} margin={{ top: 10, right: 30, left: 10, bottom: 10 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-            <XAxis dataKey="period" stroke="#6b7280" tick={{ fontSize: 11 }} />
-            {(showCost || showSelling || showMargin) && <YAxis yAxisId="left" stroke="#8884d8" />}
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--sk-color-border-default)" />
+            <XAxis dataKey="period" stroke="var(--sk-color-text-muted)" tick={{ fontSize: 11 }} />
+            {(showCost || showSelling || showMargin) && (
+              <YAxis yAxisId="left" stroke="var(--sk-color-category-1)" />
+            )}
             <Tooltip
               formatter={(value: number | undefined, name: string | undefined) => {
                 if (value === undefined) return '';
@@ -91,7 +93,7 @@ export function CostPriceTrendsChart({ data }: CostPriceTrendsChartProps) {
               }}
               contentStyle={{
                 backgroundColor: 'white',
-                border: '1px solid #e5e7eb',
+                border: '1px solid var(--sk-color-border-default)',
                 borderRadius: '6px',
                 padding: '8px',
               }}
@@ -102,7 +104,7 @@ export function CostPriceTrendsChart({ data }: CostPriceTrendsChartProps) {
                 yAxisId="left"
                 type="monotone"
                 dataKey="costPrice"
-                stroke="#ef4444"
+                stroke="var(--sk-color-danger)"
                 strokeWidth={2}
                 name="Avg Cost Price"
                 dot={{ r: 4 }}
@@ -114,7 +116,7 @@ export function CostPriceTrendsChart({ data }: CostPriceTrendsChartProps) {
                 yAxisId="left"
                 type="monotone"
                 dataKey="priceToRetail"
-                stroke="#8884d8"
+                stroke="var(--sk-color-category-1)"
                 strokeWidth={2}
                 name="Avg Selling Price"
                 dot={{ r: 4 }}
@@ -126,7 +128,7 @@ export function CostPriceTrendsChart({ data }: CostPriceTrendsChartProps) {
                 yAxisId="left"
                 type="monotone"
                 dataKey="margin"
-                stroke="#10b981"
+                stroke="var(--sk-color-success)"
                 strokeWidth={2}
                 name="Avg Margin"
                 dot={{ r: 4 }}
