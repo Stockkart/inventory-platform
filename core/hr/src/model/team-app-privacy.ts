@@ -12,7 +12,7 @@ export const TEAM_APP_PRIVACY_PATH = '/privacy/team-app';
 export const TEAM_APP_LAST_UPDATED = '29 November 2026';
 
 /** Where privacy questions and account deletion requests go. */
-export const TEAM_APP_CONTACT_EMAIL = 'stockkartofficial@gmail.com';
+export const TEAM_APP_CONTACT_EMAIL = 'myntrackofficial@gmail.com';
 
 /** What the server keeps about the worker's account. */
 export const TEAM_APP_ACCOUNT_ITEMS: readonly string[] = [
