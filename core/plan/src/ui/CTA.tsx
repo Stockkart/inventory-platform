@@ -6,16 +6,16 @@ export function CTA() {
   const navigate = useNavigate();
   return (
     <MarketingCtaBand
-      title="Ready to Transform Your Inventory Management?"
-      lead="Join thousands of businesses that trust StockKart to streamline their operations."
+      title="Run your whole shop from one place"
+      lead="Start with a free trial, then pick the plan that fits."
       actions={
         <Button
-          variant="onBrand"
+          variant="brand"
           size="lg"
           onClick={() => navigate('/plans')}
           rightIcon={<ChevronRight size={20} />}
         >
-          Get Started for Free
+          Start Free Trial
         </Button>
       }
     />

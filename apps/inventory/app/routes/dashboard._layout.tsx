@@ -7,6 +7,7 @@ import {
   COMPOSED_DASHBOARD_MENU_GROUPS,
   registerComposedProfileTabs,
   useShopEntitlementsQuery,
+  useComposedHeaderNotifications,
   useVerticalPluginStore,
 } from '@inventory-platform/plugin-registry';
 import { Outlet } from 'react-router';
@@ -56,6 +57,7 @@ function DashboardLayoutShell({
         verticalPlugin={verticalPlugin ?? null}
         baseMenuGroups={COMPOSED_DASHBOARD_MENU_GROUPS}
         planEntitlements={planEntitlements}
+        useDomainNotifications={useComposedHeaderNotifications}
       >
         <Outlet />
       </DashboardLayout>
