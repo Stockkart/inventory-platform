@@ -4,11 +4,23 @@ export * from './tokens';
 // Theme
 export {
   ThemeProvider,
-  ThemeToggle,
+  ThemeMenu,
+  ThemeAccentPicker,
+  ThemeModePicker,
   useTheme,
+  THEME_ACCENTS,
+  THEME_MODES,
+  THEME_PRE_PAINT_SCRIPT,
+  themeScope,
+  accentLabel,
+  modeLabel,
   type Theme,
   type ThemeMode,
+  type ThemeAccent,
   type ThemeContextValue,
+  type ThemeMenuProps,
+  type ThemeAccentPickerProps,
+  type ThemeModePickerProps,
 } from './theme';
 
 // Layout — Layer 1
@@ -92,6 +104,7 @@ export {
   DropdownMenu,
   type ModalProps,
   type DrawerProps,
+  type DrawerSize,
   type PopoverProps,
   type TooltipProps,
   type DropdownMenuProps,
@@ -221,6 +234,12 @@ export {
   type SectionHeadingProps,
   MarketingHero,
   type MarketingHeroProps,
+  MarketingScreenshot,
+  type MarketingScreenshotImage,
+  type MarketingScreenshotProps,
+  MarketingFeatureRow,
+  type MarketingFeaturePoint,
+  type MarketingFeatureRowProps,
   MarketingCtaBand,
   type MarketingCtaBandProps,
   MarketingFooter,
@@ -283,6 +302,7 @@ export {
   CalendarMonthGrid,
   buildMonthWeeks,
   AttendanceCell,
+  ATTENDANCE_SOURCE_META,
   ATTENDANCE_STATUS_META,
   PermissionGrid,
   hrChrome,
@@ -291,6 +311,7 @@ export {
   type CalendarDay,
   type CalendarMonthGridProps,
   type AttendanceCellProps,
+  type AttendanceSourceKind,
   type AttendanceStatus,
   type PermissionGridColumn,
   type PermissionGridProps,
@@ -304,6 +325,7 @@ export {
 
 // Hooks
 export { useMatchMedia } from './utils/useMatchMedia';
+export { useRevealOnScroll, type RevealState } from './utils/useRevealOnScroll';
 
 // Icons
 export { Icon, type IconProps } from './icons';

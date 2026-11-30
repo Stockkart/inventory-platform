@@ -1,9 +1,9 @@
 .root {
   display: flex;
   align-items: center;
-  border: 1px solid var(--sk-color-border-default, var(--border-color));
-  border-radius: var(--sk-radius-md, 8px);
-  background: var(--sk-color-bg-canvas, var(--bg-primary));
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-md);
+  background: var(--sk-color-bg-canvas);
   overflow: hidden;
 }
 
@@ -12,8 +12,8 @@
   height: 34px;
   border: none;
   border-radius: 0;
-  background: var(--sk-color-bg-muted, var(--bg-secondary, #f1f5f9));
-  color: var(--sk-color-text-primary, var(--text-primary));
+  background: var(--sk-color-bg-muted);
+  color: var(--sk-color-text-primary);
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
   display: flex;
@@ -25,7 +25,7 @@
 }
 
 .btn:hover:not(:disabled) {
-  background: var(--sk-color-border-default, var(--border-color));
+  background: var(--sk-color-border-default);
 }
 
 .btn:disabled {
@@ -38,13 +38,13 @@
   height: 34px;
   text-align: center;
   border: none;
-  border-left: 1px solid var(--sk-color-border-default, var(--border-color));
-  border-right: 1px solid var(--sk-color-border-default, var(--border-color));
+  border-left: 1px solid var(--sk-color-border-default);
+  border-right: 1px solid var(--sk-color-border-default);
   border-radius: 0;
   font-size: 0.9rem;
   font-weight: 600;
-  background: var(--sk-color-bg-canvas, var(--bg-primary));
-  color: var(--sk-color-text-primary, var(--text-primary));
+  background: var(--sk-color-bg-canvas);
+  color: var(--sk-color-text-primary);
   -moz-appearance: textfield;
 }
 

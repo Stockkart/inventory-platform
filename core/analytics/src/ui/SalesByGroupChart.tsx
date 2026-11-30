@@ -80,17 +80,21 @@ export function SalesByGroupChart({ data, groupBy }: SalesByGroupChartProps) {
       <Box className={chartChrome.plot}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={chartData} margin={{ top: 10, right: 30, left: 10, bottom: 50 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--sk-color-border-default)" />
             <XAxis
               dataKey="name"
               angle={-45}
               textAnchor="end"
               height={60}
               tick={{ fontSize: 11 }}
-              stroke="#6b7280"
+              stroke="var(--sk-color-text-muted)"
             />
-            {showRevenue && <YAxis yAxisId="left" orientation="left" stroke="#8884d8" />}
-            {showQuantity && <YAxis yAxisId="right" orientation="right" stroke="#82ca9d" />}
+            {showRevenue && (
+              <YAxis yAxisId="left" orientation="left" stroke="var(--sk-color-category-1)" />
+            )}
+            {showQuantity && (
+              <YAxis yAxisId="right" orientation="right" stroke="var(--sk-color-success)" />
+            )}
             <Tooltip
               formatter={(value: number | undefined, name: string | undefined) => {
                 if (value === undefined) return '';
@@ -101,17 +105,27 @@ export function SalesByGroupChart({ data, groupBy }: SalesByGroupChartProps) {
               }}
               contentStyle={{
                 backgroundColor: 'white',
-                border: '1px solid #e5e7eb',
+                border: '1px solid var(--sk-color-border-default)',
                 borderRadius: '6px',
                 padding: '8px',
               }}
             />
             <Legend wrapperStyle={{ paddingTop: '10px' }} />
             {showRevenue ? (
-              <Bar yAxisId="left" dataKey="revenue" fill="#8884d8" name="Revenue" />
+              <Bar
+                yAxisId="left"
+                dataKey="revenue"
+                fill="var(--sk-color-category-1)"
+                name="Revenue"
+              />
             ) : null}
             {showQuantity ? (
-              <Bar yAxisId="right" dataKey="quantity" fill="#82ca9d" name="Quantity" />
+              <Bar
+                yAxisId="right"
+                dataKey="quantity"
+                fill="var(--sk-color-success)"
+                name="Quantity"
+              />
             ) : null}
           </BarChart>
         </ResponsiveContainer>

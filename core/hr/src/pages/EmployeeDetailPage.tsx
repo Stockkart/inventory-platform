@@ -20,7 +20,6 @@ import { EmployeeProfileTab } from '../ui/EmployeeProfileTab';
 import { EmployeeSalaryTab } from '../ui/EmployeeSalaryTab';
 import { EMPLOYEES_PATH } from '../ui/EmployeeNameLink';
 import { HrBackLink } from '../ui/HrBackLink';
-import { HrInbox } from '../ui/HrInbox';
 
 export function EmployeeDetailPage() {
   const { employeeId } = useParams();
@@ -90,7 +89,6 @@ export function EmployeeDetailPage() {
             {EMPLOYEE_STATUS_LABELS[e.status]}
           </Badge>
         </Inline>
-        <HrInbox />
       </Inline>
       <Tabs
         value={items.some((i) => i.value === tab) ? tab : 'profile'}
