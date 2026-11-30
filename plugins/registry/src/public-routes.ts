@@ -32,6 +32,8 @@ const PUBLIC_ROUTE_MANIFEST: Array<
     file: `${USER_JOURNEY}/auth/routes/reset-password.tsx`,
   },
   { kind: 'route', path: 'plans', file: `${PLAN_MARKETING}/plans.tsx` },
+  // Stockkart Team app privacy policy: public, the URL given to Google Play.
+  { kind: 'route', path: 'privacy/team-app', file: `${CORE}/hr/src/routes/team-app-privacy.tsx` },
   {
     kind: 'route',
     path: 'shop-selection',
