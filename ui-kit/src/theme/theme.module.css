@@ -1,0 +1,258 @@
+/* Theme menu (header) and accent picker. */
+
+.menuAnchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.menuPanel {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  right: 0;
+  z-index: var(--sk-z-sticky);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: min(19.5rem, calc(100vw - 1.25rem));
+  padding: 0.9rem;
+  box-sizing: border-box;
+  background-color: var(--sk-color-bg-elevated);
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: 14px;
+  box-shadow: var(--sk-shadow-lg);
+  color: var(--sk-color-text-primary);
+}
+
+.menuSection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.menuHeading {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sk-color-text-muted);
+}
+
+.modeControl {
+  width: 100%;
+}
+
+.modeControl > button {
+  flex: 1 1 0;
+  padding: 0 0.5rem;
+}
+
+/* Accent picker */
+
+.accentGroup {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.accentGroupLg {
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: 0.6rem;
+}
+
+.accentOption {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--sk-radius-md);
+  background: transparent;
+  color: var(--sk-color-text-secondary);
+  font-family: var(--sk-font-sans);
+  font-size: 0.8125rem;
+  font-weight: 550;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.accentOptionLg {
+  gap: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border-color: var(--sk-color-border-default);
+  background: var(--sk-color-bg-elevated);
+  font-size: 0.875rem;
+}
+
+.accentOption:hover {
+  background: var(--sk-color-hover);
+  color: var(--sk-color-text-primary);
+}
+
+.accentOption:focus-visible {
+  outline: 2px solid var(--sk-color-focus-ring);
+  outline-offset: 1px;
+}
+
+.accentOptionChecked {
+  border-color: color-mix(in srgb, var(--sk-color-highlight) 55%, transparent);
+  background: var(--sk-color-accent-soft);
+  color: var(--sk-color-text-primary);
+}
+
+.accentOptionChecked:hover {
+  background: var(--sk-color-accent-soft);
+}
+
+.accentSwatch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: var(--sk-radius-full);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sk-color-shadow) 18%, transparent);
+}
+
+.accentOptionLg .accentSwatch {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+/* Half accent fill, half sidebar tint: the two places the accent shows most. Fixed per
+   accent (not the current theme), so each swatch previews its own accent. */
+.accentSwatch {
+  background: linear-gradient(135deg, var(--swatch-fill) 0 50%, var(--swatch-rail) 50% 100%);
+}
+
+.swatch-navy {
+  --swatch-fill: var(--sk-swatch-navy-fill);
+  --swatch-rail: var(--sk-swatch-navy-rail);
+}
+
+.swatch-teal {
+  --swatch-fill: var(--sk-swatch-teal-fill);
+  --swatch-rail: var(--sk-swatch-teal-rail);
+}
+
+.swatch-indigo {
+  --swatch-fill: var(--sk-swatch-indigo-fill);
+  --swatch-rail: var(--sk-swatch-indigo-rail);
+}
+
+.swatch-rose {
+  --swatch-fill: var(--sk-swatch-rose-fill);
+  --swatch-rail: var(--sk-swatch-rose-rail);
+}
+
+.swatch-amber {
+  --swatch-fill: var(--sk-swatch-amber-fill);
+  --swatch-rail: var(--sk-swatch-amber-rail);
+}
+
+.accentName {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accentCheck {
+  flex: 0 0 auto;
+  color: var(--sk-color-accent-text);
+}
+
+/* Mode picker (Appearance tab): three cards, each with a tiny drawing of the mode. */
+
+.modeGroup {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.75rem;
+}
+
+.modeOption {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.6rem;
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-lg);
+  background: var(--sk-color-bg-elevated);
+  color: var(--sk-color-text-secondary);
+  font-family: var(--sk-font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.modeOption:hover {
+  border-color: var(--sk-color-border-strong);
+}
+
+.modeOption:focus-visible {
+  outline: 2px solid var(--sk-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.modeOptionChecked {
+  border-color: var(--sk-color-highlight);
+  box-shadow: 0 0 0 3px var(--sk-color-accent-soft);
+  color: var(--sk-color-text-primary);
+}
+
+.modeOptionLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* The drawings use the swatch tokens of each base, fixed so Light always looks light. */
+.modeArt {
+  display: flex;
+  height: 4rem;
+  overflow: hidden;
+  border-radius: var(--sk-radius-md);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sk-color-shadow) 12%, transparent);
+}
+
+.modeArtHalf {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.45rem;
+}
+
+.modeArtLight {
+  background: var(--sk-swatch-light-bg);
+}
+
+.modeArtDark {
+  background: var(--sk-swatch-dark-bg);
+}
+
+.modeArtBar {
+  height: 0.4rem;
+  border-radius: var(--sk-radius-full);
+}
+
+.modeArtLight .modeArtBar {
+  background: var(--sk-swatch-light-line);
+}
+
+.modeArtDark .modeArtBar {
+  background: var(--sk-swatch-dark-line);
+}
+
+.modeArtBar:first-child {
+  width: 60%;
+  background: var(--sk-color-accent);
+}
+
+.modeArtBar:nth-child(3) {
+  width: 75%;
+}

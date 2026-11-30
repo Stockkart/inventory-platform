@@ -372,4 +372,8 @@ export const surfaceChrome = {
   cardBuilderInspectorFull: styles.cardBuilderInspectorFull,
   cardBuilderEmpty: styles.cardBuilderEmpty,
   cardBuilderPreviewSticky: styles.cardBuilderPreviewSticky,
+  appearanceSection: styles.appearanceSection,
+  appearanceGroup: styles.appearanceGroup,
+  appearancePreview: styles.appearancePreview,
+  appearancePreviewRow: styles.appearancePreviewRow,
 } as const;

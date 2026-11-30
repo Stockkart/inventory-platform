@@ -12,7 +12,6 @@ import {
 } from '@inventory-platform/ui-kit';
 import type { AdvanceResponse } from '@inventory-platform/hr/types';
 import { useHrAccess } from '../access/useHrAccess';
-import { HrInbox } from '../ui/HrInbox';
 import { useAdvancesQuery, useEmployeeOptionsQuery } from '../queries/hooks';
 import { AdvanceStatementDrawer } from '../ui/AdvanceStatementDrawer';
 import { AdvancesTable } from '../ui/AdvancesTable';
@@ -71,7 +70,6 @@ export function AdvancesPage() {
             <Button type="button" variant="solid" onClick={() => setGiveOpen(true)}>
               Give advance
             </Button>
-            <HrInbox />
           </>
         }
       />

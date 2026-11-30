@@ -5,6 +5,7 @@ import { DashboardLayout, DashboardRouteGuard } from '@inventory-platform/shell'
 import {
   COMPOSED_DASHBOARD_MENU_GROUPS,
   registerComposedProfileTabs,
+  useComposedHeaderNotifications,
   useVerticalPluginStore,
 } from '@inventory-platform/plugin-registry';
 import { Outlet } from 'react-router';
@@ -44,6 +45,7 @@ function DashboardLayoutShell() {
       <DashboardLayout
         verticalPlugin={verticalPlugin ?? null}
         baseMenuGroups={COMPOSED_DASHBOARD_MENU_GROUPS}
+        useDomainNotifications={useComposedHeaderNotifications}
       >
         <Outlet />
       </DashboardLayout>

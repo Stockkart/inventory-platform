@@ -1,14 +1,14 @@
 /// <reference types='vitest' />
 import { defineConfig, type PluginOption } from 'vite';
 import { reactRouter } from '@react-router/dev/vite';
-import netlifyReactRouter from '@netlify/vite-plugin-react-router';
+import { cloudflare } from '@cloudflare/vite-plugin';
 import * as path from 'node:path';
 import { generateInventoryWorkspaceAliases } from '../../platform/routing/vite-aliases.mts';
 
 const workspaceRoot = path.resolve(__dirname, '../..');
 const appDir = __dirname;
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   root: appDir,
   cacheDir: '../../node_modules/.vite/apps/inventory',
   server: {
@@ -26,10 +26,15 @@ export default defineConfig({
     port: 4300,
     host: 'localhost',
   },
-  // netlifyReactRouter() packages the SSR server as a Netlify Function at build
-  // time. It only writes extra output under .netlify/, so local dev and the
-  // react-router-serve / Docker path are unaffected.
-  plugins: (!process.env.VITEST ? [reactRouter(), netlifyReactRouter()] : []) as PluginOption[],
+  // cloudflare() builds the server render as a Worker (apps/inventory/wrangler.jsonc); it must come
+  // before reactRouter(). Build only: `nx dev` keeps React Router's Node dev server, because the
+  // Docker dev image is Alpine and Cloudflare's runtime (workerd) needs glibc. To run the built
+  // Worker locally: `nx build inventory`, then `wrangler dev` in apps/inventory (Node 22+).
+  plugins: (process.env.VITEST
+    ? []
+    : command === 'build'
+    ? [cloudflare({ viteEnvironment: { name: 'ssr' } }), reactRouter()]
+    : [reactRouter()]) as PluginOption[],
   resolve: {
     // Prefer one React copy across workspace packages (do not hard-alias —
     // that bypasses package exports and breaks SSR with "module is not defined").
@@ -52,4 +57,4 @@ export default defineConfig({
       transformMixedEsModules: true,
     },
   },
-});
+}));

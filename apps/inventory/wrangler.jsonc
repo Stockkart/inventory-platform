@@ -1,0 +1,39 @@
+// Cloudflare Workers config for the inventory frontend (server-rendered React Router).
+//
+// One Worker per environment; the build picks one with CLOUDFLARE_ENV (staging | production)
+// and writes a flattened config to build/server/wrangler.json, which `wrangler deploy` uses.
+// Static files in build/client are served by Cloudflare without running the Worker (free);
+// only page requests run the server render. Needs the Workers Paid plan: a home page render
+// takes ~20 ms of CPU (Free allows 10 ms).
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "stockkart-web",
+  "main": "./workers/app.ts",
+  "compatibility_date": "2026-11-28",
+  "observability": { "enabled": true },
+  "upload_source_maps": true,
+  // Ceiling per request so a bug cannot run up the bill. Measured: home page ~20 ms warm,
+  // ~80 ms on a cold start; other pages 5-12 ms.
+  "limits": { "cpu_ms": 500 },
+  "env": {
+    "staging": {
+      "name": "stockkart-web-staging",
+      "workers_dev": true,
+      "observability": { "enabled": true },
+      "limits": { "cpu_ms": 500 }
+    },
+    "production": {
+      "name": "stockkart-web",
+      "workers_dev": true,
+      "observability": { "enabled": true },
+      "limits": { "cpu_ms": 500 },
+      // The domain's DNS must be on Cloudflare (zone stockkart.co.in active) before the first
+      // production deploy: the deploy then creates the DNS records and certificates for both
+      // names. www redirects to the bare domain (workers/app.ts).
+      "routes": [
+        { "pattern": "stockkart.co.in", "custom_domain": true },
+        { "pattern": "www.stockkart.co.in", "custom_domain": true }
+      ]
+    }
+  }
+}
