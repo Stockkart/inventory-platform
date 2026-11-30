@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ThemeToggle } from './ThemeToggle';
+import { ThemeMenu } from './ThemeMenu';
 import { Text } from '../layout/Text';
 import { Stack, Box, Inline } from '../layout';
 import { Alert } from '../feedback';
@@ -23,12 +23,13 @@ export const Overview: StoryObj = {
   render: () => (
     <Stack gap="lg" style={{ maxWidth: 560 }}>
       <Alert variant="info">
-        Use the toolbar <strong>theme</strong> control (sun / moon) — not only this toggle — so the
-        whole canvas background updates with the tokens.
+        Use the toolbar <strong>Theme</strong> and <strong>Accent</strong> controls so the whole
+        canvas follows the tokens. The menu below shows the header control (Storybook does not save
+        its picks).
       </Alert>
       <Inline gap="md" align="center">
-        <Text weight="semibold">Local toggle</Text>
-        <ThemeToggle />
+        <Text weight="semibold">Header theme menu</Text>
+        <ThemeMenu variant="outline" />
       </Inline>
       <Box
         padding="md"
@@ -47,21 +48,27 @@ export const Overview: StoryObj = {
         <Box
           padding="sm"
           rounded="md"
-          style={{ background: 'var(--sk-color-accent)', color: '#fff' }}
+          style={{ background: 'var(--sk-color-accent)', color: 'var(--sk-color-on-accent)' }}
         >
           Accent
         </Box>
         <Box
           padding="sm"
           rounded="md"
-          style={{ background: 'var(--sk-color-success-soft)', color: 'var(--sk-color-success)' }}
+          style={{
+            background: 'var(--sk-color-success-soft)',
+            color: 'var(--sk-color-success-text)',
+          }}
         >
           Success
         </Box>
         <Box
           padding="sm"
           rounded="md"
-          style={{ background: 'var(--sk-color-danger-soft)', color: 'var(--sk-color-danger)' }}
+          style={{
+            background: 'var(--sk-color-danger-soft)',
+            color: 'var(--sk-color-danger-text)',
+          }}
         >
           Danger
         </Box>

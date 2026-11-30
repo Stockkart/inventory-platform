@@ -28,10 +28,6 @@
   overflow: visible;
 }
 
-[data-theme='dark'] .wrap {
-  color-scheme: dark;
-}
-
 .table {
   width: 100%;
   border-collapse: collapse;
@@ -45,9 +41,9 @@
   text-align: left;
   font-weight: 600;
   /* Use muted surface — not --bg-secondary (aliased to sidebar navy). */
-  background: var(--sk-color-bg-muted, var(--bg-muted, #f1f5f9));
-  color: var(--sk-color-text-primary, var(--text-primary, #0f172a));
-  border: 1px solid var(--sk-color-border-default, var(--border-color));
+  background: var(--sk-color-bg-muted);
+  color: var(--sk-color-text-primary);
+  border: 1px solid var(--sk-color-border-default);
   white-space: nowrap;
   position: sticky;
   top: 0;
@@ -58,11 +54,7 @@
   top: 2.35rem;
   z-index: 5;
   font-weight: 500;
-  background: color-mix(
-    in srgb,
-    var(--sk-color-bg-muted, var(--bg-muted, #f1f5f9)) 88%,
-    #3b82f6 12%
-  );
+  background: color-mix(in srgb, var(--sk-color-bg-muted) 88%, var(--sk-color-highlight) 12%);
   vertical-align: middle;
 }
 
@@ -70,7 +62,7 @@
   display: block;
   font-size: 0.7rem;
   font-weight: 600;
-  color: var(--sk-color-text-secondary, var(--text-secondary));
+  color: var(--sk-color-text-secondary);
   margin-bottom: 0.25rem;
   white-space: nowrap;
 }
@@ -82,23 +74,16 @@
   font-size: 0.72rem;
   font-weight: 600;
   line-height: 1.2;
-  border: 1px solid #3b82f6;
+  border: 1px solid var(--sk-color-highlight);
   border-radius: 4px;
-  background: #eff6ff;
-  color: #1d4ed8;
+  background: color-mix(in srgb, var(--sk-color-highlight) 8%, var(--sk-color-bg-elevated));
+  color: var(--sk-color-link);
   cursor: pointer;
   white-space: nowrap;
 }
 
-/* Hardcoded pale blue / dark blue pair does not flip with the theme. */
-[data-theme='dark'] .bulkApplyBtn {
-  border-color: color-mix(in srgb, var(--sk-color-brand, #93c5fd) 55%, transparent);
-  background: var(--sk-color-brand-soft, rgba(147, 197, 253, 0.18));
-  color: var(--sk-color-brand, #93c5fd);
-}
-
 .bulkApplyBtn:hover:not(:disabled) {
-  background: #dbeafe;
+  background: color-mix(in srgb, var(--sk-color-highlight) 8%, var(--sk-color-bg-elevated));
 }
 
 .bulkApplyBtn:disabled {
@@ -115,16 +100,6 @@
   font-size: 0.85rem;
   cursor: not-allowed;
   user-select: none;
-}
-
-[data-theme='dark'] .bulkApplyBtn {
-  background: color-mix(in srgb, #3b82f6 22%, transparent);
-  color: #93c5fd;
-  border-color: #60a5fa;
-}
-
-[data-theme='dark'] .bulkApplyBtn:hover:not(:disabled) {
-  background: color-mix(in srgb, #3b82f6 32%, transparent);
 }
 
 .tr {
@@ -167,7 +142,7 @@
 
 .input:focus {
   outline: none;
-  border-color: #3b82f6;
+  border-color: var(--sk-color-highlight);
 }
 
 .inputNarrow {
@@ -182,7 +157,7 @@
 
 .inputNarrow:focus {
   outline: none;
-  border-color: #3b82f6;
+  border-color: var(--sk-color-highlight);
 }
 
 .input[type='number'],
@@ -211,15 +186,7 @@
 
 .inputDate:focus {
   outline: none;
-  border-color: #3b82f6;
-}
-
-[data-theme='dark'] .inputDate {
-  color-scheme: dark;
-}
-
-[data-theme='light'] .inputDate {
-  color-scheme: light;
+  border-color: var(--sk-color-highlight);
 }
 
 .select {
@@ -243,7 +210,7 @@
 
 .select:focus {
   outline: none;
-  border-color: #3b82f6;
+  border-color: var(--sk-color-highlight);
 }
 
 .cellDash {

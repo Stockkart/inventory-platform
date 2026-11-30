@@ -8,12 +8,19 @@
   --sk-color-bg-surface: #f8fafc;
   --sk-color-bg-elevated: #ffffff;
   --sk-color-bg-muted: #f1f5f9;
+  /* A faint panel inside a card (detail fields, info blocks). Light: a touch of muted. */
+  --sk-color-bg-subtle: color-mix(
+    in srgb,
+    var(--sk-color-bg-muted) 55%,
+    var(--sk-color-bg-elevated)
+  );
   /* Sidebar base (flat fallback); rail uses a stronger CSS gradient */
   --sk-color-bg-sidebar: #15233b;
   --sk-color-bg-header: #f3f6fb;
   --sk-color-text-primary: #0f172a;
   --sk-color-text-secondary: #475569;
-  --sk-color-text-muted: #64748b;
+  /* Was #64748b, 4.3:1 on bg-muted; one step darker meets 4.5:1 on every light surface. */
+  --sk-color-text-muted: #5f6e82;
   --sk-color-text-inverse: #ffffff;
   --sk-color-border-default: #e2e8f0;
   --sk-color-border-strong: #cbd5e1;
@@ -28,9 +35,74 @@
   --sk-color-accent: var(--sk-color-brand);
   --sk-color-accent-hover: var(--sk-color-brand-hover);
   --sk-color-accent-soft: var(--sk-color-brand-soft);
+  /* Accent-coloured text and icons on ordinary surfaces (selected tab, eyebrow, active value).
+     The fill above is for backgrounds under --sk-color-on-accent text. */
+  --sk-color-accent-text: #1e3a5f;
+  /* Text and icons on an accent, danger or success fill. */
+  --sk-color-on-accent: #ffffff;
+  /* Brighter accent hue for selection borders, tints and decorative gradients. */
+  --sk-color-highlight: #3b82f6;
+  --sk-color-highlight-alt: #06b6d4;
   /* Clickable values inside tables and text (LinkButton, accounting entry links). */
   --sk-color-link: #2563eb;
   --sk-color-link-hover: #1d4ed8;
+
+  /* Sidebar rail: always dark, tinted by the accent (accent blocks override the stops). */
+  --sk-sidebar-from: #1e3a5f;
+  --sk-sidebar-mid: #15233b;
+  --sk-sidebar-to: #0b1220;
+  --sk-sidebar-glow: rgba(59, 130, 246, 0.32);
+  --sk-sidebar-highlight: #3b82f6;
+  --sk-sidebar-active-text: #93c5fd;
+  --sk-sidebar-text: #e2e8f0;
+  --sk-sidebar-text-strong: #f8fafc;
+  --sk-sidebar-text-muted: #cbd5e1;
+  --sk-sidebar-text-faint: #94a3b8;
+  --sk-sidebar-line: rgba(148, 163, 184, 0.16);
+  /* Selected item, group icon chip and the rail's right edge. */
+  --sk-sidebar-active-bg: color-mix(in srgb, var(--sk-sidebar-highlight) 28%, transparent);
+  --sk-sidebar-icon-bg: color-mix(in srgb, var(--sk-sidebar-highlight) 18%, transparent);
+  --sk-sidebar-edge: color-mix(in srgb, var(--sk-sidebar-to) 35%, transparent);
+  --sk-gradient-sidebar: radial-gradient(
+      110% 75% at 0% 0%,
+      var(--sk-sidebar-glow) 0%,
+      transparent 52%
+    ),
+    linear-gradient(
+      160deg,
+      var(--sk-sidebar-from) 0%,
+      var(--sk-sidebar-mid) 42%,
+      var(--sk-sidebar-to) 100%
+    );
+
+  /* Accent picker swatches: each previews its own accent in every theme (fill, sidebar). */
+  --sk-swatch-navy-fill: #1e3a5f;
+  --sk-swatch-navy-rail: #15233b;
+  --sk-swatch-teal-fill: #0f766e;
+  --sk-swatch-teal-rail: #0f2f2d;
+  --sk-swatch-indigo-fill: #4338ca;
+  --sk-swatch-indigo-rail: #1e1b4b;
+  --sk-swatch-rose-fill: #be123c;
+  --sk-swatch-rose-rail: #3b0d1a;
+  --sk-swatch-amber-fill: #b45309;
+  --sk-swatch-amber-rail: #3a2106;
+  /* Appearance tab mode drawings: what Light and Dark look like, whatever the current mode. */
+  --sk-swatch-light-bg: #f8fafc;
+  --sk-swatch-light-line: #cbd5e1;
+  --sk-swatch-dark-bg: #111113;
+  --sk-swatch-dark-line: #2e3135;
+
+  /* Dark surface for tooltips and floating hints; text on it is --sk-color-text-inverse. */
+  --sk-color-bg-inverse: #0f172a;
+  /* Modal backdrop, and the lighter drawer backdrop. */
+  --sk-color-overlay: rgba(0, 0, 0, 0.5);
+  --sk-color-overlay-soft: rgba(15, 23, 42, 0.28);
+  /* Base colour of every shadow; mixed with transparency where used. */
+  --sk-color-shadow: #0f172a;
+  /* Fixed in every theme: the scrim over the marketing hero photo and the video letterbox. */
+  --sk-color-photo-scrim: #081428;
+  --sk-color-video-bg: #000000;
+
   --sk-color-success: #059669;
   --sk-color-success-soft: rgba(5, 150, 105, 0.12);
   --sk-color-warning: #d97706;
@@ -39,6 +111,12 @@
   --sk-color-danger-soft: rgba(220, 38, 38, 0.12);
   --sk-color-info: #1e3a5f;
   --sk-color-info-soft: rgba(30, 58, 95, 0.12);
+  /* Status colours for text and icons on surfaces and on their soft backgrounds (≥ 4.5:1).
+     The base status colours above are for fills, borders and dots. */
+  --sk-color-success-text: #047857;
+  --sk-color-warning-text: #92400e;
+  --sk-color-danger-text: #b91c1c;
+  --sk-color-info-text: #1e3a5f;
   /* Categorical palette: tells sibling groups apart (e.g. cafe menu sections). Not status colours. */
   --sk-color-category-1: #1d4ed8;
   --sk-color-category-2: #c2410c;
@@ -124,11 +202,11 @@
   --text-tertiary: var(--sk-color-text-muted);
   --border-color: var(--sk-color-border-default);
   --border-hover: var(--sk-color-border-strong);
-  --link: var(--sk-color-accent);
-  --link-hover: var(--sk-color-accent-hover);
+  --link: var(--sk-color-link);
+  --link-hover: var(--sk-color-link-hover);
   --bg-header: var(--sk-color-bg-header);
   --btn-primary: var(--sk-color-accent);
-  --btn-text: #ffffff;
+  --btn-text: var(--sk-color-on-accent);
   --shadow: rgba(15, 23, 42, 0.08);
   --header-height: 64px;
   --header-blur: rgba(243, 246, 251, 0.92);
@@ -138,42 +216,75 @@
   /* Same value as light. AGENTS.md (Styling) asks for new tokens in both blocks. */
   --sk-z-floating: 8000;
 
-  --sk-color-bg-canvas: #0f172a;
-  --sk-color-bg-surface: #111827;
-  --sk-color-bg-elevated: #1e293b;
-  --sk-color-bg-muted: #263349;
-  --sk-color-bg-sidebar: #0b1220;
-  --sk-color-bg-header: #111827;
-  --sk-color-text-primary: #f8fafc;
+  /* Dark surfaces are one neutral ladder (as in Radix, Linear, Vercel): page, card, raised.
+     Surface = card, so a "surface" box inside a card is not a darker hole; panels are told
+     apart by borders, not by new shades. Neutral grey keeps every accent the only colour. */
+  --sk-color-bg-canvas: #111113;
+  --sk-color-bg-surface: #18191b;
+  --sk-color-bg-elevated: #18191b;
+  --sk-color-bg-muted: #212225;
+  --sk-color-bg-subtle: #212225;
+  --sk-color-bg-sidebar: #0d0d0f;
+  --sk-color-bg-header: #111113;
+  --sk-color-text-primary: #edeef0;
   --sk-color-category-1: #60a5fa;
   --sk-color-category-2: #fb923c;
   --sk-color-category-3: #fb7185;
   --sk-color-category-4: #2dd4bf;
   --sk-color-category-5: #fbbf24;
   --sk-color-category-6: #e879f9;
-  --sk-color-text-secondary: #cbd5e1;
-  --sk-color-text-muted: #94a3b8;
-  --sk-color-text-inverse: #0f172a;
-  /* Shifted one step lighter than the surfaces. border-default was #1e293b,
-     identical to --sk-color-bg-elevated, so every card drawn as
-     `background: bg-elevated; border: 1px solid border-default` had a border
-     the exact colour of itself and read as having no border at all. */
-  --sk-color-border-default: #334155;
-  --sk-color-border-strong: #475569;
-  --sk-color-brand: #93c5fd;
-  --sk-color-brand-hover: #bfdbfe;
-  --sk-color-brand-cyan: #7dd3fc;
+  --sk-color-text-secondary: #b0b4ba;
+  --sk-color-text-muted: #8b8d98;
+  --sk-color-text-inverse: #111113;
+  /* Borders carry the separation between panels in dark mode; one step above raised. */
+  --sk-color-border-default: #2e3135;
+  --sk-color-border-strong: #43464c;
+  /* Accent fill is a deep shade so white text on it reads (#2563eb: 5.2:1). The light-blue
+     #93c5fd is for accent text on dark surfaces only. Using one value for both made every
+     dark-mode button white on light blue (1.8:1). */
+  --sk-color-brand: #2563eb;
+  --sk-color-brand-hover: #1d4ed8;
+  --sk-color-brand-cyan: var(--sk-color-highlight-alt);
   --sk-color-brand-soft: rgba(147, 197, 253, 0.18);
-  --sk-gradient-brand: linear-gradient(135deg, #60a5fa 0%, #93c5fd 100%);
-  --sk-gradient-brand-horizontal: linear-gradient(90deg, #3b82f6 0%, #60a5fa 100%);
+  --sk-gradient-brand: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+  --sk-gradient-brand-horizontal: linear-gradient(90deg, #1e40af 0%, #2563eb 100%);
 
   --sk-color-accent: var(--sk-color-brand);
   --sk-color-accent-hover: var(--sk-color-brand-hover);
   --sk-color-accent-soft: var(--sk-color-brand-soft);
-  --sk-color-link: var(--sk-color-brand);
-  --sk-color-link-hover: var(--sk-color-brand-hover);
-  --sk-color-hover: rgba(248, 250, 252, 0.06);
+  --sk-color-accent-text: #93c5fd;
+  --sk-color-on-accent: #ffffff;
+  --sk-color-highlight: #60a5fa;
+  --sk-color-highlight-alt: #22d3ee;
+  --sk-color-link: #93c5fd;
+  --sk-color-link-hover: #bfdbfe;
+  --sk-color-hover: rgba(255, 255, 255, 0.05);
   --sk-color-focus-ring: rgba(147, 197, 253, 0.4);
+
+  --sk-color-bg-inverse: #edeef0;
+  --sk-color-overlay: rgba(0, 0, 0, 0.65);
+  --sk-color-overlay-soft: rgba(0, 0, 0, 0.5);
+  --sk-color-shadow: #000000;
+
+  /* Status fills keep their light values (white text on them stays readable); status text
+     gets lighter shades for dark surfaces. */
+  --sk-color-success: #059669;
+  --sk-color-success-soft: rgba(52, 211, 153, 0.16);
+  --sk-color-warning: #d97706;
+  --sk-color-warning-soft: rgba(251, 191, 36, 0.16);
+  --sk-color-danger: #dc2626;
+  --sk-color-danger-soft: rgba(248, 113, 113, 0.16);
+  --sk-color-info: #2563eb;
+  --sk-color-info-soft: rgba(147, 197, 253, 0.16);
+  --sk-color-success-text: #6ee7b7;
+  --sk-color-warning-text: #fcd34d;
+  --sk-color-danger-text: #fca5a5;
+  --sk-color-info-text: #93c5fd;
+
+  --sk-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --sk-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --sk-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --sk-shadow-marketing: 0 20px 50px rgba(0, 0, 0, 0.6);
 
   /* HR attendance status colours — lighter foregrounds for dark surfaces. */
   --sk-attendance-present: #6ee7b7;
@@ -203,12 +314,198 @@
   --text-tertiary: var(--sk-color-text-muted);
   --border-color: var(--sk-color-border-default);
   --border-hover: var(--sk-color-border-strong);
-  --link: var(--sk-color-brand);
-  --link-hover: var(--sk-color-brand-hover);
+  --link: var(--sk-color-link);
+  --link-hover: var(--sk-color-link-hover);
   --bg-header: var(--sk-color-bg-header);
   --btn-primary: var(--sk-color-accent);
-  --btn-text: #ffffff;
+  --btn-text: var(--sk-color-on-accent);
   --shadow: rgba(0, 0, 0, 0.35);
   --header-height: 64px;
-  --header-blur: rgba(15, 23, 42, 0.92);
+  --header-blur: rgba(17, 17, 19, 0.92);
+}
+
+/* ---------------------------------------------------------------------------------------
+   Accents. Navy is the base above. Each accent overrides only accent-coloured tokens, once
+   for light and once for dark; backgrounds, text, borders and status colours never change.
+   Sidebar stops are the same in both modes (the rail is always dark). To add an accent see
+   theme/accents.ts. Contrast of every pair is checked by theme/contrast.property.test.ts.
+   --------------------------------------------------------------------------------------- */
+
+[data-accent='teal'] {
+  --sk-color-brand: #0f766e;
+  --sk-color-brand-hover: #115e59;
+  --sk-color-brand-soft: rgba(15, 118, 110, 0.12);
+  --sk-gradient-brand: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
+  --sk-gradient-brand-horizontal: linear-gradient(90deg, #115e59 0%, #0f766e 100%);
+  --sk-color-accent-text: #0f766e;
+  --sk-color-highlight: #14b8a6;
+  --sk-color-highlight-alt: #06b6d4;
+  --sk-color-link: #0f766e;
+  --sk-color-link-hover: #115e59;
+  --sk-color-focus-ring: rgba(15, 118, 110, 0.35);
+  --sk-sidebar-from: #134e4a;
+  --sk-sidebar-mid: #0f2f2d;
+  --sk-sidebar-to: #081c1b;
+  --sk-sidebar-glow: rgba(20, 184, 166, 0.28);
+  --sk-sidebar-highlight: #2dd4bf;
+  --sk-sidebar-active-text: #5eead4;
+}
+
+[data-theme='dark'][data-accent='teal'] {
+  --sk-color-brand: #0f766e;
+  --sk-color-brand-hover: #115e59;
+  --sk-color-brand-soft: rgba(94, 234, 212, 0.16);
+  --sk-gradient-brand: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
+  --sk-gradient-brand-horizontal: linear-gradient(90deg, #115e59 0%, #0f766e 100%);
+  --sk-color-accent-text: #5eead4;
+  --sk-color-highlight: #2dd4bf;
+  --sk-color-highlight-alt: #22d3ee;
+  --sk-color-link: #5eead4;
+  --sk-color-link-hover: #99f6e4;
+  --sk-color-focus-ring: rgba(94, 234, 212, 0.4);
+}
+
+[data-accent='indigo'] {
+  --sk-color-brand: #4338ca;
+  --sk-color-brand-hover: #3730a3;
+  --sk-color-brand-soft: rgba(67, 56, 202, 0.12);
+  --sk-gradient-brand: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+  --sk-gradient-brand-horizontal: linear-gradient(90deg, #4338ca 0%, #4f46e5 100%);
+  --sk-color-accent-text: #4338ca;
+  --sk-color-highlight: #6366f1;
+  --sk-color-highlight-alt: #8b5cf6;
+  --sk-color-link: #4f46e5;
+  --sk-color-link-hover: #3730a3;
+  --sk-color-focus-ring: rgba(67, 56, 202, 0.35);
+  --sk-sidebar-from: #312e81;
+  --sk-sidebar-mid: #1e1b4b;
+  --sk-sidebar-to: #110f2e;
+  --sk-sidebar-glow: rgba(99, 102, 241, 0.32);
+  --sk-sidebar-highlight: #818cf8;
+  --sk-sidebar-active-text: #a5b4fc;
+}
+
+[data-theme='dark'][data-accent='indigo'] {
+  --sk-color-brand: #4f46e5;
+  --sk-color-brand-hover: #4338ca;
+  --sk-color-brand-soft: rgba(165, 180, 252, 0.18);
+  --sk-gradient-brand: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+  --sk-gradient-brand-horizontal: linear-gradient(90deg, #4338ca 0%, #4f46e5 100%);
+  --sk-color-accent-text: #a5b4fc;
+  --sk-color-highlight: #818cf8;
+  --sk-color-highlight-alt: #a78bfa;
+  --sk-color-link: #a5b4fc;
+  --sk-color-link-hover: #c7d2fe;
+  --sk-color-focus-ring: rgba(165, 180, 252, 0.4);
+}
+
+[data-accent='rose'] {
+  --sk-color-brand: #be123c;
+  --sk-color-brand-hover: #9f1239;
+  --sk-color-brand-soft: rgba(190, 18, 60, 0.1);
+  --sk-gradient-brand: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+  --sk-gradient-brand-horizontal: linear-gradient(90deg, #be123c 0%, #e11d48 100%);
+  --sk-color-accent-text: #be123c;
+  --sk-color-highlight: #f43f5e;
+  --sk-color-highlight-alt: #ec4899;
+  --sk-color-link: #be123c;
+  --sk-color-link-hover: #9f1239;
+  --sk-color-focus-ring: rgba(190, 18, 60, 0.3);
+  --sk-sidebar-from: #4c0519;
+  --sk-sidebar-mid: #3b0d1a;
+  --sk-sidebar-to: #22070f;
+  --sk-sidebar-glow: rgba(244, 63, 94, 0.28);
+  --sk-sidebar-highlight: #fb7185;
+  --sk-sidebar-active-text: #fda4af;
+}
+
+[data-theme='dark'][data-accent='rose'] {
+  --sk-color-brand: #e11d48;
+  --sk-color-brand-hover: #be123c;
+  --sk-color-brand-soft: rgba(253, 164, 175, 0.16);
+  --sk-gradient-brand: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+  --sk-gradient-brand-horizontal: linear-gradient(90deg, #be123c 0%, #e11d48 100%);
+  --sk-color-accent-text: #fda4af;
+  --sk-color-highlight: #fb7185;
+  --sk-color-highlight-alt: #f472b6;
+  --sk-color-link: #fda4af;
+  --sk-color-link-hover: #fecdd3;
+  --sk-color-focus-ring: rgba(253, 164, 175, 0.4);
+}
+
+[data-accent='amber'] {
+  --sk-color-brand: #b45309;
+  --sk-color-brand-hover: #92400e;
+  --sk-color-brand-soft: rgba(180, 83, 9, 0.12);
+  --sk-gradient-brand: linear-gradient(135deg, #b45309 0%, #92400e 100%);
+  --sk-gradient-brand-horizontal: linear-gradient(90deg, #92400e 0%, #b45309 100%);
+  --sk-color-accent-text: #92400e;
+  --sk-color-highlight: #f59e0b;
+  --sk-color-highlight-alt: #f97316;
+  --sk-color-link: #b45309;
+  --sk-color-link-hover: #92400e;
+  --sk-color-focus-ring: rgba(180, 83, 9, 0.35);
+  --sk-sidebar-from: #451a03;
+  --sk-sidebar-mid: #3a2106;
+  --sk-sidebar-to: #211303;
+  --sk-sidebar-glow: rgba(245, 158, 11, 0.25);
+  --sk-sidebar-highlight: #fbbf24;
+  --sk-sidebar-active-text: #fcd34d;
+}
+
+[data-theme='dark'][data-accent='amber'] {
+  --sk-color-brand: #b45309;
+  --sk-color-brand-hover: #92400e;
+  --sk-color-brand-soft: rgba(252, 211, 77, 0.16);
+  --sk-gradient-brand: linear-gradient(135deg, #b45309 0%, #92400e 100%);
+  --sk-gradient-brand-horizontal: linear-gradient(90deg, #92400e 0%, #b45309 100%);
+  --sk-color-accent-text: #fcd34d;
+  --sk-color-highlight: #fbbf24;
+  --sk-color-highlight-alt: #fb923c;
+  --sk-color-link: #fcd34d;
+  --sk-color-link-hover: #fde68a;
+  --sk-color-focus-ring: rgba(252, 211, 77, 0.4);
+}
+
+/* Dark mode rail: near-black neutral like the page, with only a soft glow of the accent, and
+   a quieter selection. `:root[data-theme='dark']` outranks the accent blocks above, which set
+   the strong gradient stops. */
+:root[data-theme='dark'] {
+  --sk-sidebar-from: #1a1b1e;
+  --sk-sidebar-mid: #131416;
+  --sk-sidebar-to: #0d0d0f;
+  --sk-sidebar-glow: color-mix(in srgb, var(--sk-sidebar-highlight) 14%, transparent);
+  --sk-sidebar-text: #e4e5e8;
+  --sk-sidebar-text-strong: #f4f4f5;
+  --sk-sidebar-text-muted: #b0b4ba;
+  --sk-sidebar-text-faint: #8b8d98;
+  --sk-sidebar-active-bg: color-mix(in srgb, var(--sk-sidebar-highlight) 16%, transparent);
+  --sk-sidebar-icon-bg: color-mix(in srgb, var(--sk-sidebar-highlight) 12%, transparent);
+  --sk-sidebar-edge: var(--sk-color-border-default);
+}
+
+/* Light mode rail: a light panel one step off the white page, dark text, and the accent only on
+   the selected item and icon chips. Outranks the accent blocks above like the dark block. */
+:root[data-theme='light'] {
+  --sk-sidebar-from: var(--sk-color-bg-surface);
+  --sk-sidebar-mid: var(--sk-color-bg-surface);
+  --sk-sidebar-to: var(--sk-color-bg-surface);
+  --sk-sidebar-glow: transparent;
+  --sk-sidebar-highlight: var(--sk-color-accent);
+  --sk-sidebar-active-text: var(--sk-color-accent-text);
+  --sk-sidebar-text: var(--sk-color-text-primary);
+  --sk-sidebar-text-strong: var(--sk-color-text-primary);
+  --sk-sidebar-text-muted: var(--sk-color-text-secondary);
+  --sk-sidebar-text-faint: var(--sk-color-text-muted);
+  --sk-sidebar-line: var(--sk-color-border-default);
+  --sk-sidebar-active-bg: color-mix(in srgb, var(--sk-sidebar-highlight) 10%, transparent);
+  --sk-sidebar-icon-bg: color-mix(in srgb, var(--sk-sidebar-highlight) 8%, transparent);
+  --sk-sidebar-edge: var(--sk-color-border-default);
+}
+
+/* Flat in every mode: one colour per surface, no light-to-dark fades. */
+:root[data-theme] {
+  --sk-gradient-sidebar: var(--sk-sidebar-mid);
+  --sk-gradient-brand: var(--sk-color-accent);
+  --sk-gradient-brand-horizontal: var(--sk-color-accent);
 }
