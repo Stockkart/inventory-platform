@@ -479,9 +479,9 @@
   width: 100%;
   padding: 1.35rem 1.5rem;
   border-radius: var(--sk-radius-lg, 12px);
-  background: var(--sk-color-brand, #1e3a5f);
-  color: var(--sk-color-on-dark, #fff);
-  box-shadow: 0 8px 24px -12px color-mix(in srgb, var(--sk-color-brand, #1e3a5f) 70%, transparent);
+  background: var(--sk-color-brand);
+  color: var(--sk-color-on-dark);
+  box-shadow: 0 8px 24px -12px color-mix(in srgb, var(--sk-color-brand) 70%, transparent);
 }
 
 .planStatusSummaryMain {
@@ -498,7 +498,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--sk-color-on-dark, #fff) 68%, transparent);
+  color: color-mix(in srgb, var(--sk-color-on-dark) 68%, transparent);
 }
 
 .planStatusNameRow {
@@ -519,19 +519,19 @@
 
 /* Badge on the navy hero; the default soft badges disappear on a dark fill. */
 .planStatusBadge {
-  background: color-mix(in srgb, var(--sk-color-on-dark, #fff) 16%, transparent);
+  background: color-mix(in srgb, var(--sk-color-on-dark) 16%, transparent);
   color: inherit;
 }
 
 .planStatusBadgeWarning {
-  background: color-mix(in srgb, var(--sk-color-warning) 78%, var(--sk-color-on-dark, #fff));
-  color: var(--sk-color-promo-text, #1f2937);
+  background: color-mix(in srgb, var(--sk-color-warning) 78%, var(--sk-color-on-dark));
+  color: var(--sk-color-promo-text);
 }
 
 .planStatusMeta {
   margin: 0;
   font-size: 0.875rem;
-  color: color-mix(in srgb, var(--sk-color-on-dark, #fff) 78%, transparent);
+  color: color-mix(in srgb, var(--sk-color-on-dark) 78%, transparent);
 }
 
 .planStatusSide {
@@ -541,7 +541,7 @@
   gap: 0.2rem;
   padding: 0.65rem 1rem;
   border-radius: var(--sk-radius-md, 8px);
-  background: color-mix(in srgb, var(--sk-color-on-dark, #fff) 10%, transparent);
+  background: color-mix(in srgb, var(--sk-color-on-dark) 10%, transparent);
   text-align: right;
 }
 
@@ -551,7 +551,7 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--sk-color-on-dark, #fff) 68%, transparent);
+  color: color-mix(in srgb, var(--sk-color-on-dark) 68%, transparent);
 }
 
 .planStatusSideValue {
@@ -573,7 +573,7 @@
   font-size: 1.0625rem;
   font-weight: 700;
   letter-spacing: -0.01em;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 
 /* One row of tiles on wide screens whether the shop shows four or six counters. */
@@ -590,20 +590,20 @@
   gap: 0.35rem;
   padding: 0.9rem 1rem;
   border-radius: var(--sk-radius-md, 8px);
-  border: 1px solid var(--sk-color-border-default, #e2e8f0);
-  border-top: 3px solid var(--sk-color-brand, #1e3a5f);
-  background: var(--sk-color-bg-elevated, #fff);
+  border: 1px solid var(--sk-color-border-default);
+  border-top: 3px solid var(--sk-color-brand);
+  background: var(--sk-color-bg-elevated);
 }
 
 .planUsageCardDanger {
-  border-top-color: var(--sk-color-danger, #dc2626);
+  border-top-color: var(--sk-color-danger);
 }
 
 .planUsageLabel {
   margin: 0;
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--sk-color-text-muted, #64748b);
+  color: var(--sk-color-text-muted);
 }
 
 .planUsageValue {
@@ -611,12 +611,12 @@
   font-size: 1.5rem;
   font-weight: 700;
   letter-spacing: -0.01em;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
   font-variant-numeric: tabular-nums;
 }
 
 .planUsageValueDanger {
-  color: var(--sk-color-danger, #dc2626);
+  color: var(--sk-color-danger);
 }
 
 /* Feature checklist: one panel of tick rows, like the brochure's "What you get" table. */
@@ -627,8 +627,8 @@
   width: 100%;
   padding: 0.35rem 0;
   border-radius: var(--sk-radius-md, 8px);
-  border: 1px solid var(--sk-color-border-default, #e2e8f0);
-  background: var(--sk-color-bg-elevated, #fff);
+  border: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-elevated);
 }
 
 .planFeatureItem {
@@ -638,11 +638,11 @@
   min-width: 0;
   padding: 0.65rem 1rem;
   font-size: 0.875rem;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 
 .planFeatureItemLocked {
-  color: var(--sk-color-text-muted, #64748b);
+  color: var(--sk-color-text-muted);
 }
 
 .planFeatureItemHighlight {
@@ -662,8 +662,8 @@
 }
 
 .planFeatureIconLocked {
-  background: var(--sk-color-bg-muted, #f1f5f9);
-  color: var(--sk-color-text-muted, #64748b);
+  background: var(--sk-color-bg-muted);
+  color: var(--sk-color-text-muted);
 }
 
 .planFeatureLabel {
@@ -708,15 +708,15 @@
   row-gap: 0;
   height: 100%;
   border-radius: var(--sk-radius-lg, 12px);
-  border: 1px solid var(--sk-color-border-default, #e2e8f0);
-  background: var(--sk-color-bg-elevated, #fff);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  border: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-elevated);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 3%, transparent);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .planCard:hover {
   border-color: color-mix(in srgb, var(--sk-color-brand) 35%, var(--sk-color-border-default));
-  box-shadow: 0 6px 18px -8px rgba(15, 23, 42, 0.18);
+  box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--sk-color-shadow) 18%, transparent);
 }
 
 .planCardCurrent {
@@ -752,8 +752,8 @@
   transform: translate(-50%, -50%);
   padding: 0.25rem 0.75rem;
   border-radius: var(--sk-radius-full, 9999px);
-  background: var(--sk-color-promo, #f59e0b);
-  color: var(--sk-color-promo-text, #1f2937);
+  background: var(--sk-color-promo);
+  color: var(--sk-color-promo-text);
   font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -783,7 +783,7 @@
   font-size: 1.25rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--sk-color-brand, #1e3a5f);
+  color: var(--sk-color-brand);
   line-height: 1.2;
 }
 
@@ -791,7 +791,7 @@
   margin: -0.4rem 0 0;
   font-size: 0.8125rem;
   line-height: 1.4;
-  color: var(--sk-color-text-muted, #64748b);
+  color: var(--sk-color-text-muted);
 }
 
 .planCardPriceRow {
@@ -808,7 +808,7 @@
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1;
-  color: var(--sk-color-brand, #1e3a5f);
+  color: var(--sk-color-brand);
   font-variant-numeric: tabular-nums;
 }
 
@@ -822,7 +822,7 @@
 .planCardPeriod {
   margin: 0;
   font-size: 0.8125rem;
-  color: var(--sk-color-text-muted, #64748b);
+  color: var(--sk-color-text-muted);
 }
 
 .planCardOneTime {
@@ -837,7 +837,7 @@
   gap: 0.55rem;
   margin: 0.25rem 0 0;
   padding: 1rem 0 0;
-  border-top: 1px solid var(--sk-color-border-default, #e2e8f0);
+  border-top: 1px solid var(--sk-color-border-default);
   flex: 1;
 }
 
@@ -848,7 +848,7 @@
   margin: 0;
   font-size: 0.875rem;
   line-height: 1.4;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 
 .planCardCheck {
@@ -888,7 +888,7 @@
 }
 
 .planCompareDash {
-  color: var(--sk-color-border-strong, #cbd5e1);
+  color: var(--sk-color-border-strong);
 }
 
 .planComingSoon {
@@ -902,7 +902,7 @@
 .planComparePrice {
   font-size: 0.9375rem;
   font-weight: 700;
-  color: var(--sk-color-brand, #1e3a5f);
+  color: var(--sk-color-brand);
 }
 
 /* My Plan "Add-ons & top-ups": a collapsed disclosure row that opens to a grid of add-on cards. */
