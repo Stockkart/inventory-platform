@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useNavigate, useSearchParams } from 'react-router';
 import {
   Alert,
+  Box,
   Button,
   Card,
   CardBody,
   CenteredLoader,
-  Divider,
   PageHeader,
   Stack,
   Switch,
@@ -383,7 +383,7 @@ export function PlanPaymentPage() {
 
   const termEnd = formatTermEnd(quote?.termEndsAt);
 
-  const cartControls = (
+  const cartOptions = (
     <>
       <AddOnPicker
         addOns={addOns}
@@ -417,7 +417,11 @@ export function PlanPaymentPage() {
           }}
         />
       ) : null}
-      <Divider />
+    </>
+  );
+
+  const cartSummary = (
+    <>
       <QuoteSummary quote={quote} loading={quoteQuery.isFetching} />
       {addOnOnly && termEnd ? (
         <Text variant="caption" color="secondary">
@@ -470,7 +474,7 @@ export function PlanPaymentPage() {
           onClick={() => void (pendingVerify ? handleConfirm() : handlePay())}
           loading={paying}
           disabled={paying}
-          className={surfaceChrome.maxW400}
+          fullWidth
         >
           {pendingVerify ? 'Confirm payment' : 'Check again'}
         </Button>
@@ -486,7 +490,7 @@ export function PlanPaymentPage() {
         onClick={() => void handlePay()}
         disabled={paying || (priced && (!quoteRequest || !quote || quoteQuery.isFetching))}
         loading={paying}
-        className={surfaceChrome.maxW400}
+        fullWidth
       >
         {payLabel}
       </Button>
@@ -536,11 +540,17 @@ export function PlanPaymentPage() {
         {intentState.kind === 'unavailable' ? (
           <Alert variant="warning">This add-on isn&apos;t available for your plan.</Alert>
         ) : null}
-        {cartControls}
-        {payAction}
+        {cartOptions}
       </>
     );
   }
+  /** An add-on order is ready to price and pay: its summary and Pay sit beside the options. */
+  const addOnOnlyReady =
+    addOnOnly &&
+    !addOnOnlyLoadFailed &&
+    intentState != null &&
+    intentState.kind !== 'planNotEligible' &&
+    intentState.kind !== 'loading';
 
   if (transactionsLoading && transactions.length === 0) {
     return (
@@ -550,60 +560,67 @@ export function PlanPaymentPage() {
     );
   }
 
+  const checkoutAside = (
+    <Box as="aside" className={surfaceChrome.planCheckoutAside} aria-label="Order summary">
+      {priced ? cartSummary : null}
+      {payAction}
+    </Box>
+  );
+
   return (
     <Stack gap="md" width="full" maxWidth="xl" mx="auto">
       <PageHeader description="Review your plan and pay with Razorpay (UPI, card, net banking, and more)" />
 
       <Stack gap="md">
         {selectedPlan ? (
-          <Card>
-            <CardBody>
-              <Stack gap="md">
-                <Text variant="heading3" weight="semibold">
-                  Selected Plan
-                </Text>
-                <Stack gap="sm">
-                  <Text variant="heading4" weight="semibold">
+          <Box className={surfaceChrome.planCheckout}>
+            <Box className={surfaceChrome.planCheckoutMain}>
+              <Box className={surfaceChrome.planStatusSummary}>
+                <Box className={surfaceChrome.planStatusSummaryMain}>
+                  <Text className={surfaceChrome.planStatusEyebrow}>Selected plan</Text>
+                  <Text as="h2" className={surfaceChrome.planStatusName}>
                     {selectedPlan.planName}
                   </Text>
+                  {selectedPlan.bestFor ? (
+                    <Text className={surfaceChrome.planStatusMeta}>{selectedPlan.bestFor}</Text>
+                  ) : null}
+                  {selectedPlan.planName !== 'Extra User Plan' &&
+                  selectedPlan.price != null &&
+                  selectedPlan.price > 0 ? (
+                    <Text className={surfaceChrome.planStatusMeta}>
+                      One-time {formatRupees(selectedPlan.price ?? 0)} if taking support
+                    </Text>
+                  ) : null}
+                </Box>
+                <Box className={surfaceChrome.planStatusSide}>
                   {selectedListPrice ? (
-                    <Text as="s" color="secondary">
+                    <Text as="s" className={surfaceChrome.planCheckoutListPrice}>
                       <VisuallyHidden>Was </VisuallyHidden>
                       {selectedListPrice}
                     </Text>
                   ) : null}
-                  <Text variant="title" weight="bold">
-                    {formatRupees(selectedPlan.arcPrice ?? 0)} /{' '}
-                    {selectedPlan.planName === 'Extra User Plan' ? 'user/year' : 'year'}
+                  <Text className={surfaceChrome.planCheckoutPrice}>
+                    {formatRupees(selectedPlan.arcPrice ?? 0)}
                   </Text>
-                  {selectedPlan.planName !== 'Extra User Plan' &&
-                    selectedPlan.price != null &&
-                    selectedPlan.price > 0 && (
-                      <Text variant="caption" color="secondary">
-                        One-time {formatRupees(selectedPlan.price ?? 0)} if taking support
-                      </Text>
-                    )}
-                  {selectedPlan.bestFor ? (
-                    <Text color="secondary">{selectedPlan.bestFor}</Text>
-                  ) : null}
-                </Stack>
-
-                <Divider />
-
-                {planCode ? cartControls : null}
-
-                {payAction}
-              </Stack>
-            </CardBody>
-          </Card>
+                  <Text className={surfaceChrome.planStatusSideLabel}>
+                    {selectedPlan.planName === 'Extra User Plan' ? 'per user / year' : 'per year'}
+                  </Text>
+                </Box>
+              </Box>
+              {planCode ? (
+                <Box className={surfaceChrome.planCheckoutPanel}>{cartOptions}</Box>
+              ) : null}
+            </Box>
+            {checkoutAside}
+          </Box>
         ) : null}
 
         {addOnOnly ? (
-          <Card>
-            <CardBody>
-              <Stack gap="md">
+          <Box className={surfaceChrome.planCheckout}>
+            <Box className={surfaceChrome.planCheckoutMain}>
+              <Box className={surfaceChrome.planCheckoutPanel}>
                 <Stack gap="xs">
-                  <Text variant="heading3" weight="semibold">
+                  <Text as="h2" className={surfaceChrome.planSectionTitle}>
                     Buy add-ons
                   </Text>
                   <Text color="secondary">
@@ -612,11 +629,11 @@ export function PlanPaymentPage() {
                       : 'Added to your current plan.'}
                   </Text>
                 </Stack>
-                <Divider />
                 {addOnOnlyBody}
-              </Stack>
-            </CardBody>
-          </Card>
+              </Box>
+            </Box>
+            {addOnOnlyReady ? checkoutAside : null}
+          </Box>
         ) : null}
 
         {!selectedPlan && !addOnOnly ? (
