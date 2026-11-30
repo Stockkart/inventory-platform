@@ -26,7 +26,11 @@ import {
 } from '@inventory-platform/ui-kit';
 ```
 
-Theme: wrap with `ThemeProvider`, or `@import '@inventory-platform/ui-kit/theme/tokens.css'`.
+Theme: wrap with `ThemeProvider`, or `@import '@inventory-platform/ui-kit/theme/tokens.css'`. Put `THEME_PRE_PAINT_SCRIPT` in an inline `<head>` script so the saved theme applies before the first paint.
+
+A theme is a **mode** (Light, Dark, System) and an **accent** (Navy, Teal, Indigo, Rose, Amber), saved in the browser (`sk-theme-mode`, `sk-theme-accent`) and written to `<html data-theme data-accent>`. `ThemeMenu` is the header control; `ThemeModePicker` and `ThemeAccentPicker` are the larger controls used on Profile → Appearance. `useTheme()` gives `theme`, `mode`, `accent`, `setMode`, `setAccent`.
+
+**Accent vs text tokens.** `--sk-color-accent` (and `-brand`) is a fill: put `--sk-color-on-accent` text on it. Accent-coloured text on a surface is `--sk-color-accent-text`; links are `--sk-color-link`. Status colours follow the same split: `--sk-color-danger` fills, `--sk-color-danger-text` text. No colour literals outside `theme/tokens.css` (enforced by `theme/noHardcodedColours.test.ts`).
 
 ## Layers
 
@@ -96,7 +100,7 @@ No native `<select>` or `<datalist>`, here or in any package (ESLint bans them).
 | Export          | Use for                                                                                                    |
 | --------------- | ---------------------------------------------------------------------------------------------------------- |
 | `Modal`         | Exclusive dialogs — dims the page, closes on backdrop click and Escape                                     |
-| `Drawer`        | Side sheets; locks body scroll                                                                             |
+| `Drawer`        | Side sheets; locks body scroll, traps focus and returns it to the opener; `size="lg"` is 480 px            |
 | `Popover`       | Anchored transient surfaces                                                                                |
 | `FloatingPanel` | Persistent, **non-modal** surfaces the page keeps working underneath — draggable, portalled, no focus trap |
 

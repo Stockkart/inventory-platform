@@ -30,16 +30,16 @@
   box-sizing: border-box;
   padding: 0.35rem 0.35rem 0.35rem 0.75rem;
   border: 1px solid var(--sk-color-border-default);
-  border-radius: var(--sk-radius-lg, 12px);
-  background: var(--sk-color-bg-elevated, #fff);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  border-radius: var(--sk-radius-lg);
+  background: var(--sk-color-bg-elevated);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 4%, transparent);
   transition: border-color 0.15s ease;
 }
 
 .searchFilterBar:focus-within {
   border-color: color-mix(
     in srgb,
-    var(--sk-color-text-primary, #0f172a) 18%,
+    var(--sk-color-text-primary) 18%,
     var(--sk-color-border-default)
   );
 }
@@ -59,7 +59,7 @@
 
 .searchFilterSegments.searchFilterSegments {
   border: none;
-  background: color-mix(in srgb, var(--sk-color-bg-muted, #f1f5f9) 90%, transparent);
+  background: var(--sk-color-bg-muted);
   height: 2.35rem;
   min-height: 2.35rem;
 }
@@ -202,11 +202,11 @@
 }
 
 .borderTop {
-  border-top: 1px solid var(--sk-color-border-default, var(--border-color));
+  border-top: 1px solid var(--sk-color-border-default);
 }
 
 .borderBottom {
-  border-bottom: 1px solid var(--sk-color-border-default, var(--border-color));
+  border-bottom: 1px solid var(--sk-color-border-default);
 }
 
 .dashedBorder {
@@ -224,7 +224,7 @@
 .dividerBlock {
   margin-bottom: 1rem;
   padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--sk-color-border-default, var(--border-color));
+  border-bottom: 1px solid var(--sk-color-border-default);
 }
 
 .blockHint {
@@ -238,7 +238,7 @@
 }
 
 .linkStrong {
-  color: var(--sk-color-accent, #2563eb);
+  color: var(--sk-color-accent-text);
   font-weight: 600;
 }
 
@@ -254,7 +254,7 @@
 
 .lineIndexCell {
   width: 2.25rem;
-  color: var(--sk-color-text-secondary, var(--text-secondary));
+  color: var(--sk-color-text-secondary);
 }
 
 .cellEditInput {
@@ -317,37 +317,45 @@
   padding: 0.85rem 1rem;
   text-align: left;
   cursor: pointer;
-  background: var(--sk-color-bg-elevated, #fff);
-  border: 1px solid var(--sk-color-border-default, #e2e8f0);
+  background: var(--sk-color-bg-elevated);
+  border: 1px solid var(--sk-color-border-default);
   border-radius: var(--sk-radius-md);
 }
 
 .pickerRow:hover {
-  background: var(--sk-color-hover, #f8fafc);
+  background: var(--sk-color-hover);
 }
 
 .pickerRow:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px var(--sk-color-focus-ring, rgba(30, 58, 95, 0.25));
+  box-shadow: 0 0 0 3px var(--sk-color-focus-ring);
 }
 
 .mobileUploadShell {
   min-height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--sk-gradient-brand);
 }
 
 .creditContextCard {
-  border-color: color-mix(in srgb, var(--sk-color-border-default) 85%, #2563eb 15%);
-  background: color-mix(in srgb, var(--sk-color-bg-elevated) 92%, rgba(37, 99, 235, 0.06));
+  border-color: color-mix(in srgb, var(--sk-color-border-default) 85%, var(--sk-color-link) 15%);
+  background: color-mix(
+    in srgb,
+    var(--sk-color-bg-elevated) 92%,
+    color-mix(in srgb, var(--sk-color-link) 6%, transparent)
+  );
 }
 
 .creditTabTrack {
-  background: color-mix(in srgb, var(--sk-color-border-default) 35%, transparent);
+  background: var(--sk-color-bg-muted);
 }
 
 .creditManualCard {
   border-style: dashed;
-  background: color-mix(in srgb, var(--sk-color-bg-elevated) 94%, rgba(15, 118, 110, 0.04));
+  background: color-mix(
+    in srgb,
+    var(--sk-color-bg-elevated) 94%,
+    color-mix(in srgb, var(--sk-color-category-4) 4%, transparent)
+  );
 }
 
 .creditBalMeta {
@@ -371,14 +379,14 @@
   flex-direction: column;
   gap: 0.55rem;
   padding: 0.85rem 1rem;
-  border-radius: var(--sk-radius-md, 8px);
-  border: 1px solid var(--sk-color-border-default, #e2e8f0);
-  background: var(--sk-color-bg-elevated, #fff);
+  border-radius: var(--sk-radius-md);
+  border: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-elevated);
 }
 
 .creditLedgerCardReturn {
-  border-color: color-mix(in srgb, #10b981 40%, var(--sk-color-border-default, #e2e8f0));
-  background: color-mix(in srgb, #10b981 7%, var(--sk-color-bg-elevated, #fff));
+  border-color: color-mix(in srgb, var(--sk-color-success) 40%, var(--sk-color-border-default));
+  background: color-mix(in srgb, var(--sk-color-success) 7%, var(--sk-color-bg-elevated));
 }
 
 .creditLedgerAmount {
@@ -388,7 +396,7 @@
 
 .creditLedgerMeta {
   padding-top: 0.35rem;
-  border-top: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 80%, transparent);
+  border-top: 1px solid var(--sk-color-border-default);
 }
 
 .creditLedgerRef {
@@ -406,8 +414,8 @@
 }
 
 .reminderInfoChip {
-  background: rgba(59, 130, 246, 0.08);
-  border: 1px solid rgba(59, 130, 246, 0.25);
+  background: color-mix(in srgb, var(--sk-color-highlight) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sk-color-highlight) 25%, transparent);
 }
 
 .planHeader {
@@ -472,7 +480,7 @@
   padding: 1.35rem 1.5rem;
   border-radius: var(--sk-radius-lg, 12px);
   background: var(--sk-color-brand, #1e3a5f);
-  color: var(--sk-color-text-inverse, #fff);
+  color: var(--sk-color-on-dark, #fff);
   box-shadow: 0 8px 24px -12px color-mix(in srgb, var(--sk-color-brand, #1e3a5f) 70%, transparent);
 }
 
@@ -490,7 +498,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--sk-color-text-inverse, #fff) 68%, transparent);
+  color: color-mix(in srgb, var(--sk-color-on-dark, #fff) 68%, transparent);
 }
 
 .planStatusNameRow {
@@ -511,7 +519,7 @@
 
 /* Badge on the navy hero; the default soft badges disappear on a dark fill. */
 .planStatusBadge {
-  background: color-mix(in srgb, var(--sk-color-text-inverse, #fff) 16%, transparent);
+  background: color-mix(in srgb, var(--sk-color-on-dark, #fff) 16%, transparent);
   color: inherit;
 }
 
@@ -523,7 +531,7 @@
 .planStatusMeta {
   margin: 0;
   font-size: 0.875rem;
-  color: color-mix(in srgb, var(--sk-color-text-inverse, #fff) 78%, transparent);
+  color: color-mix(in srgb, var(--sk-color-on-dark, #fff) 78%, transparent);
 }
 
 .planStatusSide {
@@ -533,7 +541,7 @@
   gap: 0.2rem;
   padding: 0.65rem 1rem;
   border-radius: var(--sk-radius-md, 8px);
-  background: color-mix(in srgb, var(--sk-color-text-inverse, #fff) 10%, transparent);
+  background: color-mix(in srgb, var(--sk-color-on-dark, #fff) 10%, transparent);
   text-align: right;
 }
 
@@ -543,7 +551,7 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--sk-color-text-inverse, #fff) 68%, transparent);
+  color: color-mix(in srgb, var(--sk-color-on-dark, #fff) 68%, transparent);
 }
 
 .planStatusSideValue {
@@ -687,7 +695,7 @@
   font-weight: 650;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 /* Plan cards follow the 2026 brochure: white cards, brand-navy type, amber "Most popular".
@@ -712,19 +720,18 @@
 }
 
 .planCardCurrent {
-  border-color: color-mix(in srgb, #16a34a 45%, transparent);
-  background: color-mix(in srgb, #f0fdf4 70%, #fff);
-  box-shadow: 0 1px 2px rgba(22, 163, 74, 0.06);
-}
-
-/* Pale green fill does not flip; keep the green cue but on a dark surface. */
-[data-theme='dark'] .planCardCurrent {
-  background: color-mix(in srgb, #16a34a 14%, var(--sk-color-bg-elevated, #1e293b));
+  border-color: color-mix(in srgb, var(--sk-color-success) 45%, transparent);
+  background: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--sk-color-success) 8%, var(--sk-color-bg-elevated)) 70%,
+    var(--sk-color-bg-elevated)
+  );
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-success) 6%, transparent);
 }
 
 .planCardCurrent:hover {
-  border-color: color-mix(in srgb, #16a34a 55%, transparent);
-  box-shadow: 0 4px 14px rgba(22, 163, 74, 0.08);
+  border-color: color-mix(in srgb, var(--sk-color-success) 55%, transparent);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--sk-color-success) 8%, transparent);
 }
 
 .planCardHighlight {
@@ -821,7 +828,7 @@
 .planCardOneTime {
   margin: 0;
   font-size: 0.75rem;
-  color: var(--sk-color-text-secondary, #94a3b8);
+  color: var(--sk-color-text-secondary);
 }
 
 .planCardFeatures {
@@ -854,7 +861,7 @@
   margin-top: 0.05rem;
   border-radius: var(--sk-radius-full, 9999px);
   background: var(--sk-color-success-soft);
-  color: var(--sk-color-success);
+  color: var(--sk-color-success-text);
 }
 
 .planCardCta {
@@ -1021,23 +1028,23 @@
 }
 
 .reminderPriorityHigh {
-  border-left-color: #ef4444;
+  border-left-color: var(--sk-color-danger);
 }
 
 .reminderPriorityMedium {
-  border-left-color: #fbbf24;
+  border-left-color: var(--sk-color-warning);
 }
 
 .reminderPriorityLow {
-  border-left-color: #3b82f6;
+  border-left-color: var(--sk-color-highlight);
 }
 
 .reminderListCard {
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 92%, transparent);
-  border-radius: var(--sk-radius-md, 8px);
-  background: var(--sk-color-bg-elevated, #fff);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-md);
+  background: var(--sk-color-bg-elevated);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 3%, transparent);
 }
 
 .reminderListMain {
@@ -1069,7 +1076,7 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 .reminderListTitle {
@@ -1077,7 +1084,7 @@
   font-size: 1.05rem;
   font-weight: 650;
   letter-spacing: -0.01em;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
   line-height: 1.25;
 }
 
@@ -1088,17 +1095,17 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
   line-height: 1.2;
   text-align: right;
 }
 
 .reminderListDueOverdue {
-  color: #b91c1c;
+  color: var(--sk-color-danger-text);
 }
 
 .reminderListDueSoon {
-  color: #b45309;
+  color: var(--sk-color-warning-text);
 }
 
 .reminderListActions {
@@ -1134,14 +1141,14 @@
   font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  color: var(--sk-color-text-secondary, #94a3b8);
+  color: var(--sk-color-text-secondary);
 }
 
 .reminderListValue {
   margin: 0;
   font-size: 0.9rem;
   font-weight: 500;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -1149,9 +1156,9 @@
 .reminderListInventory {
   margin: 0;
   padding: 0.85rem 1rem;
-  border-radius: var(--sk-radius-md, 8px);
-  border: 1px solid color-mix(in srgb, #2563eb 18%, transparent);
-  background: color-mix(in srgb, #2563eb 6%, var(--sk-color-bg-elevated, #fff));
+  border-radius: var(--sk-radius-md);
+  border: 1px solid color-mix(in srgb, var(--sk-color-link) 18%, transparent);
+  background: color-mix(in srgb, var(--sk-color-link) 6%, var(--sk-color-bg-elevated));
 }
 
 .reminderFilterBar {
@@ -1176,7 +1183,7 @@
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--sk-color-text-secondary, #94a3b8);
+  color: var(--sk-color-text-secondary);
 }
 
 .reminderSegment {
@@ -1187,8 +1194,8 @@
   padding: 0.18rem;
   gap: 0.12rem;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 92%, transparent);
-  background: color-mix(in srgb, var(--sk-color-bg-muted, #f8fafc) 88%, transparent);
+  border: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-muted);
 }
 
 .reminderSegmentBtn {
@@ -1199,7 +1206,7 @@
   border-radius: 999px;
   background: transparent;
   box-shadow: none;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
   font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -1208,43 +1215,38 @@
 }
 
 .reminderSegmentBtn:hover:not(:disabled) {
-  background: color-mix(in srgb, #fff 70%, transparent);
-  color: var(--sk-color-text-primary, #0f172a);
-}
-
-/* A 70% white wash reads as a bright flash on a dark surface. */
-[data-theme='dark'] .reminderSegmentBtn:hover:not(:disabled) {
-  background: var(--sk-color-hover, rgba(248, 250, 252, 0.06));
+  background: var(--sk-color-bg-elevated);
+  color: var(--sk-color-text-primary);
 }
 
 .reminderSegmentBtnActive {
-  background: var(--sk-color-bg-elevated, #fff);
-  color: #1d4ed8;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  background: var(--sk-color-bg-elevated);
+  color: var(--sk-color-link);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 6%, transparent);
 }
 
 .reminderSegmentBtnActive:hover:not(:disabled) {
-  background: var(--sk-color-bg-elevated, #fff);
-  color: #1d4ed8;
+  background: var(--sk-color-bg-elevated);
+  color: var(--sk-color-link);
 }
 
 .alertCard {
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 92%, transparent);
-  border-radius: var(--sk-radius-md, 8px);
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-md);
   border-left-width: 4px;
-  background: var(--sk-color-bg-elevated, #fff);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  background: var(--sk-color-bg-elevated);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 3%, transparent);
 }
 
 .alertCardCritical {
-  border-left-color: #ef4444;
-  background: var(--sk-color-bg-elevated, #fff);
+  border-left-color: var(--sk-color-danger);
+  background: var(--sk-color-bg-elevated);
 }
 
 .alertCardWarning {
-  border-left-color: #f59e0b;
-  background: var(--sk-color-bg-elevated, #fff);
+  border-left-color: var(--sk-color-warning);
+  background: var(--sk-color-bg-elevated);
 }
 
 .stockAlertTableProgress {
@@ -1261,7 +1263,7 @@
   height: 5px;
   border-radius: 999px;
   overflow: hidden;
-  background: color-mix(in srgb, var(--sk-color-bg-muted, #f1f5f9) 92%, #cbd5e1 8%);
+  background: var(--sk-color-bg-muted);
 }
 
 .stockAlertTablePct {
@@ -1270,7 +1272,7 @@
   font-size: 0.75rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
   min-width: 2.25rem;
   text-align: right;
 }
@@ -1287,7 +1289,7 @@
   font-size: 0.9rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 
 .stockAlertNumCell {
@@ -1307,7 +1309,7 @@
   font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  color: var(--sk-color-text-secondary, #94a3b8);
+  color: var(--sk-color-text-secondary);
 }
 
 .stockAlertValue {
@@ -1315,7 +1317,7 @@
   font-size: 0.9rem;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
@@ -1338,9 +1340,9 @@
   flex-direction: column;
   gap: 0.25rem;
   padding: 0.75rem 0.85rem;
-  border-radius: var(--sk-radius-md, 8px);
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 92%, transparent);
-  background: color-mix(in srgb, var(--sk-color-bg-muted, #f8fafc) 70%, transparent);
+  border-radius: var(--sk-radius-md);
+  border: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-muted);
 }
 
 .inviteFormBar {
@@ -1374,7 +1376,7 @@
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--sk-color-text-secondary, #94a3b8);
+  color: var(--sk-color-text-secondary);
 }
 
 .inviteSectionTitle {
@@ -1382,7 +1384,7 @@
   font-size: 0.9375rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 
 .invitePrimaryCell {
@@ -1397,20 +1399,20 @@
   font-size: 0.9rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 
 .invitePrimaryMeta {
   margin: 0;
   font-size: 0.78rem;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
   overflow-wrap: anywhere;
 }
 
 .inviteDateCell {
   white-space: nowrap;
   font-size: 0.8125rem;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1427,10 +1429,10 @@
   gap: 0.75rem 1.25rem;
   width: 100%;
   padding: 0.85rem 1rem;
-  border-radius: var(--sk-radius-md, 8px);
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 92%, transparent);
-  background: var(--sk-color-bg-elevated, #fff);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  border-radius: var(--sk-radius-md);
+  border: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-elevated);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 3%, transparent);
 }
 
 .accessPolicyCopy {
@@ -1448,7 +1450,7 @@
   font-size: 0.72rem;
   font-weight: 650;
   letter-spacing: -0.01em;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
   white-space: nowrap;
 }
 
@@ -1484,8 +1486,7 @@
   justify-content: space-between;
   gap: 0.35rem 0.75rem;
   padding-bottom: 0.4rem;
-  border-bottom: 1px solid
-    color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
+  border-bottom: 1px solid var(--sk-color-border-default);
 }
 
 .accessFieldGroupTitle {
@@ -1494,13 +1495,13 @@
   font-weight: 600;
   letter-spacing: -0.01em;
   text-transform: none;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 
 .accessFieldGroupMeta {
   margin: 0;
   font-size: 0.75rem;
-  color: var(--sk-color-text-secondary, #94a3b8);
+  color: var(--sk-color-text-secondary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1519,9 +1520,9 @@
   height: auto !important;
   padding: 0.3rem 0.7rem !important;
   border-radius: 999px !important;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 95%, transparent) !important;
-  background: var(--sk-color-bg-elevated, #fff) !important;
-  color: var(--sk-color-text-secondary, #64748b) !important;
+  border: 1px solid var(--sk-color-border-default) !important;
+  background: var(--sk-color-bg-elevated) !important;
+  color: var(--sk-color-text-secondary) !important;
   font-size: 0.8125rem !important;
   font-weight: 500 !important;
   line-height: 1.2 !important;
@@ -1532,30 +1533,34 @@
 }
 
 .accessFieldChip:hover:not(:disabled) {
-  border-color: color-mix(in srgb, #3b82f6 35%, var(--sk-color-border-default, #e2e8f0)) !important;
-  background: var(--sk-color-bg-elevated, #fff) !important;
-  color: var(--sk-color-text-primary, #0f172a) !important;
+  border-color: color-mix(
+    in srgb,
+    var(--sk-color-highlight) 35%,
+    var(--sk-color-border-default)
+  ) !important;
+  background: var(--sk-color-bg-elevated) !important;
+  color: var(--sk-color-text-primary) !important;
 }
 
 .accessFieldChipActive {
-  border-color: color-mix(in srgb, #3b82f6 45%, transparent) !important;
-  background: color-mix(in srgb, #eff6ff 88%, #fff) !important;
-  color: #1d4ed8 !important;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, #3b82f6 18%, transparent) !important;
+  border-color: color-mix(in srgb, var(--sk-color-highlight) 45%, transparent) !important;
+  background: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--sk-color-highlight) 8%, var(--sk-color-bg-elevated)) 88%,
+    var(--sk-color-bg-elevated)
+  ) !important;
+  color: var(--sk-color-link) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sk-color-highlight) 18%, transparent) !important;
 }
 
 .accessFieldChipActive:hover:not(:disabled) {
-  border-color: color-mix(in srgb, #3b82f6 55%, transparent) !important;
-  background: color-mix(in srgb, #eff6ff 88%, #fff) !important;
-  color: #1d4ed8 !important;
-}
-
-/* Active-state chips pin a pale tint and a dark accent text colour, neither of
-   which flips with the theme. The brand tokens already carry dark variants. */
-[data-theme='dark'] .accessFieldChipActive,
-[data-theme='dark'] .accessFieldChipActive:hover:not(:disabled) {
-  background: var(--sk-color-brand-soft, rgba(147, 197, 253, 0.18)) !important;
-  color: var(--sk-color-brand, #93c5fd) !important;
+  border-color: color-mix(in srgb, var(--sk-color-highlight) 55%, transparent) !important;
+  background: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--sk-color-highlight) 8%, var(--sk-color-bg-elevated)) 88%,
+    var(--sk-color-bg-elevated)
+  ) !important;
+  color: var(--sk-color-link) !important;
 }
 
 .accessFieldToolbar {
@@ -1586,7 +1591,7 @@
 .accessFieldSummary {
   margin: 0 0 0.15rem;
   font-size: 0.8125rem;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1596,20 +1601,20 @@
   padding: 0 !important;
   font-size: 0.75rem !important;
   font-weight: 550 !important;
-  color: #2563eb !important;
+  color: var(--sk-color-link) !important;
 }
 
 .accessFieldGroupAction:hover:not(:disabled) {
-  color: #1d4ed8 !important;
+  color: var(--sk-color-link) !important;
   background: transparent !important;
 }
 
 .inviteCardCompact {
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 92%, transparent);
-  border-radius: var(--sk-radius-md, 8px);
-  background: var(--sk-color-bg-elevated, #fff);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-md);
+  background: var(--sk-color-bg-elevated);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 3%, transparent);
 }
 
 .inviteCardBody {
@@ -1637,13 +1642,13 @@
   font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  color: var(--sk-color-text-secondary, #94a3b8);
+  color: var(--sk-color-text-secondary);
 }
 
 .inviteCardMetaValue {
   margin: 0;
   font-size: 0.8125rem;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
   overflow-wrap: anywhere;
 }
 
@@ -1651,7 +1656,7 @@
   height: 6px;
   border-radius: 999px;
   overflow: hidden;
-  background: color-mix(in srgb, var(--sk-color-bg-muted, #f1f5f9) 92%, #cbd5e1 8%);
+  background: var(--sk-color-bg-muted);
 }
 
 .progressFill {
@@ -1659,27 +1664,27 @@
   width: var(--sk-progress, 0%);
   border-radius: 999px;
   transition: width 0.3s ease;
-  background: #94a3b8;
+  background: var(--sk-color-text-muted);
 }
 
 .progressFillCritical {
-  background: #ef4444;
+  background: var(--sk-color-danger);
 }
 
 .progressFillWarning {
-  background: #f59e0b;
+  background: var(--sk-color-warning);
 }
 
 .progressFillDefault {
-  background: #3b82f6;
+  background: var(--sk-color-highlight);
 }
 
 .metricUp {
-  color: #10b981;
+  color: var(--sk-color-success-text);
 }
 
 .metricDown {
-  color: #ef4444;
+  color: var(--sk-color-danger-text);
 }
 
 .previewImage {
@@ -1695,7 +1700,7 @@
   max-height: 16rem;
   object-fit: contain;
   object-position: top center;
-  background: var(--sk-color-bg-muted, #f1f5f9);
+  background: var(--sk-color-bg-muted);
 }
 
 .hiddenInput {
@@ -1704,21 +1709,21 @@
 
 .recordHeader {
   padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--sk-color-border-default, var(--border-color));
+  border-bottom: 1px solid var(--sk-color-border-default);
 }
 
 .breakdownWrap {
   padding-top: 1rem;
-  border-top: 1px solid var(--sk-color-border-default, var(--border-color));
+  border-top: 1px solid var(--sk-color-border-default);
 }
 
 .breakdownLegacy {
   padding-top: 1rem;
-  border-top: 1px dashed var(--sk-color-border-default, var(--border-color));
+  border-top: 1px dashed var(--sk-color-border-default);
 }
 
 .mutedCell {
-  color: var(--sk-color-text-secondary, var(--text-secondary));
+  color: var(--sk-color-text-secondary);
   font-size: 0.8125rem;
 }
 
@@ -1762,7 +1767,7 @@
 
 .customersTable :global(thead) :global(tr),
 .customersTable :global(tbody) :global(tr) {
-  box-shadow: inset 0 -1px 0 var(--sk-color-border-default, #e2e8f0);
+  box-shadow: inset 0 -1px 0 var(--sk-color-border-default);
 }
 
 .customersNameCell {
@@ -1819,7 +1824,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--sk-color-text-secondary, #475569);
+  color: var(--sk-color-text-secondary);
 }
 
 .customersIdCell {
@@ -1862,13 +1867,13 @@
 
 .pricingMeta {
   font-size: 0.8125rem;
-  color: var(--sk-color-text-secondary, var(--text-secondary));
+  color: var(--sk-color-text-secondary);
 }
 
 .priceEditId {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.75rem;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
   word-break: break-all;
 }
 
@@ -1892,22 +1897,22 @@
   font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: var(--sk-color-text-primary, var(--text-primary));
+  color: var(--sk-color-text-primary);
 }
 
 .priceEditHint {
   margin: 0;
   font-size: 0.75rem;
   line-height: 1.45;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 /* Product Entry: hint under "Generated rates" (EntryRatePreview). */
 .entryRatePreviewHint {
-  margin: 0 0 var(--sk-space-xs, 0.25rem);
+  margin: 0 0 var(--sk-space-xs);
   font-size: 0.75rem;
   line-height: 1.45;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 .priceEditRateHead {
@@ -1917,7 +1922,7 @@
   padding: 0 0.15rem;
   font-size: 0.75rem;
   font-weight: 500;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 .priceEditRateRow {
@@ -1934,15 +1939,11 @@
 
 .priceEditEmptyRates {
   padding: 0.85rem 1rem;
-  border-radius: var(--sk-radius-md, 8px);
-  border: 1px dashed color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 90%, transparent);
-  background: color-mix(
-    in srgb,
-    var(--sk-color-bg-muted, #f8fafc) 70%,
-    var(--sk-color-bg-elevated, #fff)
-  );
+  border-radius: var(--sk-radius-md);
+  border: 1px dashed var(--sk-color-border-default);
+  background: var(--sk-color-bg-subtle);
   font-size: 0.8125rem;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 .historyCaption {
@@ -1953,12 +1954,12 @@
 
 .historyHint {
   padding: 0.7rem 0.85rem;
-  border-radius: var(--sk-radius-md, 8px);
-  background: var(--sk-color-bg-muted, #f8fafc);
-  border: 1px solid var(--sk-color-border-default, var(--border-color));
+  border-radius: var(--sk-radius-md);
+  background: var(--sk-color-bg-muted);
+  border: 1px solid var(--sk-color-border-default);
   font-size: 0.8125rem;
   line-height: 1.45;
-  color: var(--sk-color-text-secondary, var(--text-secondary));
+  color: var(--sk-color-text-secondary);
 }
 
 .historyTable {
@@ -1976,11 +1977,11 @@
 /* Force continuous row rules — colspan expand rows can break default cell borders. */
 .historyTable :global(th),
 .historyTable :global(td) {
-  border-bottom: 1px solid var(--sk-color-border-default, #e2e8f0);
+  border-bottom: 1px solid var(--sk-color-border-default);
 }
 
 .historyTable :global(tbody tr:last-child > td) {
-  border-bottom: 1px solid var(--sk-color-border-default, #e2e8f0);
+  border-bottom: 1px solid var(--sk-color-border-default);
 }
 
 .historyActionCell {
@@ -2007,7 +2008,7 @@
 
 .historyDateCell {
   white-space: nowrap;
-  color: var(--sk-color-text-secondary, var(--text-secondary));
+  color: var(--sk-color-text-secondary);
   font-size: 0.8125rem;
   padding-left: 1.75rem;
   padding-right: 0.85rem;
@@ -2017,13 +2018,9 @@
 .historyExpandPanel {
   margin: 0.15rem 0 0.35rem;
   padding: 1rem 1.1rem;
-  border-radius: var(--sk-radius-md, 8px);
-  background: color-mix(
-    in srgb,
-    var(--sk-color-bg-muted, #f8fafc) 88%,
-    var(--sk-color-bg-elevated, #fff)
-  );
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 92%, transparent);
+  border-radius: var(--sk-radius-md);
+  background: var(--sk-color-bg-subtle);
+  border: 1px solid var(--sk-color-border-default);
 }
 
 .historyExpandTitle {
@@ -2031,7 +2028,7 @@
   font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: var(--sk-color-text-primary, var(--text-primary));
+  color: var(--sk-color-text-primary);
 }
 
 .historyExpandHint {
@@ -2047,10 +2044,10 @@
   max-width: 100%;
   margin: 0;
   padding: 0.12rem 0.45rem;
-  border-radius: var(--sk-radius-full, 999px);
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 85%, transparent);
-  background: var(--sk-color-bg-elevated, #fff);
-  color: var(--sk-color-text-secondary, #475569);
+  border-radius: var(--sk-radius-full);
+  border: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-elevated);
+  color: var(--sk-color-text-secondary);
   font-size: 0.6875rem;
   font-weight: 500;
   line-height: 1.3;
@@ -2063,9 +2060,9 @@
   table-layout: fixed;
   border-collapse: collapse;
   font-size: 0.8125rem;
-  background: var(--sk-color-bg-elevated, #fff);
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 90%, transparent);
-  border-radius: var(--sk-radius-sm, 6px);
+  background: var(--sk-color-bg-elevated);
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-sm);
   overflow: hidden;
 }
 
@@ -2076,23 +2073,18 @@
 
 .historyNestedTable :global(th),
 .historyNestedTable :global(td) {
-  border-bottom: 1px solid
-    color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent) !important;
+  border-bottom: 1px solid var(--sk-color-border-default) !important;
   vertical-align: middle;
   padding-block: 0.7rem !important;
 }
 
 .historyNestedTable :global(thead th) {
-  background: color-mix(
-    in srgb,
-    var(--sk-color-bg-muted, #f8fafc) 75%,
-    var(--sk-color-bg-elevated, #fff)
-  );
+  background: var(--sk-color-bg-subtle);
   font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 .historyNestedTable :global(tbody tr:last-child td) {
@@ -2100,11 +2092,7 @@
 }
 
 .historyNestedTable :global(tbody tr:hover td) {
-  background: color-mix(
-    in srgb,
-    var(--sk-color-bg-muted, #f8fafc) 40%,
-    var(--sk-color-bg-elevated, #fff)
-  );
+  background: var(--sk-color-bg-subtle);
 }
 
 .historyProductCell {
@@ -2160,30 +2148,30 @@
 }
 
 .estPartial {
-  color: var(--sk-color-warning, #b45309);
+  color: var(--sk-color-warning-text);
   font-weight: 600;
 }
 
 .qtyDeltaPos {
   font-weight: 600;
-  color: var(--sk-color-success, #16a34a);
+  color: var(--sk-color-success-text);
 }
 
 .qtyDeltaNeg {
   font-weight: 600;
-  color: var(--sk-color-danger, #dc2626);
+  color: var(--sk-color-danger-text);
 }
 
 .impactIncrease {
-  color: var(--sk-color-success, #16a34a);
+  color: var(--sk-color-success-text);
 }
 
 .impactDecrease {
-  color: var(--sk-color-danger, #dc2626);
+  color: var(--sk-color-danger-text);
 }
 
 .impactNeutral {
-  color: var(--sk-color-text-secondary, var(--text-secondary));
+  color: var(--sk-color-text-secondary);
 }
 
 .busyDim {
@@ -2196,7 +2184,7 @@
 }
 
 .tableRowAlt {
-  background: var(--sk-color-bg-muted, var(--bg-muted, #fafbfc));
+  background: var(--sk-color-bg-muted);
 }
 
 .shopTile {
@@ -2205,8 +2193,8 @@
 }
 
 .shopTile:hover {
-  border-color: var(--sk-color-border-strong, var(--sk-color-border-default));
-  box-shadow: var(--sk-shadow-md, 0 8px 24px rgba(15, 23, 42, 0.08));
+  border-color: var(--sk-color-border-strong);
+  box-shadow: var(--sk-shadow-md);
 }
 
 .shopTileBody {
@@ -2223,7 +2211,7 @@
   width: 2.75rem;
   height: 2.75rem;
   flex-shrink: 0;
-  border-radius: var(--sk-radius-md, 8px);
+  border-radius: var(--sk-radius-md);
   background: var(--sk-color-bg-muted);
   font-size: 1.35rem;
   line-height: 1;
@@ -2275,7 +2263,7 @@
 .shopTileAdd.shopTileAdd:hover:not(:disabled) {
   border-color: var(--sk-color-brand);
   background: var(--sk-color-brand-soft);
-  color: var(--sk-color-brand);
+  color: var(--sk-color-accent-text);
 }
 
 .shopTileAddIcon {
@@ -2293,9 +2281,9 @@
 .reminderSection {
   margin-top: 1rem;
   padding: 0.9rem 1rem;
-  border: 1px solid var(--sk-color-border-default, var(--border-color));
-  border-radius: var(--sk-radius-lg, 10px);
-  background: var(--sk-color-bg-elevated, var(--bg-elevated, #fff));
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-lg);
+  background: var(--sk-color-bg-elevated);
 }
 
 .reminderSectionHeader {
@@ -2308,9 +2296,9 @@
   align-items: center;
   gap: 0.45rem;
   padding: 0.85rem 0.75rem;
-  border: 1.5px dashed var(--sk-color-border-default, var(--border-color));
-  border-radius: var(--sk-radius-md, 8px);
-  background: var(--sk-color-bg-muted, var(--bg-muted, #f8fafc));
+  border: 1.5px dashed var(--sk-color-border-default);
+  border-radius: var(--sk-radius-md);
+  background: var(--sk-color-bg-muted);
 }
 
 .reminderEmptyIcon {
@@ -2318,9 +2306,9 @@
   place-items: center;
   width: 2.25rem;
   height: 2.25rem;
-  border-radius: var(--sk-radius-md, 8px);
-  background: color-mix(in srgb, var(--sk-color-brand, #3b82f6) 10%, transparent);
-  color: var(--sk-color-brand, #3b82f6);
+  border-radius: var(--sk-radius-md);
+  background: color-mix(in srgb, var(--sk-color-brand) 10%, transparent);
+  color: var(--sk-color-accent-text);
 }
 
 .reminderRow {
@@ -2328,9 +2316,9 @@
   flex-direction: column;
   gap: 0.65rem;
   padding: 0.75rem 0.85rem;
-  border: 1px solid var(--sk-color-border-default, var(--border-color));
-  border-radius: var(--sk-radius-md, 8px);
-  background: var(--sk-color-bg-canvas, var(--bg-primary, #fff));
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-md);
+  background: var(--sk-color-bg-canvas);
 }
 
 .reminderRowHeader {
@@ -2364,10 +2352,10 @@
 
 .profileCard {
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 82%, transparent);
+  border: 1px solid var(--sk-color-border-default);
   border-radius: 14px;
-  background: var(--sk-color-bg-elevated, #fff);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  background: var(--sk-color-bg-elevated);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--sk-color-shadow) 4%, transparent);
 }
 
 .profileHero {
@@ -2376,13 +2364,8 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 1.15rem 1.25rem;
-  border-bottom: 1px solid
-    color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
-  background: color-mix(
-    in srgb,
-    var(--sk-color-bg-muted, #f8fafc) 55%,
-    var(--sk-color-bg-elevated, #fff)
-  );
+  border-bottom: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-subtle);
 }
 
 .profileHeroMain {
@@ -2401,8 +2384,8 @@
   height: 2.75rem;
   flex-shrink: 0;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--sk-color-brand, #3b82f6) 12%, transparent);
-  color: #1d4ed8;
+  background: color-mix(in srgb, var(--sk-color-brand) 12%, transparent);
+  color: var(--sk-color-link);
 }
 
 .profileHeroText {
@@ -2418,14 +2401,14 @@
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.25;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 
 .profileHeroTagline {
   margin: 0;
   font-size: 0.875rem;
   line-height: 1.4;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 .profileHeroMeta {
@@ -2439,7 +2422,7 @@
 .profileHeroOpened {
   margin: 0;
   font-size: 0.75rem;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 .profileBody {
@@ -2468,14 +2451,14 @@
   font-weight: 700;
   letter-spacing: 0.045em;
   text-transform: uppercase;
-  color: var(--sk-color-text-secondary, #94a3b8);
+  color: var(--sk-color-text-secondary);
 }
 
 .profileDl {
   display: flex;
   flex-direction: column;
   margin: 0;
-  border-top: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
+  border-top: 1px solid var(--sk-color-border-default);
 }
 
 .profileDlRow {
@@ -2484,15 +2467,14 @@
   gap: 0.75rem 1rem;
   align-items: baseline;
   padding: 0.62rem 0;
-  border-bottom: 1px solid
-    color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
+  border-bottom: 1px solid var(--sk-color-border-default);
 }
 
 .profileDlTerm {
   margin: 0;
   font-size: 0.8125rem;
   font-weight: 500;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 .profileDlValue {
@@ -2501,7 +2483,7 @@
   font-weight: 550;
   line-height: 1.45;
   letter-spacing: -0.01em;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
   word-break: break-word;
 }
 
@@ -2512,7 +2494,7 @@
 
 .profileDlLink:hover {
   text-decoration: underline;
-  color: var(--sk-color-brand, #2563eb);
+  color: var(--sk-color-accent-text);
 }
 
 .profileAddress {
@@ -2520,7 +2502,7 @@
   font-size: 0.9rem;
   font-weight: 500;
   line-height: 1.55;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
   white-space: pre-line;
 }
 
@@ -2537,12 +2519,8 @@
   min-width: 0;
   padding: 0.7rem 0.8rem;
   border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 85%, transparent);
-  background: color-mix(
-    in srgb,
-    var(--sk-color-bg-muted, #f8fafc) 42%,
-    var(--sk-color-bg-elevated, #fff)
-  );
+  border: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-subtle);
 }
 
 .profileFieldWide {
@@ -2555,7 +2533,7 @@
   font-weight: 650;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  color: var(--sk-color-text-secondary, #94a3b8);
+  color: var(--sk-color-text-secondary);
 }
 
 .profileFieldValue {
@@ -2564,7 +2542,7 @@
   font-weight: 550;
   line-height: 1.4;
   letter-spacing: -0.01em;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
   word-break: break-word;
 }
 
@@ -2581,13 +2559,8 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 1rem 1.25rem;
-  border-bottom: 1px solid
-    color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
-  background: color-mix(
-    in srgb,
-    var(--sk-color-bg-muted, #f8fafc) 55%,
-    var(--sk-color-bg-elevated, #fff)
-  );
+  border-bottom: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-subtle);
 }
 
 .profileEditTitle {
@@ -2595,7 +2568,7 @@
   font-size: 1.05rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 
 .profileEditBody {
@@ -2623,10 +2596,10 @@
 
 .invoiceSettingsCard {
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 82%, transparent);
+  border: 1px solid var(--sk-color-border-default);
   border-radius: 16px;
-  background: var(--sk-color-bg-elevated, #fff);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  background: var(--sk-color-bg-elevated);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--sk-color-shadow) 4%, transparent);
 }
 
 .invoiceSettingsHeader {
@@ -2635,12 +2608,11 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 1.15rem 1.35rem;
-  border-bottom: 1px solid
-    color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
+  border-bottom: 1px solid var(--sk-color-border-default);
   background: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--sk-color-bg-muted, #f8fafc) 70%, var(--sk-color-bg-elevated, #fff)) 0%,
-    #fff 55%
+    var(--sk-color-bg-subtle) 0%,
+    var(--sk-color-bg-elevated) 55%
   );
 }
 
@@ -2659,13 +2631,9 @@
   max-width: 16rem;
   padding: 0.35rem 0.65rem;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 80%, transparent);
-  background: color-mix(
-    in srgb,
-    var(--sk-color-bg-muted, #f8fafc) 70%,
-    var(--sk-color-bg-elevated, #fff)
-  );
-  color: var(--sk-color-text-secondary, #475569);
+  border: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-subtle);
+  color: var(--sk-color-text-secondary);
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -2673,7 +2641,7 @@
 }
 
 .invoiceDefaultBadgeStrong {
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
   font-weight: 700;
 }
 
@@ -2689,22 +2657,12 @@
   flex-shrink: 0;
   padding: 0.12rem 0.4rem;
   border-radius: 999px;
-  background: color-mix(
-    in srgb,
-    var(--sk-color-brand, #2563eb) 14%,
-    var(--sk-color-bg-elevated, #fff)
-  );
-  color: #1d4ed8;
+  background: color-mix(in srgb, var(--sk-color-brand) 14%, var(--sk-color-bg-elevated));
+  color: var(--sk-color-link);
   font-size: 0.625rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-}
-
-/* Background now follows the theme (see the bg-elevated mix above); this text
-   colour was pinned dark and would otherwise sit dark-on-dark. */
-[data-theme='dark'] .invoiceTemplateChipDefaultTag {
-  color: var(--sk-color-brand, #93c5fd);
 }
 
 .invoiceSettingsTitle {
@@ -2712,14 +2670,14 @@
   font-size: 1.15rem;
   font-weight: 700;
   letter-spacing: -0.025em;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
 }
 
 .invoiceSettingsSubtitle {
   margin: 0;
   font-size: 0.875rem;
   line-height: 1.45;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 /* Every pane in a settings layout shares one height cap (--settings-pane-max). The
@@ -2739,13 +2697,8 @@
   flex-direction: column;
   gap: 1.15rem;
   padding: 1.15rem 1.2rem 1.35rem;
-  border-right: 1px solid
-    color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
-  background: color-mix(
-    in srgb,
-    var(--sk-color-bg-muted, #f8fafc) 28%,
-    var(--sk-color-bg-elevated, #fff)
-  );
+  border-right: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-subtle);
   max-height: var(--settings-pane-max);
   overflow-y: auto;
 }
@@ -2770,35 +2723,27 @@
   min-height: 5.25rem;
   padding: 0.7rem 0.65rem;
   border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
-  background: var(--sk-color-bg-elevated, #fff);
+  border: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-elevated);
   text-align: left;
   cursor: pointer;
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 
 .invoiceTemplateChip:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--sk-color-brand, #2563eb) 35%, #cbd5e1);
-  background: color-mix(
-    in srgb,
-    var(--sk-color-brand, #2563eb) 4%,
-    var(--sk-color-bg-elevated, #fff)
-  );
+  border-color: color-mix(in srgb, var(--sk-color-brand) 35%, var(--sk-color-border-strong));
+  background: color-mix(in srgb, var(--sk-color-brand) 4%, var(--sk-color-bg-elevated));
 }
 
 .invoiceTemplateChip:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--sk-color-brand, #2563eb) 55%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--sk-color-brand) 55%, transparent);
   outline-offset: 2px;
 }
 
 .invoiceTemplateChipSelected {
-  border-color: color-mix(in srgb, var(--sk-color-brand, #2563eb) 55%, #94a3b8);
-  background: color-mix(
-    in srgb,
-    var(--sk-color-brand, #2563eb) 8%,
-    var(--sk-color-bg-elevated, #fff)
-  );
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--sk-color-brand, #2563eb) 28%, transparent);
+  border-color: color-mix(in srgb, var(--sk-color-brand) 55%, var(--sk-color-border-strong));
+  background: color-mix(in srgb, var(--sk-color-brand) 8%, var(--sk-color-bg-elevated));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--sk-color-brand) 28%, transparent);
 }
 
 .invoiceTemplateChipIcon {
@@ -2808,27 +2753,13 @@
   width: 1.85rem;
   height: 1.85rem;
   border-radius: 8px;
-  background: color-mix(
-    in srgb,
-    var(--sk-color-bg-muted, #f1f5f9) 90%,
-    var(--sk-color-bg-elevated, #fff)
-  );
-  color: var(--sk-color-text-secondary, #475569);
+  background: var(--sk-color-bg-subtle);
+  color: var(--sk-color-text-secondary);
 }
 
 .invoiceTemplateChipSelected .invoiceTemplateChipIcon {
-  background: color-mix(
-    in srgb,
-    var(--sk-color-brand, #2563eb) 14%,
-    var(--sk-color-bg-elevated, #fff)
-  );
-  color: #1d4ed8;
-}
-
-/* Background now follows the theme (see the bg-elevated mix above); this text
-   colour was pinned dark and would otherwise sit dark-on-dark. */
-[data-theme='dark'] .invoiceTemplateChipSelected .invoiceTemplateChipIcon {
-  color: var(--sk-color-brand, #93c5fd);
+  background: color-mix(in srgb, var(--sk-color-brand) 14%, var(--sk-color-bg-elevated));
+  color: var(--sk-color-link);
 }
 
 .invoiceTemplateChipTitle {
@@ -2836,7 +2767,7 @@
   font-size: 0.8rem;
   font-weight: 650;
   letter-spacing: -0.01em;
-  color: var(--sk-color-text-primary, #0f172a);
+  color: var(--sk-color-text-primary);
   line-height: 1.2;
 }
 
@@ -2844,19 +2775,15 @@
   margin: 0;
   font-size: 0.68rem;
   line-height: 1.35;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 .invoiceModeSeg {
   display: inline-flex;
   padding: 0.2rem;
   border-radius: 10px;
-  background: color-mix(
-    in srgb,
-    var(--sk-color-bg-muted, #e2e8f0) 55%,
-    var(--sk-color-bg-elevated, #fff)
-  );
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 80%, transparent);
+  background: var(--sk-color-bg-subtle);
+  border: 1px solid var(--sk-color-border-default);
   width: fit-content;
   max-width: 100%;
 }
@@ -2874,8 +2801,8 @@
   gap: 0.85rem;
   padding: 0.85rem 0.9rem;
   border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 85%, transparent);
-  background: var(--sk-color-bg-elevated, #fff);
+  border: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-elevated);
 }
 
 .invoiceToggleGroup {
@@ -2908,8 +2835,7 @@
   gap: 0.35rem 0.75rem;
   margin: 0.15rem 0 0.35rem 0.35rem;
   padding: 0.35rem 0 0.15rem 0.75rem;
-  border-left: 1px solid
-    color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 90%, transparent);
+  border-left: 1px solid var(--sk-color-border-default);
 }
 
 .invoiceToggleNested .invoiceToggleItem {
@@ -2920,7 +2846,7 @@
   display: block;
   font-size: 0.6875rem;
   font-weight: 400;
-  color: var(--sk-color-text-secondary, #64748b);
+  color: var(--sk-color-text-secondary);
 }
 
 .invoiceSettingsPreview {
@@ -2930,13 +2856,13 @@
   padding: 1rem 1.15rem 1.25rem;
   background: radial-gradient(
       ellipse 80% 50% at 50% 0%,
-      color-mix(in srgb, var(--sk-color-brand, #2563eb) 7%, transparent),
+      color-mix(in srgb, var(--sk-color-brand) 7%, transparent),
       transparent 70%
     ),
     linear-gradient(
       180deg,
-      color-mix(in srgb, var(--sk-color-bg-muted, #e8eef5) 80%, #dbe3ec) 0%,
-      color-mix(in srgb, var(--sk-color-bg-muted, #f1f5f9) 90%, #e2e8f0) 100%
+      color-mix(in srgb, var(--sk-color-bg-muted) 80%, var(--sk-color-border-strong)) 0%,
+      color-mix(in srgb, var(--sk-color-bg-muted) 90%, var(--sk-color-border-default)) 100%
     );
   min-height: min(34rem, var(--settings-pane-max, 34rem));
   max-height: var(--settings-pane-max, none);
@@ -2963,37 +2889,39 @@
   overflow: auto;
   padding: 1.35rem 1rem 1.75rem;
   border-radius: 14px;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #cbd5e1) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sk-color-border-default) 55%, transparent);
   background: radial-gradient(
       circle at 50% 0%,
-      color-mix(in srgb, #fff 35%, transparent),
+      color-mix(in srgb, var(--sk-color-bg-elevated) 35%, transparent),
       transparent 55%
     ),
-    color-mix(in srgb, #c5ced9 35%, #d8dee8);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    color-mix(in srgb, var(--sk-color-border-strong) 70%, var(--sk-color-bg-muted));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--sk-color-bg-elevated) 45%, transparent);
 }
 
 /* The white radial highlight is a light-mode sheen; drop it in dark. */
 [data-theme='dark'] .invoicePreviewStage {
-  background: var(--sk-color-bg-surface, #111827);
+  background: var(--sk-color-bg-surface);
 }
 
 .invoicePreviewPaper {
   position: relative;
   flex-shrink: 0;
   width: min(100%, 38rem);
-  background: #fff;
+  background: var(--sk-color-bg-elevated);
   border-radius: 3px;
   overflow: hidden;
-  box-shadow: 0 1px 1px rgba(15, 23, 42, 0.04), 0 10px 28px -12px rgba(15, 23, 42, 0.35),
-    0 0 0 1px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 1px 1px color-mix(in srgb, var(--sk-color-shadow) 4%, transparent),
+    0 10px 28px -12px color-mix(in srgb, var(--sk-color-shadow) 35%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--sk-color-shadow) 6%, transparent);
 }
 
 .invoicePreviewPaperThermal {
   width: min(100%, 17.5rem);
   border-radius: 2px;
-  box-shadow: 0 1px 1px rgba(15, 23, 42, 0.05), 0 14px 32px -14px rgba(15, 23, 42, 0.4),
-    0 0 0 1px rgba(15, 23, 42, 0.07);
+  box-shadow: 0 1px 1px color-mix(in srgb, var(--sk-color-shadow) 5%, transparent),
+    0 14px 32px -14px color-mix(in srgb, var(--sk-color-shadow) 40%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--sk-color-shadow) 7%, transparent);
 }
 
 /* The dot-matrix sheet is 80 condensed columns wide: give it every pixel the stage has. */
@@ -3010,7 +2938,7 @@
   width: 100%;
   height: 32rem;
   border: 0;
-  background: #fff;
+  background: var(--sk-color-bg-elevated);
 }
 
 .invoicePreviewPaperThermal .invoicePreviewFrame {
@@ -3024,15 +2952,10 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  background: color-mix(in srgb, #fff 72%, transparent);
+  background: var(--sk-color-bg-elevated);
   backdrop-filter: blur(1px);
   pointer-events: none;
   z-index: 2;
-}
-
-/* The scrim must dim toward the theme's surface, not toward white. */
-[data-theme='dark'] .invoicePreviewBusy {
-  background: color-mix(in srgb, var(--sk-color-bg-surface, #111827) 72%, transparent);
 }
 
 .invoicePreviewHint {
@@ -3087,11 +3010,11 @@
   padding: 0.55rem 1rem;
 
   border-radius: 999px;
-  background: color-mix(in srgb, var(--sk-color-text-primary, #18181b) 92%, transparent);
-  color: var(--sk-color-bg-canvas, #fafafa);
+  background: color-mix(in srgb, var(--sk-color-text-primary) 92%, transparent);
+  color: var(--sk-color-bg-canvas);
   font-size: 0.8125rem;
   line-height: 1;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.25);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--sk-color-shadow) 25%, transparent);
 
   opacity: 0;
   visibility: hidden;
@@ -3128,7 +3051,7 @@
   justify-content: space-between;
   gap: 0.75rem;
   margin-top: 0.15rem;
-  border-top: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
+  border-top: 1px solid var(--sk-color-border-default);
   padding-top: 0.85rem;
 }
 
@@ -3157,13 +3080,9 @@
 
 .rateRulesRow {
   padding: 0.75rem 0.9rem;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
+  border: 1px solid var(--sk-color-border-default);
   border-radius: 12px;
-  background: color-mix(
-    in srgb,
-    var(--sk-color-bg-muted, #f8fafc) 45%,
-    var(--sk-color-bg-elevated, #fff)
-  );
+  background: var(--sk-color-bg-subtle);
 }
 
 .rateRulesEmpty {
@@ -3173,7 +3092,7 @@
   justify-content: center;
   gap: 0.5rem;
   padding: 2rem 1rem;
-  border: 1px dashed color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 95%, transparent);
+  border: 1px dashed var(--sk-color-border-default);
   border-radius: 12px;
   text-align: center;
 }
@@ -3185,12 +3104,8 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.85rem 1.35rem;
-  border-top: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
-  background: color-mix(
-    in srgb,
-    var(--sk-color-bg-muted, #f8fafc) 40%,
-    var(--sk-color-bg-elevated, #fff)
-  );
+  border-top: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-subtle);
 }
 
 @media (max-width: 960px) {
@@ -3200,8 +3115,7 @@
 
   .invoiceSettingsControls {
     border-right: none;
-    border-bottom: 1px solid
-      color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
+    border-bottom: 1px solid var(--sk-color-border-default);
     max-height: none;
     overflow: visible;
   }
@@ -3259,18 +3173,6 @@
   }
 }
 
-/* Semantic + accent text pinned for white backgrounds. */
-[data-theme='dark'] .reminderSegmentBtnActive,
-[data-theme='dark'] .reminderSegmentBtnActive:hover:not(:disabled),
-[data-theme='dark'] .accessFieldGroupAction:hover:not(:disabled),
-[data-theme='dark'] .profileHeroIcon {
-  color: var(--sk-color-brand, #93c5fd);
-}
-
-[data-theme='dark'] .reminderListDueOverdue {
-  color: #fca5a5;
-}
-
 /* ---- Product card layout builder (Profile → Product cards) ---------------------------- */
 
 .cardBuilderToolbar {
@@ -3279,13 +3181,8 @@
   align-items: center;
   gap: 0.75rem 1.5rem;
   padding: 0.85rem 1.35rem;
-  border-bottom: 1px solid
-    color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
-  background: color-mix(
-    in srgb,
-    var(--sk-color-bg-muted, #f8fafc) 40%,
-    var(--sk-color-bg-elevated, #fff)
-  );
+  border-bottom: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-subtle);
 }
 
 .cardBuilderToolbarGroup {
@@ -3313,13 +3210,8 @@
   gap: 0.85rem;
   min-width: 0;
   padding: 1rem 1.1rem 1.25rem;
-  border-right: 1px solid
-    color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
-  background: color-mix(
-    in srgb,
-    var(--sk-color-bg-muted, #f8fafc) 28%,
-    var(--sk-color-bg-elevated, #fff)
-  );
+  border-right: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-subtle);
   max-height: var(--settings-pane-max);
   overflow-y: auto;
   overflow-x: hidden;
@@ -3331,8 +3223,7 @@
   gap: 0.85rem;
   min-width: 0;
   padding: 1rem 1.25rem 1.25rem;
-  border-right: 1px solid
-    color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
+  border-right: 1px solid var(--sk-color-border-default);
   max-height: var(--settings-pane-max);
   overflow-y: auto;
   overflow-x: hidden;
@@ -3365,7 +3256,7 @@
 }
 
 .cardBuilderFieldItem:hover {
-  background: color-mix(in srgb, var(--sk-color-brand, #2563eb) 6%, transparent);
+  background: color-mix(in srgb, var(--sk-color-brand) 6%, transparent);
 }
 
 .cardBuilderFieldItemDisabled {
@@ -3379,16 +3270,15 @@
   gap: 0.6rem;
   min-width: 0;
   padding: 0.75rem 0.85rem 0.85rem;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 85%, transparent);
-  border-left: 3px solid
-    color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 85%, transparent);
+  border: 1px solid var(--sk-color-border-default);
+  border-left: 3px solid var(--sk-color-border-default);
   border-radius: 12px;
-  background: var(--sk-color-bg-elevated, #fff);
+  background: var(--sk-color-bg-elevated);
 }
 
 .cardBuilderSectionSelected {
-  border-left-color: var(--sk-color-brand, #2563eb);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--sk-color-brand, #2563eb) 25%, transparent);
+  border-left-color: var(--sk-color-brand);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--sk-color-brand) 25%, transparent);
 }
 
 .cardBuilderSectionHead {
@@ -3417,7 +3307,7 @@
   font-weight: 700;
   letter-spacing: 0.045em;
   text-transform: uppercase;
-  color: var(--sk-color-text-secondary, #94a3b8);
+  color: var(--sk-color-text-secondary);
   white-space: nowrap;
 }
 
@@ -3439,7 +3329,7 @@
 .cardBuilderDivider {
   height: 1px;
   margin: 0.1rem 0;
-  background: color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 90%, transparent);
+  background: var(--sk-color-bg-muted);
 }
 
 /* Lines */
@@ -3460,17 +3350,13 @@
   min-width: 0;
   padding: 0.3rem 0.4rem 0.3rem 0.5rem;
   border-radius: 10px;
-  background: color-mix(
-    in srgb,
-    var(--sk-color-bg-muted, #f8fafc) 70%,
-    var(--sk-color-bg-elevated, #fff)
-  );
+  background: var(--sk-color-bg-subtle);
 }
 
 .cardBuilderLineIndex {
   font-size: 0.6875rem;
   font-weight: 600;
-  color: var(--sk-color-text-secondary, #94a3b8);
+  color: var(--sk-color-text-secondary);
   text-align: center;
 }
 
@@ -3483,7 +3369,7 @@
 }
 
 .cardBuilderChipSeparator {
-  color: var(--sk-color-text-secondary, #94a3b8);
+  color: var(--sk-color-text-secondary);
   font-size: 0.75rem;
 }
 
@@ -3493,10 +3379,10 @@
   gap: 0.3rem;
   max-width: 100%;
   padding: 0.25rem 0.6rem;
-  border: 1px solid color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 90%, transparent);
+  border: 1px solid var(--sk-color-border-default);
   border-radius: 999px;
-  background: var(--sk-color-bg-elevated, #fff);
-  color: var(--sk-color-text-primary, #0f172a);
+  background: var(--sk-color-bg-elevated);
+  color: var(--sk-color-text-primary);
   font: inherit;
   font-size: 0.8125rem;
   line-height: 1.2;
@@ -3505,21 +3391,17 @@
 }
 
 .cardBuilderChip:hover {
-  border-color: color-mix(in srgb, var(--sk-color-brand, #2563eb) 45%, transparent);
+  border-color: color-mix(in srgb, var(--sk-color-brand) 45%, transparent);
 }
 
 .cardBuilderChip:focus-visible {
-  outline: 2px solid var(--sk-color-brand, #2563eb);
+  outline: 2px solid var(--sk-color-brand);
   outline-offset: 1px;
 }
 
 .cardBuilderChipSelected {
-  border-color: var(--sk-color-brand, #2563eb);
-  background: color-mix(
-    in srgb,
-    var(--sk-color-brand, #2563eb) 9%,
-    var(--sk-color-bg-elevated, #fff)
-  );
+  border-color: var(--sk-color-brand);
+  background: color-mix(in srgb, var(--sk-color-brand) 9%, var(--sk-color-bg-elevated));
 }
 
 .cardBuilderChipStrong {
@@ -3527,12 +3409,12 @@
 }
 
 .cardBuilderChipMuted {
-  color: var(--sk-color-text-secondary, #94a3b8);
+  color: var(--sk-color-text-secondary);
 }
 
 .cardBuilderChipHint {
   font-size: 0.6875rem;
-  color: var(--sk-color-text-secondary, #94a3b8);
+  color: var(--sk-color-text-secondary);
 }
 
 /* Inspector */
@@ -3541,13 +3423,9 @@
   flex-direction: column;
   gap: 0.75rem;
   padding: 0.85rem 0.95rem;
-  border: 1px solid color-mix(in srgb, var(--sk-color-brand, #2563eb) 30%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sk-color-brand) 30%, transparent);
   border-radius: 12px;
-  background: color-mix(
-    in srgb,
-    var(--sk-color-brand, #2563eb) 4%,
-    var(--sk-color-bg-elevated, #fff)
-  );
+  background: color-mix(in srgb, var(--sk-color-brand) 4%, var(--sk-color-bg-elevated));
 }
 
 .cardBuilderInspectorGrid {
@@ -3565,7 +3443,7 @@
   flex-direction: column;
   gap: 0.5rem;
   padding: 0.65rem 0.85rem 0.75rem;
-  border: 1px dashed color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 95%, transparent);
+  border: 1px dashed var(--sk-color-border-default);
   border-radius: 12px;
 }
 
@@ -3583,7 +3461,7 @@
   justify-content: center;
   gap: 0.35rem;
   padding: 2rem 1rem;
-  border: 1px dashed color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 95%, transparent);
+  border: 1px dashed var(--sk-color-border-default);
   border-radius: 12px;
   text-align: center;
 }
@@ -3621,8 +3499,7 @@
   .cardBuilderMain {
     max-height: none;
     border-right: 0;
-    border-bottom: 1px solid
-      color-mix(in srgb, var(--sk-color-border-default, #e2e8f0) 88%, transparent);
+    border-bottom: 1px solid var(--sk-color-border-default);
   }
 
   .cardBuilderInspectorGrid {
@@ -3630,6 +3507,40 @@
   }
 }
 
-[data-theme='dark'] .cardBuilderChip {
-  background: color-mix(in srgb, var(--sk-color-bg-elevated, #0f172a) 92%, #fff);
+/* Profile → Appearance tab */
+.appearanceSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sk-space-lg);
+  max-width: 52rem;
+}
+
+.appearanceGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sk-space-sm);
+}
+
+.appearancePreview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sk-space-sm);
+  max-width: 26rem;
+  padding: var(--sk-space-md);
+}
+
+.appearancePreviewRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sk-space-sm);
+}
+
+/* Flat in every mode: one colour per surface instead of a light-to-dark fade. */
+[data-theme] .invoiceSettingsHeader {
+  background: var(--sk-color-bg-subtle);
+}
+
+[data-theme] .invoiceSettingsPreview {
+  background: var(--sk-color-bg-muted);
 }

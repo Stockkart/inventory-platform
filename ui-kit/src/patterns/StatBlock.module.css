@@ -37,7 +37,7 @@
   font-family: var(--sk-font-display);
   font-weight: 800;
   line-height: 1.1;
-  color: var(--sk-color-brand);
+  color: var(--sk-color-accent-text);
   font-size: clamp(2rem, 3.5vw, 2.75rem);
   letter-spacing: -0.03em;
 }
