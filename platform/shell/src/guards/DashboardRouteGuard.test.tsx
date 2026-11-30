@@ -100,7 +100,7 @@ function renderAt(path: string) {
       {
         path: '/dashboard',
         element: (
-          <DashboardRouteGuard>
+          <DashboardRouteGuard menuGroups={[]}>
             <Outlet />
           </DashboardRouteGuard>
         ),
