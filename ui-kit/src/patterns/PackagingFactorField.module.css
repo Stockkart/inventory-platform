@@ -114,8 +114,8 @@
 }
 
 .factorInputWrap:focus-within {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px var(--sk-color-focus-ring, rgba(37, 99, 235, 0.35));
+  border-color: var(--sk-color-highlight);
+  box-shadow: 0 0 0 3px var(--sk-color-focus-ring);
 }
 
 .factorUnitWrap {
@@ -165,7 +165,7 @@
   border-radius: 8px;
   overflow-y: auto;
   overflow-x: hidden;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--sk-color-shadow) 12%, transparent);
 }
 
 .unitDropdownItem {
@@ -201,5 +201,5 @@
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--sk-color-shadow) 12%, transparent);
 }

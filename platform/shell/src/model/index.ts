@@ -20,6 +20,11 @@ export interface DashboardLayoutProps {
    * Undefined or null while loading or after a failed load: nothing is hidden then.
    */
   planEntitlements?: PlanEntitlementsView | null;
+  /**
+   * Domain notifications for the header bell (HR today), composed in plugin-registry. Called as a
+   * hook on every render, so pass a module-level function, never an inline one.
+   */
+  useDomainNotifications?: () => import('@inventory-platform/contracts').HeaderNotificationSource;
 }
 
 export type Theme = 'light' | 'dark';

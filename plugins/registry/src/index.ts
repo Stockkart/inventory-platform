@@ -44,6 +44,7 @@ export { useVerticalPluginStore } from './useVerticalPluginStore';
  * because the app may not import domain packages, and the shell takes the data as props.
  */
 export { useShopEntitlementsQuery } from '@inventory-platform/plan';
+export { useComposedHeaderNotifications } from './header-notifications';
 export { registerComposedProfileTabs, BARCODE_LABELS_PROFILE_TAB_ID } from './profile-tabs';
 export { loadSellSurfaceComponent, resolveSellPath } from './sell-surface';
 export { composedDashboardRoutes, DASHBOARD_ROUTE_ENTRIES } from './composed-dashboard-routes.js';
