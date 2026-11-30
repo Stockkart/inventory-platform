@@ -71,22 +71,26 @@ export function TopProductsChart({ data }: TopProductsChartProps) {
       <Box className={chartChrome.plot}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={chartData} margin={{ top: 10, right: 24, left: 4, bottom: 48 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="var(--sk-color-border-default)"
+              vertical={false}
+            />
             <XAxis
               dataKey="name"
               angle={-35}
               textAnchor="end"
               height={58}
-              tick={{ fontSize: 11, fill: '#64748b' }}
-              stroke="#94a3b8"
+              tick={{ fontSize: 11, fill: 'var(--sk-color-text-muted)' }}
+              stroke="var(--sk-color-border-strong)"
               tickLine={false}
-              axisLine={{ stroke: '#e2e8f0' }}
+              axisLine={{ stroke: 'var(--sk-color-border-default)' }}
             />
             {showRevenue ? (
               <YAxis
                 yAxisId="left"
-                stroke="#94a3b8"
-                tick={{ fontSize: 11, fill: '#64748b' }}
+                stroke="var(--sk-color-border-strong)"
+                tick={{ fontSize: 11, fill: 'var(--sk-color-text-muted)' }}
                 tickLine={false}
                 axisLine={false}
               />
@@ -95,8 +99,8 @@ export function TopProductsChart({ data }: TopProductsChartProps) {
               <YAxis
                 yAxisId="right"
                 orientation="right"
-                stroke="#94a3b8"
-                tick={{ fontSize: 11, fill: '#64748b' }}
+                stroke="var(--sk-color-border-strong)"
+                tick={{ fontSize: 11, fill: 'var(--sk-color-text-muted)' }}
                 tickLine={false}
                 axisLine={false}
               />
@@ -110,11 +114,11 @@ export function TopProductsChart({ data }: TopProductsChartProps) {
                 return value;
               }}
               contentStyle={{
-                backgroundColor: '#fff',
-                border: '1px solid #e2e8f0',
+                backgroundColor: 'var(--sk-color-bg-elevated)',
+                border: '1px solid var(--sk-color-border-default)',
                 borderRadius: '10px',
                 padding: '10px 12px',
-                boxShadow: '0 8px 24px rgba(15, 23, 42, 0.08)',
+                boxShadow: 'var(--sk-shadow-md)',
               }}
             />
             <Legend wrapperStyle={{ paddingTop: '12px' }} />
@@ -122,7 +126,7 @@ export function TopProductsChart({ data }: TopProductsChartProps) {
               <Bar
                 yAxisId="left"
                 dataKey="revenue"
-                fill="#3b82f6"
+                fill="var(--sk-color-highlight)"
                 name="Revenue"
                 radius={[6, 6, 0, 0]}
                 maxBarSize={36}
@@ -132,7 +136,7 @@ export function TopProductsChart({ data }: TopProductsChartProps) {
               <Bar
                 yAxisId="right"
                 dataKey="quantity"
-                fill="#06b6d4"
+                fill="var(--sk-color-highlight-alt)"
                 name="Quantity Sold"
                 radius={[6, 6, 0, 0]}
                 maxBarSize={36}

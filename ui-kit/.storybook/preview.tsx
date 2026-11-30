@@ -2,25 +2,30 @@ import React, { useEffect } from 'react';
 import type { Preview, Decorator } from '@storybook/react';
 import { Box } from '../src/layout/Box';
 import { ThemeProvider, useTheme } from '../src/theme/ThemeProvider';
-import type { ThemeMode } from '../src/theme/types';
+import { THEME_ACCENTS } from '../src/theme/accents';
+import type { ThemeAccent, ThemeMode } from '../src/theme/types';
 import '../src/theme/tokens.css';
 import styles from './preview.module.css';
 
-function ThemeSync({ mode }: { mode: 'light' | 'dark' }) {
-  const { setMode } = useTheme();
+function ThemeSync({ mode, accent }: { mode: 'light' | 'dark'; accent: ThemeAccent }) {
+  const { setMode, setAccent } = useTheme();
   useEffect(() => {
     setMode(mode);
   }, [mode, setMode]);
+  useEffect(() => {
+    setAccent(accent);
+  }, [accent, setAccent]);
   return null;
 }
 
 const withTheme: Decorator = (Story, context) => {
   const mode = (context.globals.theme as ThemeMode) || 'light';
   const resolved = mode === 'dark' ? 'dark' : 'light';
+  const accent = (context.globals.accent as ThemeAccent) || 'navy';
 
   return (
-    <ThemeProvider defaultMode={resolved}>
-      <ThemeSync mode={resolved} />
+    <ThemeProvider defaultMode={resolved} defaultAccent={accent}>
+      <ThemeSync mode={resolved} accent={accent} />
       <Box padding="lg" minHeight="screen" bg="canvas" className={styles.frame}>
         <Story />
       </Box>
@@ -41,6 +46,16 @@ const preview: Preview = {
           { value: 'light', title: 'Light', icon: 'sun' },
           { value: 'dark', title: 'Dark', icon: 'moon' },
         ],
+        dynamicTitle: true,
+      },
+    },
+    accent: {
+      name: 'Accent',
+      description: 'Accent colour (buttons, links, selection, sidebar tint)',
+      defaultValue: 'navy',
+      toolbar: {
+        icon: 'paintbrush',
+        items: THEME_ACCENTS.map((option) => ({ value: option.id, title: option.label })),
         dynamicTitle: true,
       },
     },

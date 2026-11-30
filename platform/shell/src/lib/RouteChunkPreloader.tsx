@@ -12,7 +12,7 @@ import { pathsToPreload, routeCssToPrefetch, whenBrowserIdle } from './routeChun
  *
  * Needs `routeDiscovery: { mode: 'initial' }` (apps/inventory/react-router.config.ts):
  * `PrefetchPageLinks` only knows routes that are in the client manifest.
- * Files under /assets are cached as immutable (apps/inventory/netlify.toml), so this costs
+ * Files under /assets are cached as immutable (apps/inventory/public/_headers), so this costs
  * one download per device per deploy.
  */
 export function RouteChunkPreloader({ navPaths }: { navPaths: readonly string[] }) {

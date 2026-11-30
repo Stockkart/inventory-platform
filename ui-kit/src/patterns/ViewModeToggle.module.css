@@ -6,9 +6,9 @@
   height: 2.5rem;
   min-height: 2.5rem;
   padding: 0.15rem;
-  border: 1px solid var(--sk-color-border-default, var(--border-color));
-  border-radius: var(--sk-radius-md, 8px);
-  background: var(--sk-color-bg-muted, var(--bg-muted, #f1f5f9));
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-md);
+  background: var(--sk-color-bg-muted);
 }
 
 .btn {
@@ -21,9 +21,9 @@
   min-height: 0;
   padding: 0 0.7rem;
   border: none;
-  border-radius: calc(var(--sk-radius-md, 8px) - 2px);
+  border-radius: calc(var(--sk-radius-md) - 2px);
   background: transparent;
-  color: var(--sk-color-text-secondary, var(--text-secondary));
+  color: var(--sk-color-text-secondary);
   font-family: var(--sk-font-sans);
   font-size: 0.8125rem;
   font-weight: 500;
@@ -33,8 +33,8 @@
 }
 
 .btn:hover:not(:disabled) {
-  color: var(--sk-color-text-primary, var(--text-primary));
-  background: color-mix(in srgb, var(--sk-color-text-primary, #0f172a) 4%, transparent);
+  color: var(--sk-color-text-primary);
+  background: var(--sk-color-hover);
 }
 
 .btn:focus-visible {
@@ -43,12 +43,12 @@
 }
 
 .btnActive {
-  background: var(--sk-color-bg-elevated, #fff);
-  color: var(--sk-color-text-primary, var(--text-primary));
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  background: var(--sk-color-bg-elevated);
+  color: var(--sk-color-text-primary);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 8%, transparent);
 }
 
 .btnActive:hover:not(:disabled) {
-  background: var(--sk-color-bg-elevated, #fff);
-  color: var(--sk-color-text-primary, var(--text-primary));
+  background: var(--sk-color-bg-elevated);
+  color: var(--sk-color-text-primary);
 }
