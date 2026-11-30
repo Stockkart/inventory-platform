@@ -33,7 +33,6 @@ import {
   salaryRange,
 } from '@inventory-platform/hr/types';
 import { useHrAccess } from '../access/useHrAccess';
-import { HrInbox } from '../ui/HrInbox';
 import {
   useCreatePayrollRunMutation,
   useHrSettingsQuery,
@@ -89,10 +88,7 @@ export function PayrollListPage() {
 
   return (
     <Stack gap="md">
-      <PageHeader
-        description="Work out pay from attendance, check it, then finalise each month."
-        actions={<HrInbox />}
-      />
+      <PageHeader description="Work out pay from attendance, check it, then finalise each month." />
       <Box className={hrChrome.hrPageToolbar}>
         <Stack gap="xs">
           <MonthPicker label="Month" value={period} onChange={setPeriod} max={currentPeriod} />

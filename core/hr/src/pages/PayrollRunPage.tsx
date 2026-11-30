@@ -43,7 +43,6 @@ import {
 } from '../queries/hooks';
 import { EmailPayslipsModal } from '../ui/EmailPayslipsModal';
 import { HrBackLink } from '../ui/HrBackLink';
-import { HrInbox } from '../ui/HrInbox';
 import { PaymentModal, type PaymentTarget } from '../ui/PaymentModal';
 import { PayrollLineDrawer } from '../ui/PayrollLineDrawer';
 import { PayrollLinesTable } from '../ui/PayrollLinesTable';
@@ -200,7 +199,6 @@ export function PayrollRunPage() {
           </Text>
           <PayrollStatusBadge status={r.status} />
         </Inline>
-        <HrInbox />
       </Inline>
       <Text variant="caption" color="muted">
         {r.finalisedAt
