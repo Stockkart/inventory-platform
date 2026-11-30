@@ -36,10 +36,10 @@
   font-weight: 700;
   letter-spacing: 0.01em;
   line-height: 1.2;
-  color: var(--sk-color-brand-hover);
+  color: var(--sk-color-accent-text);
   background: var(--sk-color-bg-elevated);
   border: 1px solid var(--sk-color-brand);
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--sk-color-link) 15%, transparent);
 }
 
 .inner {
@@ -55,8 +55,12 @@
   width: fit-content;
   padding: 0.2rem 0.65rem;
   border-radius: var(--sk-radius-full);
-  background: linear-gradient(135deg, #0d9488 0%, #14b8a6 100%);
-  color: #fff;
+  background: linear-gradient(
+    135deg,
+    var(--sk-color-category-4) 0%,
+    var(--sk-color-category-4) 100%
+  );
+  color: var(--sk-color-on-accent);
   font-size: 0.75rem;
   font-weight: 600;
 }
@@ -132,7 +136,7 @@
 }
 
 .check {
-  color: var(--sk-color-success);
+  color: var(--sk-color-success-text);
   flex-shrink: 0;
   font-weight: 700;
 }

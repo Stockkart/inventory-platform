@@ -7,10 +7,11 @@ import {
   useVerticalSchemaStore,
   useShopAccessStore,
 } from '@inventory-platform/session';
-import type { PlanEntitlementsView } from '@inventory-platform/access';
+import { isWorkerRole, type PlanEntitlementsView } from '@inventory-platform/access';
 import type { DashboardMenuGroup } from '@inventory-platform/routing';
 import { CenteredLoader } from '@inventory-platform/ui-kit';
-import { canAccessDashboardPath } from '../lib/accessNav';
+import { WORKER_HOME_PATH, canAccessDashboardPath } from '../lib/accessNav';
+import { NotInShopPage } from '../lib/NotInShopPage';
 import { isPathEntitled } from '../lib/planEntitlementNav';
 import { mustLeaveForPlanStatus, PLAN_STATUS_PATH } from '../lib/planExpiryRedirect';
 
@@ -19,10 +20,19 @@ export type DashboardRouteGuardState = {
   blockingContent: ReactNode | null;
 };
 
+function isWorkerHomePath(pathname: string): boolean {
+  return pathname === WORKER_HOME_PATH || pathname.startsWith(`${WORKER_HOME_PATH}/`);
+}
+
 /**
  * Session, plan expiry, and shop-access bootstrap for dashboard routes. `menuGroups` is the
  * dashboard nav; its items' `requiresFeature` decides which paths need a plan feature.
  * `planEntitlements` comes from the app layer; while it is unknown every path is allowed.
+ *
+ * A WORKER login (worker-app R2.2) is sent straight to My HR. With no shop, or when
+ * `/shops/me/access` fails or names no linked employee, it sees the "not part of a shop yet" page
+ * and nothing else; the plan-expiry redirect and the plan-feature check do not apply to it (the
+ * backend decides what a worker's own pages may answer while the shop's plan is expired).
  */
 export function useDashboardRouteGuard(
   menuGroups: DashboardMenuGroup[],
@@ -31,6 +41,7 @@ export function useDashboardRouteGuard(
   const navigate = useNavigate();
   const location = useLocation();
   const { isAuthenticated, isLoading, user, token, fetchCurrentUser } = useAuthStore();
+  const isWorker = isAuthenticated && isWorkerRole(user?.role);
   const fetchPlanStatus = usePlanStatusStore((s) => s.fetchPlanStatus);
   const planStatusLoading = usePlanStatusStore((s) => s.loading);
   const planStatus = usePlanStatusStore((s) =>
@@ -40,12 +51,14 @@ export function useDashboardRouteGuard(
   const planExpired = usePlanStatusStore((s) => isShopPlanExpired(s, user?.shopId));
   const leaveForPlanStatus =
     isAuthenticated &&
+    !isWorker &&
     Boolean(user?.shopId) &&
     mustLeaveForPlanStatus(location.pathname, planExpired);
   const shopAccess = useShopAccessStore((s) =>
     user?.shopId ? s.byShopId[user.shopId] : undefined,
   );
   const accessLoading = useShopAccessStore((s) => s.loading);
+  const accessError = useShopAccessStore((s) => s.error);
   const fetchAccess = useShopAccessStore((s) => s.fetchAccess);
   const fetchShopSchema = useVerticalSchemaStore((s) => s.fetchShopSchema);
   const hasCheckedAuth = useRef(false);
@@ -60,14 +73,31 @@ export function useDashboardRouteGuard(
     void fetchShopSchema();
   }, [isAuthenticated, user?.shopId, fetchPlanStatus, fetchAccess, fetchShopSchema]);
 
+  // WORKER: every dashboard path other than My HR goes to My HR (R2.2), before access has loaded.
+  useEffect(() => {
+    if (!isWorker || isWorkerHomePath(location.pathname)) {
+      return;
+    }
+    navigate(WORKER_HOME_PATH, { replace: true });
+  }, [isWorker, location.pathname, navigate]);
+
   useEffect(() => {
     if (!isAuthenticated || !user?.shopId || accessLoading || !shopAccess) {
       return;
     }
-    if (!canAccessDashboardPath(location.pathname, shopAccess)) {
-      navigate('/dashboard', { replace: true });
+    if (!canAccessDashboardPath(location.pathname, shopAccess, user.role)) {
+      navigate(isWorker ? WORKER_HOME_PATH : '/dashboard', { replace: true });
     }
-  }, [isAuthenticated, user?.shopId, accessLoading, shopAccess, location.pathname, navigate]);
+  }, [
+    isAuthenticated,
+    isWorker,
+    user?.shopId,
+    user?.role,
+    accessLoading,
+    shopAccess,
+    location.pathname,
+    navigate,
+  ]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -106,7 +136,9 @@ export function useDashboardRouteGuard(
             replace: true,
           });
         }
-      } else if (isAuthenticated && user && !user.shopId) {
+      } else if (isAuthenticated && user && !user.shopId && !isWorkerRole(user.role)) {
+        // A worker with no shop stays here and sees the "not part of a shop yet" page (R2.2);
+        // shop selection (create a shop, ask for a staff role) is for staff logins only.
         navigate('/shop-selection', { replace: true });
       }
     };
@@ -123,7 +155,7 @@ export function useDashboardRouteGuard(
   }, [leaveForPlanStatus, location.key, navigate]);
 
   useEffect(() => {
-    if (!isAuthenticated || !user?.shopId || planStatusLoading || planExpired) {
+    if (!isAuthenticated || !user?.shopId || planStatusLoading || planExpired || isWorker) {
       return;
     }
     if (!isPathEntitled(menuGroups, location.pathname, planEntitlements)) {
@@ -133,6 +165,7 @@ export function useDashboardRouteGuard(
     menuGroups,
     planEntitlements,
     isAuthenticated,
+    isWorker,
     user?.shopId,
     planExpired,
     planStatusLoading,
@@ -156,6 +189,31 @@ export function useDashboardRouteGuard(
 
   if (!isAuthenticated && !token) {
     return { isReady: false, blockingContent: null };
+  }
+
+  if (isWorker && user) {
+    // No shop: there is no access to fetch, so the page is the answer.
+    if (!user.shopId) {
+      return { isReady: false, blockingContent: <NotInShopPage /> };
+    }
+    if (!shopAccess) {
+      if (accessLoading || !accessError) {
+        return {
+          isReady: false,
+          blockingContent: <CenteredLoader fill minHeight="100dvh" label="Loading…" />,
+        };
+      }
+      // `/shops/me/access` failed: nothing of the dashboard can be shown.
+      return { isReady: false, blockingContent: <NotInShopPage /> };
+    }
+    if (!shopAccess.hr?.employeeId) {
+      return { isReady: false, blockingContent: <NotInShopPage /> };
+    }
+    if (!isWorkerHomePath(location.pathname)) {
+      // The redirect effect above is about to move to My HR; render nothing meanwhile.
+      return { isReady: false, blockingContent: null };
+    }
+    return { isReady: true, blockingContent: null };
   }
 
   if (isAuthenticated && user && !user.shopId) {

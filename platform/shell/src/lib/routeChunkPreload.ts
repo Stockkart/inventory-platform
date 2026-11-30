@@ -3,7 +3,7 @@
  *
  * On a click React Router runs `import(route.module)`. The browser then finds the module's
  * imports and fetches them, so a screen opened for the first time waits on two serial
- * rounds of network requests (about 1s on Netlify). `RouteChunkPreloader` removes that
+ * rounds of network requests (about 1s, measured on the earlier Netlify host). `RouteChunkPreloader` removes that
  * wait by asking for every sidebar screen's files once the browser is idle.
  */
 
