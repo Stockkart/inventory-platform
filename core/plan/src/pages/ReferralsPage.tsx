@@ -151,8 +151,9 @@ export function ReferralsPage() {
               Rewards
             </Text>
             <Text variant="caption" color="secondary">
-              A reward is held for a short period after the referred shop pays, then added to your
-              wallet. It is cancelled if that purchase is refunded.
+              A reward is held for a short period after the referred shop pays. Once the hold ends,
+              it is added to your wallet within 24 hours. It is cancelled if that purchase is
+              refunded.
             </Text>
             {rewardsQuery.isError ? (
               <RetryAlert
