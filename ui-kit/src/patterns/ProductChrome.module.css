@@ -82,8 +82,21 @@
 .cafePageShell {
   max-width: 1400px;
   margin: 0 auto;
-  min-height: calc(100vh - 2rem);
+  /* Fill the viewport below the shell header (main has md padding top and bottom) so the
+     menu and the order scroll inside their own panes instead of growing the page under the
+     fixed checkout bar. The floor keeps short windows usable; the page scrolls there. */
+  height: calc(100dvh - var(--header-height) - 2 * var(--sk-space-md));
+  min-height: 34rem;
   padding-bottom: 5.75rem;
+}
+.cafePageShell > :not(.cafeSellWorkspaceFrame) {
+  flex-shrink: 0;
+}
+.cafeSellWorkspaceFrame {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 .searchRow {
   width: 100%;
@@ -745,8 +758,11 @@
 .cafeSellWorkspace {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(300px, 400px);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
   gap: 1rem;
-  min-height: min(calc(100vh - 14rem), 780px);
+  flex: 1 1 0;
+  min-height: 0;
 }
 .cafePickerColumn {
   min-width: 0;
@@ -766,14 +782,22 @@
   background: var(--sk-color-bg-subtle);
   border: 1px solid var(--sk-color-border-default);
   border-radius: 14px;
-  overflow: hidden;
+  /* Only the order list scrolls; if the fixed parts (customer form, KOT strip, margins)
+     ever outgrow the column, the column itself scrolls rather than clipping them. */
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   box-shadow: 0 1px 3px color-mix(in srgb, var(--sk-color-shadow) 4%, transparent);
 }
+.cafeOrderColumn > :not(.cafeOrderPanel) {
+  flex-shrink: 0;
+}
 .cafeOrderPanel {
-  flex: 1;
+  flex: 1 1 0;
   display: flex;
   flex-direction: column;
-  min-height: 0;
+  min-height: 9rem;
   margin: 0.65rem 0.75rem;
   overflow: hidden;
   border: none !important;
@@ -846,7 +870,11 @@
   max-width: 1400px;
   margin: 0 auto;
 }
+.cafeCheckoutTotals {
+  min-width: 14rem;
+}
 .cafeCheckoutTotalRow {
+  gap: 1.5rem;
   font-size: 1rem;
 }
 .cafeCheckoutTotalValue {
@@ -932,6 +960,26 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+/* Narrow screens: stack the order under the menu and let the page scroll, with each pane
+   capped so neither swallows the screen. */
+@media (max-width: 960px) {
+  .cafePageShell {
+    height: auto;
+    min-height: 0;
+  }
+  .cafeSellWorkspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+  .cafePickerSection {
+    height: 70dvh;
+  }
+  .cafeOrderColumn {
+    max-height: 80dvh;
+  }
 }
 
 /*
