@@ -158,7 +158,6 @@ import {
   detailPriceValueStyle,
   detailMrpValueStyle,
   detailTotalValueStyle,
-  cafeSellWorkspaceFrameStyle,
   cafeSellWorkspaceStyle,
   cafePickerColumnStyle,
   cafePickerSectionStyle,
@@ -171,7 +170,6 @@ import {
   cafeOrderEmptyStyle,
   cafeAnalyticsStyle,
   cafeCheckoutBarInnerStyle,
-  cafeCheckoutTotalsStyle,
   cafeCheckoutTotalRowStyle,
   cafeCheckoutTotalValueStyle,
   cafeCheckoutPayBtnStyle,
@@ -3302,13 +3300,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
       );
     }
     if (menuCartLines.length === 0 && cartItems.length === 0) {
-      return (
-        <EmptyState
-          title="No items yet"
-          description="Tap a menu item or direct stock to start this order."
-          className={cafeOrderEmptyStyle}
-        />
-      );
+      return <EmptyState title="Tap menu or stock items to start an order" />;
     }
     return (
       <>
@@ -3363,7 +3355,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
   const renderCafeCheckoutBar = () => (
     <StickyBar fixed className={productChrome.stickySurface}>
       <Inline className={cafeCheckoutBarInnerStyle} justify="between" align="center" width="full">
-        <Stack gap="xs" className={cafeCheckoutTotalsStyle}>
+        <Stack gap="xs">
           {isLoadingCart ? (
             <Text color="secondary">Loading…</Text>
           ) : (
@@ -3531,8 +3523,8 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
 
           {isCafeSell ? (
             <>
-              <Box className={cafeSellWorkspaceFrameStyle}>
-                <Inline className={cafeSellWorkspaceStyle} align="stretch" width="full">
+              <Box flex="1" minHeight="0">
+                <Inline className={cafeSellWorkspaceStyle} align="start" width="full">
                   <Box display="flex" className={cafePickerColumnStyle}>
                     <Stack
                       gap="md"
