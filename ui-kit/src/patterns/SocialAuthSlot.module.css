@@ -4,6 +4,12 @@
   align-items: center;
   width: 100%;
   min-height: 44px;
+  /*
+   * The GIS iframe document is always light. When the page runs `color-scheme: dark`, browsers
+   * paint an opaque white canvas behind an iframe whose scheme differs from its embedder, which
+   * shows as a white rectangle around the pill button. Matching the scheme keeps it transparent.
+   */
+  color-scheme: light;
 }
 
 /* GIS wraps its iframe in two divs; centre them instead of stretching the iframe. */
