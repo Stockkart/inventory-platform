@@ -132,7 +132,15 @@ export function EmployeeProfileTab({ employee }: EmployeeProfileTabProps) {
 
   const handleLink = (userId: string | null) => {
     update.mutate(
-      { id: employee.id, body: linkRequest(employee, userId, can('VIEW_SALARIES')) },
+      {
+        id: employee.id,
+        body: linkRequest(
+          employee,
+          userId,
+          can('VIEW_SALARIES'),
+          logins.data?.find((l) => l.userId === userId) ?? null,
+        ),
+      },
       {
         onSuccess: () => useNotify.success(userId ? 'Login linked' : 'Login unlinked'),
         onError: (err) => useNotify.error(err.message || 'Could not change the login link'),

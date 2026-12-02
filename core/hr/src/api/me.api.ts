@@ -1,8 +1,6 @@
 import { apiClient } from '@inventory-platform/api-client';
 import type { ApiResponse } from '@inventory-platform/contracts';
 import type {
-  SelfCheckInRequest,
-  SelfCheckInResponse,
   EmployeeResponse,
   HrNotificationsResponse,
   LeavePreviewResponse,
@@ -76,26 +74,6 @@ export const meApi = {
     const response = await apiClient.post<ApiResponse<LeaveRequestResponse>>(
       HR_ENDPOINTS.ME_LEAVE_CANCEL(id),
       {},
-    );
-    return response.data;
-  },
-
-  /** Whether and how the caller can check in now, and today's times. */
-  checkInStatus: async (): Promise<SelfCheckInResponse> => {
-    const response = await apiClient.get<ApiResponse<SelfCheckInResponse>>(
-      HR_ENDPOINTS.ME_CHECK_IN,
-    );
-    return response.data;
-  },
-
-  /**
-   * Check in or out (the server picks the direction and the time). `body` carries the phone's
-   * location only when the shop checks it; the server keeps the distance, never the coordinates.
-   */
-  checkIn: async (body: SelfCheckInRequest): Promise<SelfCheckInResponse> => {
-    const response = await apiClient.post<ApiResponse<SelfCheckInResponse>>(
-      HR_ENDPOINTS.ME_CHECK_IN,
-      body,
     );
     return response.data;
   },

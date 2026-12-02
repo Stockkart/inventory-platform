@@ -15,9 +15,16 @@ import {
   MAX_LEAVE_TEXT_LENGTH,
   formatDayRange,
   formatDays,
+  leaveYearOf,
   type LeavePreviewParams,
 } from '@inventory-platform/hr/types';
-import { useLeavePreviewQuery, useLeaveTypesQuery, useRecordLeaveMutation } from '../queries/hooks';
+import {
+  useHrSettingsQuery,
+  useLeaveBalancesQuery,
+  useLeavePreviewQuery,
+  useLeaveTypesQuery,
+  useRecordLeaveMutation,
+} from '../queries/hooks';
 import { EmployeePicker, type EmployeePickerOption } from './EmployeePicker';
 import { LeaveTypePicker } from './LeaveTypePicker';
 
@@ -72,6 +79,21 @@ export function RecordLeaveModal({
   const types = useLeaveTypesQuery(open);
   const activeTypes = (types.data ?? []).filter((t) => t.active !== false);
   const record = useRecordLeaveMutation();
+  // The employee's own balances for the leave year of the first day (hr-improvements R5), so the
+  // dropdown shows the same "left" as the balance table, not the yearly quota.
+  const settings = useHrSettingsQuery(open);
+  const leaveYear =
+    settings.data && /^\d{4}-\d{2}-\d{2}$/.test(from)
+      ? leaveYearOf(from, settings.data.leaveYearStartMonth)
+      : null;
+  const balanceRows = useLeaveBalancesQuery(
+    leaveYear,
+    open && Boolean(employeeId) && leaveYear != null,
+    employeeId || null,
+  );
+  const balances = employeeId
+    ? balanceRows.data?.find((r) => r.employeeId === employeeId)?.balances
+    : undefined;
 
   const singleDay = from === to;
   const datesValid = Boolean(from) && Boolean(to) && from <= to;
@@ -143,6 +165,7 @@ export function RecordLeaveModal({
           types={activeTypes}
           onChange={setLeaveTypeId}
           disabled={record.isPending}
+          balances={balances}
         />
         {types.error ? <Alert variant="danger">{types.error.message}</Alert> : null}
 

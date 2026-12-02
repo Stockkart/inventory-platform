@@ -14,7 +14,13 @@ import type { LeaveRequestStatus } from './leave.types';
 import type { AdvanceStatus } from './advance.types';
 import type { HrNotificationType } from './me.types';
 import type { ManualItemKind, PayrollRunStatus, SalaryPaymentStatus } from './payroll.types';
-import type { DayOfWeek, HrGridRole, LeaveYearStartMonth, PerDayBasis } from './settings.types';
+import type {
+  DayOfWeek,
+  HrGridRole,
+  LeaveJoinRule,
+  LeaveYearStartMonth,
+  PerDayBasis,
+} from './settings.types';
 
 /** Plain-English permission names (R1.1), in the backend enum order. */
 export const HR_PERMISSION_LABELS: Record<HrPermission, string> = {
@@ -29,6 +35,28 @@ export const HR_PERMISSION_LABELS: Record<HrPermission, string> = {
   MANAGE_ADVANCES: 'Manage advances',
   MANAGE_SETTINGS: 'Manage HR settings and holidays',
   SELF_CHECK_IN: 'Self check-in',
+};
+
+/**
+ * Mid-year rule names and one-line examples (hr-improvements R3.1), in the order offered. The
+ * examples are for a 12-day type and a January–December leave year.
+ */
+export const LEAVE_JOIN_RULES: readonly LeaveJoinRule[] = ['MONTHLY', 'QUARTERLY', 'FULL', 'DAILY'];
+
+export const LEAVE_JOIN_RULE_LABELS: Record<LeaveJoinRule, { label: string; hint: string }> = {
+  FULL: { label: 'Full quota', hint: 'Everyone gets the whole quota, whenever they join' },
+  MONTHLY: {
+    label: 'By month',
+    hint: 'Months left, join month included. Joins in December: 1 of 12',
+  },
+  QUARTERLY: {
+    label: 'By quarter',
+    hint: 'Quarters left, join quarter included. Joins in December: 3 of 12',
+  },
+  DAILY: {
+    label: 'By day',
+    hint: 'Days left in the leave year. Joins on 15 December: 0.5 of 12',
+  },
 };
 
 export const HR_GRID_ROLE_LABELS: Record<HrGridRole, string> = {

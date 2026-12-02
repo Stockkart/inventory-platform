@@ -25,6 +25,8 @@ import {
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useNotify } from '@inventory-platform/session';
 import { formatDate, type HolidayResponse } from '@inventory-platform/hr/types';
+import { AddHolidaysModal } from './AddHolidaysModal';
+import { HolidayImportModal } from './HolidayImportModal';
 import {
   useDeleteHolidayMutation,
   useHolidaysQuery,
@@ -43,7 +45,10 @@ export interface HolidaysCardProps {
   initialYear?: number;
 }
 
-/** Shop holidays for one year (R3): add, edit, remove. Holidays are paid days. */
+/**
+ * Shop holidays for one year (R3): add several at once by hand or from an Excel file
+ * (hr-improvements R1), edit, remove. Holidays are paid days.
+ */
 export function HolidaysCard({ readOnly, initialYear }: HolidaysCardProps) {
   const [year, setYear] = useState(() => initialYear ?? new Date().getFullYear());
   const holidays = useHolidaysQuery(year);
@@ -52,11 +57,8 @@ export function HolidaysCard({ readOnly, initialYear }: HolidaysCardProps) {
   const [draft, setDraft] = useState<HolidayDraft | null>(null);
   const [draftError, setDraftError] = useState<string | null>(null);
   const [removing, setRemoving] = useState<HolidayResponse | null>(null);
-
-  const openNew = () => {
-    setDraft({ date: `${year}-01-01`, name: '' });
-    setDraftError(null);
-  };
+  const [importOpen, setImportOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
 
   const handleSave = () => {
     if (!draft) return;
@@ -77,7 +79,7 @@ export function HolidaysCard({ readOnly, initialYear }: HolidaysCardProps) {
       { id: draft.id, body: { date: draft.date, name: draft.name.trim() } },
       {
         onSuccess: (saved) => {
-          useNotify.success(draft.id ? 'Holiday updated' : 'Holiday added');
+          useNotify.success('Holiday updated');
           setDraft(null);
           // Jump to the saved holiday's year so it is visible in the list.
           const savedYear = Number(saved.date.slice(0, 4));
@@ -125,9 +127,19 @@ export function HolidaysCard({ readOnly, initialYear }: HolidaysCardProps) {
                 <Icon icon={ChevronRight} size="sm" />
               </IconButton>
               {readOnly ? null : (
-                <Button type="button" size="sm" variant="solid" onClick={openNew}>
-                  Add holiday
-                </Button>
+                <>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setImportOpen(true)}
+                  >
+                    Add from Excel
+                  </Button>
+                  <Button type="button" size="sm" variant="solid" onClick={() => setAddOpen(true)}>
+                    Add holidays
+                  </Button>
+                </>
               )}
             </Inline>
           </Inline>
@@ -189,13 +201,13 @@ export function HolidaysCard({ readOnly, initialYear }: HolidaysCardProps) {
 
       <EditModal
         open={draft !== null}
-        title={draft?.id ? 'Edit holiday' : 'Add holiday'}
+        title="Edit holiday"
         onClose={() => setDraft(null)}
         onCancel={() => setDraft(null)}
         onSave={handleSave}
         saving={save.isPending}
         error={draftError}
-        saveLabel={draft?.id ? 'Save' : 'Add'}
+        saveLabel="Save"
       >
         {draft ? (
           <Stack gap="sm">
@@ -219,6 +231,24 @@ export function HolidaysCard({ readOnly, initialYear }: HolidaysCardProps) {
           </Stack>
         ) : null}
       </EditModal>
+
+      <AddHolidaysModal
+        open={addOpen}
+        year={year}
+        onClose={() => setAddOpen(false)}
+        onAdded={(addedYear) => {
+          if (addedYear !== year && addedYear >= 2000 && addedYear <= 2100) setYear(addedYear);
+        }}
+      />
+
+      <HolidayImportModal
+        open={importOpen}
+        year={year}
+        onClose={() => setImportOpen(false)}
+        onAdded={(addedYear) => {
+          if (addedYear !== year && addedYear >= 2000 && addedYear <= 2100) setYear(addedYear);
+        }}
+      />
 
       <ConfirmDialog
         open={removing !== null}

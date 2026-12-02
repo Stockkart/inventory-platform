@@ -42,7 +42,7 @@ export interface WeeklyOffEntryDto {
   days?: DayOfWeek[] | null;
 }
 
-/** Backend `OutsideAction`: what self check-in does outside the shop radius or without a location. */
+/** Backend `OutsideAction`: what an app check-in does outside the shop radius or without a location. */
 export type OutsideAction = 'BLOCK' | 'FLAG';
 
 /**
@@ -50,13 +50,14 @@ export type OutsideAction = 'BLOCK' | 'FLAG';
  * check, defaults filled in.
  */
 export interface AttendanceCaptureDto {
+  /** Check-in from the browser was removed (hr-improvements R4): always false; never send true. */
   selfCheckIn: boolean;
   /**
    * Biometric app check-in (R1.1); off by default and independent of `selfCheckIn` (R1.2). Missing
    * on older backends (= off).
    */
   biometricApp?: boolean | null;
-  /** Limits self check-in and app punches to the shop radius. */
+  /** Limits app punches to the shop radius. */
   locationCheck: boolean;
   /** null = shop location not set yet. */
   shopLat?: number | null;
@@ -159,6 +160,41 @@ export interface SaveHolidayRequest {
   name: string;
 }
 
+/**
+ * Backend `LeaveJoinRule` (hr-improvements R3): how someone who joins during the leave year gets
+ * the quota. Every result is rounded down to a half day.
+ */
+export type LeaveJoinRule = 'FULL' | 'MONTHLY' | 'QUARTERLY' | 'DAILY';
+
+/** Rule offered first and used when a new leave type is added. */
+export const DEFAULT_LEAVE_JOIN_RULE: LeaveJoinRule = 'MONTHLY';
+
+/** `HolidayImportPreviewResponse.Status`. */
+export type HolidayImportStatus = 'NEW' | 'EXISTS' | 'PROBLEM';
+
+/** `HolidayImportPreviewResponse.Row`: one non-empty row of an uploaded holiday file. */
+export interface HolidayImportRow {
+  /** Row number as Excel shows it (header = 1). */
+  row: number;
+  /** yyyy-MM-dd; null when the date could not be read. */
+  date?: string | null;
+  name?: string | null;
+  status: HolidayImportStatus;
+  /** Plain-English reason; set only for PROBLEM. */
+  problem?: string | null;
+}
+
+/** `HolidayImportPreviewResponse`: what a file would add; nothing is saved yet. */
+export interface HolidayImportPreviewResponse {
+  rows: HolidayImportRow[];
+}
+
+/** `BulkHolidaysResponse`. */
+export interface BulkHolidaysResponse {
+  added: number;
+  skipped: number;
+}
+
 /** `LeaveTypeResponse`. */
 export interface LeaveTypeResponse {
   id: string;
@@ -166,6 +202,8 @@ export interface LeaveTypeResponse {
   paid?: boolean | null;
   /** null = no limit. */
   yearlyQuotaDays?: number | null;
+  /** Missing on older backends; a type saved before rules existed reads DAILY. */
+  joinRule?: LeaveJoinRule | null;
   active?: boolean | null;
   /** null = made by the shop. */
   systemDefault?: LeaveSystemDefault | null;
@@ -177,6 +215,8 @@ export interface SaveLeaveTypeRequest {
   paid: boolean;
   /** Days per leave year; null = no limit. */
   yearlyQuotaDays?: number | null;
+  /** null = MONTHLY on create, unchanged on update. */
+  joinRule?: LeaveJoinRule | null;
   /** null = active on create, unchanged on update. */
   active?: boolean | null;
 }

@@ -9,6 +9,7 @@ import {
   FormField,
   Inline,
   Input,
+  SegmentedControl,
   Stack,
   Switch,
   Table,
@@ -22,7 +23,14 @@ import {
   Text,
 } from '@inventory-platform/ui-kit';
 import { useNotify } from '@inventory-platform/session';
-import type { LeaveTypeResponse, SaveLeaveTypeRequest } from '@inventory-platform/hr/types';
+import {
+  DEFAULT_LEAVE_JOIN_RULE,
+  LEAVE_JOIN_RULE_LABELS,
+  LEAVE_JOIN_RULES,
+  type LeaveJoinRule,
+  type LeaveTypeResponse,
+  type SaveLeaveTypeRequest,
+} from '@inventory-platform/hr/types';
 import { useLeaveTypesQuery, useSaveLeaveTypeMutation } from '../queries/hooks';
 
 interface LeaveTypeDraft {
@@ -31,6 +39,13 @@ interface LeaveTypeDraft {
   paid: boolean;
   /** Blank = no limit. */
   quota: string;
+  /** How someone who joins during the leave year gets the quota (hr-improvements R3). */
+  joinRule: LeaveJoinRule;
+}
+
+/** A type saved before mid-year rules existed is still worked out by day. */
+function ruleOf(lt: LeaveTypeResponse): LeaveJoinRule {
+  return lt.joinRule ?? 'DAILY';
 }
 
 function quotaLabel(days: number | null | undefined) {
@@ -52,7 +67,10 @@ export interface LeaveTypesCardProps {
   readOnly: boolean;
 }
 
-/** Leave types (R6.1): name, paid or unpaid, yearly quota; deactivate instead of delete. */
+/**
+ * Leave types (R6.1): name, paid or unpaid, yearly quota and how people who join mid-year get it
+ * (hr-improvements R3); deactivate instead of delete.
+ */
 export function LeaveTypesCard({ readOnly }: LeaveTypesCardProps) {
   const leaveTypes = useLeaveTypesQuery();
   const save = useSaveLeaveTypeMutation();
@@ -80,6 +98,7 @@ export function LeaveTypesCard({ readOnly }: LeaveTypesCardProps) {
       name,
       paid: draft.paid,
       yearlyQuotaDays: draft.quota.trim() ? Number(draft.quota) : null,
+      joinRule: draft.joinRule,
       // null keeps "active" as it is on update (and makes new types active).
       active: null,
     };
@@ -103,6 +122,8 @@ export function LeaveTypesCard({ readOnly }: LeaveTypesCardProps) {
           name: lt.name,
           paid: lt.paid ?? false,
           yearlyQuotaDays: lt.yearlyQuotaDays ?? null,
+          // null keeps the stored rule
+          joinRule: null,
           active,
         },
       },
@@ -115,7 +136,7 @@ export function LeaveTypesCard({ readOnly }: LeaveTypesCardProps) {
   };
 
   const rows = leaveTypes.data ?? [];
-  const colSpan = readOnly ? 4 : 5;
+  const colSpan = readOnly ? 5 : 6;
 
   return (
     <Card>
@@ -137,7 +158,7 @@ export function LeaveTypesCard({ readOnly }: LeaveTypesCardProps) {
                 size="sm"
                 variant="solid"
                 onClick={() => {
-                  setDraft({ name: '', paid: true, quota: '' });
+                  setDraft({ name: '', paid: true, quota: '', joinRule: DEFAULT_LEAVE_JOIN_RULE });
                   setDraftError(null);
                 }}
               >
@@ -154,6 +175,7 @@ export function LeaveTypesCard({ readOnly }: LeaveTypesCardProps) {
                 <TableHeaderCell>Name</TableHeaderCell>
                 <TableHeaderCell>Pay</TableHeaderCell>
                 <TableHeaderCell>Yearly quota</TableHeaderCell>
+                <TableHeaderCell>Joins mid-year</TableHeaderCell>
                 <TableHeaderCell>Status</TableHeaderCell>
                 {readOnly ? null : <TableHeaderCell>Actions</TableHeaderCell>}
               </TableRow>
@@ -171,6 +193,11 @@ export function LeaveTypesCard({ readOnly }: LeaveTypesCardProps) {
                       <TableCell>{lt.name}</TableCell>
                       <TableCell>{lt.paid ? 'Paid' : 'Unpaid'}</TableCell>
                       <TableCell>{quotaLabel(lt.yearlyQuotaDays)}</TableCell>
+                      <TableCell>
+                        {lt.yearlyQuotaDays == null
+                          ? '—'
+                          : LEAVE_JOIN_RULE_LABELS[ruleOf(lt)].label}
+                      </TableCell>
                       <TableCell>
                         <Badge variant={active ? 'success' : 'neutral'}>
                           {active ? 'In use' : 'Switched off'}
@@ -191,6 +218,7 @@ export function LeaveTypesCard({ readOnly }: LeaveTypesCardProps) {
                                   paid: lt.paid ?? false,
                                   quota:
                                     lt.yearlyQuotaDays == null ? '' : String(lt.yearlyQuotaDays),
+                                  joinRule: ruleOf(lt),
                                 });
                                 setDraftError(null);
                               }}
@@ -261,6 +289,25 @@ export function LeaveTypesCard({ readOnly }: LeaveTypesCardProps) {
                 onChange={(e) => setDraft({ ...draft, quota: e.target.value })}
               />
             </FormField>
+            {draft.quota.trim() ? (
+              <Stack gap="xs">
+                <Text variant="label" as="span">
+                  For people who join mid-year
+                </Text>
+                <SegmentedControl
+                  aria-label="For people who join mid-year"
+                  value={draft.joinRule}
+                  options={LEAVE_JOIN_RULES.map((r) => ({
+                    value: r,
+                    label: LEAVE_JOIN_RULE_LABELS[r].label,
+                  }))}
+                  onChange={(v) => setDraft({ ...draft, joinRule: v })}
+                />
+                <Text variant="caption" color="muted">
+                  {LEAVE_JOIN_RULE_LABELS[draft.joinRule].hint}.
+                </Text>
+              </Stack>
+            ) : null}
           </Stack>
         ) : null}
       </EditModal>
