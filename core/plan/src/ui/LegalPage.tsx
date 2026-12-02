@@ -52,7 +52,7 @@ function Section({ section }: { section: LegalSection }) {
   );
 }
 
-/** One public legal page (privacy, terms, security, refunds) with the marketing header and footer. */
+/** One public text page (privacy, terms, security, refunds, about, contact) with the marketing header and footer. */
 export function LegalPage({ document }: { document: LegalDocument }) {
   return (
     <Box bg="canvas" display="flex" flexDirection="column" minHeight="screen">
@@ -66,7 +66,9 @@ export function LegalPage({ document }: { document: LegalDocument }) {
             <Text variant="heading2" as="h1">
               {document.title}
             </Text>
-            <Text color="secondary">Last updated: {LEGAL_LAST_UPDATED}</Text>
+            {document.hideLastUpdated ? null : (
+              <Text color="secondary">Last updated: {LEGAL_LAST_UPDATED}</Text>
+            )}
           </Stack>
           <Card>
             <CardBody>

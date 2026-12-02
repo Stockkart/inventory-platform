@@ -11,7 +11,7 @@ export function Footer() {
         <>
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
-          <Link href="#contact">Contact</Link>
+          <Link href="/contact">Contact</Link>
         </>
       }
       columns={[
@@ -19,9 +19,9 @@ export function Footer() {
           title: 'Product',
           links: (
             <>
-              <Link href="#features">Features</Link>
-              <Link href="#pricing">Pricing</Link>
-              <Link href="#demo">Demo</Link>
+              <Link href="/#features">Features</Link>
+              <Link href="/plans">Pricing</Link>
+              <Link href="/signup">Free trial</Link>
             </>
           ),
         },
@@ -29,9 +29,8 @@ export function Footer() {
           title: 'Company',
           links: (
             <>
-              <Link href="#about">About</Link>
-              <Link href="#blog">Blog</Link>
-              <Link href="#contact">Contact</Link>
+              <Link href="/about">About</Link>
+              <Link href="/contact">Contact</Link>
             </>
           ),
         },

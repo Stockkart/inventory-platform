@@ -20,6 +20,8 @@ export interface LegalSection {
 export interface LegalDocument {
   path: string;
   title: string;
+  /** About and Contact are not policies, so they show no "Last updated" line. */
+  hideLastUpdated?: boolean;
   description: string;
   intro: readonly string[];
   sections: readonly LegalSection[];
@@ -281,6 +283,57 @@ export const REFUND_POLICY: LegalDocument = {
       ],
     },
     { title: 'Refund requests and questions', contact: true },
+  ],
+};
+
+export const ABOUT_PAGE: LegalDocument = {
+  path: '/about',
+  title: 'About StockKart',
+  description:
+    'StockKart is billing and inventory software for shops in India, run by its founders.',
+  hideLastUpdated: true,
+  intro: [
+    'StockKart is billing and inventory software for shops in India: medical stores, groceries, cafes, sports shops and other retailers.',
+    'It brings billing, stock, purchases, GST records, accounting and staff into one place, so a shop can run its day from one screen. StockKart is built and run by its founders.',
+  ],
+  sections: [
+    {
+      title: 'What StockKart does',
+      items: [
+        'Billing: fast invoices on thermal, A4 and dot-matrix printers.',
+        'Stock: batches, expiry dates, low-stock and expiry alerts.',
+        'Purchases: vendor bills, returns, and scanning printed invoices into stock.',
+        'GST: GSTR-1 and other return reports ready to file.',
+        'Accounting: ledgers, journal entries and reports.',
+        'Staff: roles and permissions, attendance and payroll.',
+      ],
+    },
+    {
+      title: 'Try it',
+      paragraphs: [
+        'Every new shop gets a free trial. See the plans, or get in touch for help getting started.',
+      ],
+      contact: true,
+    },
+  ],
+};
+
+export const CONTACT_PAGE: LegalDocument = {
+  path: '/contact',
+  title: 'Contact us',
+  description: 'Call or email StockKart for help with setup, billing, plans or your account.',
+  hideLastUpdated: true,
+  intro: ['We help with setup, billing, plans, refunds and anything else about StockKart.'],
+  sections: [
+    { title: 'Call or email', contact: true },
+    {
+      title: 'To help us help you faster',
+      items: [
+        'your shop name and the phone number or email you sign in with;',
+        'what you were doing and what went wrong;',
+        'a screenshot, if you can.',
+      ],
+    },
   ],
 };
 

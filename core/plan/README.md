@@ -99,4 +99,4 @@ Every plan-area date (My Plan "Renews"/"Expires", "Available from" on plan cards
 
 ## Legal pages
 
-`/privacy`, `/terms`, `/security` and `/refund-policy` are public pages (no sign-in), linked from the marketing footer and the sign-up consent line, and given to Razorpay. Their text lives in `model/legal.ts`; `ui/LegalPage.tsx` renders any of them with the marketing header and footer. Keep every claim true of the running product and change `LEGAL_LAST_UPDATED` with the text. They are pre-registration drafts: no company name, registered office or GST wording.
+`/privacy`, `/terms`, `/security`, `/refund-policy`, `/about` and `/contact` are public pages (no sign-in), linked from the marketing header and footer and the sign-up consent line; the legal ones are given to Razorpay. Their text lives in `model/legal.ts`; `ui/LegalPage.tsx` renders any of them with the marketing header and footer. Keep every claim true of the running product and change `LEGAL_LAST_UPDATED` with the text. They are pre-registration drafts: no company name, registered office or GST wording.
