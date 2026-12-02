@@ -100,7 +100,7 @@ describe('HrSettingsSection', () => {
     expect(screen.getByLabelText('Shop opens at')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Sunday' })).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Save working rules' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Add holiday' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add holidays' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add leave type' })).not.toBeInTheDocument();
     expect(screen.queryByText('Who can do what in HR')).not.toBeInTheDocument();
     expect(api.getRolePermissions).not.toHaveBeenCalled();
