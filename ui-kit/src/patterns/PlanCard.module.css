@@ -4,6 +4,8 @@
   flex-direction: column;
   width: 100%;
   min-height: 420px;
+  /* The price row sizes its figures to the card's width (cqi), so a narrow card never clips. */
+  container-type: inline-size;
   background: var(--sk-color-bg-elevated);
   border: 1px solid var(--sk-color-border-default);
   border-radius: var(--sk-radius-xl);
@@ -13,8 +15,8 @@
 }
 
 .highlighted {
-  border-color: var(--sk-color-brand);
-  box-shadow: var(--sk-shadow-marketing);
+  border: 2px solid var(--sk-color-brand);
+  box-shadow: 0 10px 28px -14px color-mix(in srgb, var(--sk-color-brand) 70%, transparent);
 }
 
 .popular {
@@ -30,16 +32,16 @@
 .popularBadge {
   display: inline-flex;
   align-items: center;
-  padding: 0.28rem 0.75rem;
+  padding: 0.25rem 0.75rem;
   border-radius: var(--sk-radius-full);
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   font-weight: 700;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.06em;
   line-height: 1.2;
-  color: var(--sk-color-accent-text);
-  background: var(--sk-color-bg-elevated);
-  border: 1px solid var(--sk-color-brand);
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--sk-color-link) 15%, transparent);
+  text-transform: uppercase;
+  /* Brochure amber, same as surfaceChrome.planCardPopularPill. */
+  color: var(--sk-color-promo-text);
+  background: var(--sk-color-promo);
 }
 
 .inner {
@@ -71,6 +73,7 @@
   font-weight: 700;
   letter-spacing: -0.02em;
   margin: 0;
+  color: var(--sk-color-brand);
 }
 
 .bestFor {
@@ -82,25 +85,35 @@
 
 .priceRow {
   display: flex;
-  align-items: flex-end;
-  gap: var(--sk-space-xs);
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--sk-space-xs);
+  row-gap: 0.25rem;
   margin-top: var(--sk-space-xs);
 }
 
 .price {
   font-family: var(--sk-font-display);
-  font-size: 2.25rem;
+  font-size: clamp(1.75rem, 11cqi, 2.25rem);
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1;
   margin: 0;
+  white-space: nowrap;
   color: var(--sk-color-text-primary);
+}
+
+.listPrice {
+  color: var(--sk-color-text-muted);
+  font-size: 1.1rem;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .period {
   color: var(--sk-color-text-secondary);
   font-size: 0.95rem;
-  padding-bottom: 0.2rem;
+  white-space: nowrap;
 }
 
 .oneTime {
@@ -128,9 +141,26 @@
   line-height: 1.45;
 }
 
+.comingSoon {
+  margin-left: 0.35rem;
+  font-size: 0.625rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
 .check {
-  color: var(--sk-color-success-text);
+  display: inline-flex;
   flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-top: 0.1rem;
+  border-radius: var(--sk-radius-full);
+  background: var(--sk-color-success-soft);
+  color: var(--sk-color-success-text);
+  font-size: 0.6875rem;
   font-weight: 700;
 }
 

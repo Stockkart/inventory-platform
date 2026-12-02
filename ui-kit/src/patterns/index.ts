@@ -97,8 +97,15 @@ export {
 } from './MarketingFeatureRow';
 export { MarketingCtaBand, type MarketingCtaBandProps } from './MarketingCtaBand';
 export { MarketingFooter, type MarketingFooterProps } from './MarketingFooter';
-export { PlanCard, type PlanCardProps } from './PlanCard';
+export { PlanCard, type PlanCardFeature, type PlanCardProps } from './PlanCard';
 export { PlanCardGrid, type PlanCardGridProps } from './PlanCardGrid';
+export {
+  ComparisonTable,
+  type ComparisonColumn,
+  type ComparisonRow,
+  type ComparisonTableProps,
+} from './ComparisonTable';
+export { SaleBanner, type SaleBannerProps, type SaleBannerTheme } from './SaleBanner';
 export {
   DenseTable,
   DenseTableSurface,

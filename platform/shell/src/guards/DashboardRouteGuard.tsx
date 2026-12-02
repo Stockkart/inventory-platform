@@ -1,17 +1,23 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useNavigate, useLocation } from 'react-router';
 import {
+  isShopPlanExpired,
   useAuthStore,
   usePlanStatusStore,
   useVerticalSchemaStore,
   useShopAccessStore,
 } from '@inventory-platform/session';
-import { apiClient } from '@inventory-platform/api-client';
-import { isWorkerRole } from '@inventory-platform/access';
-import { isPlanExpiryAllowedPath } from '@inventory-platform/contracts';
+import {
+  isPlanFeatureEnabled,
+  isWorkerRole,
+  type PlanEntitlementsView,
+} from '@inventory-platform/access';
+import type { DashboardMenuGroup } from '@inventory-platform/routing';
 import { CenteredLoader } from '@inventory-platform/ui-kit';
 import { WORKER_HOME_PATH, canAccessDashboardPath } from '../lib/accessNav';
 import { NotInShopPage } from '../lib/NotInShopPage';
+import { planFeatureForPath } from '../lib/planEntitlementNav';
+import { mustLeaveForPlanStatus, PLAN_STATUS_PATH } from '../lib/planExpiryRedirect';
 
 export type DashboardRouteGuardState = {
   isReady: boolean;
@@ -23,22 +29,35 @@ function isWorkerHomePath(pathname: string): boolean {
 }
 
 /**
- * Session, plan expiry, and shop-access bootstrap for dashboard routes.
+ * Session, plan expiry, and shop-access bootstrap for dashboard routes. `menuGroups` is the
+ * dashboard nav; its items' `requiresFeature` decides which paths need a plan feature.
+ * `planEntitlements` comes from the app layer; while it is unknown every path is allowed.
  *
  * A WORKER login (worker-app R2.2) is sent straight to My HR. With no shop, or when
  * `/shops/me/access` fails or names no linked employee, it sees the "not part of a shop yet" page
- * and nothing else; the plan-expiry redirect does not apply to it (the backend decides what a
- * worker's own pages may answer while the shop's plan is expired).
+ * and nothing else; the plan-expiry redirect and the plan-feature check do not apply to it (the
+ * backend decides what a worker's own pages may answer while the shop's plan is expired).
  */
-export function useDashboardRouteGuard(): DashboardRouteGuardState {
+export function useDashboardRouteGuard(
+  menuGroups: DashboardMenuGroup[],
+  planEntitlements: PlanEntitlementsView | null | undefined,
+): DashboardRouteGuardState {
   const navigate = useNavigate();
   const location = useLocation();
   const { isAuthenticated, isLoading, user, token, fetchCurrentUser } = useAuthStore();
+  const isWorker = isAuthenticated && isWorkerRole(user?.role);
   const fetchPlanStatus = usePlanStatusStore((s) => s.fetchPlanStatus);
   const planStatusLoading = usePlanStatusStore((s) => s.loading);
   const planStatus = usePlanStatusStore((s) =>
     user?.shopId ? s.byShopId[user.shopId] : undefined,
   );
+  // From the plan status or from any call the API refused as plan-expired (AuthInitializer).
+  const planExpired = usePlanStatusStore((s) => isShopPlanExpired(s, user?.shopId));
+  const leaveForPlanStatus =
+    isAuthenticated &&
+    !isWorker &&
+    Boolean(user?.shopId) &&
+    mustLeaveForPlanStatus(location.pathname, planExpired);
   const shopAccess = useShopAccessStore((s) =>
     user?.shopId ? s.byShopId[user.shopId] : undefined,
   );
@@ -48,20 +67,6 @@ export function useDashboardRouteGuard(): DashboardRouteGuardState {
   const fetchShopSchema = useVerticalSchemaStore((s) => s.fetchShopSchema);
   const hasCheckedAuth = useRef(false);
   const isCheckingRef = useRef(false);
-  const isWorker = isAuthenticated && isWorkerRole(user?.role);
-
-  useEffect(() => {
-    apiClient.setPlanExpiredHandler(() => {
-      // A worker has no plan page to go to (R2.1); their own pages stay where they are.
-      if (isWorkerRole(useAuthStore.getState().user?.role)) {
-        return;
-      }
-      if (!isPlanExpiryAllowedPath(window.location.pathname)) {
-        navigate('/dashboard/plan-status', { replace: true });
-      }
-    });
-    return () => apiClient.setPlanExpiredHandler(null);
-  }, [navigate]);
 
   useEffect(() => {
     if (!isAuthenticated || !user?.shopId) {
@@ -145,27 +150,41 @@ export function useDashboardRouteGuard(): DashboardRouteGuardState {
     void checkAuth();
   }, [isAuthenticated, isLoading, user, token, navigate, fetchCurrentUser, location.pathname]);
 
+  // Runs again after every navigation (`location.key`), so a redirect that another navigation
+  // cancelled (a click while My Plan's code is still downloading) is sent again, not lost.
   useEffect(() => {
-    if (!isAuthenticated || !user?.shopId || planStatusLoading || isWorker) {
+    if (leaveForPlanStatus) {
+      navigate(PLAN_STATUS_PATH, { replace: true });
+    }
+  }, [leaveForPlanStatus, location.key, navigate]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !user?.shopId || planStatusLoading || planExpired || isWorker) {
       return;
     }
-    if (planStatus?.planExpired && !isPlanExpiryAllowedPath(location.pathname)) {
-      navigate('/dashboard/plan-status', { replace: true });
+    const feature = planFeatureForPath(menuGroups, location.pathname);
+    if (feature && !isPlanFeatureEnabled(planEntitlements, feature)) {
+      navigate(`${PLAN_STATUS_PATH}?locked=${feature}`, { replace: true });
     }
   }, [
+    menuGroups,
+    planEntitlements,
     isAuthenticated,
     isWorker,
     user?.shopId,
-    planStatus?.planExpired,
+    planExpired,
     planStatusLoading,
     location.pathname,
     navigate,
   ]);
 
+  // An expired shop's screens are not rendered on the way to My Plan: each would ask the API,
+  // be refused, and show its own error.
   if (
     isLoading ||
     (token && !hasCheckedAuth.current && !isAuthenticated) ||
-    (isAuthenticated && user?.shopId && planStatusLoading && !planStatus)
+    (isAuthenticated && user?.shopId && planStatusLoading && !planStatus) ||
+    leaveForPlanStatus
   ) {
     return {
       isReady: false,
@@ -209,8 +228,20 @@ export function useDashboardRouteGuard(): DashboardRouteGuardState {
   return { isReady: true, blockingContent: null };
 }
 
-export function DashboardRouteGuard({ children }: { children: ReactNode }) {
-  const { isReady, blockingContent } = useDashboardRouteGuard();
+interface DashboardRouteGuardProps {
+  /** Dashboard nav, for the plan feature each path needs. */
+  menuGroups: DashboardMenuGroup[];
+  /** The shop's plan entitlements, loaded by the app layer. Unknown allows every path. */
+  planEntitlements?: PlanEntitlementsView | null;
+  children: ReactNode;
+}
+
+export function DashboardRouteGuard({
+  menuGroups,
+  planEntitlements,
+  children,
+}: DashboardRouteGuardProps) {
+  const { isReady, blockingContent } = useDashboardRouteGuard(menuGroups, planEntitlements);
   if (blockingContent) {
     return blockingContent;
   }

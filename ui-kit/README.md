@@ -34,12 +34,12 @@ A theme is a **mode** (Light, Dark, System) and an **accent** (Navy, Teal, Indig
 
 ## Layers
 
-| Layer       | Location                                     | Examples                                                     |
-| ----------- | -------------------------------------------- | ------------------------------------------------------------ |
-| Tokens      | `theme/`, `tokens/`                          | `--sk-*` CSS variables                                       |
-| Primitives  | `forms/`, `layout/`, `feedback/`, `overlay/` | `Button`, `Box`, `Alert`, `Drawer`, `FloatingPanel`          |
-| Patterns    | `patterns/`                                  | `PageHeader`, `PaginationBar`, `AppShell`, `CalculatorPanel` |
-| Chrome maps | `patterns/*Chrome*`                          | CSS module class bags for domains                            |
+| Layer       | Location                                     | Examples                                                                                                                                                                       |
+| ----------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Tokens      | `theme/`, `tokens/`                          | `--sk-*` CSS variables                                                                                                                                                         |
+| Primitives  | `forms/`, `layout/`, `feedback/`, `overlay/` | `Button`, `Box`, `Alert`, `Drawer`, `FloatingPanel`                                                                                                                            |
+| Patterns    | `patterns/`                                  | `PageHeader`, `PaginationBar`, `AppShell`, `CalculatorPanel`, `ComparisonTable` (plan feature grid, pinned label column), `SaleBanner` (scrolling sale strip, no close button) |
+| Chrome maps | `patterns/*Chrome*`                          | CSS module class bags for domains                                                                                                                                              |
 
 Dense grids with shop-set column layouts use `GridColGroup` + `denseDataGrid.tableFixed` (fixed
 widths, sideways scroll), `ResizableHeaderCell` (drag or arrow-key resize, optional drag-to-reorder)
@@ -48,6 +48,8 @@ rows are also exported as `ColumnList` (with optional px width fields) for setti
 They are presentation only: the caller owns widths, order and saving.
 
 Domain widgets and pages stay in `core/*/ui` and `core/*/pages`.
+
+**Promo palette.** `--sk-color-promo` / `-promo-hover` / `-promo-text` are the brochure amber of the one headline promo (`Button variant="promo"`, the "Most popular" pills); `--sk-color-on-dark` is text on surfaces that stay dark in both themes (sale strip, My Plan hero). Same values in light and dark.
 
 **Categorical palette.** `--sk-color-category-1` … `-6` (light and dark values in `theme/tokens.css`) tell sibling groups apart, e.g. cafe menu sections. They are not status colours; use `--sk-color-success` / `-warning` / `-danger` / `-info` for state.
 
@@ -60,9 +62,14 @@ Domain widgets and pages stay in `core/*/ui` and `core/*/pages`.
 | `chartChrome`        | Analytics filters, KPIs, chart frames (`plot` = fixed height)                                                                                                                                                                                               |
 | `productChrome`      | Scan Sell, carts, cafe stock lines                                                                                                                                                                                                                          |
 | `accountingChrome`   | Ledger / journal layouts                                                                                                                                                                                                                                    |
-| `surfaceChrome`      | Generic dashboard surfaces, profile tiles, profile settings tabs (`invoiceSettings*`, `cardBuilder*`, `rateRules*`)                                                                                                                                         |
+| `surfaceChrome`      | Generic dashboard surfaces, profile tiles, profile settings tabs (`invoiceSettings*`, `cardBuilder*`, `rateRules*`), My Plan (`plan*`)                                                                                                                      |
 | `searchChrome`       | Filter strip under a search bar: `FilterStrip` + `FilterDropdown` pills, `FacetCheckboxList` inside; `CollapsibleGroup` for vertical panels. `FilterDropdown block` + `ChoiceList` is the custom single-choice dropdown for a form row (no native `select`) |
 | `registrationChrome` | Product registration grids / vendor cards                                                                                                                                                                                                                   |
+
+### Plan surfaces
+
+- `PlanCard` `features` take plain strings or `{ label, comingSoon }`; `comingSoon` adds an amber "Coming soon" badge (story: _Patterns/Plan card → With coming soon lines_). The dashboard equivalent is `surfaceChrome.planComingSoon` on a `Badge variant="warning"`.
+- `surfaceChrome.planTopUp*` is the My Plan "Add-ons & top-ups" disclosure: `planTopUpToggle` goes on a `Button variant="ghost"` with `aria-expanded` / `aria-controls`, `planTopUpBody` on the controlled panel, `planTopUpGrid` / `planTopUpCard*` for the add-on cards.
 
 ## Dropdowns
 
@@ -72,6 +79,7 @@ No native `<select>` or `<datalist>`, here or in any package (ESLint bans them).
 
 - **In-app actions:** `variant="solid"`
 - **Marketing CTAs:** `variant="brand"`
+- **Headline promo CTA** (one per hero, e.g. "Start Free Trial"): `variant="promo"`, brochure amber matching the "Most popular" pill
 
 ## Migration recipes
 

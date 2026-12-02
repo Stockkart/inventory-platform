@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
+import { Check, Lock } from 'lucide-react';
 import {
   Alert,
   Badge,
@@ -8,13 +9,19 @@ import {
   PageHeader,
   Stack,
   Text,
-  accountingChrome,
   surfaceChrome,
   cn,
 } from '@inventory-platform/ui-kit';
 import { PlanGrid } from '../ui/PlanGrid';
+import { AddOnTopUpSection } from '../ui/AddOnTopUpSection';
+import { addOnOnlyPaymentPath, canBuyAddOnsAlone, type AddOnOnlyIntent } from '../checkout';
+import { formatPlanDate } from '../ui/planDate';
+import { FEATURE_LABELS, formatRupees } from '../ui/planPricing';
+import { trialLabel } from '../ui/trialLabel';
+import { boughtScansLeftLabel, isPlanFeature, splitFeatures, usageOfLimit } from '../entitlements';
+import { CampaignBanner } from '../campaign';
 import type { PlanResponse } from '@inventory-platform/plan/types';
-import { usePlansQuery, useShopPlanStatusQuery } from '../queries/hooks';
+import { usePlansQuery, useShopEntitlementsQuery, useShopPlanStatusQuery } from '../queries/hooks';
 
 export function PlanStatusPage() {
   const navigate = useNavigate();
@@ -25,10 +32,22 @@ export function PlanStatusPage() {
     error: statusErr,
   } = useShopPlanStatusQuery();
   const { data: plans = [] } = usePlansQuery();
+  const [searchParams] = useSearchParams();
+  const lockedParam = searchParams.get('locked');
+  const lockedFeature = isPlanFeature(lockedParam) ? lockedParam : null;
+  // Seat and OCR usage change between visits, so this page always refetches on arrival.
+  const { data: entitlements } = useShopEntitlementsQuery({ refetchOnMount: 'always' });
 
   const handleSelectPlan = useCallback(
     (plan: PlanResponse) => {
       navigate(`/dashboard/plan-payment?planId=${plan.id}`);
+    },
+    [navigate],
+  );
+
+  const handleBuyAddOn = useCallback(
+    (intent: AddOnOnlyIntent) => {
+      navigate(addOnOnlyPaymentPath(intent));
     },
     [navigate],
   );
@@ -55,10 +74,8 @@ export function PlanStatusPage() {
     return null;
   }
 
-  const formatDate = (iso: string | null) =>
-    iso ? new Date(iso).toLocaleDateString('en-IN') : '—';
   const currentPlanIndex = status.plan ? plans.findIndex((p) => p.id === status.planId) : -1;
-  const planName = status.trial ? 'Base (Trial)' : status.plan?.planName ?? 'No active plan';
+  const planName = status.trial ? 'Free trial' : status.plan?.planName ?? 'No active plan';
   const planStateLabel = status.trial
     ? status.trialExpired
       ? 'Trial ended'
@@ -68,10 +85,16 @@ export function PlanStatusPage() {
     : 'Active';
   const renewLabel = status.trial || status.planExpired ? 'Expires' : 'Renews';
 
-  const usageItems = [
+  const usageItems: {
+    label: string;
+    value: string;
+    danger: boolean;
+    comingSoon?: boolean;
+    hint?: string | null;
+  }[] = [
     {
       label: 'Billing amount',
-      value: `₹${status.currentUsage?.billingAmountUsed?.toLocaleString('en-IN') ?? 0}`,
+      value: formatRupees(status.currentUsage?.billingAmountUsed ?? 0),
       danger: status.billingLimitReached,
     },
     {
@@ -83,17 +106,37 @@ export function PlanStatusPage() {
       label: 'SMS',
       value: String(status.currentUsage?.smsUsed ?? 0),
       danger: status.smsLimitReached,
+      comingSoon: true,
     },
     {
       label: 'WhatsApp',
       value: String(status.currentUsage?.whatsappUsed ?? 0),
       danger: status.whatsappLimitReached,
+      comingSoon: true,
     },
   ];
+  if (entitlements) {
+    usageItems.push(
+      {
+        label: 'Team seats',
+        value: usageOfLimit(entitlements.userCount, entitlements.userLimit, 'seats'),
+        danger: entitlements.seatLimitReached === true,
+      },
+      {
+        label: 'Invoice scans',
+        value: usageOfLimit(entitlements.ocrUsed, entitlements.ocrLimit, 'scans'),
+        hint: boughtScansLeftLabel(entitlements.ocrTopUpRemaining),
+        danger: entitlements.ocrLimitReached === true,
+      },
+    );
+  }
+  const features = entitlements ? splitFeatures(entitlements) : null;
 
   return (
     <Stack gap="md" width="full" maxWidth="xl" mx="auto">
       <PageHeader description="Subscription, monthly usage, and upgrade options." />
+
+      <CampaignBanner className={surfaceChrome.planCampaignStrip} />
 
       <Box className={surfaceChrome.planStatusSummary}>
         <Box className={surfaceChrome.planStatusSummaryMain}>
@@ -105,20 +148,17 @@ export function PlanStatusPage() {
               {planName}
             </Text>
             <Badge
-              variant={
-                status.trialExpired || status.planExpired
-                  ? 'warning'
-                  : status.trial
-                  ? 'info'
-                  : 'success'
-              }
+              className={cn(
+                surfaceChrome.planStatusBadge,
+                (status.trialExpired || status.planExpired) && surfaceChrome.planStatusBadgeWarning,
+              )}
             >
               {planStateLabel}
             </Badge>
           </Box>
           <Text as="p" className={surfaceChrome.planStatusMeta}>
-            {status.trial ? '30-day trial · ' : null}
-            {renewLabel} {formatDate(status.planExpiryDate)}
+            {status.trial ? `${trialLabel(status.trialDays)} · ` : null}
+            {renewLabel} {formatPlanDate(status.planExpiryDate) ?? '—'}
           </Text>
         </Box>
         {!status.trial && currentPlanIndex >= 0 ? (
@@ -133,6 +173,13 @@ export function PlanStatusPage() {
         ) : null}
       </Box>
 
+      {lockedFeature ? (
+        <Alert variant="info">
+          {FEATURE_LABELS[lockedFeature]} isn&apos;t included in your plan. Upgrade below to unlock
+          it.
+        </Alert>
+      ) : null}
+
       {status.trialExpired || status.planExpired ? (
         <Alert variant="warning">
           Your {status.trialExpired ? 'trial' : 'subscription'} has ended. Choose a plan below to
@@ -142,33 +189,96 @@ export function PlanStatusPage() {
 
       <Stack gap="sm">
         <Box className={surfaceChrome.planSectionHeader}>
-          <Text as="h3" className={surfaceChrome.inviteSectionTitle}>
+          <Text as="h3" className={surfaceChrome.planSectionTitle}>
             This month&apos;s usage
           </Text>
         </Box>
-        <Box className={accountingChrome.kpiGrid4}>
+        <Box className={surfaceChrome.planUsageGrid}>
           {usageItems.map((item) => (
-            <Box key={item.label} className={accountingChrome.overviewKpiCard}>
-              <Text as="span" className={accountingChrome.overviewKpiLabel}>
+            <Box
+              key={item.label}
+              className={cn(
+                surfaceChrome.planUsageCard,
+                item.danger && surfaceChrome.planUsageCardDanger,
+              )}
+            >
+              <Text as="span" className={surfaceChrome.planUsageLabel}>
                 {item.label}
+                {item.comingSoon ? (
+                  <Badge variant="warning" className={surfaceChrome.planComingSoon}>
+                    Coming soon
+                  </Badge>
+                ) : null}
               </Text>
               <Text
                 as="span"
                 className={cn(
-                  accountingChrome.overviewKpiValue,
-                  item.danger && accountingChrome.overviewKpiValueWarning,
+                  surfaceChrome.planUsageValue,
+                  item.danger && surfaceChrome.planUsageValueDanger,
                 )}
               >
                 {item.value}
               </Text>
+              {item.hint ? (
+                <Text as="span" variant="caption" color="secondary">
+                  {item.hint}
+                </Text>
+              ) : null}
             </Box>
           ))}
         </Box>
       </Stack>
 
+      {features ? (
+        <Stack gap="sm">
+          <Box className={surfaceChrome.planSectionHeader}>
+            <Text as="h3" className={surfaceChrome.planSectionTitle}>
+              What your plan includes
+            </Text>
+          </Box>
+          <Box className={surfaceChrome.planFeaturePanel}>
+            {features.included.map((feature) => (
+              <Box key={feature} className={surfaceChrome.planFeatureItem}>
+                <Box as="span" className={surfaceChrome.planFeatureIcon}>
+                  <Check size={14} strokeWidth={3} aria-hidden />
+                </Box>
+                <Text as="span" className={surfaceChrome.planFeatureLabel}>
+                  {FEATURE_LABELS[feature]}
+                </Text>
+              </Box>
+            ))}
+            {features.locked.map((feature) => (
+              <Box
+                key={feature}
+                className={cn(
+                  surfaceChrome.planFeatureItem,
+                  surfaceChrome.planFeatureItemLocked,
+                  feature === lockedFeature && surfaceChrome.planFeatureItemHighlight,
+                )}
+              >
+                <Box
+                  as="span"
+                  className={cn(surfaceChrome.planFeatureIcon, surfaceChrome.planFeatureIconLocked)}
+                >
+                  <Lock size={12} aria-hidden />
+                </Box>
+                <Text as="span" className={surfaceChrome.planFeatureLabel}>
+                  {FEATURE_LABELS[feature]}
+                </Text>
+                <Badge variant={feature === lockedFeature ? 'warning' : 'neutral'}>Upgrade</Badge>
+              </Box>
+            ))}
+          </Box>
+        </Stack>
+      ) : null}
+
+      {canBuyAddOnsAlone(status) ? (
+        <AddOnTopUpSection status={status} onBuy={handleBuyAddOn} />
+      ) : null}
+
       <Stack gap="sm">
         <Box className={surfaceChrome.planSectionHeader}>
-          <Text as="h3" className={surfaceChrome.inviteSectionTitle}>
+          <Text as="h3" className={surfaceChrome.planSectionTitle}>
             {status.planExpired || status.trialExpired ? 'Choose a plan' : 'Available plans'}
           </Text>
           <Text variant="caption" color="secondary">
@@ -180,7 +290,8 @@ export function PlanStatusPage() {
           currentPlanId={status.trial ? null : status.planId}
           onSelectPlan={handleSelectPlan}
           ctaLabel={status.planExpired || status.trialExpired ? 'Select plan' : 'Upgrade'}
-          showTrialBadge
+          showTrialBadge={status.trialAvailable === true}
+          planOptions={status.planOptions}
         />
       </Stack>
 

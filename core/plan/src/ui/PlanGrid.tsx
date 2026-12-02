@@ -1,58 +1,85 @@
-import type { PlanResponse } from '@inventory-platform/plan/types';
+import { Check } from 'lucide-react';
+import type { PlanFeature, PlanOptionResponse, PlanResponse } from '@inventory-platform/plan/types';
 import {
   Badge,
   Box,
   Button,
   Text,
-  chartChrome,
+  VisuallyHidden,
   surfaceChrome,
   cn,
 } from '@inventory-platform/ui-kit';
+import {
+  COMING_SOON_FEATURES,
+  FEATURE_LABELS,
+  formatRupees,
+  planListPriceLabel,
+  planYearlyPrice,
+  plansForSelection,
+  type PlanFeatureLine,
+} from './planPricing';
+import { trialLabel } from './trialLabel';
+import { planCardCta } from './planCardCta';
 
-const EXTRA_USER_PLAN = 'Extra User Plan';
-const EXTRA_SHOP_PLAN = 'Extra Shop Plan';
-const EXTRA_PLANS = [EXTRA_USER_PLAN, EXTRA_SHOP_PLAN];
-const POPULAR_PLAN = 'Silver';
+const FEATURE_ORDER = Object.keys(FEATURE_LABELS) as PlanFeature[];
 
-export function buildPlanFeatures(plan: PlanResponse): string[] {
-  if (EXTRA_PLANS.includes(plan.planName)) {
-    if (plan.bestFor) {
-      return [plan.bestFor];
-    }
+/** The backend decides which plan is highlighted. */
+export function isMostPopular(plan: PlanResponse): boolean {
+  return plan.badge === 'MOST_POPULAR';
+}
 
-    const price = (plan.arcPrice ?? plan.price)?.toLocaleString('en-IN') ?? '0';
-    return [`₹${price} per year`];
-  }
-
-  const features: string[] = [];
+/** Card lines in a fixed order; SMS / WhatsApp allowances and MARKETING are tagged coming soon. */
+export function buildPlanFeatures(plan: PlanResponse): PlanFeatureLine[] {
+  const features: PlanFeatureLine[] = [];
+  const add = (label: string, comingSoon = false) =>
+    features.push(comingSoon ? { label, comingSoon } : { label });
 
   if (plan.unlimited) {
-    features.push('Unlimited billing', 'Unlimited SMS', 'Unlimited WhatsApp');
+    add('Unlimited billing');
+    add('Unlimited SMS', true);
+    add('Unlimited WhatsApp', true);
     return features;
   }
 
-  if (plan.billingLimit != null) {
-    features.push(`Billing cap ₹${(plan.billingLimit / 100000).toFixed(1)}L/month`);
+  // A capped plan: the API words the monthly limit ("₹1.5L").
+  if (plan.billingLimit != null && plan.billingLimitLabel) {
+    add(`Billing cap ${plan.billingLimitLabel}/month`);
   }
 
   if (plan.billCountLimit != null) {
-    features.push(`${plan.billCountLimit} bills/month`);
+    add(`${plan.billCountLimit} bills/month`);
   }
 
-  if (plan.smsLimit != null && plan.smsLimit > 0) {
-    features.push(`${plan.smsLimit} SMS/month`);
-  } else {
-    features.push('No SMS');
+  // A null limit is unmetered on the backend, not "none".
+  if (plan.smsLimit != null) {
+    if (plan.smsLimit > 0) add(`${plan.smsLimit} SMS/month`, true);
+    else add('No SMS');
   }
 
-  if (plan.whatsappLimit != null && plan.whatsappLimit > 0) {
-    features.push(`${plan.whatsappLimit} WhatsApp/month`);
-  } else {
-    features.push('No WhatsApp');
+  if (plan.whatsappLimit != null) {
+    if (plan.whatsappLimit > 0) add(`${plan.whatsappLimit} WhatsApp/month`, true);
+    else add('No WhatsApp');
   }
 
   if (plan.userLimit != null) {
-    features.push(`${plan.userLimit} user${plan.userLimit > 1 ? 's' : ''}`);
+    add(`${plan.userLimit} user${plan.userLimit > 1 ? 's' : ''}`);
+  } else if (plan.code) {
+    add('Unlimited users');
+  }
+
+  if (plan.roleLimit != null) {
+    add(`${plan.roleLimit} staff role${plan.roleLimit === 1 ? '' : 's'}`);
+  }
+
+  if (plan.ocrLimit != null) {
+    add(`${plan.ocrLimit.toLocaleString('en-IN')} OCR invoices/month`);
+  }
+
+  // The API sends features as a set, so list them in one fixed order on every card.
+  for (const feature of FEATURE_ORDER) {
+    if (plan.features?.includes(feature)) {
+      add(FEATURE_LABELS[feature], COMING_SOON_FEATURES.includes(feature));
+    }
   }
 
   return features;
@@ -64,6 +91,8 @@ export interface PlanGridProps {
   onSelectPlan?: (plan: PlanResponse) => void;
   ctaLabel?: string;
   showTrialBadge?: boolean;
+  /** Plan status `planOptions`: the API's action per plan. Without it `ctaLabel` is used. */
+  planOptions?: PlanOptionResponse[] | null;
 }
 
 function PlanTile({
@@ -73,6 +102,7 @@ function PlanTile({
   onSelectPlan,
   ctaLabel,
   showTrialBadge,
+  option,
 }: {
   plan: PlanResponse;
   isCurrent: boolean;
@@ -80,9 +110,11 @@ function PlanTile({
   onSelectPlan?: (plan: PlanResponse) => void;
   ctaLabel: string;
   showTrialBadge: boolean;
+  option?: PlanOptionResponse;
 }) {
+  const cta = planCardCta(option, ctaLabel, isCurrent);
   const features = buildPlanFeatures(plan);
-  const isExtra = EXTRA_PLANS.includes(plan.planName);
+  const listPriceLabel = planListPriceLabel(plan);
 
   return (
     <Box
@@ -92,45 +124,60 @@ function PlanTile({
         !isCurrent && isPopular && surfaceChrome.planCardHighlight,
       )}
     >
+      {!isCurrent && isPopular ? (
+        <Text as="span" className={surfaceChrome.planCardPopularPill}>
+          Most popular
+        </Text>
+      ) : null}
       <Box className={surfaceChrome.planCardBody}>
         <Box className={surfaceChrome.planCardTop}>
           {isCurrent ? <Badge variant="success">Current</Badge> : null}
-          {!isCurrent && isPopular ? <Badge variant="info">Most popular</Badge> : null}
-          {showTrialBadge && !isExtra ? <Badge variant="neutral">30-day trial</Badge> : null}
+          {showTrialBadge ? <Badge variant="neutral">{trialLabel(plan.trialDays)}</Badge> : null}
         </Box>
 
         <Text as="h3" className={surfaceChrome.planCardName}>
           {plan.planName}
         </Text>
 
-        {!isExtra ? (
-          <Text as="p" className={surfaceChrome.planCardBestFor}>
-            {plan.bestFor || 'For your business'}
-          </Text>
-        ) : null}
+        <Text as="p" className={surfaceChrome.planCardBestFor}>
+          {plan.bestFor || 'For your business'}
+        </Text>
 
         <Box className={surfaceChrome.planCardPriceRow}>
+          {listPriceLabel ? (
+            <Text as="s" className={surfaceChrome.planCardListPrice}>
+              <VisuallyHidden>Was </VisuallyHidden>
+              {listPriceLabel}
+            </Text>
+          ) : null}
           <Text as="p" className={surfaceChrome.planCardPrice}>
-            ₹{(plan.arcPrice ?? plan.price)?.toLocaleString('en-IN') ?? 0}
+            {formatRupees(planYearlyPrice(plan))}
           </Text>
           <Text as="span" className={surfaceChrome.planCardPeriod}>
-            {plan.planName === EXTRA_USER_PLAN ? '/user/year' : '/year'}
+            /year
           </Text>
         </Box>
 
-        {!isExtra && plan.price != null && plan.price > 0 ? (
+        {plan.price != null && plan.price > 0 ? (
           <Text as="p" className={surfaceChrome.planCardOneTime}>
-            One-time ₹{plan.price.toLocaleString('en-IN')} with support
+            One-time {formatRupees(plan.price)} with support
           </Text>
         ) : null}
 
         <Box className={surfaceChrome.planCardFeatures}>
           {features.map((feature) => (
-            <Box key={feature} className={surfaceChrome.planCardFeature}>
-              <Text as="span" className={surfaceChrome.planCardCheck} aria-hidden>
-                ✓
+            <Box key={feature.label} className={surfaceChrome.planCardFeature}>
+              <Box as="span" className={surfaceChrome.planCardCheck} aria-hidden>
+                <Check size={11} strokeWidth={3} />
+              </Box>
+              <Text as="span">
+                {feature.label}
+                {feature.comingSoon ? (
+                  <Badge variant="warning" className={surfaceChrome.planComingSoon}>
+                    Coming soon
+                  </Badge>
+                ) : null}
               </Text>
-              <Text as="span">{feature}</Text>
             </Box>
           ))}
         </Box>
@@ -141,14 +188,21 @@ function PlanTile({
               type="button"
               variant={isCurrent ? 'outline' : isPopular ? 'solid' : 'outline'}
               fullWidth
-              disabled={isCurrent}
+              disabled={cta.disabled}
               onClick={() => onSelectPlan(plan)}
             >
-              {isCurrent ? 'Current plan' : ctaLabel}
+              {cta.label}
             </Button>
           </Box>
         ) : null}
       </Box>
+      {onSelectPlan && cta.note ? (
+        <Box className={surfaceChrome.planCardNote}>
+          <Text variant="caption" color="secondary">
+            {cta.note}
+          </Text>
+        </Box>
+      ) : null}
     </Box>
   );
 }
@@ -159,46 +213,24 @@ export function PlanGrid({
   onSelectPlan,
   ctaLabel = 'Get Started',
   showTrialBadge = true,
+  planOptions,
 }: PlanGridProps) {
-  const corePlans = plans.filter((plan) => !EXTRA_PLANS.includes(plan.planName));
-  const addonPlans = plans.filter((plan) => EXTRA_PLANS.includes(plan.planName));
-
   return (
     <Box className={surfaceChrome.planGridWrap}>
-      <Box display="grid" gap="md" width="full" className={chartChrome.autoGridFillWide}>
-        {corePlans.map((plan) => (
+      <Box display="grid" gap="md" width="full" className={surfaceChrome.planCardGrid}>
+        {plansForSelection(plans).map((plan) => (
           <PlanTile
             key={plan.id}
             plan={plan}
             isCurrent={currentPlanId != null && plan.id === currentPlanId}
-            isPopular={plan.planName === POPULAR_PLAN}
+            isPopular={isMostPopular(plan)}
             onSelectPlan={onSelectPlan}
             ctaLabel={ctaLabel}
             showTrialBadge={showTrialBadge}
+            option={planOptions?.find((o) => o.planId === plan.id)}
           />
         ))}
       </Box>
-
-      {addonPlans.length > 0 ? (
-        <Box className={surfaceChrome.planGridWrap}>
-          <Text as="h4" className={surfaceChrome.planGridAddonsTitle}>
-            Add-ons
-          </Text>
-          <Box display="grid" gap="md" width="full" className={chartChrome.autoGridFillWide}>
-            {addonPlans.map((plan) => (
-              <PlanTile
-                key={plan.id}
-                plan={plan}
-                isCurrent={currentPlanId != null && plan.id === currentPlanId}
-                isPopular={false}
-                onSelectPlan={onSelectPlan}
-                ctaLabel={ctaLabel === 'Upgrade' ? 'Add' : ctaLabel}
-                showTrialBadge={false}
-              />
-            ))}
-          </Box>
-        </Box>
-      ) : null}
     </Box>
   );
 }

@@ -162,6 +162,21 @@ describe('accessNav HR gating', () => {
   });
 });
 
+describe('accessNav plan pages', () => {
+  it('opens My Plan, Payment and Referrals with the paymentPlan module only', () => {
+    const allowed = access(null);
+    allowed.modules.paymentPlan = true;
+    for (const path of [
+      '/dashboard/plan-status',
+      '/dashboard/plan-payment',
+      '/dashboard/referrals',
+    ]) {
+      expect(canAccessDashboardPath(path, allowed)).toBe(true);
+      expect(canAccessDashboardPath(path, access(null))).toBe(false);
+    }
+  });
+});
+
 // Feature: worker-app, R2.1, R2.2, R2.5: a WORKER login sees My HR and nothing else.
 describe('accessNav for a WORKER login', () => {
   const STAFF_GROUPS: DashboardMenuGroup[] = [

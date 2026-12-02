@@ -220,7 +220,8 @@
 
 .variant-brand.size-lg,
 .variant-onBrand.size-lg,
-.variant-inverseOutline.size-lg {
+.variant-inverseOutline.size-lg,
+.variant-promo.size-lg {
   padding: 0.9rem 1.75rem;
   font-size: 1.05rem;
   letter-spacing: 0.01em;
@@ -287,6 +288,19 @@
 
 .variant-brand:hover:not(:disabled) {
   background: var(--sk-color-accent-hover);
+}
+
+/* Brochure amber, same as the "Most popular" pill: the one headline CTA on a hero. */
+.variant-promo {
+  color: var(--sk-color-promo-text);
+  background: var(--sk-color-promo);
+  border-color: transparent;
+  border-radius: var(--sk-radius-full);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--sk-color-promo) 30%, transparent);
+}
+
+.variant-promo:hover:not(:disabled) {
+  background: var(--sk-color-promo-hover);
 }
 
 .variant-onBrand {

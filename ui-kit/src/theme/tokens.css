@@ -22,6 +22,13 @@
   /* Was #64748b, 4.3:1 on bg-muted; one step darker meets 4.5:1 on every light surface. */
   --sk-color-text-muted: #5f6e82;
   --sk-color-text-inverse: #ffffff;
+  /* Brochure amber for the one headline promo (promo button, "Most popular" pill). Same in both
+     themes: it always sits on its own fill with dark text. */
+  --sk-color-promo: #f59e0b;
+  --sk-color-promo-hover: #fbbf24;
+  --sk-color-promo-text: #1f2937;
+  /* Text on surfaces that stay dark in both themes (navy sale strip, My Plan hero). */
+  --sk-color-on-dark: #ffffff;
   --sk-color-border-default: #e2e8f0;
   --sk-color-border-strong: #cbd5e1;
   /* Brand aligned to sidebar navy */
@@ -236,6 +243,13 @@
   --sk-color-text-secondary: #b0b4ba;
   --sk-color-text-muted: #8b8d98;
   --sk-color-text-inverse: #111113;
+  /* Brochure amber for the one headline promo (promo button, "Most popular" pill). Same in both
+     themes: it always sits on its own fill with dark text. */
+  --sk-color-promo: #f59e0b;
+  --sk-color-promo-hover: #fbbf24;
+  --sk-color-promo-text: #1f2937;
+  /* Text on surfaces that stay dark in both themes (navy sale strip, My Plan hero). */
+  --sk-color-on-dark: #ffffff;
   /* Borders carry the separation between panels in dark mode; one step above raised. */
   --sk-color-border-default: #2e3135;
   --sk-color-border-strong: #43464c;
