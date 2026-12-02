@@ -1,5 +1,6 @@
 import { apiClient } from '@inventory-platform/api-client';
 import type { ReminderDetail, InventoryLowEvent } from '@inventory-platform/contracts';
+import { SERVER_SIGNALS, dispatchServerSignal } from '@inventory-platform/session';
 import { EVENT_ENDPOINTS } from './endpoints';
 
 export const eventsApi = {
@@ -20,6 +21,11 @@ export const eventsApi = {
       const messageEvent = event as MessageEvent;
       onInventoryLow(JSON.parse(messageEvent.data));
     });
+
+    // Name-only signals (backend `ShopSignals`): re-dispatched on `window` for domain packages.
+    for (const signal of SERVER_SIGNALS) {
+      es.addEventListener(signal, () => dispatchServerSignal(signal));
+    }
 
     es.onerror = () => {
       // Prevent default EventSource error logging noise.

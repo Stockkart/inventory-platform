@@ -6,7 +6,12 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query';
-import { useAuthStore, useNotify, useShopAccessStore } from '@inventory-platform/session';
+import {
+  onServerSignal,
+  useAuthStore,
+  useNotify,
+  useShopAccessStore,
+} from '@inventory-platform/session';
 import {
   MAX_ATTENDANCE_ROWS,
   MAX_PAYSLIP_EMAIL_LINES,
@@ -998,8 +1003,12 @@ export function useRequestProfileMutation() {
 
 // ---- notifications inbox (run F5) ----
 
-/** Poll every 60 s while a dashboard tab is visible, and on window focus (design D11). */
-export const HR_INBOX_POLL_MS = 60_000;
+/**
+ * New rows arrive live: the server's `HR_NOTIFICATIONS_CHANGED` signal on the shop stream makes
+ * the inbox fetch at once. The poll (while a tab is visible) and the fetch on window focus are the
+ * fallback for a dropped stream or a second backend instance, so they can be slow.
+ */
+export const HR_INBOX_POLL_MS = 5 * 60_000;
 /** Rows kept on screen; older ones drop off (the server keeps them 90 days). */
 const HR_INBOX_KEEP = 50;
 
@@ -1044,6 +1053,14 @@ export function useHrInbox(enabled = true) {
     // Keep the cursor while the user moves between HR pages.
     gcTime: 30 * 60_000,
   });
+
+  // Live: fetch as soon as the server says a row was added for this shop.
+  useEffect(() => {
+    if (!shopId || !enabled) return undefined;
+    return onServerSignal('HR_NOTIFICATIONS_CHANGED', () => {
+      void queryClient.invalidateQueries({ queryKey: key });
+    });
+  }, [shopId, enabled, queryClient, key]);
 
   const setRead = useCallback(
     (ids: 'all' | string) =>
