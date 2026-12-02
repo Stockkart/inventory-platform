@@ -1,6 +1,8 @@
 import { apiClient } from '@inventory-platform/api-client';
 import type { ApiResponse } from '@inventory-platform/contracts';
 import type {
+  BulkHolidaysResponse,
+  HolidayImportPreviewResponse,
   HolidayResponse,
   HrRolePermissionsResponse,
   HrSettingsResponse,
@@ -11,6 +13,7 @@ import type {
   UpdateHrRolePermissionsRequest,
   UpdateHrSettingsRequest,
 } from '@inventory-platform/hr/types';
+import { downloadHrBlob, type HrFile } from './download';
 import { HR_ENDPOINTS } from './endpoints';
 
 /** HR settings, holidays, leave types, role grid and setup status (`HrSettingsController` & co). */
@@ -78,6 +81,31 @@ export const hrSettingsApi = {
     const response = await apiClient.put<ApiResponse<HolidayResponse>>(
       HR_ENDPOINTS.HOLIDAY_BY_ID(id),
       body,
+    );
+    return response.data;
+  },
+
+  /** Excel template with Date and Name and three example holidays of `year` (MANAGE_SETTINGS). */
+  downloadHolidayTemplate: (year: number): Promise<HrFile> =>
+    downloadHrBlob(HR_ENDPOINTS.HOLIDAY_TEMPLATE, { year: String(year) }, `holidays-${year}.xlsx`),
+
+  /** What an uploaded .xlsx would add; nothing is saved (MANAGE_SETTINGS). */
+  previewHolidayImport: async (file: File): Promise<HolidayImportPreviewResponse> => {
+    const form = new FormData();
+    form.append('file', file);
+    const response = await apiClient.post<ApiResponse<HolidayImportPreviewResponse>>(
+      HR_ENDPOINTS.HOLIDAY_IMPORT_PREVIEW,
+      form,
+      { headers: { 'Content-Type': 'multipart/form-data' } },
+    );
+    return response.data;
+  },
+
+  /** Adds every date that is not a holiday yet and skips the rest (MANAGE_SETTINGS). */
+  bulkCreateHolidays: async (holidays: SaveHolidayRequest[]): Promise<BulkHolidaysResponse> => {
+    const response = await apiClient.post<ApiResponse<BulkHolidaysResponse>>(
+      HR_ENDPOINTS.HOLIDAYS_BULK,
+      { holidays },
     );
     return response.data;
   },

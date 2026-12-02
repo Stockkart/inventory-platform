@@ -60,11 +60,9 @@ describe('HrPermissionGridEditor', () => {
     expect(screen.getByText('Also gives view salaries and view employees')).toBeInTheDocument();
   });
 
-  it('has a Self check-in row with no dependencies', async () => {
-    const user = userEvent.setup();
-    render(<Harness initial={{ CASHIER: [] }} />);
-    await user.click(box('Self check-in', 'Cashier'));
-    expect(box('Self check-in', 'Cashier')).toBeChecked();
+  it('has no Self check-in row: browser check-in was removed (hr-improvements R4)', () => {
+    render(<Harness initial={{ CASHIER: ['SELF_CHECK_IN'] }} />);
+    expect(screen.queryByRole('checkbox', { name: 'Self check-in, Cashier' })).toBeNull();
     expect(box('View all attendance', 'Cashier')).not.toBeChecked();
   });
 });

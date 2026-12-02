@@ -13,6 +13,9 @@ export const HR_ENDPOINTS = {
   ROLE_PERMISSIONS: '/hr/role-permissions',
   HOLIDAYS: '/hr/holidays',
   HOLIDAY_BY_ID: (id: string) => `/hr/holidays/${encodeURIComponent(id)}`,
+  HOLIDAY_TEMPLATE: '/hr/holidays/template',
+  HOLIDAY_IMPORT_PREVIEW: '/hr/holidays/import/preview',
+  HOLIDAYS_BULK: '/hr/holidays/bulk',
   LEAVE_TYPES: '/hr/leave-types',
   LEAVE_TYPE_BY_ID: (id: string) => `/hr/leave-types/${encodeURIComponent(id)}`,
   EMPLOYEES: '/hr/employees',
@@ -47,7 +50,7 @@ export const HR_ENDPOINTS = {
   ATTENDANCE_MARK_UNMARKED_PRESENT: '/hr/attendance/mark-unmarked-present',
   ATTENDANCE_MONTH: '/hr/attendance/month',
   ATTENDANCE_HISTORY: '/hr/attendance/history',
-  // Attendance capture: punches and self check-in.
+  // Attendance capture: punches.
   ATTENDANCE_PUNCHES: '/hr/attendance/punches',
   LEAVE_REQUESTS: '/hr/leave-requests',
   LEAVE_PREVIEW: '/hr/leave-requests/preview',
@@ -86,7 +89,6 @@ export const HR_ENDPOINTS = {
   ME_LEAVE_REQUESTS: '/hr/me/leave-requests',
   ME_LEAVE_CANCEL: (id: string) => `/hr/me/leave-requests/${encodeURIComponent(id)}/cancel`,
   ME_PAYSLIPS: '/hr/me/payslips',
-  ME_CHECK_IN: '/hr/me/check-in',
   ME_PUNCHES: '/hr/me/punches',
   // The linked employee's own Attendance app pairing (R2.13); `pairedBy` comes back as "self".
   ME_PAIRING: '/hr/me/pairing',

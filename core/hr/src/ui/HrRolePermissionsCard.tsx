@@ -34,9 +34,13 @@ function rowsEqual(a: Rows, b: Rows) {
   return HR_GRID_ROLES.every((r) => (a[r] ?? []).join() === (b[r] ?? []).join());
 }
 
-/** "Needs View all attendance" style hint for permissions that depend on others. */
+/**
+ * "Needs View all attendance" style hint for permissions that depend on others. Self check-in is
+ * not offered any more: check-in from the browser was removed (hr-improvements R4). A role that
+ * already has it keeps it in the saved grid; it no longer does anything.
+ */
 function permissionRows(requires: HrRequiresMap) {
-  return HR_PERMISSIONS.map((id) => {
+  return HR_PERMISSIONS.filter((id) => id !== 'SELF_CHECK_IN').map((id) => {
     const needs = requires[id] ?? [];
     return {
       id,

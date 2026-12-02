@@ -10,6 +10,7 @@ import {
 } from './employee-validation';
 import {
   employeeToForm,
+  designationFromRole,
   fillFromLogin,
   formToRequest,
   linkRequest,
@@ -221,6 +222,46 @@ describe('Add from your team (run F9)', () => {
 
     const none = fillFromLogin(two, mohan, null);
     expect([none.name, none.phone, none.email]).toEqual(['Sita Devi', '', '']);
+  });
+});
+
+describe('designation from the shop role (hr-improvements R2)', () => {
+  const cashier = { userId: 'u9', name: 'Sita', role: 'CASHIER' };
+  const manager = { userId: 'u7', name: 'Mohan', role: 'MANAGER' };
+  const worker = { userId: 'u5', name: 'Ravi', role: 'WORKER' };
+
+  it('maps staff roles and gives a worker or an unknown role nothing', () => {
+    expect(['OWNER', 'ADMIN', 'MANAGER', 'CASHIER'].map(designationFromRole)).toEqual([
+      'Owner',
+      'Admin',
+      'Manager',
+      'Cashier',
+    ]);
+    expect([
+      designationFromRole('WORKER'),
+      designationFromRole(null),
+      designationFromRole('X'),
+    ]).toEqual(['', '', '']);
+  });
+
+  it('fills the designation on "Add from your team" like the other login fields', () => {
+    const empty = employeeToForm(employee({ name: '', designation: null }));
+    const one = fillFromLogin(empty, null, cashier);
+    expect(one.designation).toBe('Cashier');
+    expect(fillFromLogin(one, cashier, manager).designation).toBe('Manager');
+    expect(fillFromLogin(one, cashier, worker).designation).toBe('');
+    const typed = { ...one, designation: 'Senior cashier' };
+    expect(fillFromLogin(typed, cashier, manager).designation).toBe('Senior cashier');
+  });
+
+  it('linking fills an empty designation only', () => {
+    const none = employee({ designation: null });
+    expect(linkRequest(none, 'u7', true, manager).designation).toBe('Manager');
+    expect(linkRequest(employee({ designation: 'Cook' }), 'u7', true, manager).designation).toBe(
+      'Cook',
+    );
+    expect(linkRequest(none, 'u5', true, worker).designation).toBeNull();
+    expect(linkRequest(none, null, true, manager).designation).toBeNull();
   });
 });
 

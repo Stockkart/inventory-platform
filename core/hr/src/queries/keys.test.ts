@@ -46,7 +46,6 @@ describe('hrKeys', () => {
     ['meLeave', hrKeys.meLeave(SHOP, '2026')],
     ['meLeavePreview', hrKeys.meLeavePreview(SHOP, { leaveTypeId: 't1', from: 'a', to: 'b' })],
     ['mePayslips', hrKeys.mePayslips(SHOP)],
-    ['meCheckIn', hrKeys.meCheckIn(SHOP)],
     ['mePairing', hrKeys.mePairing(SHOP)],
     ['notifications', hrKeys.notifications(SHOP)],
     ['joinRequests', hrKeys.joinRequests(SHOP)],
@@ -125,7 +124,6 @@ describe('hrKeys', () => {
       hrKeys.meAttendance(SHOP, '2026-10'),
       hrKeys.meLeave(SHOP),
       hrKeys.mePayslips(SHOP),
-      hrKeys.meCheckIn(SHOP),
       hrKeys.mePairing(SHOP),
     ]) {
       expect(key.slice(0, me.length)).toEqual([...me]);

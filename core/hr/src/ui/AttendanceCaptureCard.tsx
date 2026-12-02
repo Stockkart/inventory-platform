@@ -29,7 +29,6 @@ import { useUpdateHrSettingsMutation } from '../queries/hooks';
 import { getCurrentPosition } from './currentPosition';
 
 interface Draft {
-  selfCheckIn: boolean;
   biometricApp: boolean;
   locationCheck: boolean;
   radius: string;
@@ -48,7 +47,6 @@ export const BIOMETRIC_NO_LOCATION_WARNING =
 function draftFrom(s: HrSettingsResponse): Draft {
   const c = s.attendanceCapture;
   return {
-    selfCheckIn: c?.selfCheckIn ?? false,
     biometricApp: c?.biometricApp ?? false,
     locationCheck: c?.locationCheck ?? false,
     radius: String(c?.radiusMetres ?? DEFAULT_RADIUS_METRES),
@@ -74,9 +72,10 @@ export interface AttendanceCaptureCardProps {
 }
 
 /**
- * "Attendance" card of HR settings (R1, R3; HR-module R1): self check-in, biometric app
- * check-in, location check, the shop's location and radius, and what happens outside it. Saved
- * on its own, as a partial settings update.
+ * "Attendance" card of HR settings (R1, R3; HR-module R1): biometric app check-in, location
+ * check, the shop's location and radius, and what happens outside it. Saved on its own, as a
+ * partial settings update. Check-in from the browser (My HR) was removed (hr-improvements R4),
+ * so its switch is gone and the location check applies to the app only.
  */
 export function AttendanceCaptureCard({ settings, readOnly }: AttendanceCaptureCardProps) {
   const [draft, setDraft] = useState<Draft>(() => draftFrom(settings));
@@ -91,19 +90,15 @@ export function AttendanceCaptureCard({ settings, readOnly }: AttendanceCaptureC
   // A first save would also store the default working rules, so those come first.
   const disabled = readOnly || !settings.saved || save.isPending || locating;
   const hasShop = settings.attendanceCapture?.shopLat != null;
-  // The location check limits both My HR check-in and app punches (D5), so it is available
-  // while either is on; it is saved as off when neither is.
-  const anyCheckIn = draft.selfCheckIn || draft.biometricApp;
-  const locationOn = anyCheckIn && draft.locationCheck;
+  // The location check limits app punches, so it is available while the app is on and saved as
+  // off when it is not.
+  const locationOn = draft.biometricApp && draft.locationCheck;
   const pairedCount = settings.pairedEmployeeCount ?? 0;
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
-  /** Turning a check-in switch off clears Location check once neither check-in is on. */
-  const setCheckIn = (key: 'selfCheckIn' | 'biometricApp', on: boolean) =>
-    setDraft((d) => {
-      const next = { ...d, [key]: on };
-      return { ...next, locationCheck: (next.selfCheckIn || next.biometricApp) && d.locationCheck };
-    });
+  /** Turning the app off also clears Location check. */
+  const setBiometricApp = (on: boolean) =>
+    setDraft((d) => ({ ...d, biometricApp: on, locationCheck: on && d.locationCheck }));
 
   const submit = (extra: AttendanceCaptureChange, onDone: () => void) => {
     const radiusMetres = radiusOf(draft.radius);
@@ -118,7 +113,6 @@ export function AttendanceCaptureCard({ settings, readOnly }: AttendanceCaptureC
     save.mutate(
       {
         attendanceCapture: {
-          selfCheckIn: draft.selfCheckIn,
           biometricApp: draft.biometricApp,
           locationCheck: locationOn,
           radiusMetres,
@@ -162,8 +156,7 @@ export function AttendanceCaptureCard({ settings, readOnly }: AttendanceCaptureC
               Attendance
             </Text>
             <Text variant="caption" color="muted">
-              Let staff check in and out on My HR or with the Attendance app. Marking by hand always
-              works.
+              Let staff check in and out with the Stockkart Team app. Marking by hand always works.
             </Text>
           </Stack>
           {!settings.saved && !readOnly ? (
@@ -172,26 +165,13 @@ export function AttendanceCaptureCard({ settings, readOnly }: AttendanceCaptureC
             </Text>
           ) : null}
 
-          <Switch
-            label="Self check-in"
-            checked={draft.selfCheckIn}
-            disabled={disabled}
-            onChange={(e) => setCheckIn('selfCheckIn', e.target.checked)}
-          />
-          <Switch
-            label="Location check (only inside the shop)"
-            id="hr-location-check"
-            checked={locationOn}
-            disabled={disabled || !anyCheckIn}
-            onChange={(e) => set('locationCheck', e.target.checked)}
-          />
           <Stack gap="xs">
             <Switch
               label="Biometric app check-in"
               id="hr-biometric-app"
               checked={draft.biometricApp}
               disabled={disabled}
-              onChange={(e) => setCheckIn('biometricApp', e.target.checked)}
+              onChange={(e) => setBiometricApp(e.target.checked)}
             />
             <Text variant="caption" color="muted">
               Workers check in on the Attendance app with their phone’s fingerprint or face. Pair
@@ -212,6 +192,13 @@ export function AttendanceCaptureCard({ settings, readOnly }: AttendanceCaptureC
             </Text>
           </Stack>
 
+          <Switch
+            label="Location check (only inside the shop)"
+            id="hr-location-check"
+            checked={locationOn}
+            disabled={disabled || !draft.biometricApp}
+            onChange={(e) => set('locationCheck', e.target.checked)}
+          />
           {locationOn ? (
             <Stack gap="md">
               <Inline gap="sm" align="center" flexWrap>
