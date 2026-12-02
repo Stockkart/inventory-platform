@@ -32,6 +32,11 @@ const PUBLIC_ROUTE_MANIFEST: Array<
     file: `${USER_JOURNEY}/auth/routes/reset-password.tsx`,
   },
   { kind: 'route', path: 'plans', file: `${PLAN_MARKETING}/plans.tsx` },
+  // Legal pages: public, linked from the footer and sign-up, and given to Razorpay.
+  { kind: 'route', path: 'privacy', file: `${PLAN_MARKETING}/privacy.tsx` },
+  { kind: 'route', path: 'terms', file: `${PLAN_MARKETING}/terms.tsx` },
+  { kind: 'route', path: 'security', file: `${PLAN_MARKETING}/security.tsx` },
+  { kind: 'route', path: 'refund-policy', file: `${PLAN_MARKETING}/refund-policy.tsx` },
   // Stockkart Team app privacy policy: public, the URL given to Google Play.
   { kind: 'route', path: 'privacy/team-app', file: `${CORE}/hr/src/routes/team-app-privacy.tsx` },
   {

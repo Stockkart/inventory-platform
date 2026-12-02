@@ -1,4 +1,5 @@
 import { MarketingFooter, Link } from '@inventory-platform/ui-kit';
+import { LEGAL_LINKS } from '../model/legal';
 
 export function Footer() {
   return (
@@ -8,8 +9,8 @@ export function Footer() {
       copyright="© 2026 StockKart. All rights reserved."
       meta={
         <>
-          <Link href="#privacy">Privacy</Link>
-          <Link href="#terms">Terms</Link>
+          <Link href="/privacy">Privacy</Link>
+          <Link href="/terms">Terms</Link>
           <Link href="#contact">Contact</Link>
         </>
       }
@@ -38,9 +39,11 @@ export function Footer() {
           title: 'Legal',
           links: (
             <>
-              <Link href="#privacy">Privacy</Link>
-              <Link href="#terms">Terms</Link>
-              <Link href="#security">Security</Link>
+              {LEGAL_LINKS.map((link) => (
+                <Link key={link.href} href={link.href}>
+                  {link.label}
+                </Link>
+              ))}
             </>
           ),
         },
