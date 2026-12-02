@@ -1,12 +1,17 @@
 // HR notifications in the dashboard header bell (R6.9; worker-app R10.5). Moved from the per-page
-// HR inbox: polls `/me/notifications?since=` every 60 s and on focus, keeps the cursor, marks rows
+// HR inbox: fetches `/me/notifications?since=` at once on the server's live signal, and every 5 min
+// and on focus as a fallback; keeps the cursor, marks rows
 // read, links each row to its page; "Clear all" reads all and empties the bell on this device.
 import type { ReactNode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HrPermission, ShopAccess } from '@inventory-platform/access';
-import { useAuthStore, useShopAccessStore } from '@inventory-platform/session';
+import {
+  dispatchServerSignal,
+  useAuthStore,
+  useShopAccessStore,
+} from '@inventory-platform/session';
 import type { HrNotificationResponse } from '@inventory-platform/hr/types';
 import { HR_INBOX_POLL_MS } from '../queries/hooks';
 import {
@@ -87,7 +92,7 @@ afterEach(() => {
 });
 
 describe('useHrHeaderNotifications', () => {
-  it('polls every 60 s and on focus from the last cursor, newest first', async () => {
+  it('polls every 5 min and on focus from the last cursor, newest first', async () => {
     signIn(['VIEW_ATTENDANCE', 'APPROVE_LEAVE'], null);
     meApi.notifications
       .mockResolvedValueOnce({ items: [REQUESTED], cursor: T1 })
@@ -114,6 +119,22 @@ describe('useHrHeaderNotifications', () => {
       focusManager.setFocused(true);
     });
     await waitFor(() => expect(meApi.notifications).toHaveBeenNthCalledWith(3, T2));
+  });
+
+  it('fetches at once when the server signals a new HR notification', async () => {
+    signIn(['VIEW_ATTENDANCE', 'APPROVE_LEAVE'], null);
+    meApi.notifications
+      .mockResolvedValueOnce({ items: [REQUESTED], cursor: T1 })
+      .mockResolvedValueOnce({ items: [LATER], cursor: T2 });
+    const { result } = renderSource();
+    await waitFor(() => expect(result.current.items).toHaveLength(1));
+
+    // Well before the fallback poll; an unrelated window event changes nothing.
+    act(() => window.dispatchEvent(new CustomEvent('sk:server-signal', { detail: 'OTHER' })));
+    act(() => dispatchServerSignal('HR_NOTIFICATIONS_CHANGED'));
+    await waitFor(() => expect(result.current.items).toHaveLength(2));
+    expect(meApi.notifications).toHaveBeenCalledTimes(2);
+    expect(meApi.notifications).toHaveBeenNthCalledWith(2, T1);
   });
 
   it('gives a leave request its title and the leave page, and marks it read', async () => {
