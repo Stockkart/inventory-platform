@@ -193,6 +193,7 @@ export const PUNCH_FLAG_LABELS: Record<PunchFlag, string> = {
 export const PUNCH_SOURCE_LABELS: Record<PunchSource, string> = {
   SELF: 'My HR',
   BIOMETRIC_APP: 'Attendance app',
+  REQUEST: 'Approved request',
   DEVICE_FILE: 'Machine file',
   BRIDGE: 'Machine',
 };
@@ -203,6 +204,7 @@ export const ATTENDANCE_SOURCE_LABELS: Record<AttendanceSource, string> = {
   BULK_PRESENT: 'Hand',
   SELF_CHECK_IN: 'My HR',
   BIOMETRIC_APP: 'Attendance app',
+  REQUEST: 'Approved request',
 };
 
 /** Quick picks of the hand-mark reason prompt, in the order shown (R7.3). */
@@ -274,6 +276,9 @@ export const NOTIFICATION_TYPE_LABELS: Record<HrNotificationType, string> = {
   JOIN_REQUEST_APPROVED: 'Join request accepted',
   JOIN_REQUEST_REJECTED: 'Join request not accepted',
   PROFILE_REQUESTED: 'Profile details requested',
+  ATTENDANCE_REQUESTED: 'Attendance request',
+  ATTENDANCE_REQUEST_APPROVED: 'Attendance request approved',
+  ATTENDANCE_REQUEST_REJECTED: 'Attendance request not approved',
 };
 
 /** Plain words for a join request status; `"unknown"` for one this build does not know. */

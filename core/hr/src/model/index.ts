@@ -20,3 +20,4 @@ export * from './format.js';
 export * from './labels.js';
 export * from './register-filters.js';
 export * from './employee-form.js';
+export * from './attendance-request.js';

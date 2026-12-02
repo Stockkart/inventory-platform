@@ -1,6 +1,10 @@
 import { apiClient } from '@inventory-platform/api-client';
 import type { ApiResponse } from '@inventory-platform/contracts';
 import type {
+  AttendanceRequestListParams,
+  AttendanceRequestResponse,
+  AttendanceRequestsPageResponse,
+  DecideAttendanceRequestRequest,
   AttendanceHistoryResponse,
   AttendanceRowResponse,
   DailyRegisterResponse,
@@ -15,6 +19,34 @@ import { HR_ENDPOINTS } from './endpoints';
 
 /** Attendance registers and marks (`AttendanceController`). */
 export const attendanceApi = {
+  /** MARK_ATTENDANCE: workers' attendance requests, newest first, and the waiting count. */
+  requests: async (
+    params: AttendanceRequestListParams,
+  ): Promise<AttendanceRequestsPageResponse> => {
+    const query: Record<string, string> = {};
+    if (params.status) query.status = params.status;
+    if (params.page != null) query.page = String(params.page);
+    if (params.size != null) query.size = String(params.size);
+    const response = await apiClient.get<ApiResponse<AttendanceRequestsPageResponse>>(
+      HR_ENDPOINTS.ATTENDANCE_REQUESTS,
+      query,
+    );
+    return response.data;
+  },
+
+  /** MARK_ATTENDANCE: approve (times default to the asked ones) or reject with a note. */
+  decideRequest: async (
+    id: string,
+    decision: 'approve' | 'reject',
+    body: DecideAttendanceRequestRequest,
+  ): Promise<AttendanceRequestResponse> => {
+    const response = await apiClient.post<ApiResponse<AttendanceRequestResponse>>(
+      HR_ENDPOINTS.ATTENDANCE_REQUEST_DECIDE(id, decision),
+      body,
+    );
+    return response.data;
+  },
+
   /** VIEW_ATTENDANCE; `asOf` defaults to today on the server. */
   daily: async (asOf?: string): Promise<DailyRegisterResponse> => {
     const response = await apiClient.get<ApiResponse<DailyRegisterResponse>>(

@@ -39,6 +39,9 @@ import {
 } from '@inventory-platform/hr/types';
 import type {
   AddSalaryRevisionRequest,
+  AttendanceRequestListParams,
+  AttendanceRequestResponse,
+  DecideAttendanceRequestRequest,
   ApproveJoinRequestRequest,
   BulkHolidaysResponse,
   BulkJoinResult,
@@ -998,6 +1001,40 @@ export function useRequestProfileMutation() {
   return useMutation<EmployeeResponse, Error, string>({
     mutationFn: (employeeId) => joinRequestsApi.requestProfile(employeeId),
     onSuccess: (saved) => onEmployeeSaved(queryClient, shopId, saved),
+  });
+}
+
+// ---- attendance requests (team-app-requests-notices R2.3) ----
+
+/** MARK_ATTENDANCE: one page of requests; refetched live when a new one raises the HR signal. */
+export function useAttendanceRequestsQuery(params: AttendanceRequestListParams, enabled = true) {
+  const shopId = useHrShopId();
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!shopId || !enabled) return undefined;
+    return onServerSignal('HR_NOTIFICATIONS_CHANGED', () => {
+      void queryClient.invalidateQueries({ queryKey: hrKeys.attendanceRequests(shopId) });
+    });
+  }, [shopId, enabled, queryClient]);
+  return useQuery({
+    queryKey: hrKeys.attendanceRequestList(shopId, params),
+    queryFn: () => attendanceApi.requests(params),
+    enabled: Boolean(shopId) && enabled,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Approve or reject; an approval changes the register, so the whole shop's HR cache refreshes. */
+export function useDecideAttendanceRequestMutation() {
+  const shopId = useHrShopId();
+  const queryClient = useQueryClient();
+  return useMutation<
+    AttendanceRequestResponse,
+    Error,
+    { id: string; decision: 'approve' | 'reject'; body: DecideAttendanceRequestRequest }
+  >({
+    mutationFn: ({ id, decision, body }) => attendanceApi.decideRequest(id, decision, body),
+    onSettled: () => void invalidateShop(queryClient, shopId),
   });
 }
 

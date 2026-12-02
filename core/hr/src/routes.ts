@@ -26,6 +26,11 @@ export const hrRoutes: RouteModule = {
       lazy: () => import('./routes/attendance'),
     },
     {
+      path: 'attendance/requests',
+      file: 'routes/attendance-requests.tsx',
+      lazy: () => import('./routes/attendance-requests'),
+    },
+    {
       path: 'attendance/month',
       file: 'routes/attendance-month.tsx',
       lazy: () => import('./routes/attendance-month'),

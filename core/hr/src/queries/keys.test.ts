@@ -49,6 +49,8 @@ describe('hrKeys', () => {
     ['mePairing', hrKeys.mePairing(SHOP)],
     ['notifications', hrKeys.notifications(SHOP)],
     ['joinRequests', hrKeys.joinRequests(SHOP)],
+    ['attendanceRequests', hrKeys.attendanceRequests(SHOP)],
+    ['attendanceRequestList', hrKeys.attendanceRequestList(SHOP, { status: 'PENDING' })],
     ['joinRequestList', hrKeys.joinRequestList(SHOP, { status: 'PENDING', page: 0 })],
     ['joinRequest', hrKeys.joinRequest(SHOP, 'r1')],
   ];

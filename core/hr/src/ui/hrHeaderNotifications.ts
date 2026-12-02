@@ -11,6 +11,8 @@ export const HR_LEAVE_PATH = '/dashboard/hr/leave';
 export const MY_HR_PATH = '/dashboard/hr/me';
 /** The Join requests tab of the Employees page (worker-app R10.5). */
 export const HR_JOIN_REQUESTS_PATH = '/dashboard/hr/employees?tab=join-requests';
+/** Workers' requests to mark attendance (team-app-requests-notices R2.3). */
+export const HR_ATTENDANCE_REQUESTS_PATH = '/dashboard/hr/attendance/requests';
 
 /**
  * Where a row leads: approvers to the leave or join requests, requesters to their own leave. A
@@ -22,6 +24,8 @@ export function hrNotificationPath(n: HrNotificationResponse): string {
       return HR_LEAVE_PATH;
     case 'JOIN_REQUEST_RECEIVED':
       return HR_JOIN_REQUESTS_PATH;
+    case 'ATTENDANCE_REQUESTED':
+      return HR_ATTENDANCE_REQUESTS_PATH;
     default:
       return MY_HR_PATH;
   }

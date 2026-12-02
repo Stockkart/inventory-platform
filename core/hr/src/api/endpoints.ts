@@ -14,6 +14,9 @@ export const HR_ENDPOINTS = {
   HOLIDAYS: '/hr/holidays',
   HOLIDAY_BY_ID: (id: string) => `/hr/holidays/${encodeURIComponent(id)}`,
   HOLIDAY_TEMPLATE: '/hr/holidays/template',
+  ATTENDANCE_REQUESTS: '/hr/attendance-requests',
+  ATTENDANCE_REQUEST_DECIDE: (id: string, decision: 'approve' | 'reject') =>
+    `/hr/attendance-requests/${encodeURIComponent(id)}/${decision}`,
   HOLIDAY_IMPORT_PREVIEW: '/hr/holidays/import/preview',
   HOLIDAYS_BULK: '/hr/holidays/bulk',
   LEAVE_TYPES: '/hr/leave-types',
