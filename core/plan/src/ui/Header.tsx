@@ -41,13 +41,13 @@ export function Header({ banner }: HeaderProps = {}) {
 
         {!isMobile ? (
           <Box as="nav" display="flex" gap="lg" align="center" justify="center">
-            <Link href="#features" tone="nav">
+            <Link href="/#features" tone="nav">
               Features
             </Link>
-            <Link href="#pricing" tone="nav">
+            <Link href="/plans" tone="nav">
               Pricing
             </Link>
-            <Link href="#about" tone="nav">
+            <Link href="/about" tone="nav">
               About
             </Link>
           </Box>

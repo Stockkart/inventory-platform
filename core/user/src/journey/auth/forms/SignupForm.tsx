@@ -221,8 +221,14 @@ export function SignupForm() {
               className={cn(journeyChrome.authCheckbox, journeyChrome.authConsent)}
               label={
                 <>
-                  I agree to the <UiLink href="#terms">Terms of Service</UiLink> and{' '}
-                  <UiLink href="#privacy">Privacy Policy</UiLink>
+                  I agree to the{' '}
+                  <UiLink href="/terms" target="_blank" rel="noopener noreferrer">
+                    Terms of Service
+                  </UiLink>{' '}
+                  and{' '}
+                  <UiLink href="/privacy" target="_blank" rel="noopener noreferrer">
+                    Privacy Policy
+                  </UiLink>
                 </>
               }
             />
