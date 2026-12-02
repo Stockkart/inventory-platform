@@ -49,7 +49,6 @@ import {
 } from '../queries/hooks';
 import { AskLeaveModal } from '../ui/AskLeaveModal';
 import { AttendanceCalendar } from '../ui/AttendanceCalendar';
-import { CheckInCard } from '../ui/CheckInCard';
 import { paymentText } from '../ui/EmployeeProfileTab';
 import { LeaveBalancesTable } from '../ui/LeaveBalancesTable';
 import { LeaveRequestsTable } from '../ui/LeaveRequestsTable';
@@ -288,7 +287,6 @@ export function MyHrPage() {
   return (
     <Stack gap="lg">
       <PageHeader description="Your own attendance, leave and payslips." />
-      <CheckInCard />
       {/* Own Attendance app pairing (R2.13); the card renders only for a linked employee. */}
       <MyPairingCard />
       {profile.error ? <Alert variant="danger">{profile.error.message}</Alert> : null}

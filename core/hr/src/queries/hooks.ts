@@ -13,8 +13,6 @@ import {
   chunkRows,
   type AdvanceResponse,
   type AttendanceRowResponse,
-  type SelfCheckInRequest,
-  type SelfCheckInResponse,
   type PayrollLineResponse,
   type PayrollRunResponse,
   type RecordAdvanceRequest,
@@ -37,6 +35,7 @@ import {
 import type {
   AddSalaryRevisionRequest,
   ApproveJoinRequestRequest,
+  BulkHolidaysResponse,
   BulkJoinResult,
   EmployeeListParams,
   EmployeeResponse,
@@ -156,6 +155,16 @@ export function useSaveHolidayMutation() {
   return useMutation<HolidayResponse, Error, { id?: string; body: SaveHolidayRequest }>({
     mutationFn: ({ id, body }) =>
       id ? hrSettingsApi.updateHoliday(id, body) : hrSettingsApi.createHoliday(body),
+    onSuccess: () => void invalidateShop(queryClient, shopId),
+  });
+}
+
+/** Bulk save of an import preview's New rows. */
+export function useBulkCreateHolidaysMutation() {
+  const shopId = useHrShopId();
+  const queryClient = useQueryClient();
+  return useMutation<BulkHolidaysResponse, Error, SaveHolidayRequest[]>({
+    mutationFn: (holidays) => hrSettingsApi.bulkCreateHolidays(holidays),
     onSuccess: () => void invalidateShop(queryClient, shopId),
   });
 }
@@ -784,29 +793,6 @@ export function useCancelMyLeaveMutation() {
   return useMutation<LeaveRequestResponse, Error, string>({
     mutationFn: (id) => meApi.cancelLeave(id),
     onSettled: () => void invalidateMyLeave(queryClient, shopId),
-  });
-}
-
-export function useMyCheckInQuery(enabled = true) {
-  const shopId = useHrShopId();
-  return useQuery({
-    queryKey: hrKeys.meCheckIn(shopId),
-    queryFn: () => meApi.checkInStatus(),
-    enabled: Boolean(shopId) && enabled,
-  });
-}
-
-/** A punch changes own status and own attendance; registers too (a manager may be looking). */
-export function useCheckInMutation() {
-  const shopId = useHrShopId();
-  const queryClient = useQueryClient();
-  return useMutation<SelfCheckInResponse, Error, SelfCheckInRequest>({
-    mutationFn: (body) => meApi.checkIn(body),
-    onSuccess: (status) => {
-      queryClient.setQueryData(hrKeys.meCheckIn(shopId), status);
-      void queryClient.invalidateQueries({ queryKey: hrKeys.me(shopId) });
-      void queryClient.invalidateQueries({ queryKey: hrKeys.attendance(shopId) });
-    },
   });
 }
 

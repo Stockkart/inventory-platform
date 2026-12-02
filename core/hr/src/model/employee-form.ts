@@ -107,13 +107,21 @@ export function formToRequest(
   return body;
 }
 
-/** PUT body that changes only the login link and keeps every other field as stored. */
+/**
+ * PUT body that changes only the login link and keeps every other field as stored. Linking a
+ * login to an employee without a designation also fills it from the login's role (R2.2).
+ */
 export function linkRequest(
   e: EmployeeResponse,
   userId: string | null,
   withSalaries: boolean,
+  login?: LinkableLoginResponse | null,
 ): SaveEmployeeRequest {
-  return formToRequest(employeeToForm(e), {
+  const form = employeeToForm(e);
+  if (userId && login?.userId === userId && !form.designation.trim()) {
+    form.designation = designationFromRole(login.role);
+  }
+  return formToRequest(form, {
     creating: false,
     // Masked copies cannot be sent back; without the real values fall back to "keep" (null).
     withSalaries: withSalaries && !e.payHidden,
@@ -137,11 +145,24 @@ export function unlinkedLogins(
 
 const FILLED_FROM_LOGIN = ['name', 'phone', 'email'] as const;
 
+/** Shop roles shown as a designation (hr-improvements R2); a Team app WORKER gets none. */
+const ROLE_DESIGNATIONS: Readonly<Record<string, string>> = {
+  OWNER: 'Owner',
+  ADMIN: 'Admin',
+  MANAGER: 'Manager',
+  CASHIER: 'Cashier',
+};
+
+/** The designation a StockKart login's shop role gives; '' for WORKER or an unknown role. */
+export function designationFromRole(role: string | null | undefined): string {
+  return (role && ROLE_DESIGNATIONS[role.toUpperCase()]) || '';
+}
+
 /**
  * Create form after picking a login under "Add from your team" (run F9): name, phone and email
- * come from the login. A field is only replaced while it is empty or still shows what the
- * previous pick filled in, so anything the user typed stays. `next` null ("New person") clears
- * what the previous pick filled in.
+ * come from the login, and the designation from its shop role (hr-improvements R2). A field is
+ * only replaced while it is empty or still shows what the previous pick filled in, so anything
+ * the user typed stays. `next` null ("New person") clears what the previous pick filled in.
  */
 export function fillFromLogin(
   form: EmployeeFormValue,
@@ -149,10 +170,17 @@ export function fillFromLogin(
   next: LinkableLoginResponse | null,
 ): EmployeeFormValue {
   const out = { ...form };
-  for (const key of FILLED_FROM_LOGIN) {
-    const before = previous?.[key]?.trim() ?? '';
+  const fill = (
+    key: (typeof FILLED_FROM_LOGIN)[number] | 'designation',
+    before: string,
+    after: string,
+  ) => {
     const current = form[key].trim();
-    if (current === '' || current === before) out[key] = next?.[key]?.trim() ?? '';
+    if (current === '' || current === before) out[key] = after;
+  };
+  for (const key of FILLED_FROM_LOGIN) {
+    fill(key, previous?.[key]?.trim() ?? '', next?.[key]?.trim() ?? '');
   }
+  fill('designation', designationFromRole(previous?.role), designationFromRole(next?.role));
   return out;
 }

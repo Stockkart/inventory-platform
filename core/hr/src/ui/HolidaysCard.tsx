@@ -25,6 +25,7 @@ import {
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useNotify } from '@inventory-platform/session';
 import { formatDate, type HolidayResponse } from '@inventory-platform/hr/types';
+import { HolidayImportModal } from './HolidayImportModal';
 import {
   useDeleteHolidayMutation,
   useHolidaysQuery,
@@ -43,7 +44,10 @@ export interface HolidaysCardProps {
   initialYear?: number;
 }
 
-/** Shop holidays for one year (R3): add, edit, remove. Holidays are paid days. */
+/**
+ * Shop holidays for one year (R3): add one, add many from an Excel file (hr-improvements R1),
+ * edit, remove. Holidays are paid days.
+ */
 export function HolidaysCard({ readOnly, initialYear }: HolidaysCardProps) {
   const [year, setYear] = useState(() => initialYear ?? new Date().getFullYear());
   const holidays = useHolidaysQuery(year);
@@ -52,6 +56,7 @@ export function HolidaysCard({ readOnly, initialYear }: HolidaysCardProps) {
   const [draft, setDraft] = useState<HolidayDraft | null>(null);
   const [draftError, setDraftError] = useState<string | null>(null);
   const [removing, setRemoving] = useState<HolidayResponse | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
 
   const openNew = () => {
     setDraft({ date: `${year}-01-01`, name: '' });
@@ -125,9 +130,19 @@ export function HolidaysCard({ readOnly, initialYear }: HolidaysCardProps) {
                 <Icon icon={ChevronRight} size="sm" />
               </IconButton>
               {readOnly ? null : (
-                <Button type="button" size="sm" variant="solid" onClick={openNew}>
-                  Add holiday
-                </Button>
+                <>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setImportOpen(true)}
+                  >
+                    Add from Excel
+                  </Button>
+                  <Button type="button" size="sm" variant="solid" onClick={openNew}>
+                    Add holiday
+                  </Button>
+                </>
               )}
             </Inline>
           </Inline>
@@ -219,6 +234,15 @@ export function HolidaysCard({ readOnly, initialYear }: HolidaysCardProps) {
           </Stack>
         ) : null}
       </EditModal>
+
+      <HolidayImportModal
+        open={importOpen}
+        year={year}
+        onClose={() => setImportOpen(false)}
+        onAdded={(addedYear) => {
+          if (addedYear !== year && addedYear >= 2000 && addedYear <= 2100) setYear(addedYear);
+        }}
+      />
 
       <ConfirmDialog
         open={removing !== null}

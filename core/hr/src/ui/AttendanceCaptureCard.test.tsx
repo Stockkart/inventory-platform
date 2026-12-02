@@ -87,33 +87,30 @@ afterEach(() => {
 });
 
 describe('AttendanceCaptureCard', () => {
-  it('only allows location check while a check-in switch is on', async () => {
+  it('only allows location check while the app is on, and has no browser check-in (R4)', async () => {
     renderCard(BASE);
+    expect(screen.queryByLabelText('Self check-in')).toBeNull();
     const location = screen.getByLabelText('Location check (only inside the shop)');
     expect(location).toBeDisabled();
 
-    await userEvent.click(screen.getByLabelText('Self check-in'));
+    await userEvent.click(screen.getByLabelText('Biometric app check-in'));
     expect(location).toBeEnabled();
     await userEvent.click(location);
     expect(screen.getByLabelText('Radius (metres)')).toBeInTheDocument();
     expect(screen.getByText(/Phone locations can be faked/)).toBeInTheDocument();
 
-    // Turning self check-in off turns location check off too.
-    await userEvent.click(screen.getByLabelText('Self check-in'));
+    // Turning the app off turns location check off too.
+    await userEvent.click(screen.getByLabelText('Biometric app check-in'));
     expect(location).not.toBeChecked();
     expect(location).toBeDisabled();
     expect(screen.queryByLabelText('Radius (metres)')).not.toBeInTheDocument();
-
-    // The app follows the same Location check (D5), so it can be turned on for the app alone.
-    await userEvent.click(screen.getByLabelText('Biometric app check-in'));
-    expect(location).toBeEnabled();
   });
 
   it('saves the shop location from the browser and shows only its accuracy', async () => {
     const geo = mockGeolocation((ok) =>
       ok({ coords: { latitude: 12.97, longitude: 77.59, accuracy: 11.6 } } as GeolocationPosition),
     );
-    renderCard(withCapture({ selfCheckIn: true, locationCheck: true }));
+    renderCard(withCapture({ biometricApp: true, locationCheck: true }));
 
     await userEvent.click(screen.getByRole('button', { name: 'Use my current location' }));
 
@@ -121,8 +118,7 @@ describe('AttendanceCaptureCard', () => {
     expect(geo.mock.calls[0][2]).toMatchObject({ enableHighAccuracy: true, timeout: 15_000 });
     expect(api.updateSettings).toHaveBeenCalledWith({
       attendanceCapture: {
-        selfCheckIn: true,
-        biometricApp: false,
+        biometricApp: true,
         locationCheck: true,
         radiusMetres: 100,
         outsideAction: 'BLOCK',
@@ -138,7 +134,7 @@ describe('AttendanceCaptureCard', () => {
     const notifyError = vi.spyOn(useNotify, 'error');
     notifyError.mockClear();
     mockGeolocation((_ok, fail) => fail({ code: 1 } as GeolocationPositionError));
-    renderCard(withCapture({ selfCheckIn: true, locationCheck: true }));
+    renderCard(withCapture({ biometricApp: true, locationCheck: true }));
 
     await userEvent.click(screen.getByRole('button', { name: 'Use my current location' }));
 
@@ -153,7 +149,7 @@ describe('AttendanceCaptureCard', () => {
   it('checks the radius before saving', async () => {
     const notifyError = vi.spyOn(useNotify, 'error');
     notifyError.mockClear();
-    renderCard(withCapture({ selfCheckIn: true, locationCheck: true, shopLat: 1, shopLng: 2 }));
+    renderCard(withCapture({ biometricApp: true, locationCheck: true, shopLat: 1, shopLng: 2 }));
     expect(screen.getByText('Location set')).toBeInTheDocument();
     const radius = screen.getByLabelText('Radius (metres)');
 
@@ -172,8 +168,7 @@ describe('AttendanceCaptureCard', () => {
     await waitFor(() =>
       expect(api.updateSettings).toHaveBeenCalledWith({
         attendanceCapture: {
-          selfCheckIn: true,
-          biometricApp: false,
+          biometricApp: true,
           locationCheck: true,
           radiusMetres: 250,
           outsideAction: 'FLAG',
@@ -184,10 +179,9 @@ describe('AttendanceCaptureCard', () => {
   });
 
   it('is read-only without manage HR settings', () => {
-    renderCard(withCapture({ selfCheckIn: true, biometricApp: true, locationCheck: true }), true);
-    expect(screen.getByLabelText('Self check-in')).toBeDisabled();
+    renderCard(withCapture({ biometricApp: true, locationCheck: true }), true);
     expect(screen.getByLabelText('Radius (metres)')).toBeDisabled();
-    // The third switch keeps its value visible but cannot be flipped (R1.7).
+    // The app switch keeps its value visible but cannot be flipped (R1.7).
     const biometric = screen.getByLabelText('Biometric app check-in');
     expect(biometric).toBeChecked();
     expect(biometric).toBeDisabled();
@@ -195,22 +189,21 @@ describe('AttendanceCaptureCard', () => {
     expect(screen.queryByRole('button', { name: 'Save attendance' })).toBeNull();
   });
 
-  // HR-module R1.1, R1.2: the third switch, off by default, saved on its own field.
+  // HR-module R1.1, R1.2: the app switch, off by default, saved on its own field.
   it('shows Biometric app check-in off by default and saves it without touching the others', async () => {
     renderCard(BASE);
     const switches = screen.getAllByRole('checkbox');
     const biometric = screen.getByLabelText('Biometric app check-in');
     expect(biometric).not.toBeChecked();
-    // Third, below Self check-in and Location check.
-    expect(switches).toHaveLength(3);
-    expect(switches[2]).toBe(biometric);
+    // First, above Location check (browser check-in was removed, hr-improvements R4).
+    expect(switches).toHaveLength(2);
+    expect(switches[0]).toBe(biometric);
 
     await userEvent.click(biometric);
     await userEvent.click(screen.getByRole('button', { name: 'Save attendance' }));
     await waitFor(() =>
       expect(api.updateSettings).toHaveBeenCalledWith({
         attendanceCapture: {
-          selfCheckIn: false,
           biometricApp: true,
           locationCheck: false,
           radiusMetres: 100,
@@ -239,7 +232,7 @@ describe('AttendanceCaptureCard', () => {
   });
 
   it('shows no warning while the app is off or Location check is on', () => {
-    renderCard(withCapture({ selfCheckIn: true, biometricApp: false, locationCheck: false }));
+    renderCard(withCapture({ biometricApp: false, locationCheck: false }));
     expect(screen.queryByText(BIOMETRIC_NO_LOCATION_WARNING)).toBeNull();
   });
 

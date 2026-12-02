@@ -101,7 +101,6 @@ export const hrKeys = {
     [...me(shopId), 'leave-preview', params] as const,
   mePayslips: (shopId: string) => [...me(shopId), 'payslips'] as const,
   /** Check-in status only; the phone's location is never part of a key. */
-  meCheckIn: (shopId: string) => [...me(shopId), 'check-in'] as const,
   /** The linked employee's own pairing state (R2.13). */
   mePairing: (shopId: string) => [...me(shopId), 'pairing'] as const,
   /**
