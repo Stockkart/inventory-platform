@@ -41,6 +41,20 @@ export interface SalaryRevisionResponse {
   structure?: SalaryStructure | null;
 }
 
+/** `Employee.Statutory`: this person's PF / ESI / professional tax choices and ids. */
+export interface EmployeeStatutory {
+  /** Not a PF member. */
+  pfOptOut?: boolean | null;
+  /** Not in ESI. */
+  esiOptOut?: boolean | null;
+  /** No professional tax. */
+  ptExempt?: boolean | null;
+  /** 12 digits; null = not known. */
+  uan?: string | null;
+  /** 10 or 17 digits; null = not known. */
+  esiNumber?: string | null;
+}
+
 /** `EmployeeResponse`: an employee as the caller may see it. */
 export interface EmployeeResponse {
   id: string;
@@ -71,6 +85,8 @@ export interface EmployeeResponse {
   ifsc?: string | null;
   /** Full, or `ra***@okaxis` when masked. */
   upiId?: string | null;
+  /** null when hidden or never set. */
+  statutory?: EmployeeStatutory | null;
   /** True when pay was withheld from this caller (not "not set"). */
   payHidden: boolean;
   /**
@@ -130,6 +146,8 @@ export interface SaveEmployeeRequest {
   bankAccountNumber?: string | null;
   ifsc?: string | null;
   upiId?: string | null;
+  /** Needs VIEW_SALARIES; replaced as a whole, null keeps the stored value. */
+  statutory?: EmployeeStatutory | null;
   revision?: number | null;
 }
 

@@ -12,6 +12,7 @@ export * from './payroll.types.js';
 export * from './payroll-rules.js';
 export * from './payroll-cycle.js';
 export * from './salary-structure.js';
+export * from './statutory.js';
 export * from './salary-payments.js';
 export * from './me.types.js';
 export * from './attendance-draft.js';

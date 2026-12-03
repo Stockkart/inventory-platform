@@ -1,4 +1,5 @@
 import {
+  Checkbox,
   FormField,
   FormRow,
   Input,
@@ -257,6 +258,56 @@ export function EmployeeForm({
               />
             </FormField>
           ) : null}
+          <Text variant="label" as="span">
+            PF, ESI and professional tax
+          </Text>
+          <Text variant="caption" color="muted">
+            Used only when the shop switches them on in HR settings.
+          </Text>
+          <FormRow>
+            <FormField label="UAN (PF)" id={id('uan')} error={errors.uan}>
+              <Input
+                id={id('uan')}
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder="12 digits"
+                value={value.uan}
+                hasError={Boolean(errors.uan)}
+                onChange={(e) => set('uan', e.target.value)}
+                disabled={disabled}
+              />
+            </FormField>
+            <FormField label="ESI number" id={id('esi-number')} error={errors.esiNumber}>
+              <Input
+                id={id('esi-number')}
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder="10 or 17 digits"
+                value={value.esiNumber}
+                hasError={Boolean(errors.esiNumber)}
+                onChange={(e) => set('esiNumber', e.target.value)}
+                disabled={disabled}
+              />
+            </FormField>
+          </FormRow>
+          <Checkbox
+            label="Not in PF"
+            checked={value.pfOptOut}
+            onChange={(e) => set('pfOptOut', e.target.checked)}
+            disabled={disabled}
+          />
+          <Checkbox
+            label="Not in ESI"
+            checked={value.esiOptOut}
+            onChange={(e) => set('esiOptOut', e.target.checked)}
+            disabled={disabled}
+          />
+          <Checkbox
+            label="No professional tax"
+            checked={value.ptExempt}
+            onChange={(e) => set('ptExempt', e.target.checked)}
+            disabled={disabled}
+          />
         </Stack>
       ) : (
         <Text variant="caption" color="muted">

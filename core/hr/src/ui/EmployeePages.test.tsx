@@ -265,6 +265,28 @@ describe('EmployeeDetailPage', () => {
     });
   });
 
+  it('with PF on, a yearly CTC shows the month after the employer PF', async () => {
+    const user = userEvent.setup();
+    signIn(['VIEW_EMPLOYEES', 'VIEW_SALARIES', 'ADD_EDIT_EMPLOYEES']);
+    settingsApi.getSettings.mockResolvedValue({
+      saved: true,
+      revision: 1,
+      salaryStructure: null,
+      statutory: { pfEnabled: true, esiEnabled: false, ptEnabled: false, ptState: null },
+    });
+    employeesApi.get.mockResolvedValue(RAVI);
+    renderAt('/dashboard/hr/employees/e1');
+
+    await user.click(await screen.findByRole('tab', { name: 'Salary' }));
+    await user.click(screen.getByRole('button', { name: 'Change salary from month' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Yearly CTC' }));
+    await user.type(within(dialog).getByLabelText('CTC per year (₹)'), '360000');
+    expect(await within(dialog).findByRole('status')).toHaveTextContent(
+      '= ₹27,000.00 a month: CTC ÷ 12 is ₹30,000.00, less your PF ₹3,000.00.',
+    );
+  });
+
   it('gives one person their own split, and shows it in the history (S3)', async () => {
     const user = userEvent.setup();
     signIn(['VIEW_EMPLOYEES', 'VIEW_SALARIES', 'ADD_EDIT_EMPLOYEES']);

@@ -23,6 +23,7 @@ import {
 import { useNotify } from '@inventory-platform/session';
 import {
   DEFAULT_SALARY_STRUCTURE,
+  ctcPreview,
   PAY_TYPE_LABELS,
   currentMonth,
   formatInr,
@@ -90,8 +91,21 @@ export function EmployeeSalaryTab({ employee }: EmployeeSalaryTabProps) {
   const shop = settings.data?.salaryStructure ?? null;
   const shopSplits = Boolean(shop?.enabled);
   const amountNumber = Number(amount);
-  const monthly = amount.trim() && amountNumber > 0 ? monthlyRate(payType, amountNumber) : 0;
   const canSplit = payType !== 'DAILY';
+  const splitInUse = canSplit && own ? structureOf(ownDraft) : shopSplits ? shop : null;
+  // a yearly CTC pays the employer's PF and ESI out of it first (statutory T6)
+  const ctc =
+    payType === 'ANNUAL' && amountNumber > 0
+      ? ctcPreview(amountNumber, splitInUse, settings.data?.statutory, employee.statutory)
+      : null;
+  const monthly = ctc
+    ? ctc.monthly
+    : amount.trim() && amountNumber > 0
+    ? monthlyRate(payType, amountNumber)
+    : 0;
+  const statutoryOn = Boolean(
+    settings.data?.statutory?.pfEnabled || settings.data?.statutory?.esiEnabled,
+  );
   const shopParts =
     canSplit && shopSplits && shop && monthly > 0 ? structureParts(shop, monthly) : undefined;
 
@@ -229,10 +243,22 @@ export function EmployeeSalaryTab({ employee }: EmployeeSalaryTabProps) {
               onChange={(e) => setAmount(e.target.value)}
             />
           </FormField>
-          {payType === 'ANNUAL' && monthly > 0 ? (
+          {ctc && monthly > 0 ? (
             <Text variant="caption" color="secondary" role="status">
-              = {formatInr(monthly)} a month (CTC ÷ 12). Once PF and ESI are switched on, the
-              employer&apos;s share comes out of this first.
+              {ctc.employerPf + ctc.employerEsi > 0
+                ? `= ${formatInr(monthly)} a month: CTC ÷ 12 is ${formatInr(
+                    ctc.ctcMonth,
+                  )}, less your ${[
+                    ctc.employerPf ? `PF ${formatInr(ctc.employerPf)}` : null,
+                    ctc.employerEsi ? `ESI ${formatInr(ctc.employerEsi)}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' and ')}.`
+                : statutoryOn
+                ? `= ${formatInr(monthly)} a month (CTC ÷ 12).`
+                : `= ${formatInr(
+                    monthly,
+                  )} a month (CTC ÷ 12). Once PF and ESI are switched on, the employer's share comes out of this first.`}
             </Text>
           ) : null}
           {canSplit ? (

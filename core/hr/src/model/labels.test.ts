@@ -150,9 +150,12 @@ describe('worker join request and notification labels (worker-app R4.2, R4.13, R
         'LEAVE_DEADLINE_SOON',
         'PAYROLL_REVIEW_OPEN',
         'PAYROLL_REVIEW_OVERDUE',
+        'PAYSLIP_READY',
+        'SALARY_PAID',
+        'PAY_QUERY',
       ].sort(),
     );
-    expect(Object.keys(NOTIFICATION_TYPE_LABELS)).toHaveLength(15);
+    expect(Object.keys(NOTIFICATION_TYPE_LABELS)).toHaveLength(18);
     expect(NOTIFICATION_TYPE_LABELS.JOIN_REQUEST_RECEIVED).toBe('Join request');
     expect(NOTIFICATION_TYPE_LABELS.PROFILE_REQUESTED).toBe('Profile details requested');
   });
@@ -204,5 +207,17 @@ describe('captureChips with the Attendance app flags (R8.3–R8.4)', () => {
     const flags = ['LOCKED_PERIOD', 'SOMETHING_NEW', 'FAKE_LOCATION'] as unknown as PunchFlag[];
     expect(captureChips({ flags })).toEqual(['Fake location']);
     expect(captureChips({ flags: ['constructor'] as unknown as PunchFlag[] })).toEqual([]);
+  });
+});
+
+describe('bell links for My pay (team-app-pay A3, A6)', () => {
+  it('sends a pay question to payroll and the worker alerts to My HR', async () => {
+    const { hrNotificationPath, HR_PAYROLL_PATH, MY_HR_PATH } = await import(
+      '../ui/hrHeaderNotifications'
+    );
+    const row = (type: string) => ({ type } as Parameters<typeof hrNotificationPath>[0]);
+    expect(hrNotificationPath(row('PAY_QUERY'))).toBe(HR_PAYROLL_PATH);
+    expect(hrNotificationPath(row('PAYSLIP_READY'))).toBe(MY_HR_PATH);
+    expect(hrNotificationPath(row('SALARY_PAID'))).toBe(MY_HR_PATH);
   });
 });

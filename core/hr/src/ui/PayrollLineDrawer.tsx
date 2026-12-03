@@ -249,6 +249,12 @@ export interface PayrollLineDrawerProps {
   payslipPending?: boolean;
 }
 
+/** The employer's PF and ESI on a line (paid on top of the pay). */
+export function employerPays(line: PayrollLineResponse): number {
+  const s = line.statutory;
+  return s ? (s.pfEmployerPension ?? 0) + (s.pfEmployerFund ?? 0) + (s.esiEmployer ?? 0) : 0;
+}
+
 /** Full pay breakdown of one employee for the month (R8.3–R8.10, R8.15). */
 export function PayrollLineDrawer({
   runId,
@@ -300,6 +306,10 @@ export function PayrollLineDrawer({
                 ? 'Deductions are more than the pay. Lower them before finalising.'
                 : w === 'STRUCTURE_DOES_NOT_FIT'
                 ? 'Basic, HRA and the fixed allowances come to more than this salary, so the pay is shown as one amount. Lower the allowances in HR settings or give this person their own split.'
+                : w === 'DEDUCTIONS_OVER_HALF'
+                ? 'Deductions come to more than half of the pay, the most the law allows. Lower the other deductions before finalising.'
+                : w === 'ADVANCE_LIMITED_TO_HALF'
+                ? 'Advance recovery was lowered so all deductions stay within half of the pay. The rest is still owed and comes off next month.'
                 : PAYROLL_WARNING_LABELS[w] ?? 'Check this line'}
             </Alert>
           ))}
@@ -367,6 +377,38 @@ export function PayrollLineDrawer({
             ) : null}
             <AmountRow label="Total deductions" amount={line.totalDeductions} strong />
           </Stack>
+
+          {employerPays(line) > 0 ? (
+            <Stack gap="xs" as="section" aria-label="Employer also pays">
+              <Text variant="heading4" as="h3">
+                Employer also pays
+              </Text>
+              <Text variant="caption" color="muted">
+                On top of the pay, not taken from it.
+              </Text>
+              {line.statutory?.pfEmployerPension ? (
+                <AmountRow
+                  label="Employer PF: pension (EPS)"
+                  amount={line.statutory.pfEmployerPension}
+                />
+              ) : null}
+              {line.statutory?.pfEmployerFund ? (
+                <AmountRow
+                  label="Employer PF: to PF account"
+                  amount={line.statutory.pfEmployerFund}
+                />
+              ) : null}
+              {line.statutory?.esiEmployer ? (
+                <AmountRow label="Employer ESI" amount={line.statutory.esiEmployer} />
+              ) : null}
+              {line.statutory?.pfWages ? (
+                <Text variant="caption" color="muted">
+                  PF worked out on {formatInr(line.statutory.pfWages)}
+                  {line.statutory.esiWages ? `; ESI on ${formatInr(line.statutory.esiWages)}` : ''}.
+                </Text>
+              ) : null}
+            </Stack>
+          ) : null}
 
           <Divider />
           <Stack gap="xs" as="section" aria-label="Net pay">

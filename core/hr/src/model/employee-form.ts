@@ -26,6 +26,11 @@ export function employeeToForm(e: EmployeeResponse): EmployeeFormValue {
     bankAccountNumber: hidden ? '' : e.bankAccountNumber ?? '',
     ifsc: hidden ? '' : e.ifsc ?? '',
     upiId: hidden ? '' : e.upiId ?? '',
+    pfOptOut: Boolean(e.statutory?.pfOptOut),
+    esiOptOut: Boolean(e.statutory?.esiOptOut),
+    ptExempt: Boolean(e.statutory?.ptExempt),
+    uan: hidden ? '' : e.statutory?.uan ?? '',
+    esiNumber: hidden ? '' : e.statutory?.esiNumber ?? '',
   };
 }
 
@@ -91,6 +96,13 @@ export function formToRequest(
     } else if (v.paymentMethod === 'UPI') {
       body.upiId = orNull(v.upiId);
     }
+    body.statutory = {
+      pfOptOut: v.pfOptOut,
+      esiOptOut: v.esiOptOut,
+      ptExempt: v.ptExempt,
+      uan: orNull(v.uan),
+      esiNumber: orNull(v.esiNumber),
+    };
   }
   const mayChangeLinkAndEmail = opts.mayChangeLinkAndEmail ?? opts.withSalaries;
   if (opts.creating) {

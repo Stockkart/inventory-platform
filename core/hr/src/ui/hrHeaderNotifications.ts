@@ -32,6 +32,7 @@ export function hrNotificationPath(n: HrNotificationResponse): string {
       return HR_ATTENDANCE_PATH;
     case 'PAYROLL_REVIEW_OPEN':
     case 'PAYROLL_REVIEW_OVERDUE':
+    case 'PAY_QUERY':
       return HR_PAYROLL_PATH;
     default:
       return MY_HR_PATH;

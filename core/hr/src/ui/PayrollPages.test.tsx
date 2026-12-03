@@ -281,6 +281,46 @@ describe('PayrollRunPage', () => {
     expect(within(drawer).queryByText(/Advance taken/)).toBeNull();
   });
 
+  it('lists PF, ESI and professional tax as deductions and what the employer pays on top', async () => {
+    const user = userEvent.setup();
+    signIn(RUNNER);
+    payrollApi.get.mockResolvedValue({
+      ...DRAFT,
+      lines: [
+        {
+          ...LINE,
+          warnings: ['ADVANCE_LIMITED_TO_HALF'],
+          deductions: [
+            { kind: 'PF', label: 'Provident fund (PF)', amount: 1624 },
+            { kind: 'ESI', label: 'ESI', amount: 102 },
+            { kind: 'ADVANCE', label: 'Advance recovery', amount: 1000 },
+          ],
+          statutory: {
+            pfWages: 13533.33,
+            pfEmployee: 1624,
+            pfEmployerPension: 1127,
+            pfEmployerFund: 497,
+            esiWages: 13533.33,
+            esiEmployee: 102,
+            esiEmployer: 440,
+            professionalTax: 0,
+          },
+        },
+      ],
+    });
+    renderAt('/dashboard/hr/payroll/run-sep');
+
+    await user.click(await screen.findByRole('button', { name: 'Show pay details for Asha' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Asha' });
+    const deductions = within(drawer).getByRole('region', { name: 'Deductions' });
+    expect(within(deductions).getByText('Provident fund (PF)')).toBeInTheDocument();
+    expect(within(deductions).getByText('ESI')).toBeInTheDocument();
+    const employer = within(drawer).getByRole('region', { name: 'Employer also pays' });
+    expect(within(employer).getByText('Employer PF: pension (EPS)')).toBeInTheDocument();
+    expect(within(employer).getByText('₹440.00')).toBeInTheDocument();
+    expect(within(drawer).getByText(/Advance recovery was lowered/)).toBeInTheDocument();
+  });
+
   it('finalises after a confirm that explains the attendance lock', async () => {
     const user = userEvent.setup();
     signIn(RUNNER);
