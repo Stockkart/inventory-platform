@@ -198,7 +198,8 @@ describe('PlanPaymentResultPage', () => {
   });
 
   it('lists two lines with the same code', async () => {
-    const line = result().items[0];
+    const [line] = result().items ?? [];
+    if (!line) throw new Error('fixture has no lines');
     getOrderResult.mockResolvedValue(result({ items: [line, { ...line, name: 'Second copy' }] }));
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     renderAt('/dashboard/plan-payment/result?orderId=o1');
