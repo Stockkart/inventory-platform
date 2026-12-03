@@ -3676,22 +3676,8 @@
   --result-tone-text: var(--sk-color-danger-text);
 }
 
-.planResultBadge {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 4rem;
-  height: 4rem;
-  margin: 0 auto -2rem;
-  border-radius: var(--sk-radius-full);
-  background: var(--result-tone);
-  color: var(--sk-color-on-accent);
-  box-shadow: 0 0 0 0.375rem var(--sk-color-bg-surface);
-}
-
 .planResultHero {
-  padding: 2.75rem 1.25rem 1.25rem;
+  padding: 1.5rem 1.25rem;
   border: 1px solid color-mix(in srgb, var(--result-tone) 35%, transparent);
   border-radius: var(--sk-radius-xl);
   background: var(--result-tone-soft);
@@ -3704,11 +3690,11 @@
 
 .planResultChip {
   display: inline-flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
+  max-width: 100%;
+  padding: 0.375rem 0.5rem 0.375rem 0.75rem;
   border: 1px solid var(--sk-color-border-default);
   border-radius: var(--sk-radius-lg);
   background: var(--sk-color-bg-surface);
@@ -3717,7 +3703,8 @@
 
 .planResultItem {
   display: flex;
-  align-items: center;
+  align-items: baseline;
+  justify-content: space-between;
   gap: 0.875rem;
   padding: 0.875rem;
   border: 1px solid var(--sk-color-border-default);
@@ -3725,13 +3712,49 @@
   background: var(--sk-color-bg-surface);
 }
 
-.planResultItemIcon {
+/* Result page: one column (hero, items, actions) on a phone; two on a wide screen, with the status
+   and actions on the left and the receipt on the right. */
+.planResultLayout {
   display: grid;
-  flex: none;
-  place-items: center;
-  width: 3.5rem;
-  height: 3.5rem;
-  border-radius: var(--sk-radius-md);
-  background: color-mix(in srgb, var(--sk-color-brand) 14%, transparent);
-  color: var(--sk-color-accent-text);
+  width: 100%;
+  max-width: 64rem;
+  margin-inline: auto;
+  gap: 1.25rem;
+  align-content: start;
+}
+
+.planResultHeroArea {
+  grid-area: hero;
+}
+
+.planResultMainArea {
+  grid-area: main;
+}
+
+.planResultActionsArea {
+  grid-area: actions;
+}
+
+.planResultLayout {
+  grid-template-areas:
+    'hero'
+    'main'
+    'actions';
+}
+
+@media (min-width: 56.25rem) {
+  .planResultLayout {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-areas:
+      'hero main'
+      'actions main';
+    column-gap: 2rem;
+  }
+
+  .planResultMainArea {
+    padding: 1.25rem;
+    border: 1px solid var(--sk-color-border-default);
+    border-radius: var(--sk-radius-xl);
+    background: var(--sk-color-bg-surface);
+  }
 }

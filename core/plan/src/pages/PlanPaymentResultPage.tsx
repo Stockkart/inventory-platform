@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { Check, Clock, Crown, Download, Package, RotateCcw, X } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
 import {
   Alert,
   Box,
@@ -9,9 +7,9 @@ import {
   Card,
   CardBody,
   CenteredLoader,
-  Icon,
   Stack,
   Text,
+  cn,
   surfaceChrome,
 } from '@inventory-platform/ui-kit';
 import { isApiError } from '@inventory-platform/api-client';
@@ -61,15 +59,6 @@ const TONE: Record<
   FAILED: 'planResultToneDanger',
   EXPIRED: 'planResultToneWarning',
   REFUNDED: 'planResultToneInfo',
-};
-
-const ICON: Record<OrderResult, LucideIcon> = {
-  SUCCESS: Check,
-  PENDING: Clock,
-  PROCESSING: Clock,
-  FAILED: X,
-  EXPIRED: Clock,
-  REFUNDED: RotateCcw,
 };
 
 /**
@@ -308,74 +297,62 @@ export function PlanPaymentResultPage() {
   };
 
   return (
-    <Stack gap="md" width="full" maxWidth="md" mx="auto">
-      <Box className={surfaceChrome[tone]}>
-        <Box className={surfaceChrome.planResultBadge}>
-          <Icon icon={unconfirmed ? Clock : ICON[order.result]} size="lg" strokeWidth={2.5} />
-        </Box>
-        <Stack gap="sm" align="center" className={surfaceChrome.planResultHero} role="status">
-          <Text as="h2" variant="heading3" className={surfaceChrome.planResultTitle}>
-            {heading}
-          </Text>
-          {order.result === 'SUCCESS' && !unconfirmed ? (
-            <Text weight="medium">Thank you for choosing StockKart</Text>
-          ) : null}
-          <Text color="secondary">{message}</Text>
-          {showStillProcessing ? <Text>{STILL_PROCESSING_MESSAGE}</Text> : null}
-          {stillChecking ? (
-            <Text variant="caption" color="secondary">
-              Checking for updates…
+    <Box className={surfaceChrome.planResultLayout}>
+      <Box className={cn(surfaceChrome[tone], surfaceChrome.planResultHeroArea)}>
+        <Stack gap="md">
+          <Stack gap="sm" align="center" className={surfaceChrome.planResultHero} role="status">
+            <Text as="h2" variant="heading3" className={surfaceChrome.planResultTitle}>
+              {heading}
             </Text>
+            {order.result === 'SUCCESS' && !unconfirmed ? (
+              <Text weight="medium">Thank you for choosing StockKart</Text>
+            ) : null}
+            <Text color="secondary">{message}</Text>
+            {showStillProcessing ? <Text>{STILL_PROCESSING_MESSAGE}</Text> : null}
+            {stillChecking ? (
+              <Text variant="caption" color="secondary">
+                Checking for updates…
+              </Text>
+            ) : null}
+            <OrderChips order={order} />
+          </Stack>
+          {canDownload ? (
+            <Button type="button" variant="outline" fullWidth onClick={downloadReceipt}>
+              Download receipt
+            </Button>
           ) : null}
-          <OrderChips order={order} />
+          {receiptError ? <Alert variant="danger">{receiptError}</Alert> : null}
         </Stack>
       </Box>
 
-      {canDownload ? (
-        <Button
-          type="button"
-          variant="outline"
-          fullWidth
-          leftIcon={<Icon icon={Download} size="sm" />}
-          onClick={downloadReceipt}
-        >
-          Download receipt
-        </Button>
-      ) : null}
-      {receiptError ? <Alert variant="danger">{receiptError}</Alert> : null}
-
-      {items.length > 0 ? (
-        <Stack gap="sm">
-          <Text as="h3" variant="label">
-            {moneyIn ? 'Items you bought' : 'Items in this order'} ({items.length})
-          </Text>
-          {items.map((line, index) => (
-            <Box
-              key={`${line.type}-${line.code ?? ''}-${index}`}
-              className={surfaceChrome.planResultItem}
-            >
-              <Box className={surfaceChrome.planResultItemIcon}>
-                <Icon icon={line.type === 'PLAN' ? Crown : Package} size="lg" />
-              </Box>
-              <Stack gap="xs">
+      <Stack gap="md" className={surfaceChrome.planResultMainArea}>
+        {items.length > 0 ? (
+          <Stack gap="sm">
+            <Text as="h3" variant="label">
+              {moneyIn ? 'Items you bought' : 'Items in this order'} ({items.length})
+            </Text>
+            {items.map((line, index) => (
+              <Box
+                key={`${line.type}-${line.code ?? ''}-${index}`}
+                className={surfaceChrome.planResultItem}
+              >
                 <Text weight="medium">{lineLabel(line)}</Text>
                 <Text variant="caption" color="secondary">
-                  {moneyIn ? 'you paid' : 'price'}: {lineAmount(line)}
+                  {`${moneyIn ? 'you paid' : 'price'}: ${lineAmount(line)}`}
                 </Text>
-              </Stack>
-            </Box>
+              </Box>
+            ))}
+          </Stack>
+        ) : null}
+        <Stack gap="xs">
+          {summaryRows(order).map((r) => (
+            <Row key={r.label} label={r.label} value={r.value} strong={r.strong} />
           ))}
         </Stack>
-      ) : null}
-
-      <Stack gap="xs">
-        {summaryRows(order).map((r) => (
-          <Row key={r.label} label={r.label} value={r.value} strong={r.strong} />
-        ))}
       </Stack>
 
-      {confirmError ? <Alert variant="danger">{confirmError}</Alert> : null}
-      <Stack gap="sm">
+      <Stack gap="sm" className={surfaceChrome.planResultActionsArea}>
+        {confirmError ? <Alert variant="danger">{confirmError}</Alert> : null}
         {countdownActive ? (
           <Box textAlign="center">
             <Text color="secondary">Going to your plan in {secondsLeft}s…</Text>
@@ -385,7 +362,7 @@ export function PlanPaymentResultPage() {
           {actions}
         </Stack>
       </Stack>
-    </Stack>
+    </Box>
   );
 }
 
@@ -440,10 +417,10 @@ function OrderChips({ order }: OrderProps) {
   const paidOn = formatPlanDate(order.paidAt);
   return (
     <Stack gap="xs" align="center">
+      <Text variant="caption" color="secondary">
+        Order ID
+      </Text>
       <Box as="span" className={surfaceChrome.planResultChip}>
-        <Text as="span" color="secondary">
-          Order ID
-        </Text>
         <Text as="span" weight="medium">
           {order.orderId}
         </Text>
