@@ -102,4 +102,8 @@ export const hrChrome = {
   hrJoinDrawerFooterText: styles.hrJoinDrawerFooterText,
   /** Table row that bulk approve skipped because of a possible match. */
   hrJoinRowSkipped: styles.hrJoinRowSkipped,
+  /** Notices: a bordered list (people to choose, who read it) that scrolls inside itself. */
+  hrNoticePicker: styles.hrNoticePicker,
+  /** Notices: the notice text, line breaks kept. */
+  hrNoticeBody: styles.hrNoticeBody,
 } as const;

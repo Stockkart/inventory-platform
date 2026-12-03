@@ -46,6 +46,8 @@ export const HR_PERMISSIONS = [
   'MANAGE_SETTINGS',
   /** Self-service: "Check in" / "Check out" on My HR. Opens no HR staff screen. */
   'SELF_CHECK_IN',
+  /** Write notices to the shop's staff (team-app-requests-notices R3). */
+  'SEND_NOTICES',
 ] as const;
 
 export type HrPermission = (typeof HR_PERMISSIONS)[number];

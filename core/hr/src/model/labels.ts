@@ -35,6 +35,7 @@ export const HR_PERMISSION_LABELS: Record<HrPermission, string> = {
   MANAGE_ADVANCES: 'Manage advances',
   MANAGE_SETTINGS: 'Manage HR settings and holidays',
   SELF_CHECK_IN: 'Self check-in',
+  SEND_NOTICES: 'Send notices',
 };
 
 /**
@@ -279,6 +280,7 @@ export const NOTIFICATION_TYPE_LABELS: Record<HrNotificationType, string> = {
   ATTENDANCE_REQUESTED: 'Attendance request',
   ATTENDANCE_REQUEST_APPROVED: 'Attendance request approved',
   ATTENDANCE_REQUEST_REJECTED: 'Attendance request not approved',
+  NOTICE: 'Notice',
 };
 
 /** Plain words for a join request status; `"unknown"` for one this build does not know. */

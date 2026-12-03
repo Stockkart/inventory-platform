@@ -26,6 +26,7 @@ const HR_PATH_RULES: ReadonlyArray<{ prefix: string; allowed: (access: ShopAcces
   { prefix: '/dashboard/hr/attendance/requests', allowed: (a) => hrCan(a, 'MARK_ATTENDANCE') },
   { prefix: '/dashboard/hr/attendance', allowed: (a) => hrCan(a, 'VIEW_ATTENDANCE') },
   { prefix: '/dashboard/hr/leave', allowed: (a) => hrCan(a, 'VIEW_ATTENDANCE') },
+  { prefix: '/dashboard/hr/notices', allowed: (a) => hrCan(a, 'SEND_NOTICES') },
   {
     prefix: '/dashboard/hr/payroll',
     allowed: (a) => hrCan(a, 'RUN_PAYROLL') || hrCan(a, 'RECORD_PAYMENTS'),

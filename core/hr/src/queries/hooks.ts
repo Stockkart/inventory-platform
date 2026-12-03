@@ -41,7 +41,10 @@ import type {
   AddSalaryRevisionRequest,
   AttendanceRequestListParams,
   AttendanceRequestResponse,
+  CreateNoticeRequest,
   DecideAttendanceRequestRequest,
+  NoticeListParams,
+  NoticeResponse,
   ApproveJoinRequestRequest,
   BulkHolidaysResponse,
   BulkJoinResult,
@@ -73,6 +76,7 @@ import { employeesApi } from '../api/employees.api';
 import { joinRequestsApi } from '../api/join-requests.api';
 import { leaveApi } from '../api/leave.api';
 import { meApi } from '../api/me.api';
+import { noticesApi } from '../api/notices.api';
 import { pairingApi } from '../api/pairing.api';
 import { payrollApi } from '../api/payroll.api';
 import { hrSettingsApi } from '../api/settings.api';
@@ -1035,6 +1039,61 @@ export function useDecideAttendanceRequestMutation() {
   >({
     mutationFn: ({ id, decision, body }) => attendanceApi.decideRequest(id, decision, body),
     onSettled: () => void invalidateShop(queryClient, shopId),
+  });
+}
+
+// ---- notices (team-app-requests-notices R3, SEND_NOTICES) ----
+
+/**
+ * Sent notices with read counts. A worker opening a notice changes a count, and the HR signal
+ * covers new rows only, so the list also refetches when the tab gets focus again.
+ */
+export function useNoticesQuery(params: NoticeListParams, enabled = true) {
+  const shopId = useHrShopId();
+  return useQuery({
+    queryKey: hrKeys.noticeList(shopId, params),
+    queryFn: () => noticesApi.list(params),
+    enabled: Boolean(shopId) && enabled,
+    placeholderData: keepPreviousData,
+    refetchOnWindowFocus: true,
+  });
+}
+
+/** One notice with who it went to and who read it; `id` null = nothing open. */
+export function useNoticeQuery(id: string | null) {
+  const shopId = useHrShopId();
+  return useQuery({
+    queryKey: hrKeys.notice(shopId, id ?? ''),
+    queryFn: () => noticesApi.get(id ?? ''),
+    enabled: Boolean(shopId) && Boolean(id),
+  });
+}
+
+/** Who a notice can go to (the composer's employee list). */
+export function useNoticeRecipientsQuery(enabled: boolean) {
+  const shopId = useHrShopId();
+  return useQuery({
+    queryKey: hrKeys.noticeRecipients(shopId),
+    queryFn: () => noticesApi.recipients(),
+    enabled: Boolean(shopId) && enabled,
+  });
+}
+
+export function useSendNoticeMutation() {
+  const shopId = useHrShopId();
+  const queryClient = useQueryClient();
+  return useMutation<NoticeResponse, Error, CreateNoticeRequest>({
+    mutationFn: (body) => noticesApi.send(body),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: hrKeys.notices(shopId) }),
+  });
+}
+
+export function useWithdrawNoticeMutation() {
+  const shopId = useHrShopId();
+  const queryClient = useQueryClient();
+  return useMutation<NoticeResponse, Error, string>({
+    mutationFn: (id) => noticesApi.withdraw(id),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: hrKeys.notices(shopId) }),
   });
 }
 
