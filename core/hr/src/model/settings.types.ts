@@ -239,4 +239,10 @@ export interface HrRolePermissionsResponse {
 /** `UpdateHrRolePermissionsRequest`: a role left out keeps its current row. */
 export interface UpdateHrRolePermissionsRequest {
   roles: Partial<Record<HrGridRole, HrPermission[]>>;
+  /**
+   * Every permission the grid shows, so an unticked one is a decision. Without it, a permission
+   * unticked for every role would fall back to its role default on the server (backend
+   * `RolePermissionService`).
+   */
+  knownPermissions?: HrPermission[];
 }

@@ -497,3 +497,21 @@
 .hrJoinRowSkipped {
   background: var(--sk-color-warning-soft);
 }
+
+/* Notices: people to choose / who read it. Scrolls inside so a long staff list never fills the modal. */
+.hrNoticePicker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sk-space-sm);
+  max-height: 16rem;
+  overflow-y: auto;
+  padding: var(--sk-space-sm) var(--sk-space-md);
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-md);
+}
+
+/* Notices: the text as written, line breaks kept, long words wrapped. */
+.hrNoticeBody {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

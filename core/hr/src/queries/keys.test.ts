@@ -51,6 +51,10 @@ describe('hrKeys', () => {
     ['joinRequests', hrKeys.joinRequests(SHOP)],
     ['attendanceRequests', hrKeys.attendanceRequests(SHOP)],
     ['attendanceRequestList', hrKeys.attendanceRequestList(SHOP, { status: 'PENDING' })],
+    ['notices', hrKeys.notices(SHOP)],
+    ['noticeList', hrKeys.noticeList(SHOP, { page: 0, size: 20 })],
+    ['notice', hrKeys.notice(SHOP, 'n1')],
+    ['noticeRecipients', hrKeys.noticeRecipients(SHOP)],
     ['joinRequestList', hrKeys.joinRequestList(SHOP, { status: 'PENDING', page: 0 })],
     ['joinRequest', hrKeys.joinRequest(SHOP, 'r1')],
   ];

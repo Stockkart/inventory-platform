@@ -81,6 +81,15 @@ describe('accessNav HR gating', () => {
     ]);
   });
 
+  it('opens Notices only with Send notices (team-app-requests-notices R3.1)', () => {
+    const path = '/dashboard/hr/notices';
+    expect(canAccessDashboardPath(path, withPerms(['SEND_NOTICES']))).toBe(true);
+    expect(canAccessDashboardPath(path, withPerms(['VIEW_EMPLOYEES', 'MARK_ATTENDANCE']))).toBe(
+      false,
+    );
+    expect(canAccessDashboardPath(path, access(null))).toBe(false);
+  });
+
   it('shows Settings with any HR permission and hides it with none', () => {
     expect(canAccessDashboardPath('/dashboard/hr/settings', withPerms(['VIEW_EMPLOYEES']))).toBe(
       true,

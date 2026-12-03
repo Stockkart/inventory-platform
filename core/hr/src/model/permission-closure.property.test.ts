@@ -25,6 +25,7 @@ const BACKEND_REQUIRES: Record<HrPermission, HrPermission[]> = {
   MANAGE_ADVANCES: ['VIEW_SALARIES', 'VIEW_EMPLOYEES'],
   MANAGE_SETTINGS: [],
   SELF_CHECK_IN: [],
+  SEND_NOTICES: [],
 };
 
 /** Backend `HrPermission.closure`: the set plus everything each member requires. */

@@ -6,6 +6,7 @@ import type {
   LeavePreviewParams,
   LeaveRequestListParams,
   MyLeavePreviewParams,
+  NoticeListParams,
 } from '@inventory-platform/hr/types';
 
 /**
@@ -37,6 +38,7 @@ const me = (shopId: string) => [...shop(shopId), 'me'] as const;
  */
 const joinRequests = (shopId: string) => [...shop(shopId), 'join-requests'] as const;
 const attendanceRequests = (shopId: string) => [...shop(shopId), 'attendance-requests'] as const;
+const notices = (shopId: string) => [...shop(shopId), 'notices'] as const;
 
 export const hrKeys = {
   ...base,
@@ -114,6 +116,11 @@ export const hrKeys = {
   attendanceRequests,
   attendanceRequestList: (shopId: string, params: AttendanceRequestListParams) =>
     [...attendanceRequests(shopId), 'list', params] as const,
+  notices,
+  noticeList: (shopId: string, params: NoticeListParams) =>
+    [...notices(shopId), 'list', params] as const,
+  notice: (shopId: string, id: string) => [...notices(shopId), 'detail', id] as const,
+  noticeRecipients: (shopId: string) => [...notices(shopId), 'recipients'] as const,
   /** One page of one status (`['hr', shopId, 'join-requests', 'list', params]`). */
   joinRequestList: (shopId: string, params: JoinRequestListParams) =>
     [...joinRequests(shopId), 'list', params] as const,

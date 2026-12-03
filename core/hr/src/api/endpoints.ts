@@ -17,6 +17,10 @@ export const HR_ENDPOINTS = {
   ATTENDANCE_REQUESTS: '/hr/attendance-requests',
   ATTENDANCE_REQUEST_DECIDE: (id: string, decision: 'approve' | 'reject') =>
     `/hr/attendance-requests/${encodeURIComponent(id)}/${decision}`,
+  NOTICES: '/hr/notices',
+  NOTICE_RECIPIENTS: '/hr/notices/recipients',
+  NOTICE_BY_ID: (id: string) => `/hr/notices/${encodeURIComponent(id)}`,
+  NOTICE_WITHDRAW: (id: string) => `/hr/notices/${encodeURIComponent(id)}/withdraw`,
   HOLIDAY_IMPORT_PREVIEW: '/hr/holidays/import/preview',
   HOLIDAYS_BULK: '/hr/holidays/bulk',
   LEAVE_TYPES: '/hr/leave-types',

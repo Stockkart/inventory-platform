@@ -39,8 +39,13 @@ function rowsEqual(a: Rows, b: Rows) {
  * not offered any more: check-in from the browser was removed (hr-improvements R4). A role that
  * already has it keeps it in the saved grid; it no longer does anything.
  */
+/** The permissions the grid shows (and so decides on when saved). */
+export const GRID_PERMISSIONS: HrPermission[] = HR_PERMISSIONS.filter(
+  (id) => id !== 'SELF_CHECK_IN',
+);
+
 function permissionRows(requires: HrRequiresMap) {
-  return HR_PERMISSIONS.filter((id) => id !== 'SELF_CHECK_IN').map((id) => {
+  return GRID_PERMISSIONS.map((id) => {
     const needs = requires[id] ?? [];
     return {
       id,
@@ -165,7 +170,7 @@ export function HrRolePermissionsCard() {
                 loading={save.isPending}
                 onClick={() => {
                   save.mutate(
-                    { roles: draft },
+                    { roles: draft, knownPermissions: GRID_PERMISSIONS },
                     {
                       onSuccess: () => useNotify.success('HR permissions saved'),
                       onError: (err) =>
