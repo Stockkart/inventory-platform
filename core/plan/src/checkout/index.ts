@@ -47,3 +47,4 @@ export {
 } from './pendingVerify';
 export { RESULT_POLL_CAP_MS, RESULT_POLL_MS, resultPollInterval } from './resultPolling';
 export { useRedirectCountdown } from './useRedirectCountdown';
+export { leavesForResult, verifyThenResultPath } from './afterPayment';

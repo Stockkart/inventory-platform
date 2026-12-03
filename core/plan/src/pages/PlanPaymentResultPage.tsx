@@ -294,7 +294,11 @@ export function PlanPaymentResultPage() {
   );
 }
 
-function ResultShell({ children }: { children: ReactNode }) {
+interface ResultShellProps {
+  children: ReactNode;
+}
+
+function ResultShell({ children }: ResultShellProps) {
   return (
     <Stack gap="md" width="full" maxWidth="md" mx="auto">
       <Card>
@@ -306,7 +310,12 @@ function ResultShell({ children }: { children: ReactNode }) {
   );
 }
 
-function Row({ label, value }: { label: ReactNode; value: ReactNode }) {
+interface RowProps {
+  label: ReactNode;
+  value: ReactNode;
+}
+
+function Row({ label, value }: RowProps) {
   return (
     <Stack direction="row" justify="between" gap="md">
       <Text color="secondary">{label}</Text>
@@ -315,7 +324,11 @@ function Row({ label, value }: { label: ReactNode; value: ReactNode }) {
   );
 }
 
-function OrderDetails({ order }: { order: PlanOrderResultResponse }) {
+interface OrderProps {
+  order: PlanOrderResultResponse;
+}
+
+function OrderDetails({ order }: OrderProps) {
   const [copied, setCopied] = useState(false);
   const copy = async (text: string) => {
     try {
@@ -356,7 +369,7 @@ function credit(amount: number | null): string | null {
   return amount != null && amount > 0 ? `−${formatRupees(amount)}` : null;
 }
 
-function BoughtSummary({ order }: { order: PlanOrderResultResponse }) {
+function BoughtSummary({ order }: OrderProps) {
   const items = order.items ?? [];
   const discount = credit(order.discountTotal);
   const wallet = credit(order.walletCredit);

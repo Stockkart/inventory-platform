@@ -6,7 +6,7 @@ Subscription plans: status, payment flow, and marketing/landing plan surfaces.
 
 ## Owns
 
-- Routes `/dashboard/plan-status`, `/dashboard/plan-payment`
+- Routes `/dashboard/plan-status`, `/dashboard/plan-payment`, `/dashboard/plan-payment/result`
 - Nav group **Plan & Billing**
 - Plans API, payment helpers, guards
 - Shop entitlements query (`useShopEntitlementsQuery`, key `planKeys.shopEntitlements(shopId)`). The dashboard layout passes it to the shell for nav and route gating. A verified payment invalidates `planKeys.all`, so the nav shows the new plan without a reload. The key carries the shop id, so a shop switch or a login as another shop never reads the previous shop's entitlements.
@@ -57,11 +57,20 @@ On an active paid plan (plan status `canBuyAddOnsAlone`, decided by the API) My 
 - Pay button text and caption come from `pricedPayLabel` / `payCaption` (`checkout/payButton.ts`), fed only by server totals. A ₹0 order (wallet and/or vouchers cover it) is "Pay with wallet credit" or "Confirm order", never "Pay ₹0", and does not mention Razorpay: the API settles it with provider `wallet`.
 - A failed quote shows "Could not price your order" on the button and a **Try again** button (`refetch`). A `VOUCHER_REJECTED` that names no voucher clears every applied voucher (`vouchersAfterRejection`). A rejection that leaves nothing to drop (the code is not applied) is shown as a quote failure with **Try again** (`quoteFailureMessage`), so the button never stays on "Pricing your order…".
 - The idempotency key covers the cart and the quoted `grandTotal` / `walletCredit` (`checkoutFingerprint`): the same cart at the same price replays the open order, a changed price opens a new one. After a failed or closed checkout the wallet and quote are refetched, since the abandoned order can hold wallet credit.
-- The order `phase` from checkout, verify and cancel decides what happens next (`orderStage`, `checkout/orderState.ts`; the raw `status` on an older API): AWAITING_PAYMENT opens Razorpay; PROCESSING shows "Payment received, confirming…" with **Check again** and never reopens Razorpay (a replayed idempotency key returns the order as it is now); FULFILLED finishes; FAILED / ENDED say the order was closed and the next attempt opens a new one.
+- The order `phase` from checkout and cancel decides what happens next (`orderStage`, `checkout/orderState.ts`; the raw `status` on an older API): AWAITING_PAYMENT opens Razorpay; PROCESSING and FULFILLED go to the result page (`leavesForResult`), never reopening Razorpay (a replayed idempotency key returns the order as it is now); FAILED / ENDED say the order was closed and the next attempt opens a new one.
 - Closing the Razorpay window cancels the unpaid order (`POST /plans/orders/{orderId}/cancel`), so its wallet credit and vouchers come back at once. If that cancel fails, the order stays open and the next Pay replays it with the same idempotency key at the price it was opened at. A failed attempt inside the Razorpay window no longer ends the checkout; its message is shown only once the window is closed (`PaymentDismissedError.lastFailure`).
-- When Razorpay took the payment but verify failed, the page keeps the Razorpay result and shows **Confirm payment**, which retries the verification alone.
+- Once Razorpay took the payment, the page always goes to the result page, whatever verify answers (`verifyThenResultPath`). When verify got no final answer (network, 5xx, 401, 403) the Razorpay result is kept in session storage per order (`checkout/pendingVerify.ts`) so the result page can offer **Confirm payment**; a 400/404 (bad signature, order mismatch, no such order) saves nothing. A wallet-paid order goes there too.
 - If the checkout `amount` of a new order differs from the quoted `grandTotal`, Razorpay is not opened: that order is cancelled, the quote is refetched and the new total shown, to pay again.
 - After paying, plan queries are invalidated except quotes (`isPlanDataExceptQuote`), so the paid cart is not priced again on the way out. Payment errors show under the Pay button.
+
+## Payment result page
+
+`/dashboard/plan-payment/result?orderId=…` (`PlanPaymentResultPage`) shows one order from `GET /plans/orders/{orderId}` (inventory-api #359). The API decides everything shown: `result` (SUCCESS, PENDING, PROCESSING, FAILED, EXPIRED, REFUNDED) and its fixed `message`, `polling`, the transaction id, the bought lines and totals, `validTill`, `retryPlanId`, and the GST rows (only when the API sends `gstAmount`). The page never reads `status`.
+
+- While `polling` is true it asks every 3 s for up to 2 minutes (`checkout/resultPolling.ts`), then shows "Payment is still processing" with **Check again**.
+- A saved, unconfirmed Razorpay payment for the order shows **Confirm payment** (re-runs verify) and never **Try again**, whatever the order says: verify on an expired order is accepted as a late payment. A 400/404 from verify drops it.
+- SUCCESS waits for plan status and the shop's entitlements (so the nav shows the new plan), then goes to My Plan after 15 s or on **Skip**. REFUNDED counts down too. FAILED and EXPIRED have no countdown; **Try again** opens `/dashboard/plan-payment?planId=…` (`retryPath`), or My Plan for add-on orders.
+- No `orderId`, or not the shop's order (404): "Order not found".
 
 ## Coming soon: SMS and WhatsApp
 
@@ -73,7 +82,7 @@ StockKart does not send SMS or WhatsApp yet. Every SMS / WhatsApp allowance carr
 
 ## Tests
 
-`nx test plan` runs `src/**/*.test.ts(x)` with the same setup as `core/user` (`vitest.config.ts`, `vitest.setup.ts`, `tsconfig.spec.json`): `src/ui/**` in jsdom, everything else in node. CI runs it with every other test target.
+`nx test plan` runs `src/**/*.test.ts(x)` with the same setup as `core/user` (`vitest.config.ts`, `vitest.setup.ts`, `tsconfig.spec.json`): `src/ui/**` and every `.test.tsx` in jsdom, everything else in node. This jsdom has no Web Storage and reports the page hidden: render tests that need them stub storage with `vi.hoisted` and call `focusManager.setFocused(true)` (`pages/PlanPaymentResultPage.test.tsx`). CI runs it with every other test target.
 
 ## Usage tiles
 

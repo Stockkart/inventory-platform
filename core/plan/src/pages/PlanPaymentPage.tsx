@@ -15,20 +15,18 @@ import {
   surfaceChrome,
 } from '@inventory-platform/ui-kit';
 import { useQueryClient } from '@tanstack/react-query';
-import type {
-  CreatePlanCheckoutRequest,
-  VerifyPlanPaymentRequest,
-} from '@inventory-platform/plan/types';
+import type { CreatePlanCheckoutRequest } from '@inventory-platform/plan/types';
 import {
   PLAN_STATUS_PATH,
   buildAddOnOnlyRequest,
   buildQuoteRequest,
   checkoutFingerprint,
-  confirmingMessage,
   formatTermEnd,
+  leavesForResult,
   newIdempotencyKey,
   orderStage,
   paidFromWallet,
+  paymentResultPath,
   payCaption,
   pricedPayLabel,
   quoteFailureMessage,
@@ -37,6 +35,7 @@ import {
   resolveAddOnOnlyIntent,
   eligibleAddOns,
   topUpAddOns,
+  verifyThenResultPath,
   vouchersAfterRejection,
   type AddOnSelection,
   type OrderState,
@@ -47,7 +46,7 @@ import { formatRupees, planListPriceLabel } from '../ui/planPricing';
 import { PastPurchases } from '../ui/PastPurchases';
 import { QuoteSummary } from '../ui/QuoteSummary';
 import { VoucherField } from '../ui/VoucherField';
-import { useAuthStore, usePlanStatusStore } from '@inventory-platform/session';
+import { useAuthStore } from '@inventory-platform/session';
 import {
   useAddOnOptionsQuery,
   useAddOnsQuery,
@@ -61,11 +60,10 @@ import {
   useVerifyPlanPaymentMutation,
   useWalletQuery,
 } from '../queries/hooks';
-import { isPlanDataExceptQuote, planKeys } from '../queries/keys';
+import { planKeys } from '../queries/keys';
 
 export function PlanPaymentPage() {
   const { user } = useAuthStore();
-  const fetchPlanStatus = usePlanStatusStore((s) => s.fetchPlanStatus);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
@@ -197,44 +195,23 @@ export function PlanPaymentPage() {
   const verifyPaymentMutation = useVerifyPlanPaymentMutation();
   const cancelOrderMutation = useCancelPlanOrderMutation();
 
-  /**
-   * A gateway payment that went through but is not confirmed yet. Kept so "Confirm payment" retries
-   * the verification alone and never opens Razorpay again for an order that is already paid.
-   */
-  const [pendingVerify, setPendingVerify] = useState<VerifyPlanPaymentRequest | null>(null);
-  /** The order is paid and the API is still applying it: show that, never the Pay button. */
-  const [confirming, setConfirming] = useState<string | null>(null);
-
-  const finishPaid = async () => {
+  /** Hand a paid order (or one being applied) to the result page, which reads it from the API. */
+  const showResult = (orderId: string) => {
     idempotency.current = null;
     openOrder.current = null;
-    setPendingVerify(null);
-    setConfirming(null);
-    // Waits for the shop's entitlements to refetch, so the nav shows the new plan on arrival.
-    await Promise.all([
-      fetchPlanStatus({ force: true }),
-      user?.shopId
-        ? queryClient.invalidateQueries({ queryKey: planKeys.shopEntitlements(user.shopId) })
-        : undefined,
-    ]);
-    await refetchTransactions();
-    navigate(addOnOnly ? PLAN_STATUS_PATH : '/dashboard', { replace: true });
+    navigate(paymentResultPath(orderId), { replace: true });
   };
 
-  /** Act on the order phase the API reports after checkout, verify or cancel. True when handled. */
-  const settle = async (state: OrderState): Promise<boolean> => {
-    const stage = orderStage(state);
-    if (stage === 'done') {
-      await finishPaid();
+  /**
+   * Act on the order phase the API reports after checkout or cancel. A paid order goes to the
+   * result page; a closed one stays here with an error. True when handled.
+   */
+  const settle = (state: OrderState & { orderId: string }): boolean => {
+    if (leavesForResult(state)) {
+      showResult(state.orderId);
       return true;
     }
-    if (stage === 'confirming') {
-      openOrder.current = null;
-      setConfirming(confirmingMessage(state.status));
-      await queryClient.invalidateQueries({ predicate: isPlanDataExceptQuote });
-      return true;
-    }
-    if (stage === 'closed') {
+    if (orderStage(state) === 'closed') {
       // This order can no longer be paid; the next attempt opens a new one.
       idempotency.current = null;
       openOrder.current = null;
@@ -242,31 +219,6 @@ export function PlanPaymentPage() {
       return true;
     }
     return false;
-  };
-
-  const verify = async (request: VerifyPlanPaymentRequest) => {
-    setPendingVerify(request);
-    const verified = await verifyPaymentMutation.mutateAsync(request);
-    if (await settle(verified)) return;
-    await finishPaid();
-  };
-
-  /** Retry only the verification of a payment Razorpay already took. */
-  const handleConfirm = async () => {
-    if (!pendingVerify) return;
-    setPaying(true);
-    setError(null);
-    try {
-      await verify(pendingVerify);
-    } catch (err) {
-      setError(
-        `Payment received, but we could not confirm it yet (${
-          err instanceof Error ? err.message : 'no answer'
-        }). Try again; you will not be charged again.`,
-      );
-    } finally {
-      setPaying(false);
-    }
   };
 
   /**
@@ -282,7 +234,7 @@ export function PlanPaymentPage() {
         idempotency.current = null;
         return;
       }
-      await settle(cancelled);
+      settle(cancelled);
     } catch {
       // Still open on the server; the next Pay replays it with the same key.
     }
@@ -300,7 +252,6 @@ export function PlanPaymentPage() {
     }
     setPaying(true);
     setError(null);
-    setConfirming(null);
     const cart = checkoutFingerprint(request, quote);
     // An order from the last attempt is still open: replay it with its key.
     const replaying = openOrder.current != null;
@@ -309,7 +260,6 @@ export function PlanPaymentPage() {
     } else if (idempotency.current?.cart !== cart) {
       idempotency.current = { cart, key: newIdempotencyKey() };
     }
-    let paidAtGateway = false;
     let orderId: string | null = null;
     try {
       const checkout = await createCheckoutMutation.mutateAsync({
@@ -318,13 +268,12 @@ export function PlanPaymentPage() {
       });
 
       // A replayed key returns the order as it is now: never reopen Razorpay on a paid order.
-      if (await settle(checkout)) return;
+      if (settle(checkout)) return;
       orderId = checkout.orderId;
       openOrder.current = { orderId: checkout.orderId, key: idempotency.current.key };
 
       if (paidFromWallet(checkout)) {
-        await queryClient.invalidateQueries({ predicate: isPlanDataExceptQuote });
-        await finishPaid();
+        showResult(checkout.orderId);
         return;
       }
 
@@ -347,24 +296,21 @@ export function PlanPaymentPage() {
       const result = await paymentCheckout.openCheckout(checkout, {
         customerEmail: user.email ?? undefined,
       });
-      paidAtGateway = true;
-      await verify({
-        orderId: checkout.orderId,
-        razorpayPaymentId: result.razorpay_payment_id,
-        razorpayOrderId: result.razorpay_order_id,
-        razorpaySignature: result.razorpay_signature,
-      });
+      // Razorpay took the money: whatever verify answers, the result page shows the order (and
+      // offers "Confirm payment" when verify did not get through).
+      const resultPath = await verifyThenResultPath(
+        {
+          orderId: checkout.orderId,
+          razorpayPaymentId: result.razorpay_payment_id,
+          razorpayOrderId: result.razorpay_order_id,
+          razorpaySignature: result.razorpay_signature,
+        },
+        verifyPaymentMutation.mutateAsync,
+      );
+      idempotency.current = null;
+      openOrder.current = null;
+      navigate(resultPath, { replace: true });
     } catch (err) {
-      if (paidAtGateway) {
-        // Razorpay took the money; only the confirmation failed. Keep the order and offer to
-        // confirm again instead of paying again.
-        setError(
-          `Payment received, but we could not confirm it yet (${
-            err instanceof Error ? err.message : 'no answer'
-          }). Try again; you will not be charged again.`,
-        );
-        return;
-      }
       if (err instanceof PaymentDismissedError) {
         // Closed the payment window: cancel the order so its wallet credit and vouchers come back.
         if (orderId) await abandon(orderId);
@@ -461,28 +407,7 @@ export function PlanPaymentPage() {
     payLabel = 'Pay';
   }
 
-  // Paid at the gateway (or reported paid by the API): only confirming is left, never paying again.
-  const paidAction =
-    pendingVerify || confirming ? (
-      <Stack gap="sm">
-        <Alert variant="info">
-          {confirming ?? 'Payment received. Confirm it to finish; you will not be charged again.'}
-        </Alert>
-        <Button
-          type="button"
-          variant="solid"
-          onClick={() => void (pendingVerify ? handleConfirm() : handlePay())}
-          loading={paying}
-          disabled={paying}
-          fullWidth
-        >
-          {pendingVerify ? 'Confirm payment' : 'Check again'}
-        </Button>
-        {error ? <Alert variant="danger">{error}</Alert> : null}
-      </Stack>
-    ) : null;
-
-  const payAction = paidAction ?? (
+  const payAction = (
     <Stack gap="sm">
       <Button
         type="button"
