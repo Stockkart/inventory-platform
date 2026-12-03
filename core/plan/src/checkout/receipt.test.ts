@@ -50,13 +50,14 @@ function order(overrides: Partial<PlanOrderResultResponse> = {}): PlanOrderResul
 }
 
 describe('buildReceiptHtml', () => {
-  it('has the order id, bought lines, credits and the total paid as the API sent them, and no transaction id', () => {
-    const html = buildReceiptHtml(order());
+  it('has the transaction id, bought lines, credits and the total paid as the API sent them, and no order id', () => {
+    const html = buildReceiptHtml(order({ orderId: 'mongo_order_id_1' }));
 
     expect(html).toContain('Payment receipt');
-    expect(html).toContain('o1');
-    expect(html).not.toContain('pay_ABC');
-    expect(html).not.toContain('Transaction ID');
+    expect(html).toContain('Transaction ID');
+    expect(html).toContain('pay_ABC');
+    expect(html).not.toContain('mongo_order_id_1');
+    expect(html).not.toContain('Order ID');
     expect(html).toContain('Pro plan × 1');
     expect(html).toContain('₹4,499.00');
     expect(html).toContain('−₹500.00');

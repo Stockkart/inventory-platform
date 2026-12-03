@@ -18,13 +18,13 @@ function row(label: string, value: string, strong = false): string {
 }
 
 /**
- * The receipt as a stand-alone printable page: order id, what was bought and the money
+ * The receipt as a stand-alone printable page: transaction id, what was bought and the money
  * rows exactly as the API sent them. Everything that came from the order is escaped.
  */
 export function buildReceiptHtml(order: PlanOrderResultResponse): string {
   const paidOn = formatPlanDate(order.paidAt);
   const details: string[] = [];
-  details.push(row('Order ID', order.orderId));
+  if (order.transactionId) details.push(row('Transaction ID', order.transactionId));
   if (order.provider === 'wallet') details.push(row('Payment', 'Paid from wallet'));
   if (paidOn) details.push(row('Paid on', paidOn));
 

@@ -438,6 +438,8 @@ export const surfaceChrome = {
   planResultChip: styles.planResultChip,
   planResultItem: styles.planResultItem,
   planResultLayout: styles.planResultLayout,
+  planResultBadge: styles.planResultBadge,
+  planResultHeroWithBadge: styles.planResultHeroWithBadge,
   planResultHeroArea: styles.planResultHeroArea,
   planResultMainArea: styles.planResultMainArea,
   planResultActionsArea: styles.planResultActionsArea,

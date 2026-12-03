@@ -149,15 +149,16 @@ describe('PlanPaymentResultPage', () => {
     vi.useRealTimers();
   });
 
-  it('shows a successful payment with its order id and what was bought', async () => {
+  it('shows a successful payment with its transaction id (not the order id) and what was bought', async () => {
     getOrderResult.mockResolvedValue(result());
     renderAt('/dashboard/plan-payment/result?orderId=o1');
     await flush();
 
     expect(screen.getByRole('heading', { name: 'Payment successful' })).toBeInTheDocument();
-    expect(screen.queryByText('pay_ABC')).not.toBeInTheDocument();
-    expect(screen.queryByText('Transaction ID')).not.toBeInTheDocument();
-    expect(screen.getByText('o1')).toBeInTheDocument();
+    expect(screen.getByText('pay_ABC')).toBeInTheDocument();
+    expect(screen.getByText('Transaction ID')).toBeInTheDocument();
+    expect(screen.queryByText('o1')).not.toBeInTheDocument();
+    expect(screen.queryByText('Order ID')).not.toBeInTheDocument();
     expect(screen.getByText('Pro plan × 1')).toBeInTheDocument();
     expect(screen.getByText('Total paid')).toBeInTheDocument();
     expect(screen.getAllByText('₹4,999.00').length).toBeGreaterThan(0);
@@ -189,8 +190,7 @@ describe('PlanPaymentResultPage', () => {
     await click('Download receipt');
 
     expect(open).toHaveBeenCalled();
-    expect(win.document.write).toHaveBeenCalledWith(expect.stringContaining('o1'));
-    expect(win.document.write).not.toHaveBeenCalledWith(expect.stringContaining('pay_ABC'));
+    expect(win.document.write).toHaveBeenCalledWith(expect.stringContaining('pay_ABC'));
     expect(win.print).toHaveBeenCalled();
     open.mockRestore();
   });

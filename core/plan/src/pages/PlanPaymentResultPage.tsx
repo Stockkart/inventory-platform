@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
+import { Check } from 'lucide-react';
 import {
   Alert,
   Box,
@@ -7,6 +8,7 @@ import {
   Card,
   CardBody,
   CenteredLoader,
+  Icon,
   Stack,
   Text,
   cn,
@@ -283,6 +285,7 @@ export function PlanPaymentResultPage() {
 
   const tone = unconfirmed ? 'planResultToneInfo' : TONE[order.result];
   const canDownload = order.result === 'SUCCESS' && !unconfirmed;
+  const showCheck = canDownload;
   const items = order.items ?? [];
   const moneyIn =
     order.result === 'SUCCESS' || order.result === 'PROCESSING' || order.result === 'REFUNDED';
@@ -300,7 +303,20 @@ export function PlanPaymentResultPage() {
     <Box className={surfaceChrome.planResultLayout}>
       <Box className={cn(surfaceChrome[tone], surfaceChrome.planResultHeroArea)}>
         <Stack gap="md">
-          <Stack gap="sm" align="center" className={surfaceChrome.planResultHero} role="status">
+          {showCheck ? (
+            <Box className={surfaceChrome.planResultBadge}>
+              <Icon icon={Check} size="lg" strokeWidth={3} />
+            </Box>
+          ) : null}
+          <Stack
+            gap="sm"
+            align="center"
+            className={cn(
+              surfaceChrome.planResultHero,
+              showCheck && surfaceChrome.planResultHeroWithBadge,
+            )}
+            role="status"
+          >
             <Text as="h2" variant="heading3" className={surfaceChrome.planResultTitle}>
               {heading}
             </Text>
@@ -403,7 +419,7 @@ interface OrderProps {
   order: PlanOrderResultResponse;
 }
 
-/** The order id as a chip under the heading (with Copy), plus the paid-on date. */
+/** The transaction id as a chip under the heading (with Copy), plus the paid-on date. */
 function OrderChips({ order }: OrderProps) {
   const [copied, setCopied] = useState(false);
   const copy = async (text: string) => {
@@ -415,19 +431,29 @@ function OrderChips({ order }: OrderProps) {
     }
   };
   const paidOn = formatPlanDate(order.paidAt);
+  const transactionId = order.transactionId;
   return (
     <Stack gap="xs" align="center">
-      <Text variant="caption" color="secondary">
-        Order ID
-      </Text>
-      <Box as="span" className={surfaceChrome.planResultChip}>
-        <Text as="span" weight="medium">
-          {order.orderId}
-        </Text>
-        <Button type="button" variant="ghost" size="sm" onClick={() => void copy(order.orderId)}>
-          {copied ? 'Copied' : 'Copy'}
-        </Button>
-      </Box>
+      {transactionId ? (
+        <>
+          <Text variant="caption" color="secondary">
+            Transaction ID
+          </Text>
+          <Box as="span" className={surfaceChrome.planResultChip}>
+            <Text as="span" weight="medium">
+              {transactionId}
+            </Text>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => void copy(transactionId)}
+            >
+              {copied ? 'Copied' : 'Copy'}
+            </Button>
+          </Box>
+        </>
+      ) : null}
       {order.provider === 'wallet' ? (
         <Text variant="caption" color="secondary">
           Paid from wallet
