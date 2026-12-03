@@ -93,6 +93,10 @@ export interface HrSettingsResponse {
   leaveYearStartMonth?: LeaveYearStartMonth | null;
   /** Day 1–28 the salary month starts on; null = 1 (calendar month). */
   payCycleStartDay?: number | null;
+  /** Days before attendance closes to remind (default 2, 0 = none); missing on older backends. */
+  lockReminderDays?: number | null;
+  /** Days for the payroll review after the close (default 3); missing on older backends. */
+  reviewDays?: number | null;
   /** Salary month (`YYYY-MM`) today falls in; missing on older backends (work it out locally). */
   currentSalaryPeriod?: string | null;
   /** Missing on older backends (= everything off). */
@@ -131,6 +135,10 @@ export interface UpdateHrSettingsRequest {
   leaveYearStartMonth?: LeaveYearStartMonth | null;
   /** Day 1–28 the salary month starts on; null = 1 (calendar month). */
   payCycleStartDay?: number | null;
+  /** 0–7; null = unchanged. */
+  lockReminderDays?: number | null;
+  /** 1–10; null = unchanged. */
+  reviewDays?: number | null;
   /** null = unchanged. */
   attendanceCapture?: AttendanceCaptureChange | null;
   revision?: number | null;

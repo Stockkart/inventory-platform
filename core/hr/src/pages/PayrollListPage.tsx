@@ -39,6 +39,7 @@ import {
   usePayrollRunsQuery,
 } from '../queries/hooks';
 import { PayrollStatusBadge, payrollRunPath } from '../ui/PayrollStatusBadge';
+import { PayrollCycleStatus } from '../ui/PayrollCycleStatus';
 
 /**
  * Payroll months (R8.1, R8.16): pick a month and start (or open) its payroll; one run per month.
@@ -112,6 +113,12 @@ export function PayrollListPage() {
           ) : null}
         </Box>
       </Box>
+      <PayrollCycleStatus
+        period={period}
+        toDate={existing?.toDate ?? null}
+        finalised={existing?.status === 'FINALISED'}
+        settings={settings.data}
+      />
       <Text variant="caption" color="secondary">
         Months are finalised oldest first. To change a finalised month, reopen it; months are
         reopened newest first.

@@ -281,6 +281,10 @@ export const NOTIFICATION_TYPE_LABELS: Record<HrNotificationType, string> = {
   ATTENDANCE_REQUEST_APPROVED: 'Attendance request approved',
   ATTENDANCE_REQUEST_REJECTED: 'Attendance request not approved',
   NOTICE: 'Notice',
+  ATTENDANCE_CLOSING_SOON: 'Attendance closes soon',
+  LEAVE_DEADLINE_SOON: 'Ask for leave soon',
+  PAYROLL_REVIEW_OPEN: 'Payroll ready to review',
+  PAYROLL_REVIEW_OVERDUE: 'Payroll past its review date',
 };
 
 /** Plain words for a join request status; `"unknown"` for one this build does not know. */

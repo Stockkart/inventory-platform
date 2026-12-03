@@ -146,9 +146,13 @@ describe('worker join request and notification labels (worker-app R4.2, R4.13, R
         'ATTENDANCE_REQUEST_APPROVED',
         'ATTENDANCE_REQUEST_REJECTED',
         'NOTICE',
+        'ATTENDANCE_CLOSING_SOON',
+        'LEAVE_DEADLINE_SOON',
+        'PAYROLL_REVIEW_OPEN',
+        'PAYROLL_REVIEW_OVERDUE',
       ].sort(),
     );
-    expect(Object.keys(NOTIFICATION_TYPE_LABELS)).toHaveLength(11);
+    expect(Object.keys(NOTIFICATION_TYPE_LABELS)).toHaveLength(15);
     expect(NOTIFICATION_TYPE_LABELS.JOIN_REQUEST_RECEIVED).toBe('Join request');
     expect(NOTIFICATION_TYPE_LABELS.PROFILE_REQUESTED).toBe('Profile details requested');
   });
