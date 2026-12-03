@@ -14,6 +14,8 @@ export const hrNav: NavContribution = {
   items: [
     { path: '/dashboard/hr/employees', label: 'Employees', icon: 'contact' },
     { path: '/dashboard/hr/attendance', label: 'Attendance', icon: 'calendar' },
+    // Requests from the Stockkart Team app to mark a day (MARK_ATTENDANCE, see accessNav.ts).
+    { path: '/dashboard/hr/attendance/requests', label: 'Attendance requests', icon: 'inbox' },
     { path: '/dashboard/hr/leave', label: 'Leave', icon: 'inbox' },
     // Run F4: payroll and advances pages exist now.
     { path: '/dashboard/hr/payroll', label: 'Payroll', icon: 'circle-dollar-sign' },

@@ -1,5 +1,6 @@
 import { createQueryKeyFactory } from '@inventory-platform/query';
 import type {
+  AttendanceRequestListParams,
   EmployeeListParams,
   JoinRequestListParams,
   LeavePreviewParams,
@@ -35,6 +36,7 @@ const me = (shopId: string) => [...shop(shopId), 'me'] as const;
  * polls on its own and an employee edit never changes a request.
  */
 const joinRequests = (shopId: string) => [...shop(shopId), 'join-requests'] as const;
+const attendanceRequests = (shopId: string) => [...shop(shopId), 'attendance-requests'] as const;
 
 export const hrKeys = {
   ...base,
@@ -109,6 +111,9 @@ export const hrKeys = {
    */
   notifications: (shopId: string) => [...shop(shopId), 'notifications'] as const,
   joinRequests,
+  attendanceRequests,
+  attendanceRequestList: (shopId: string, params: AttendanceRequestListParams) =>
+    [...attendanceRequests(shopId), 'list', params] as const,
   /** One page of one status (`['hr', shopId, 'join-requests', 'list', params]`). */
   joinRequestList: (shopId: string, params: JoinRequestListParams) =>
     [...joinRequests(shopId), 'list', params] as const,

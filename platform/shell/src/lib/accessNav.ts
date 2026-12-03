@@ -23,6 +23,7 @@ export const WORKER_HOME_PATH = '/dashboard/hr/me';
  */
 const HR_PATH_RULES: ReadonlyArray<{ prefix: string; allowed: (access: ShopAccess) => boolean }> = [
   { prefix: '/dashboard/hr/employees', allowed: (a) => hrCan(a, 'VIEW_EMPLOYEES') },
+  { prefix: '/dashboard/hr/attendance/requests', allowed: (a) => hrCan(a, 'MARK_ATTENDANCE') },
   { prefix: '/dashboard/hr/attendance', allowed: (a) => hrCan(a, 'VIEW_ATTENDANCE') },
   { prefix: '/dashboard/hr/leave', allowed: (a) => hrCan(a, 'VIEW_ATTENDANCE') },
   {

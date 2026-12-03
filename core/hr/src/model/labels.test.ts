@@ -139,9 +139,15 @@ describe('worker join request and notification labels (worker-app R4.2, R4.13, R
 
   it('has a heading for each of the four new notification types and the three leave ones', () => {
     expect(Object.keys(NOTIFICATION_TYPE_LABELS).sort()).toEqual(
-      [...LEAVE_TYPES, ...WORKER_NOTIFICATION_TYPES].sort(),
+      [
+        ...LEAVE_TYPES,
+        ...WORKER_NOTIFICATION_TYPES,
+        'ATTENDANCE_REQUESTED',
+        'ATTENDANCE_REQUEST_APPROVED',
+        'ATTENDANCE_REQUEST_REJECTED',
+      ].sort(),
     );
-    expect(Object.keys(NOTIFICATION_TYPE_LABELS)).toHaveLength(7);
+    expect(Object.keys(NOTIFICATION_TYPE_LABELS)).toHaveLength(10);
     expect(NOTIFICATION_TYPE_LABELS.JOIN_REQUEST_RECEIVED).toBe('Join request');
     expect(NOTIFICATION_TYPE_LABELS.PROFILE_REQUESTED).toBe('Profile details requested');
   });
