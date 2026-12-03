@@ -144,6 +144,9 @@ export function PlanPaymentResultPage() {
     setConfirmError(null);
     try {
       await verifyMutation.mutateAsync(savedVerify);
+      // The API has the payment now; what is left (applying the plan) the order itself reports.
+      clearPendingVerify(orderId);
+      setSavedVerify(null);
     } catch (err) {
       if (isFinalVerifyRejection(err)) {
         clearPendingVerify(orderId);
@@ -176,7 +179,8 @@ export function PlanPaymentResultPage() {
     );
   }
 
-  if (query.isError) {
+  // A failed refresh of an order already on screen keeps showing it (and its Confirm payment).
+  if (query.isError && !order) {
     return (
       <ResultShell>
         <Alert variant="danger">Could not load this order.</Alert>

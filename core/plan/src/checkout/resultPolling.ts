@@ -6,13 +6,16 @@ export const RESULT_POLL_CAP_MS = 120000;
 /**
  * Next refetch delay for the order result, or `false` to stop. `polling` comes from the API
  * (undefined before the first answer); the page never decides it from the order status.
+ * `failedWithoutOrder`: the request failed before any order loaded (no such order, bad id, server
+ * error); the page shows that and "Check again" instead of asking on a timer.
  */
 export function resultPollInterval(
   polling: boolean | undefined,
   startedAt: number,
   now: number,
+  failedWithoutOrder = false,
 ): number | false {
-  if (polling === false) return false;
+  if (failedWithoutOrder || polling === false) return false;
   if (now - startedAt >= RESULT_POLL_CAP_MS) return false;
   return RESULT_POLL_MS;
 }

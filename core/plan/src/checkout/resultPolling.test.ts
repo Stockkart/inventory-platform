@@ -20,4 +20,8 @@ describe('resultPollInterval', () => {
     expect(resultPollInterval(true, 0, 119999)).toBe(3000);
     expect(resultPollInterval(true, 0, 120000)).toBe(false);
   });
+
+  it('stops when the first request failed (no order, bad id, server error)', () => {
+    expect(resultPollInterval(undefined, 0, 1000, true)).toBe(false);
+  });
 });

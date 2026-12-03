@@ -424,5 +424,59 @@ describe('PlanPaymentResultPage', () => {
     await flush();
 
     expect(screen.getByRole('heading', { name: 'Order not found' })).toBeInTheDocument();
+    await wait(10000);
+    expect(getOrderResult).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a loaded order and its Confirm payment when a later refresh fails', async () => {
+    savePendingVerify({
+      orderId: 'o1',
+      razorpayPaymentId: 'pay_1',
+      razorpayOrderId: 'order_rzp_1',
+      razorpaySignature: 'sig',
+    });
+    getOrderResult
+      .mockResolvedValueOnce(pending())
+      .mockRejectedValue(new ApiError('server', { status: 503 }));
+    renderAt('/dashboard/plan-payment/result?orderId=o1');
+    await flush();
+    await wait(3000);
+    await wait(50);
+
+    expect(getOrderResult.mock.calls.length).toBeGreaterThan(1);
+    expect(screen.queryByText('Could not load this order.')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirm payment' })).toBeInTheDocument();
+  });
+
+  it('stops offering Confirm once verify accepted the payment, even if the plan is not applied yet', async () => {
+    savePendingVerify({
+      orderId: 'o1',
+      razorpayPaymentId: 'pay_1',
+      razorpayOrderId: 'order_rzp_1',
+      razorpaySignature: 'sig',
+    });
+    const needsSupport = result({
+      status: 'FULFILMENT_FAILED',
+      result: 'PROCESSING',
+      polling: false,
+      message: 'Payment received, but we could not apply it to your plan yet. Contact support.',
+      validTill: null,
+    });
+    getOrderResult.mockResolvedValueOnce(pending()).mockResolvedValue(needsSupport);
+    verifyPayment.mockResolvedValue({
+      success: false,
+      orderId: 'o1',
+      phase: 'PROCESSING',
+      plan: null,
+    });
+    renderAt('/dashboard/plan-payment/result?orderId=o1');
+    await flush();
+
+    await click('Confirm payment');
+    await wait(50);
+
+    expect(readPendingVerify('o1')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Confirm payment' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Contact support/)).toBeInTheDocument();
   });
 });

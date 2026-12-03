@@ -230,6 +230,11 @@ export function usePlanOrderResultQuery(orderId: string | null, pollStartedAt: n
     enabled: Boolean(orderId),
     retry: false,
     refetchInterval: (query) =>
-      resultPollInterval(query.state.data?.polling, pollStartedAt, Date.now()),
+      resultPollInterval(
+        query.state.data?.polling,
+        pollStartedAt,
+        Date.now(),
+        query.state.status === 'error' && query.state.data === undefined,
+      ),
   });
 }
