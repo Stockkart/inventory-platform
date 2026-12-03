@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
+import { Check, Clock, Crown, Download, Package, RotateCcw, X } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import {
   Alert,
+  Box,
   Button,
   Card,
   CardBody,
   CenteredLoader,
+  Icon,
   Stack,
   Text,
-  type AlertVariant,
+  surfaceChrome,
 } from '@inventory-platform/ui-kit';
 import { isApiError } from '@inventory-platform/api-client';
 import { useQueryClient } from '@tanstack/react-query';
@@ -23,14 +27,17 @@ import {
   RESULT_POLL_CAP_MS,
   clearPendingVerify,
   isFinalVerifyRejection,
+  lineAmount,
+  lineLabel,
+  openReceiptPrintWindow,
   readPendingVerify,
+  summaryRows,
   retryPath,
   useRedirectCountdown,
 } from '../checkout';
 import { usePlanOrderResultQuery, useVerifyPlanPaymentMutation } from '../queries/hooks';
 import { isPlanDataExceptQuote } from '../queries/keys';
 import { formatPlanDate } from '../ui/planDate';
-import { formatRupees } from '../ui/planPricing';
 
 const REDIRECT_SECONDS = 15;
 
@@ -43,13 +50,26 @@ const HEADING: Record<OrderResult, string> = {
   REFUNDED: 'Payment refunded',
 };
 
-const VARIANT: Record<OrderResult, AlertVariant> = {
-  SUCCESS: 'success',
-  PENDING: 'info',
-  PROCESSING: 'info',
-  FAILED: 'danger',
-  EXPIRED: 'warning',
-  REFUNDED: 'info',
+/** The colour family of the hero and its badge (a ui-kit chrome tone class). */
+const TONE: Record<
+  OrderResult,
+  'planResultToneSuccess' | 'planResultToneInfo' | 'planResultToneWarning' | 'planResultToneDanger'
+> = {
+  SUCCESS: 'planResultToneSuccess',
+  PENDING: 'planResultToneInfo',
+  PROCESSING: 'planResultToneInfo',
+  FAILED: 'planResultToneDanger',
+  EXPIRED: 'planResultToneWarning',
+  REFUNDED: 'planResultToneInfo',
+};
+
+const ICON: Record<OrderResult, LucideIcon> = {
+  SUCCESS: Check,
+  PENDING: Clock,
+  PROCESSING: Clock,
+  FAILED: X,
+  EXPIRED: Clock,
+  REFUNDED: RotateCcw,
 };
 
 /**
@@ -87,6 +107,7 @@ export function PlanPaymentResultPage() {
   );
   const verifyMutation = useVerifyPlanPaymentMutation();
   const [confirmError, setConfirmError] = useState<string | null>(null);
+  const [receiptError, setReceiptError] = useState<string | null>(null);
 
   // Stop showing "checking" once the poll window ends; the query stops refetching on its own.
   useEffect(() => {
@@ -208,7 +229,6 @@ export function PlanPaymentResultPage() {
   // A Razorpay payment the API never confirmed: whatever the order says now, offer to confirm it.
   const unconfirmed = savedVerify != null && !SETTLED.has(order.result);
   const heading = unconfirmed ? HEADING.PROCESSING : HEADING[order.result];
-  const variant = unconfirmed ? 'info' : VARIANT[order.result];
   const message = unconfirmed ? UNCONFIRMED_MESSAGE : order.message;
   const canRetry = !unconfirmed && (order.result === 'FAILED' || order.result === 'EXPIRED');
   const stillChecking = !unconfirmed && order.polling && !pollCapped;
@@ -258,44 +278,114 @@ export function PlanPaymentResultPage() {
         </Button>
       </>
     );
+  } else if (order.result === 'SUCCESS' || order.result === 'REFUNDED') {
+    actions = (
+      <Button type="button" variant="solid" fullWidth onClick={goToPlan}>
+        Continue to My Plan
+      </Button>
+    );
   } else {
     actions = (
-      <Button type="button" variant={countdownActive ? 'outline' : 'solid'} onClick={goToPlan}>
+      <Button type="button" variant="outline" onClick={goToPlan}>
         Skip
       </Button>
     );
   }
 
+  const tone = unconfirmed ? 'planResultToneInfo' : TONE[order.result];
+  const canDownload = order.result === 'SUCCESS' && !unconfirmed;
+  const items = order.items ?? [];
+  const moneyIn =
+    order.result === 'SUCCESS' || order.result === 'PROCESSING' || order.result === 'REFUNDED';
+
+  const downloadReceipt = () => {
+    setReceiptError(null);
+    try {
+      openReceiptPrintWindow(order);
+    } catch (err) {
+      setReceiptError(err instanceof Error ? err.message : 'Could not open the receipt.');
+    }
+  };
+
   return (
-    <ResultShell>
-      <Alert variant={variant} role="status">
-        <Stack gap="xs">
-          <Text as="h2" variant="heading3">
+    <Stack gap="md" width="full" maxWidth="md" mx="auto">
+      <Box className={surfaceChrome[tone]}>
+        <Box className={surfaceChrome.planResultBadge}>
+          <Icon icon={unconfirmed ? Clock : ICON[order.result]} size="lg" strokeWidth={2.5} />
+        </Box>
+        <Stack gap="sm" align="center" className={surfaceChrome.planResultHero} role="status">
+          <Text as="h2" variant="heading3" className={surfaceChrome.planResultTitle}>
             {heading}
           </Text>
-          <Text>{message}</Text>
+          {order.result === 'SUCCESS' && !unconfirmed ? (
+            <Text weight="medium">Thank you for choosing StockKart</Text>
+          ) : null}
+          <Text color="secondary">{message}</Text>
           {showStillProcessing ? <Text>{STILL_PROCESSING_MESSAGE}</Text> : null}
           {stillChecking ? (
             <Text variant="caption" color="secondary">
               Checking for updates…
             </Text>
           ) : null}
+          <OrderChips order={order} />
         </Stack>
-      </Alert>
+      </Box>
 
-      <OrderDetails order={order} />
-      <BoughtSummary order={order} />
+      {canDownload ? (
+        <Button
+          type="button"
+          variant="outline"
+          fullWidth
+          leftIcon={<Icon icon={Download} size="sm" />}
+          onClick={downloadReceipt}
+        >
+          Download receipt
+        </Button>
+      ) : null}
+      {receiptError ? <Alert variant="danger">{receiptError}</Alert> : null}
+
+      {items.length > 0 ? (
+        <Stack gap="sm">
+          <Text as="h3" variant="label">
+            {moneyIn ? 'Items you bought' : 'Items in this order'} ({items.length})
+          </Text>
+          {items.map((line, index) => (
+            <Box
+              key={`${line.type}-${line.code ?? ''}-${index}`}
+              className={surfaceChrome.planResultItem}
+            >
+              <Box className={surfaceChrome.planResultItemIcon}>
+                <Icon icon={line.type === 'PLAN' ? Crown : Package} size="lg" />
+              </Box>
+              <Stack gap="xs">
+                <Text weight="medium">{lineLabel(line)}</Text>
+                <Text variant="caption" color="secondary">
+                  {moneyIn ? 'you paid' : 'price'}: {lineAmount(line)}
+                </Text>
+              </Stack>
+            </Box>
+          ))}
+        </Stack>
+      ) : null}
+
+      <Stack gap="xs">
+        {summaryRows(order).map((r) => (
+          <Row key={r.label} label={r.label} value={r.value} strong={r.strong} />
+        ))}
+      </Stack>
 
       {confirmError ? <Alert variant="danger">{confirmError}</Alert> : null}
       <Stack gap="sm">
         {countdownActive ? (
-          <Text color="secondary">Going to your plan in {secondsLeft}s…</Text>
+          <Box textAlign="center">
+            <Text color="secondary">Going to your plan in {secondsLeft}s…</Text>
+          </Box>
         ) : null}
         <Stack direction="row" gap="sm">
           {actions}
         </Stack>
       </Stack>
-    </ResultShell>
+    </Stack>
   );
 }
 
@@ -318,13 +408,16 @@ function ResultShell({ children }: ResultShellProps) {
 interface RowProps {
   label: ReactNode;
   value: ReactNode;
+  strong?: boolean;
 }
 
-function Row({ label, value }: RowProps) {
+function Row({ label, value, strong = false }: RowProps) {
   return (
     <Stack direction="row" justify="between" gap="md">
-      <Text color="secondary">{label}</Text>
-      <Text weight="medium">{value}</Text>
+      <Text color={strong ? undefined : 'secondary'} weight={strong ? 'semibold' : undefined}>
+        {label}
+      </Text>
+      <Text weight={strong ? 'semibold' : 'medium'}>{value}</Text>
     </Stack>
   );
 }
@@ -333,7 +426,8 @@ interface OrderProps {
   order: PlanOrderResultResponse;
 }
 
-function OrderDetails({ order }: OrderProps) {
+/** The order id as a chip under the heading (with Copy), plus the paid-on date. */
+function OrderChips({ order }: OrderProps) {
   const [copied, setCopied] = useState(false);
   const copy = async (text: string) => {
     try {
@@ -344,76 +438,28 @@ function OrderDetails({ order }: OrderProps) {
     }
   };
   const paidOn = formatPlanDate(order.paidAt);
-  const transactionId = order.transactionId;
-  let transaction: ReactNode = null;
-  if (transactionId) {
-    transaction = (
-      <Stack direction="row" justify="between" gap="md" align="center">
-        <Text color="secondary">Transaction ID</Text>
-        <Stack direction="row" gap="sm" align="center">
-          <Text weight="medium">{transactionId}</Text>
-          <Button type="button" variant="ghost" size="sm" onClick={() => void copy(transactionId)}>
-            {copied ? 'Copied' : 'Copy'}
-          </Button>
-        </Stack>
-      </Stack>
-    );
-  } else if (order.provider === 'wallet') {
-    transaction = <Row label="Payment" value="Paid from wallet" />;
-  }
   return (
-    <Stack gap="xs">
-      {transaction}
-      <Row label="Order ID" value={order.orderId} />
-      {paidOn ? <Row label="Paid on" value={paidOn} /> : null}
-    </Stack>
-  );
-}
-
-function credit(amount: number | null): string | null {
-  return amount != null && amount > 0 ? `−${formatRupees(amount)}` : null;
-}
-
-function BoughtSummary({ order }: OrderProps) {
-  const items = order.items ?? [];
-  const discount = credit(order.discountTotal);
-  const wallet = credit(order.walletCredit);
-  const upgrade = credit(order.upgradeCredit);
-  const paid =
-    order.result === 'SUCCESS' || order.result === 'PROCESSING' || order.result === 'REFUNDED';
-  const validTill = order.result === 'SUCCESS' ? formatPlanDate(order.validTill) : null;
-  return (
-    <Stack gap="xs">
-      <Text as="h3" variant="label">
-        What you bought
-      </Text>
-      {items.map((line, index) => (
-        <Row
-          key={`${line.type}-${line.code ?? ''}-${index}`}
-          label={`${line.name} × ${line.quantity}`}
-          value={line.lineTotal != null ? formatRupees(line.lineTotal) : '—'}
-        />
-      ))}
-      {discount ? <Row label="Discount" value={discount} /> : null}
-      {wallet ? <Row label="Wallet credit" value={wallet} /> : null}
-      {upgrade ? <Row label="Upgrade credit" value={upgrade} /> : null}
-      {order.amount != null ? (
-        <Row label={paid ? 'Total paid' : 'Total'} value={formatRupees(order.amount)} />
+    <Stack gap="xs" align="center">
+      <Box as="span" className={surfaceChrome.planResultChip}>
+        <Text as="span" color="secondary">
+          Order ID
+        </Text>
+        <Text as="span" weight="medium">
+          {order.orderId}
+        </Text>
+        <Button type="button" variant="ghost" size="sm" onClick={() => void copy(order.orderId)}>
+          {copied ? 'Copied' : 'Copy'}
+        </Button>
+      </Box>
+      {order.provider === 'wallet' ? (
+        <Text variant="caption" color="secondary">
+          Paid from wallet
+        </Text>
       ) : null}
-      {order.gstAmount != null && order.taxableAmount != null ? (
-        <>
-          <Row label="Taxable value" value={formatRupees(order.taxableAmount)} />
-          <Row
-            label={order.gstRatePercent != null ? `GST (${order.gstRatePercent}%)` : 'GST'}
-            value={formatRupees(order.gstAmount)}
-          />
-        </>
-      ) : null}
-      {order.result === 'REFUNDED' && order.refundedAmount != null ? (
-        <Row label="Refunded" value={formatRupees(order.refundedAmount)} />
-      ) : null}
-      {validTill ? (
-        <Row label={order.addOnOnly ? 'Valid till' : 'Plan valid till'} value={validTill} />
+      {paidOn ? (
+        <Text variant="caption" color="secondary">
+          Paid on {paidOn}
+        </Text>
       ) : null}
     </Stack>
   );

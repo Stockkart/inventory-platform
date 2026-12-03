@@ -3650,3 +3650,88 @@
   color: var(--sk-color-text-primary);
   white-space: nowrap;
 }
+
+/* Payment result page: a tone class on the wrapper sets the colours the hero and badge read. */
+.planResultToneSuccess {
+  --result-tone: var(--sk-color-success);
+  --result-tone-soft: var(--sk-color-success-soft);
+  --result-tone-text: var(--sk-color-success-text);
+}
+
+.planResultToneInfo {
+  --result-tone: var(--sk-color-info-text);
+  --result-tone-soft: var(--sk-color-info-soft);
+  --result-tone-text: var(--sk-color-info-text);
+}
+
+.planResultToneWarning {
+  --result-tone: var(--sk-color-warning-text);
+  --result-tone-soft: var(--sk-color-warning-soft);
+  --result-tone-text: var(--sk-color-warning-text);
+}
+
+.planResultToneDanger {
+  --result-tone: var(--sk-color-danger);
+  --result-tone-soft: var(--sk-color-danger-soft);
+  --result-tone-text: var(--sk-color-danger-text);
+}
+
+.planResultBadge {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  margin: 0 auto -2rem;
+  border-radius: var(--sk-radius-full);
+  background: var(--result-tone);
+  color: var(--sk-color-on-accent);
+  box-shadow: 0 0 0 0.375rem var(--sk-color-bg-surface);
+}
+
+.planResultHero {
+  padding: 2.75rem 1.25rem 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--result-tone) 35%, transparent);
+  border-radius: var(--sk-radius-xl);
+  background: var(--result-tone-soft);
+  text-align: center;
+}
+
+.planResultTitle {
+  color: var(--result-tone-text);
+}
+
+.planResultChip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-lg);
+  background: var(--sk-color-bg-surface);
+  overflow-wrap: anywhere;
+}
+
+.planResultItem {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.875rem;
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-lg);
+  background: var(--sk-color-bg-surface);
+}
+
+.planResultItemIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--sk-radius-md);
+  background: color-mix(in srgb, var(--sk-color-brand) 14%, transparent);
+  color: var(--sk-color-accent-text);
+}

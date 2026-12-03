@@ -149,18 +149,87 @@ describe('PlanPaymentResultPage', () => {
     vi.useRealTimers();
   });
 
-  it('shows a successful payment with its transaction id and what was bought', async () => {
+  it('shows a successful payment with its order id and what was bought', async () => {
     getOrderResult.mockResolvedValue(result());
     renderAt('/dashboard/plan-payment/result?orderId=o1');
     await flush();
 
     expect(screen.getByRole('heading', { name: 'Payment successful' })).toBeInTheDocument();
-    expect(screen.getByText('pay_ABC')).toBeInTheDocument();
+    expect(screen.queryByText('pay_ABC')).not.toBeInTheDocument();
+    expect(screen.queryByText('Transaction ID')).not.toBeInTheDocument();
     expect(screen.getByText('o1')).toBeInTheDocument();
     expect(screen.getByText('Pro plan × 1')).toBeInTheDocument();
     expect(screen.getByText('Total paid')).toBeInTheDocument();
     expect(screen.getAllByText('₹4,999.00').length).toBeGreaterThan(0);
     expect(screen.getByText('Plan valid till')).toBeInTheDocument();
+  });
+
+  it('thanks the shop, lists the items as cards with what was paid, and has no Share button', async () => {
+    getOrderResult.mockResolvedValue(result());
+    renderAt('/dashboard/plan-payment/result?orderId=o1');
+    await flush();
+
+    expect(screen.getByText('Thank you for choosing StockKart')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Items you bought/ })).toBeInTheDocument();
+    expect(screen.getByText(/you paid/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /share/i })).not.toBeInTheDocument();
+  });
+
+  it('Download receipt opens the receipt in a new window and prints it', async () => {
+    getOrderResult.mockResolvedValue(result());
+    const win = {
+      document: { open: vi.fn(), write: vi.fn(), close: vi.fn() },
+      print: vi.fn(),
+      focus: vi.fn(),
+    };
+    const open = vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window);
+    renderAt('/dashboard/plan-payment/result?orderId=o1');
+    await flush();
+
+    await click('Download receipt');
+
+    expect(open).toHaveBeenCalled();
+    expect(win.document.write).toHaveBeenCalledWith(expect.stringContaining('o1'));
+    expect(win.document.write).not.toHaveBeenCalledWith(expect.stringContaining('pay_ABC'));
+    expect(win.print).toHaveBeenCalled();
+    open.mockRestore();
+  });
+
+  it('says so when a pop-up blocker stops the receipt', async () => {
+    getOrderResult.mockResolvedValue(result());
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    renderAt('/dashboard/plan-payment/result?orderId=o1');
+    await flush();
+
+    await click('Download receipt');
+
+    expect(screen.getByText(/Pop-up blocked/)).toBeInTheDocument();
+    open.mockRestore();
+  });
+
+  it('does not say "bought" or "you paid" for an order that was not paid', async () => {
+    getOrderResult.mockResolvedValue(
+      result({
+        status: 'PAYMENT_FAILED',
+        result: 'FAILED',
+        message: 'Payment could not be completed.',
+      }),
+    );
+    renderAt('/dashboard/plan-payment/result?orderId=o1');
+    await flush();
+
+    expect(screen.getByRole('heading', { name: /Items in this order/ })).toBeInTheDocument();
+    expect(screen.queryByText(/you paid/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/price: ₹4,999.00/i)).toBeInTheDocument();
+    expect(screen.queryByText('Thank you for choosing StockKart')).not.toBeInTheDocument();
+  });
+
+  it('offers no receipt until the payment succeeded', async () => {
+    getOrderResult.mockResolvedValue(pending());
+    renderAt('/dashboard/plan-payment/result?orderId=o1');
+    await flush();
+
+    expect(screen.queryByRole('button', { name: 'Download receipt' })).not.toBeInTheDocument();
   });
 
   it('shows Paid from wallet when no gateway was involved', async () => {
@@ -219,11 +288,11 @@ describe('PlanPaymentResultPage', () => {
     expect(where()).toBe('/dashboard/plan-status');
   });
 
-  it('Skip goes to My Plan at once', async () => {
+  it('Continue to My Plan goes there at once', async () => {
     getOrderResult.mockResolvedValue(result());
     renderAt('/dashboard/plan-payment/result?orderId=o1');
     await flush();
-    await click('Skip');
+    await click('Continue to My Plan');
 
     expect(where()).toBe('/dashboard/plan-status');
   });
