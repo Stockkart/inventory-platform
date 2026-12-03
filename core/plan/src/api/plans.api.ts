@@ -6,6 +6,7 @@ import type {
   CreatePlanCheckoutInput,
   PaymentConfigResponse,
   PlanCheckoutResponse,
+  PlanOrderResultResponse,
   PlanOrderStatusResponse,
   PlanResponse,
   PlanTransactionResponse,
@@ -157,6 +158,14 @@ export const plansApi = {
   cancelOrder: async (orderId: string): Promise<PlanOrderStatusResponse> => {
     const response = await apiClient.post<ApiResponse<PlanOrderStatusResponse>>(
       PLAN_ENDPOINTS.ORDER_CANCEL(orderId),
+    );
+    return response.data;
+  },
+
+  /** The shop's own order as the payment result page shows it. */
+  getOrderResult: async (orderId: string): Promise<PlanOrderResultResponse> => {
+    const response = await apiClient.get<ApiResponse<PlanOrderResultResponse>>(
+      PLAN_ENDPOINTS.ORDER_BY_ID(orderId),
     );
     return response.data;
   },

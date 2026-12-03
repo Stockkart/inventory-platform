@@ -94,6 +94,50 @@ export interface PlanOrderStatusResponse {
   phase?: OrderPhase;
 }
 
+/** What the payment result page shows; decided by the API, never from `status`. */
+export type OrderResult = 'SUCCESS' | 'PENDING' | 'PROCESSING' | 'FAILED' | 'EXPIRED' | 'REFUNDED';
+
+/** GET /plans/orders/{orderId}: one of the shop's orders as the payment result page shows it. */
+export interface PlanOrderResultResponse {
+  orderId: string;
+  /** Raw status, for support only. */
+  status: string;
+  phase?: OrderPhase;
+  result: OrderResult;
+  /** Fixed text for the result. */
+  message: string;
+  /** True while the order can still change on its own. */
+  polling: boolean;
+  /** `razorpay` or `wallet`. */
+  provider: string | null;
+  /** Razorpay payment id (pay_...); null when the wallet paid in full or nothing was paid. */
+  transactionId: string | null;
+  paymentMethod: string | null;
+  createdAt: string | null;
+  paidAt: string | null;
+  planName: string | null;
+  addOnOnly: boolean;
+  durationMonths: number | null;
+  items: PurchaseLine[] | null;
+  subtotal: number | null;
+  discountTotal: number | null;
+  walletCredit: number | null;
+  upgradeCredit: number | null;
+  upgradeFromPlanName: string | null;
+  amount: number | null;
+  currency: string | null;
+  /** End of the granted term (ISO instant); null until granted. */
+  validTill: string | null;
+  /** Plan to buy again from a failed or expired plan order; null otherwise. */
+  retryPlanId: string | null;
+  refundedAmount: number | null;
+  refundedAt: string | null;
+  /** GST inside `amount`; null unless the API shows the split. */
+  taxableAmount: number | null;
+  gstAmount: number | null;
+  gstRatePercent: number | null;
+}
+
 export interface VerifyPlanPaymentResponse {
   success: boolean;
   orderId: string;

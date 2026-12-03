@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { AddOnResponse } from '@inventory-platform/plan/types';
 import {
+  PLAN_PAYMENT_RESULT_PATH,
+  paymentResultPath,
+  retryPath,
   addOnGrantLabel,
   addOnOnlyPaymentPath,
   canBuyAddOnsAlone,
@@ -182,5 +185,17 @@ describe('formatTermEnd', () => {
     expect(formatTermEnd(undefined)).toBeNull();
     expect(formatTermEnd(null)).toBeNull();
     expect(formatTermEnd('not a date')).toBeNull();
+  });
+});
+
+describe('payment result links', () => {
+  it('puts the order id in the result page query', () => {
+    expect(PLAN_PAYMENT_RESULT_PATH).toBe('/dashboard/plan-payment/result');
+    expect(paymentResultPath('a b')).toBe('/dashboard/plan-payment/result?orderId=a%20b');
+  });
+
+  it('retries a plan order on the payment page, anything else on My Plan', () => {
+    expect(retryPath('p1')).toBe('/dashboard/plan-payment?planId=p1');
+    expect(retryPath(null)).toBe('/dashboard/plan-status');
   });
 });

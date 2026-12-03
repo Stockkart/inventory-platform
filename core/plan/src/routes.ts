@@ -11,6 +11,11 @@ export const planPaymentRoutes: RouteModule = {
   path: 'plan-payment',
   children: [
     { path: '', file: 'routes/plan-payment.tsx', lazy: () => import('./routes/plan-payment') },
+    {
+      path: 'result',
+      file: 'routes/plan-payment-result.tsx',
+      lazy: () => import('./routes/plan-payment-result'),
+    },
   ],
 };
 

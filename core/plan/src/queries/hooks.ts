@@ -13,6 +13,7 @@ import type {
   CampaignResponse,
   CreatePlanCheckoutInput,
   PlanCheckoutResponse,
+  PlanOrderResultResponse,
   PlanResponse,
   PlanTransactionResponse,
   QuoteRequest,
@@ -27,6 +28,7 @@ import type {
 } from '@inventory-platform/plan/types';
 import { plansApi } from '../api/plans.api';
 import { isPlanDataExceptQuote, planKeys } from './keys';
+import { resultPollInterval } from '../checkout/resultPolling';
 
 export function usePlansQuery(
   options?: Omit<UseQueryOptions<PlanResponse[]>, 'queryKey' | 'queryFn'>,
@@ -214,5 +216,25 @@ export function useVerifyPlanPaymentMutation(
       void queryClient.invalidateQueries({ predicate: isPlanDataExceptQuote });
       options?.onSuccess?.(...args);
     },
+  });
+}
+
+/**
+ * One order for the payment result page. Refetches every 3 s while the API says `polling`, for up
+ * to 2 minutes from `pollStartedAt`; reset that to poll again ("Check again").
+ */
+export function usePlanOrderResultQuery(orderId: string | null, pollStartedAt: number) {
+  return useQuery<PlanOrderResultResponse>({
+    queryKey: planKeys.orderResult(orderId ?? ''),
+    queryFn: () => plansApi.getOrderResult(orderId ?? ''),
+    enabled: Boolean(orderId),
+    retry: false,
+    refetchInterval: (query) =>
+      resultPollInterval(
+        query.state.data?.polling,
+        pollStartedAt,
+        Date.now(),
+        query.state.status === 'error' && query.state.data === undefined,
+      ),
   });
 }

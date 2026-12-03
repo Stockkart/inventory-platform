@@ -16,6 +16,7 @@ import type { DashboardMenuGroup } from '@inventory-platform/routing';
 import { CenteredLoader } from '@inventory-platform/ui-kit';
 import { WORKER_HOME_PATH, canAccessDashboardPath } from '../lib/accessNav';
 import { NotInShopPage } from '../lib/NotInShopPage';
+import { loginReturnPath } from '../lib/loginReturnPath';
 import { planFeatureForPath } from '../lib/planEntitlementNav';
 import { mustLeaveForPlanStatus, PLAN_STATUS_PATH } from '../lib/planExpiryRedirect';
 
@@ -128,7 +129,9 @@ export function useDashboardRouteGuard(
           } catch {
             hasCheckedAuth.current = false;
             navigate('/login', {
-              state: { from: location.pathname },
+              state: {
+                from: loginReturnPath({ pathname: location.pathname, search: location.search }),
+              },
               replace: true,
             });
           } finally {
@@ -136,7 +139,9 @@ export function useDashboardRouteGuard(
           }
         } else if (!token) {
           navigate('/login', {
-            state: { from: location.pathname },
+            state: {
+              from: loginReturnPath({ pathname: location.pathname, search: location.search }),
+            },
             replace: true,
           });
         }
@@ -148,7 +153,16 @@ export function useDashboardRouteGuard(
     };
 
     void checkAuth();
-  }, [isAuthenticated, isLoading, user, token, navigate, fetchCurrentUser, location.pathname]);
+  }, [
+    isAuthenticated,
+    isLoading,
+    user,
+    token,
+    navigate,
+    fetchCurrentUser,
+    location.pathname,
+    location.search,
+  ]);
 
   // Runs again after every navigation (`location.key`), so a redirect that another navigation
   // cancelled (a click while My Plan's code is still downloading) is sent again, not lost.

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useAuthStore, usePlanStatusStore } from '@inventory-platform/session';
 import { apiClient } from '@inventory-platform/api-client';
+import { loginReturnPath } from './loginReturnPath';
 
 const PUBLIC_AUTH_PATHS = new Set([
   '/login',
@@ -57,7 +58,7 @@ export function AuthInitializer({ children }: { children: React.ReactNode }) {
       if (!isPublicAuthPath(window.location.pathname)) {
         navigate('/login', {
           replace: true,
-          state: { sessionExpired: true, from: window.location.pathname },
+          state: { sessionExpired: true, from: loginReturnPath(window.location) },
         });
       }
     });
@@ -80,7 +81,7 @@ export function AuthInitializer({ children }: { children: React.ReactNode }) {
         // Keep the query string (e.g. a `?ref=` referral link) for after sign-in.
         navigate('/login', {
           replace: true,
-          state: { from: `${location.pathname}${location.search}` },
+          state: { from: loginReturnPath(location) },
         });
       }
     }

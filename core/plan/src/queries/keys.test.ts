@@ -13,3 +13,10 @@ describe('isPlanDataExceptQuote', () => {
     expect(isPlanDataExceptQuote({ queryKey: ['product', 'list'] })).toBe(false);
   });
 });
+
+describe('planKeys.orderResult', () => {
+  it('is per order under the plan prefix, so plan invalidation refreshes it', () => {
+    expect(planKeys.orderResult('o1')).toEqual(['plan', 'order-result', 'o1']);
+    expect(isPlanDataExceptQuote({ queryKey: planKeys.orderResult('o1') })).toBe(true);
+  });
+});
