@@ -6,6 +6,19 @@ import { formatPlanDate } from '../ui/planDate';
 
 export const PLAN_STATUS_PATH = '/dashboard/plan-status';
 export const PLAN_PAYMENT_PATH = '/dashboard/plan-payment';
+export const PLAN_PAYMENT_RESULT_PATH = '/dashboard/plan-payment/result';
+
+/** The result (thank-you) page for one order; the id in the URL survives a reload. */
+export function paymentResultPath(orderId: string): string {
+  return `${PLAN_PAYMENT_RESULT_PATH}?orderId=${encodeURIComponent(orderId)}`;
+}
+
+/** "Try again" from a failed or expired order: the API's `retryPlanId`, else My Plan. */
+export function retryPath(retryPlanId: string | null): string {
+  return retryPlanId
+    ? `${PLAN_PAYMENT_PATH}?planId=${encodeURIComponent(retryPlanId)}`
+    : PLAN_STATUS_PATH;
+}
 
 type TopUpStatus = Pick<ShopPlanStatusResponse, 'canBuyAddOnsAlone'>;
 

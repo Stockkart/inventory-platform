@@ -226,7 +226,7 @@ export function useVerifyPlanPaymentMutation(
 export function usePlanOrderResultQuery(orderId: string | null, pollStartedAt: number) {
   return useQuery<PlanOrderResultResponse>({
     queryKey: planKeys.orderResult(orderId ?? ''),
-    queryFn: () => plansApi.getOrderResult(orderId!),
+    queryFn: () => plansApi.getOrderResult(orderId ?? ''),
     enabled: Boolean(orderId),
     retry: false,
     refetchInterval: (query) =>
