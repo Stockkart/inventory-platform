@@ -9,6 +9,7 @@ import {
 import {
   PAYMENT_METHOD_LABELS,
   PAY_TYPE_LABELS,
+  payAmountLabel,
   type EmployeeFormErrors,
   type EmployeeFormValue,
   type HrPaymentMethod,
@@ -173,7 +174,7 @@ export function EmployeeForm({
             disabled={disabled}
           />
           <FormField
-            label={value.payType === 'DAILY' ? 'Wage per day (₹)' : 'Salary per month (₹)'}
+            label={payAmountLabel(value.payType || 'MONTHLY')}
             id={id('salary')}
             hint="Leave blank to add pay later."
             error={errors.salaryAmount ?? errors.payType}

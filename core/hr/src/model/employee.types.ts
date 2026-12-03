@@ -5,8 +5,25 @@
  * `ra***@okaxis`, and `payHidden = true`. Show masked values exactly as given.
  */
 
-/** Backend `PayType`. */
-export type PayType = 'MONTHLY' | 'DAILY';
+/** Backend `PayType`: ANNUAL is a yearly CTC, paid as CTC ÷ 12 a month (salary-structure S1). */
+export type PayType = 'MONTHLY' | 'DAILY' | 'ANNUAL';
+
+/** Backend `SalaryStructure` (salary-structure S2–S3). */
+export interface SalaryStructure {
+  /** Shop structure only: split salaries at all. */
+  enabled?: boolean | null;
+  /** Basic as a percentage of the month's salary, 1–100. */
+  basicPercent: number;
+  /** HRA as a percentage of Basic, 0–100 (0 = none). */
+  hraPercent?: number | null;
+  /** Fixed allowances, rupees a month. */
+  allowances?: SalaryAllowance[] | null;
+}
+
+export interface SalaryAllowance {
+  name: string;
+  amount: number;
+}
 
 /** Backend `HrPaymentMethod`. */
 export type HrPaymentMethod = 'CASH' | 'BANK' | 'UPI';
@@ -20,6 +37,8 @@ export interface SalaryRevisionResponse {
   effectiveFrom: string;
   payType?: PayType | null;
   amount?: number | null;
+  /** This employee's own split; null = the shop's. */
+  structure?: SalaryStructure | null;
 }
 
 /** `EmployeeResponse`: an employee as the caller may see it. */
@@ -120,6 +139,8 @@ export interface AddSalaryRevisionRequest {
   effectiveFrom: string;
   payType: PayType;
   amount: number;
+  /** This employee's own split; null = the shop's. */
+  structure?: SalaryStructure | null;
 }
 
 /** `ExitEmployeeRequest`. */

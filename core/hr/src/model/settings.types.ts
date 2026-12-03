@@ -3,6 +3,7 @@
  * `com.inventory.hr.rest.dto` (TS type named after the Java class). Dates are `yyyy-MM-dd`,
  * months `YYYY-MM`, times `HH:mm`; `BigDecimal` arrives as a JSON number.
  */
+import type { SalaryStructure } from './employee.types';
 import type { HrPermission } from '@inventory-platform/access';
 
 /** `java.time.DayOfWeek` names. */
@@ -97,6 +98,8 @@ export interface HrSettingsResponse {
   lockReminderDays?: number | null;
   /** Days for the payroll review after the close (default 3); missing on older backends. */
   reviewDays?: number | null;
+  /** The shop's salary structure; null = never set (off). */
+  salaryStructure?: SalaryStructure | null;
   /** Salary month (`YYYY-MM`) today falls in; missing on older backends (work it out locally). */
   currentSalaryPeriod?: string | null;
   /** Missing on older backends (= everything off). */
@@ -139,6 +142,8 @@ export interface UpdateHrSettingsRequest {
   lockReminderDays?: number | null;
   /** 1–10; null = unchanged. */
   reviewDays?: number | null;
+  /** Replaced as a whole; null = unchanged. */
+  salaryStructure?: SalaryStructure | null;
   /** null = unchanged. */
   attendanceCapture?: AttendanceCaptureChange | null;
   revision?: number | null;

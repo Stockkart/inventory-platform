@@ -298,6 +298,8 @@ export function PayrollLineDrawer({
                 ? 'No salary is set for this month, so pay is zero. Add the salary on the employee page, then recalculate.'
                 : w === 'DEDUCTIONS_EXCEED_PAY'
                 ? 'Deductions are more than the pay. Lower them before finalising.'
+                : w === 'STRUCTURE_DOES_NOT_FIT'
+                ? 'Basic, HRA and the fixed allowances come to more than this salary, so the pay is shown as one amount. Lower the allowances in HR settings or give this person their own split.'
                 : PAYROLL_WARNING_LABELS[w] ?? 'Check this line'}
             </Alert>
           ))}

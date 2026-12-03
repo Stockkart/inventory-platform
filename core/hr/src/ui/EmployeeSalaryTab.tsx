@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   Button,
   Card,
+  Checkbox,
   CardBody,
   EditModal,
   FormField,
@@ -21,17 +22,45 @@ import {
 } from '@inventory-platform/ui-kit';
 import { useNotify } from '@inventory-platform/session';
 import {
+  DEFAULT_SALARY_STRUCTURE,
   PAY_TYPE_LABELS,
   currentMonth,
   formatInr,
   formatMonth,
   formatPay,
+  monthlyRate,
+  payAmountLabel,
   salaryAmountError,
+  structureError,
+  structureParts,
   type EmployeeResponse,
   type PayType,
+  type SalaryRevisionResponse,
 } from '@inventory-platform/hr/types';
 import { useHrAccess } from '../access/useHrAccess';
-import { useAddSalaryRevisionMutation } from '../queries/hooks';
+import { useAddSalaryRevisionMutation, useHrSettingsQuery } from '../queries/hooks';
+import {
+  SalaryStructureFields,
+  draftOf,
+  structureOf,
+  type StructureDraft,
+} from './SalaryStructureFields';
+
+/** "Shop's split", "Own: Basic 40 %, HRA 50 %, 1 allowance", "One amount" for the history table. */
+function splitText(r: SalaryRevisionResponse, shopSplits: boolean): string {
+  if (r.payType === 'DAILY') return 'One amount';
+  if (r.structure) {
+    const n = r.structure.allowances?.length ?? 0;
+    return [
+      `Own: Basic ${r.structure.basicPercent}%`,
+      r.structure.hraPercent ? `HRA ${r.structure.hraPercent}%` : null,
+      n ? `${n} allowance${n === 1 ? '' : 's'}` : null,
+    ]
+      .filter(Boolean)
+      .join(', ');
+  }
+  return shopSplits ? "Shop's split" : 'One amount';
+}
 
 const PAY_TYPE_OPTIONS = (Object.keys(PAY_TYPE_LABELS) as PayType[]).map((value) => ({
   value,
@@ -54,7 +83,17 @@ export function EmployeeSalaryTab({ employee }: EmployeeSalaryTabProps) {
   const [month, setMonth] = useState(currentMonth());
   const [payType, setPayType] = useState<PayType>(employee.payType ?? 'MONTHLY');
   const [amount, setAmount] = useState('');
+  const [own, setOwn] = useState(false);
+  const [ownDraft, setOwnDraft] = useState<StructureDraft>(() => draftOf(DEFAULT_SALARY_STRUCTURE));
   const [error, setError] = useState<string | null>(null);
+  const settings = useHrSettingsQuery(true);
+  const shop = settings.data?.salaryStructure ?? null;
+  const shopSplits = Boolean(shop?.enabled);
+  const amountNumber = Number(amount);
+  const monthly = amount.trim() && amountNumber > 0 ? monthlyRate(payType, amountNumber) : 0;
+  const canSplit = payType !== 'DAILY';
+  const shopParts =
+    canSplit && shopSplits && shop && monthly > 0 ? structureParts(shop, monthly) : undefined;
 
   // Newest first; YYYY-MM strings sort as dates.
   const revisions = [...(employee.salaryRevisions ?? [])].sort((a, b) =>
@@ -68,9 +107,24 @@ export function EmployeeSalaryTab({ employee }: EmployeeSalaryTabProps) {
       setError(problem);
       return;
     }
+    const structure = canSplit && own ? structureOf(ownDraft) : null;
+    if (structure) {
+      const bad =
+        structureError(structure) ??
+        (structureParts(structure, monthly) == null
+          ? "Basic, HRA and the allowances come to more than the month's salary"
+          : null);
+      if (bad) {
+        setError(bad);
+        return;
+      }
+    }
     setError(null);
     add.mutate(
-      { id: employee.id, body: { effectiveFrom: month, payType, amount: Number(amount) } },
+      {
+        id: employee.id,
+        body: { effectiveFrom: month, payType, amount: Number(amount), structure },
+      },
       {
         onSuccess: () => {
           useNotify.success(`New pay applies from ${formatMonth(month)}`);
@@ -101,6 +155,9 @@ export function EmployeeSalaryTab({ employee }: EmployeeSalaryTabProps) {
                     setMonth(currentMonth());
                     setPayType(employee.payType ?? 'MONTHLY');
                     setAmount('');
+                    const current = revisions[0]?.structure ?? null;
+                    setOwn(Boolean(current));
+                    setOwnDraft(draftOf(current ?? shop ?? DEFAULT_SALARY_STRUCTURE));
                     setError(null);
                     setOpen(true);
                   }}
@@ -116,17 +173,19 @@ export function EmployeeSalaryTab({ employee }: EmployeeSalaryTabProps) {
                   <TableHeaderCell>From</TableHeaderCell>
                   <TableHeaderCell>Pay type</TableHeaderCell>
                   <TableHeaderCell>Amount</TableHeaderCell>
+                  <TableHeaderCell>Split</TableHeaderCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {revisions.length === 0 ? (
-                  <TableEmptyRow colSpan={3} message="No pay set yet" />
+                  <TableEmptyRow colSpan={4} message="No pay set yet" />
                 ) : (
                   revisions.map((r) => (
                     <TableRow key={r.effectiveFrom}>
                       <TableCell>{formatMonth(r.effectiveFrom)}</TableCell>
                       <TableCell>{r.payType ? PAY_TYPE_LABELS[r.payType] : '—'}</TableCell>
                       <TableCell>{formatInr(r.amount)}</TableCell>
+                      <TableCell>{splitText(r, shopSplits)}</TableCell>
                     </TableRow>
                   ))
                 )}
@@ -159,10 +218,7 @@ export function EmployeeSalaryTab({ employee }: EmployeeSalaryTabProps) {
             options={PAY_TYPE_OPTIONS}
             onChange={setPayType}
           />
-          <FormField
-            label={payType === 'DAILY' ? 'Wage per day (₹)' : 'Salary per month (₹)'}
-            id="hr-salary-revision-amount"
-          >
+          <FormField label={payAmountLabel(payType)} id="hr-salary-revision-amount">
             <Input
               id="hr-salary-revision-amount"
               type="number"
@@ -173,6 +229,38 @@ export function EmployeeSalaryTab({ employee }: EmployeeSalaryTabProps) {
               onChange={(e) => setAmount(e.target.value)}
             />
           </FormField>
+          {payType === 'ANNUAL' && monthly > 0 ? (
+            <Text variant="caption" color="secondary" role="status">
+              = {formatInr(monthly)} a month (CTC ÷ 12). Once PF and ESI are switched on, the
+              employer&apos;s share comes out of this first.
+            </Text>
+          ) : null}
+          {canSplit ? (
+            <Stack gap="sm">
+              <Checkbox
+                label="Give this person their own split"
+                checked={own}
+                onChange={(e) => setOwn(e.target.checked)}
+              />
+              {own ? (
+                <SalaryStructureFields
+                  idPrefix="hr-own-structure"
+                  value={ownDraft}
+                  onChange={setOwnDraft}
+                  previewMonthly={monthly}
+                  previewLabel="This person's month"
+                />
+              ) : (
+                <Text variant="caption" color="muted">
+                  {!shopSplits
+                    ? 'The shop pays salaries as one amount (HR settings → Salary structure).'
+                    : shopParts === null
+                    ? "The shop's allowances come to more than this salary, so it is paid as one amount. Give this person their own split."
+                    : "Uses the shop's split."}
+                </Text>
+              )}
+            </Stack>
+          ) : null}
         </Stack>
       </EditModal>
     </Stack>

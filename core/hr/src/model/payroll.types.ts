@@ -12,7 +12,15 @@ export type PayrollRunStatus = 'DRAFT' | 'FINALISING' | 'FINALISED' | 'REOPENING
 export type SalaryPaymentStatus = 'PENDING' | 'PAYING' | 'PAID' | 'UNDOING';
 
 /** Backend `EarningKind`. */
-export type EarningKind = 'BASE' | 'OVERTIME' | 'OFF_DAY_WORK' | 'BONUS';
+export type EarningKind =
+  | 'BASE'
+  | 'OVERTIME'
+  | 'OFF_DAY_WORK'
+  | 'BONUS'
+  | 'BASIC'
+  | 'HRA'
+  | 'ALLOWANCE'
+  | 'SPECIAL_ALLOWANCE';
 
 /** Backend `DeductionKind`. */
 export type DeductionKind = 'ADVANCE' | 'OTHER';
@@ -21,7 +29,11 @@ export type DeductionKind = 'ADVANCE' | 'OTHER';
 export type ManualItemKind = 'BONUS' | 'OTHER_DEDUCTION';
 
 /** `PayrollCalculator.NO_SALARY` / `DEDUCTIONS_EXCEED_PAY`; unknown codes are shown as sent. */
-export type PayrollWarning = 'NO_SALARY' | 'DEDUCTIONS_EXCEED_PAY' | (string & {});
+export type PayrollWarning =
+  | 'NO_SALARY'
+  | 'DEDUCTIONS_EXCEED_PAY'
+  | 'STRUCTURE_DOES_NOT_FIT'
+  | (string & {});
 
 /** `PayrollRun.Totals`. */
 export interface PayrollTotals {

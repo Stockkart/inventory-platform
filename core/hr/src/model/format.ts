@@ -11,10 +11,11 @@ export function formatInr(amount: number | null | undefined): string {
   return amount == null ? '—' : INR.format(amount);
 }
 
-/** "₹14,500 a month" / "₹600 a day". */
+/** "₹14,500 a month" / "₹600 a day" / "₹3,60,000 a year". */
 export function formatPay(payType: PayType | null | undefined, amount: number | null | undefined) {
   if (amount == null) return '—';
-  return `${formatInr(amount)} ${payType === 'DAILY' ? 'a day' : 'a month'}`;
+  const per = payType === 'DAILY' ? 'a day' : payType === 'ANNUAL' ? 'a year' : 'a month';
+  return `${formatInr(amount)} ${per}`;
 }
 
 const MONTH_NAMES = [

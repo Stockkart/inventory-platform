@@ -19,7 +19,7 @@ const employeesApi = vi.hoisted(() => ({
   exit: vi.fn(),
   linkableLogins: vi.fn(),
 }));
-const settingsApi = vi.hoisted(() => ({ getSetupStatus: vi.fn() }));
+const settingsApi = vi.hoisted(() => ({ getSetupStatus: vi.fn(), getSettings: vi.fn() }));
 // The detail page renders `EmployeePairingCard` (R2.1); its own tests live in
 // EmployeePairingCard.test.tsx — here the pairing state just has to answer, not hit the network.
 const pairingApi = vi.hoisted(() => ({ state: vi.fn(), createCode: vi.fn(), unpair: vi.fn() }));
@@ -101,6 +101,7 @@ beforeEach(() => {
     pendingCount: 0,
     page: { page: 0, size: 20, totalItems: 0, totalPages: 0 },
   });
+  settingsApi.getSettings.mockResolvedValue({ saved: true, revision: 1, salaryStructure: null });
   settingsApi.getSetupStatus.mockResolvedValue({
     settingsSaved: true,
     employeeCount: 1,
@@ -238,6 +239,118 @@ describe('EmployeeDetailPage', () => {
     const history = screen.getByRole('table', { name: 'Salary history' });
     expect(within(history).getByText('January 2026')).toBeInTheDocument();
     expect(within(history).getByText('₹14,500.00')).toBeInTheDocument();
+  });
+
+  it('a yearly CTC shows the month it pays, and saves with no split of its own', async () => {
+    const user = userEvent.setup();
+    signIn(['VIEW_EMPLOYEES', 'VIEW_SALARIES', 'ADD_EDIT_EMPLOYEES']);
+    employeesApi.get.mockResolvedValue(RAVI);
+    employeesApi.addSalaryRevision.mockResolvedValue(RAVI);
+    renderAt('/dashboard/hr/employees/e1');
+
+    await user.click(await screen.findByRole('tab', { name: 'Salary' }));
+    await user.click(screen.getByRole('button', { name: 'Change salary from month' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Yearly CTC' }));
+    await user.type(within(dialog).getByLabelText('CTC per year (₹)'), '360000');
+    expect(within(dialog).getByRole('status')).toHaveTextContent('= ₹30,000.00 a month (CTC ÷ 12)');
+    expect(within(dialog).getByText(/pays salaries as one amount/)).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Save new pay' }));
+    await waitFor(() => expect(employeesApi.addSalaryRevision).toHaveBeenCalledTimes(1));
+    expect(employeesApi.addSalaryRevision.mock.calls[0][1]).toMatchObject({
+      payType: 'ANNUAL',
+      amount: 360000,
+      structure: null,
+    });
+  });
+
+  it('gives one person their own split, and shows it in the history (S3)', async () => {
+    const user = userEvent.setup();
+    signIn(['VIEW_EMPLOYEES', 'VIEW_SALARIES', 'ADD_EDIT_EMPLOYEES']);
+    settingsApi.getSettings.mockResolvedValue({
+      saved: true,
+      revision: 1,
+      salaryStructure: { enabled: true, basicPercent: 50, hraPercent: 0, allowances: [] },
+    });
+    employeesApi.get.mockResolvedValue({
+      ...RAVI,
+      salaryRevisions: [
+        { effectiveFrom: '2026-01', payType: 'MONTHLY', amount: 14500 },
+        {
+          effectiveFrom: '2026-02',
+          payType: 'MONTHLY',
+          amount: 15000,
+          structure: {
+            basicPercent: 40,
+            hraPercent: 50,
+            allowances: [{ name: 'Food', amount: 500 }],
+          },
+        },
+      ],
+    });
+    employeesApi.addSalaryRevision.mockResolvedValue(RAVI);
+    renderAt('/dashboard/hr/employees/e1');
+
+    await user.click(await screen.findByRole('tab', { name: 'Salary' }));
+    const history = screen.getByRole('table', { name: 'Salary history' });
+    expect(within(history).getByText('Own: Basic 40%, HRA 50%, 1 allowance')).toBeInTheDocument();
+    expect(await within(history).findByText("Shop's split")).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Change salary from month' }));
+    const dialog = await screen.findByRole('dialog');
+    // the newest pay has its own split, so the form starts from it
+    expect(within(dialog).getByLabelText('Give this person their own split')).toBeChecked();
+    await user.type(within(dialog).getByLabelText('Salary per month (₹)'), '20000');
+    const split = within(dialog).getByRole('table', { name: 'Salary split' });
+    expect(within(split).getByText('₹8,000.00')).toBeInTheDocument();
+    expect(within(split).getByText('₹4,000.00')).toBeInTheDocument();
+    expect(within(split).getByText('₹7,500.00')).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Save new pay' }));
+    await waitFor(() => expect(employeesApi.addSalaryRevision).toHaveBeenCalledTimes(1));
+    expect(employeesApi.addSalaryRevision.mock.calls[0][1]).toMatchObject({
+      payType: 'MONTHLY',
+      amount: 20000,
+      structure: { basicPercent: 40, hraPercent: 50, allowances: [{ name: 'Food', amount: 500 }] },
+    });
+  });
+
+  it("refuses an own split that doesn't fit the salary", async () => {
+    const user = userEvent.setup();
+    signIn(['VIEW_EMPLOYEES', 'VIEW_SALARIES', 'ADD_EDIT_EMPLOYEES']);
+    employeesApi.get.mockResolvedValue(RAVI);
+    renderAt('/dashboard/hr/employees/e1');
+
+    await user.click(await screen.findByRole('tab', { name: 'Salary' }));
+    await user.click(screen.getByRole('button', { name: 'Change salary from month' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByLabelText('Give this person their own split'));
+    await user.click(within(dialog).getByRole('button', { name: 'Add allowance' }));
+    await user.type(within(dialog).getByLabelText('Name'), 'Food');
+    await user.type(within(dialog).getByLabelText('Amount (₹)'), '9000');
+    await user.type(within(dialog).getByLabelText('Salary per month (₹)'), '15000');
+    await user.click(within(dialog).getByRole('button', { name: 'Save new pay' }));
+
+    expect(
+      await within(dialog).findByText(
+        "Basic, HRA and the allowances come to more than the month's salary",
+      ),
+    ).toBeInTheDocument();
+    expect(employeesApi.addSalaryRevision).not.toHaveBeenCalled();
+  });
+
+  it('a daily wage cannot be split', async () => {
+    const user = userEvent.setup();
+    signIn(['VIEW_EMPLOYEES', 'VIEW_SALARIES', 'ADD_EDIT_EMPLOYEES']);
+    employeesApi.get.mockResolvedValue(RAVI);
+    renderAt('/dashboard/hr/employees/e1');
+
+    await user.click(await screen.findByRole('tab', { name: 'Salary' }));
+    await user.click(screen.getByRole('button', { name: 'Change salary from month' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Daily wage' }));
+    expect(within(dialog).queryByLabelText('Give this person their own split')).toBeNull();
   });
 
   it('still hides salary when the server withheld pay, even with VIEW_SALARIES', async () => {

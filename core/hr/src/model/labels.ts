@@ -90,6 +90,7 @@ export const LEAVE_YEAR_LABELS: Record<LeaveYearStartMonth, string> = {
 export const PAY_TYPE_LABELS: Record<PayType, string> = {
   MONTHLY: 'Monthly salary',
   DAILY: 'Daily wage',
+  ANNUAL: 'Yearly CTC',
 };
 
 export const PAYMENT_METHOD_LABELS: Record<HrPaymentMethod, string> = {
@@ -172,6 +173,7 @@ export const MANUAL_ITEM_KIND_LABELS: Record<ManualItemKind, string> = {
 export const PAYROLL_WARNING_LABELS: Record<string, string> = {
   NO_SALARY: 'No salary set',
   DEDUCTIONS_EXCEED_PAY: 'Deductions more than pay',
+  STRUCTURE_DOES_NOT_FIT: 'Salary split does not fit',
 };
 
 /**

@@ -6,6 +6,7 @@ import { useHrSettingsQuery } from '../queries/hooks';
 import { HolidaysCard } from './HolidaysCard';
 import { HrRolePermissionsCard } from './HrRolePermissionsCard';
 import { HrSettingsForm } from './HrSettingsForm';
+import { SalaryStructureCard } from './SalaryStructureCard';
 import { LeaveTypesCard } from './LeaveTypesCard';
 
 /**
@@ -59,6 +60,7 @@ export function HrSettingsSection() {
                 </Alert>
               ) : null}
               <HrSettingsForm settings={settings.data} readOnly={readOnly} />
+              <SalaryStructureCard settings={settings.data} readOnly={readOnly} />
               <AttendanceCaptureCard settings={settings.data} readOnly={readOnly} />
               <HolidaysCard readOnly={readOnly} />
               <LeaveTypesCard readOnly={readOnly} />
