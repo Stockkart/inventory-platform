@@ -19,12 +19,20 @@ import { useNotify } from '@inventory-platform/session';
 import {
   DAY_LABELS,
   DAYS_OF_WEEK,
+  DEFAULT_LOCK_REMINDER_DAYS,
+  DEFAULT_REVIEW_DAYS,
   LEAVE_YEAR_LABELS,
+  MAX_LOCK_REMINDER_DAYS,
+  MAX_REVIEW_DAYS,
   PER_DAY_BASIS_LABELS,
   currentMonth,
   cycleRange,
+  cycleTimeline,
   formatDateRange,
+  formatDayShort,
   formatMonth,
+  salaryPeriodOf,
+  type CycleTimeline,
   type DayOfWeek,
   type HrSettingsResponse,
   type LeaveYearStartMonth,
@@ -49,6 +57,8 @@ interface SettingsDraft {
   perDayBasis: PerDayBasis;
   leaveYearStartMonth: LeaveYearStartMonth;
   payCycleStartDay: string;
+  lockReminderDays: string;
+  reviewDays: string;
 }
 
 function draftFrom(s: HrSettingsResponse): SettingsDraft {
@@ -64,6 +74,8 @@ function draftFrom(s: HrSettingsResponse): SettingsDraft {
     perDayBasis: s.perDayBasis ?? 'CALENDAR_DAYS',
     leaveYearStartMonth: s.leaveYearStartMonth ?? 'JANUARY',
     payCycleStartDay: String(s.payCycleStartDay ?? 1),
+    lockReminderDays: String(s.lockReminderDays ?? DEFAULT_LOCK_REMINDER_DAYS),
+    reviewDays: String(s.reviewDays ?? DEFAULT_REVIEW_DAYS),
   };
 }
 
@@ -93,7 +105,20 @@ function validate(d: SettingsDraft): string | null {
   if (cycleStartDay(d.payCycleStartDay) == null) {
     return 'Salary month start day must be a whole number from 1 to 28';
   }
+  if (wholeDays(d.lockReminderDays, 0, MAX_LOCK_REMINDER_DAYS) == null) {
+    return `The reminder must be from 0 to ${MAX_LOCK_REMINDER_DAYS} days before attendance closes`;
+  }
+  if (wholeDays(d.reviewDays, 1, MAX_REVIEW_DAYS) == null) {
+    return `The payroll review must take from 1 to ${MAX_REVIEW_DAYS} days`;
+  }
   return null;
+}
+
+/** A whole number of days typed in the form, within `min`–`max`; null otherwise. */
+function wholeDays(text: string, min: number, max: number): number | null {
+  if (!/^\d{1,2}$/.test(text.trim())) return null;
+  const n = Number(text);
+  return n >= min && n <= max ? n : null;
 }
 
 /** Salary month start day typed in the form; null = not a whole number from 1 to 28. */
@@ -110,6 +135,73 @@ const PER_DAY_OPTIONS = (Object.keys(PER_DAY_BASIS_LABELS) as PerDayBasis[]).map
 const LEAVE_YEAR_OPTIONS = (Object.keys(LEAVE_YEAR_LABELS) as LeaveYearStartMonth[]).map(
   (value) => ({ value, label: LEAVE_YEAR_LABELS[value] }),
 );
+
+/**
+ * "Attendance closes at the end of Mon, 28 Dec. Reminder on Sat, 26 Dec. Submit payroll by Thu,
+ * 31 Dec." From then on only people who run payroll can change that month (payroll-cycle P1.2).
+ */
+export function cycleSentence(t: CycleTimeline): string {
+  return [
+    `Attendance closes at the end of ${formatDayShort(t.closesOn)}.`,
+    t.remindOn ? `Reminder on ${formatDayShort(t.remindOn)}.` : 'No reminder.',
+    `Submit payroll by ${formatDayShort(t.reviewBy)}.`,
+    'After the close, only people who run payroll can change that month.',
+  ].join(' ');
+}
+
+interface DaysFieldProps {
+  id: string;
+  label: string;
+  hint: string;
+  value: string;
+  min: number;
+  max: number;
+  disabled: boolean;
+  onChange: (value: string) => void;
+}
+
+/** A small whole-days field with − / + steppers, like the salary month start day. */
+function DaysField({ id, label, hint, value, min, max, disabled, onChange }: DaysFieldProps) {
+  const n = wholeDays(value, min, max);
+  const step = (by: number) => onChange(String(Math.min(max, Math.max(min, (n ?? min) + by))));
+  return (
+    <FormField label={label} id={id} hint={hint}>
+      <Inline gap="xs" align="center">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          aria-label={`${label}: one day less`}
+          disabled={disabled || (n ?? min) <= min}
+          onClick={() => step(-1)}
+        >
+          −
+        </Button>
+        <Input
+          id={id}
+          type="text"
+          inputMode="numeric"
+          maxLength={2}
+          className={hrChrome.hrDayInput}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          disabled={disabled}
+          aria-invalid={n == null}
+        />
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          aria-label={`${label}: one day more`}
+          disabled={disabled || (n ?? min) >= max}
+          onClick={() => step(1)}
+        >
+          +
+        </Button>
+      </Inline>
+    </FormField>
+  );
+}
 
 export interface HrSettingsFormProps {
   settings: HrSettingsResponse;
@@ -139,6 +231,12 @@ export function HrSettingsForm({ settings, readOnly }: HrSettingsFormProps) {
   const thisCycle = startDay == null ? null : cycleRange(currentMonth(), startDay);
   const stepDay = (by: number) =>
     set('payCycleStartDay', String(Math.min(28, Math.max(1, (startDay ?? 1) + by))));
+  const remindDays = wholeDays(draft.lockReminderDays, 0, MAX_LOCK_REMINDER_DAYS);
+  const reviewDays = wholeDays(draft.reviewDays, 1, MAX_REVIEW_DAYS);
+  const timeline =
+    startDay == null || remindDays == null || reviewDays == null
+      ? null
+      : cycleTimeline(salaryPeriodOf(startDay), startDay, remindDays, reviewDays);
 
   const set = <K extends keyof SettingsDraft>(key: K, value: SettingsDraft[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
@@ -169,6 +267,8 @@ export function HrSettingsForm({ settings, readOnly }: HrSettingsFormProps) {
       perDayBasis: draft.perDayBasis,
       leaveYearStartMonth: draft.leaveYearStartMonth,
       payCycleStartDay: cycleStartDay(draft.payCycleStartDay),
+      lockReminderDays: remindDays,
+      reviewDays,
       // null on the very first save; afterwards the server rejects a stale copy with 409.
       revision: settings.revision ?? null,
     };
@@ -391,6 +491,32 @@ export function HrSettingsForm({ settings, readOnly }: HrSettingsFormProps) {
             {thisCycle
               ? `This month's salary: ${formatDateRange(thisCycle.from, thisCycle.to)}`
               : 'Enter a day from 1 to 28.'}
+          </Text>
+
+          <Inline gap="lg" flexWrap align="start">
+            <DaysField
+              id="hr-lock-reminder"
+              label="Remind before attendance closes"
+              hint="Days before the salary month ends. 0 = no reminder."
+              value={draft.lockReminderDays}
+              min={0}
+              max={MAX_LOCK_REMINDER_DAYS}
+              disabled={disabled}
+              onChange={(v) => set('lockReminderDays', v)}
+            />
+            <DaysField
+              id="hr-review-days"
+              label="Payroll review window"
+              hint="Days after attendance closes to check and submit payroll."
+              value={draft.reviewDays}
+              min={1}
+              max={MAX_REVIEW_DAYS}
+              disabled={disabled}
+              onChange={(v) => set('reviewDays', v)}
+            />
+          </Inline>
+          <Text variant="caption" color="secondary" role="status" data-testid="hr-cycle-sentence">
+            {timeline ? cycleSentence(timeline) : 'Enter whole days within the limits.'}
           </Text>
 
           {error ? <Alert variant="danger">{error}</Alert> : null}

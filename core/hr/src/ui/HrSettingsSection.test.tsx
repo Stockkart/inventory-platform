@@ -158,6 +158,42 @@ describe('HrSettingsSection', () => {
     expect(api.updateSettings.mock.calls[0][0]).toMatchObject({ payCycleStartDay: 26 });
   });
 
+  it('sets the reminder and review days, explains the cycle in words, and refuses out-of-range days', async () => {
+    const user = userEvent.setup();
+    signIn(['MANAGE_SETTINGS']);
+    api.updateSettings.mockResolvedValue({ ...SETTINGS, lockReminderDays: 0, reviewDays: 5 });
+    renderSection();
+
+    const remind = await screen.findByLabelText('Remind before attendance closes');
+    const review = screen.getByLabelText('Payroll review window');
+    // defaults when the shop never saved them
+    expect(remind).toHaveValue('2');
+    expect(review).toHaveValue('3');
+    expect(screen.getByTestId('hr-cycle-sentence').textContent).toMatch(
+      /^Attendance closes at the end of .+\. Reminder on .+\. Submit payroll by .+\. After the close, only people who run payroll can change that month\.$/,
+    );
+
+    await user.clear(review);
+    await user.type(review, '11');
+    await user.click(screen.getByRole('button', { name: 'Save working rules' }));
+    expect(screen.getByText('The payroll review must take from 1 to 10 days')).toBeInTheDocument();
+    expect(api.updateSettings).not.toHaveBeenCalled();
+
+    await user.clear(review);
+    await user.type(review, '4');
+    await user.click(screen.getByRole('button', { name: 'Payroll review window: one day more' }));
+    expect(review).toHaveValue('5');
+    await user.clear(remind);
+    await user.type(remind, '0');
+    expect(screen.getByTestId('hr-cycle-sentence').textContent).toContain('No reminder.');
+    await user.click(screen.getByRole('button', { name: 'Save working rules' }));
+    await waitFor(() => expect(api.updateSettings).toHaveBeenCalledTimes(1));
+    expect(api.updateSettings.mock.calls[0][0]).toMatchObject({
+      lockReminderDays: 0,
+      reviewDays: 5,
+    });
+  });
+
   it('shows the server refusal to change the start day as sent', async () => {
     const notifyError = vi.spyOn(useNotify, 'error');
     notifyError.mockClear();

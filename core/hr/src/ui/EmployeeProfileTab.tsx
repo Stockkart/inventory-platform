@@ -63,6 +63,23 @@ export function paymentText(e: EmployeeResponse) {
   return 'Hidden';
 }
 
+/** "UAN 1002…, ESI 3100…; not in PF" — what is set for this person (statutory T1). */
+export function statutoryText(e: EmployeeResponse) {
+  const st = e.statutory;
+  if (!st) return '—';
+  const ids = [st.uan ? `UAN ${st.uan}` : null, st.esiNumber ? `ESI ${st.esiNumber}` : null]
+    .filter(Boolean)
+    .join(', ');
+  const out = [
+    st.pfOptOut ? 'not in PF' : null,
+    st.esiOptOut ? 'not in ESI' : null,
+    st.ptExempt ? 'no professional tax' : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
+  return [ids, out].filter(Boolean).join('; ') || 'Shop rules apply';
+}
+
 export interface EmployeeProfileTabProps {
   employee: EmployeeResponse;
 }
@@ -207,6 +224,9 @@ export function EmployeeProfileTab({ employee }: EmployeeProfileTabProps) {
                 </Detail>
               )}
               <Detail label="Paid by">{paymentText(employee)}</Detail>
+              {employee.statutory ? (
+                <Detail label="PF, ESI and professional tax">{statutoryText(employee)}</Detail>
+              ) : null}
             </Grid>
           </Stack>
         </CardBody>

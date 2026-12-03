@@ -12,16 +12,30 @@ export type PayrollRunStatus = 'DRAFT' | 'FINALISING' | 'FINALISED' | 'REOPENING
 export type SalaryPaymentStatus = 'PENDING' | 'PAYING' | 'PAID' | 'UNDOING';
 
 /** Backend `EarningKind`. */
-export type EarningKind = 'BASE' | 'OVERTIME' | 'OFF_DAY_WORK' | 'BONUS';
+export type EarningKind =
+  | 'BASE'
+  | 'OVERTIME'
+  | 'OFF_DAY_WORK'
+  | 'BONUS'
+  | 'BASIC'
+  | 'HRA'
+  | 'ALLOWANCE'
+  | 'SPECIAL_ALLOWANCE';
 
 /** Backend `DeductionKind`. */
-export type DeductionKind = 'ADVANCE' | 'OTHER';
+export type DeductionKind = 'ADVANCE' | 'OTHER' | 'PF' | 'ESI' | 'PROFESSIONAL_TAX';
 
 /** Backend `ManualItemKind`. */
 export type ManualItemKind = 'BONUS' | 'OTHER_DEDUCTION';
 
 /** `PayrollCalculator.NO_SALARY` / `DEDUCTIONS_EXCEED_PAY`; unknown codes are shown as sent. */
-export type PayrollWarning = 'NO_SALARY' | 'DEDUCTIONS_EXCEED_PAY' | (string & {});
+export type PayrollWarning =
+  | 'NO_SALARY'
+  | 'DEDUCTIONS_EXCEED_PAY'
+  | 'STRUCTURE_DOES_NOT_FIT'
+  | 'DEDUCTIONS_OVER_HALF'
+  | 'ADVANCE_LIMITED_TO_HALF'
+  | (string & {});
 
 /** `PayrollRun.Totals`. */
 export interface PayrollTotals {
@@ -57,6 +71,26 @@ export interface PayrollEmployeeSnapshot {
   payType?: PayType | null;
   rateAmount?: number | null;
   workingMinutes?: number | null;
+  /** Frozen with the line; null = not known. */
+  uan?: string | null;
+  esiNumber?: string | null;
+}
+
+/**
+ * `PayrollLine.Statutory`: the month's PF, ESI and professional tax. The employee's shares are
+ * also deduction lines; the employer's are paid on top. 0 = did not apply.
+ */
+export interface PayrollStatutory {
+  pfWages: number;
+  pfEmployee: number;
+  /** Employer's 8.33 % to the pension scheme (EPS). */
+  pfEmployerPension: number;
+  /** The rest of the employer's 12 %, to the PF account. */
+  pfEmployerFund: number;
+  esiWages: number;
+  esiEmployee: number;
+  esiEmployer: number;
+  professionalTax: number;
 }
 
 /** `PayrollLine.DayCounts`. */
@@ -128,8 +162,10 @@ export interface PayrollLineResponse {
   advanceRecoveries: PayrollAdvanceRecovery[];
   /** null = no advances. */
   advanceOutstandingAfter?: number | null;
+  /** null = PF, ESI and professional tax all off. */
+  statutory?: PayrollStatutory | null;
   gross: number;
-  /** Other deductions plus the advance recovery. */
+  /** PF, ESI, professional tax, other deductions and the advance recovery. */
   totalDeductions: number;
   netBeforeRounding: number;
   rounding: number;

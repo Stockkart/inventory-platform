@@ -90,6 +90,7 @@ export const LEAVE_YEAR_LABELS: Record<LeaveYearStartMonth, string> = {
 export const PAY_TYPE_LABELS: Record<PayType, string> = {
   MONTHLY: 'Monthly salary',
   DAILY: 'Daily wage',
+  ANNUAL: 'Yearly CTC',
 };
 
 export const PAYMENT_METHOD_LABELS: Record<HrPaymentMethod, string> = {
@@ -172,6 +173,9 @@ export const MANUAL_ITEM_KIND_LABELS: Record<ManualItemKind, string> = {
 export const PAYROLL_WARNING_LABELS: Record<string, string> = {
   NO_SALARY: 'No salary set',
   DEDUCTIONS_EXCEED_PAY: 'Deductions more than pay',
+  STRUCTURE_DOES_NOT_FIT: 'Salary split does not fit',
+  DEDUCTIONS_OVER_HALF: 'Deductions over half of pay',
+  ADVANCE_LIMITED_TO_HALF: 'Advance recovery lowered',
 };
 
 /**
@@ -281,6 +285,13 @@ export const NOTIFICATION_TYPE_LABELS: Record<HrNotificationType, string> = {
   ATTENDANCE_REQUEST_APPROVED: 'Attendance request approved',
   ATTENDANCE_REQUEST_REJECTED: 'Attendance request not approved',
   NOTICE: 'Notice',
+  ATTENDANCE_CLOSING_SOON: 'Attendance closes soon',
+  LEAVE_DEADLINE_SOON: 'Ask for leave soon',
+  PAYROLL_REVIEW_OPEN: 'Payroll ready to review',
+  PAYROLL_REVIEW_OVERDUE: 'Payroll past its review date',
+  PAYSLIP_READY: 'Payslip ready',
+  SALARY_PAID: 'Salary paid',
+  PAY_QUERY: 'Question about pay',
 };
 
 /** Plain words for a join request status; `"unknown"` for one this build does not know. */

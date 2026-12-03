@@ -5,8 +5,25 @@
  * `ra***@okaxis`, and `payHidden = true`. Show masked values exactly as given.
  */
 
-/** Backend `PayType`. */
-export type PayType = 'MONTHLY' | 'DAILY';
+/** Backend `PayType`: ANNUAL is a yearly CTC, paid as CTC ÷ 12 a month (salary-structure S1). */
+export type PayType = 'MONTHLY' | 'DAILY' | 'ANNUAL';
+
+/** Backend `SalaryStructure` (salary-structure S2–S3). */
+export interface SalaryStructure {
+  /** Shop structure only: split salaries at all. */
+  enabled?: boolean | null;
+  /** Basic as a percentage of the month's salary, 1–100. */
+  basicPercent: number;
+  /** HRA as a percentage of Basic, 0–100 (0 = none). */
+  hraPercent?: number | null;
+  /** Fixed allowances, rupees a month. */
+  allowances?: SalaryAllowance[] | null;
+}
+
+export interface SalaryAllowance {
+  name: string;
+  amount: number;
+}
 
 /** Backend `HrPaymentMethod`. */
 export type HrPaymentMethod = 'CASH' | 'BANK' | 'UPI';
@@ -20,6 +37,22 @@ export interface SalaryRevisionResponse {
   effectiveFrom: string;
   payType?: PayType | null;
   amount?: number | null;
+  /** This employee's own split; null = the shop's. */
+  structure?: SalaryStructure | null;
+}
+
+/** `Employee.Statutory`: this person's PF / ESI / professional tax choices and ids. */
+export interface EmployeeStatutory {
+  /** Not a PF member. */
+  pfOptOut?: boolean | null;
+  /** Not in ESI. */
+  esiOptOut?: boolean | null;
+  /** No professional tax. */
+  ptExempt?: boolean | null;
+  /** 12 digits; null = not known. */
+  uan?: string | null;
+  /** 10 or 17 digits; null = not known. */
+  esiNumber?: string | null;
 }
 
 /** `EmployeeResponse`: an employee as the caller may see it. */
@@ -52,6 +85,8 @@ export interface EmployeeResponse {
   ifsc?: string | null;
   /** Full, or `ra***@okaxis` when masked. */
   upiId?: string | null;
+  /** null when hidden or never set. */
+  statutory?: EmployeeStatutory | null;
   /** True when pay was withheld from this caller (not "not set"). */
   payHidden: boolean;
   /**
@@ -111,6 +146,8 @@ export interface SaveEmployeeRequest {
   bankAccountNumber?: string | null;
   ifsc?: string | null;
   upiId?: string | null;
+  /** Needs VIEW_SALARIES; replaced as a whole, null keeps the stored value. */
+  statutory?: EmployeeStatutory | null;
   revision?: number | null;
 }
 
@@ -120,6 +157,8 @@ export interface AddSalaryRevisionRequest {
   effectiveFrom: string;
   payType: PayType;
   amount: number;
+  /** This employee's own split; null = the shop's. */
+  structure?: SalaryStructure | null;
 }
 
 /** `ExitEmployeeRequest`. */

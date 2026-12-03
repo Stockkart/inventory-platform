@@ -13,6 +13,8 @@ export const MY_HR_PATH = '/dashboard/hr/me';
 export const HR_JOIN_REQUESTS_PATH = '/dashboard/hr/employees?tab=join-requests';
 /** Workers' requests to mark attendance (team-app-requests-notices R2.3). */
 export const HR_ATTENDANCE_REQUESTS_PATH = '/dashboard/hr/attendance/requests';
+export const HR_ATTENDANCE_PATH = '/dashboard/hr/attendance';
+export const HR_PAYROLL_PATH = '/dashboard/hr/payroll';
 
 /**
  * Where a row leads: approvers to the leave or join requests, requesters to their own leave. A
@@ -26,6 +28,12 @@ export function hrNotificationPath(n: HrNotificationResponse): string {
       return HR_JOIN_REQUESTS_PATH;
     case 'ATTENDANCE_REQUESTED':
       return HR_ATTENDANCE_REQUESTS_PATH;
+    case 'ATTENDANCE_CLOSING_SOON':
+      return HR_ATTENDANCE_PATH;
+    case 'PAYROLL_REVIEW_OPEN':
+    case 'PAYROLL_REVIEW_OVERDUE':
+    case 'PAY_QUERY':
+      return HR_PAYROLL_PATH;
     default:
       return MY_HR_PATH;
   }

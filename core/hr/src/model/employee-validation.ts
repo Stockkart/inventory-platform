@@ -36,6 +36,12 @@ export interface EmployeeFormValue {
   bankAccountNumber: string;
   ifsc: string;
   upiId: string;
+  /** PF, ESI and professional tax (statutory T1); shown and sent with VIEW_SALARIES only. */
+  pfOptOut: boolean;
+  esiOptOut: boolean;
+  ptExempt: boolean;
+  uan: string;
+  esiNumber: string;
 }
 
 export const EMPTY_EMPLOYEE_FORM: EmployeeFormValue = {
@@ -53,6 +59,11 @@ export const EMPTY_EMPLOYEE_FORM: EmployeeFormValue = {
   bankAccountNumber: '',
   ifsc: '',
   upiId: '',
+  pfOptOut: false,
+  esiOptOut: false,
+  ptExempt: false,
+  uan: '',
+  esiNumber: '',
 };
 
 /** Add employee form: join date starts at today (the backend requires one). */
@@ -149,6 +160,12 @@ export function validateEmployeeForm(
     }
     if (v.paymentMethod === 'UPI' && !upi) {
       errors.upiId ??= 'UPI payment needs the UPI ID';
+    }
+    const uan = v.uan.replace(/[\s-]/g, '');
+    if (uan && !/^\d{12}$/.test(uan)) errors.uan = 'UAN must have 12 digits';
+    const esi = v.esiNumber.replace(/[\s-]/g, '');
+    if (esi && !/^(\d{10}|\d{17})$/.test(esi)) {
+      errors.esiNumber = 'ESI number must have 10 or 17 digits';
     }
   }
   return errors;

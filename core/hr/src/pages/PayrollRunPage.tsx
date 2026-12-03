@@ -37,6 +37,7 @@ import {
   useFetchPayrollUnmarked,
   useFinalisePayrollMutation,
   useHrDownload,
+  useHrSettingsQuery,
   usePayrollRunQuery,
   usePayrollRunsQuery,
   useRecalculatePayrollMutation,
@@ -51,6 +52,7 @@ import { ReopenPayrollModal } from '../ui/ReopenPayrollModal';
 import { SalaryRegisterMenu } from '../ui/SalaryRegisterMenu';
 import { UndoPaymentModal } from '../ui/UndoPaymentModal';
 import { UnmarkedDaysModal } from '../ui/UnmarkedDaysModal';
+import { PayrollCycleStatus } from '../ui/PayrollCycleStatus';
 
 /** `HR_UNMARKED_DAYS` is the only 422 finalise answers (error bodies carry no code, B3). */
 const UNMARKED_STATUS = 422;
@@ -74,6 +76,7 @@ export function PayrollRunPage() {
 
   const run = usePayrollRunQuery(canView ? runId : undefined);
   const runs = usePayrollRunsQuery(canView);
+  const settings = useHrSettingsQuery(canView);
   const recalc = useRecalculatePayrollMutation();
   const finalise = useFinalisePayrollMutation();
   const fetchUnmarked = useFetchPayrollUnmarked();
@@ -208,6 +211,13 @@ export function PayrollRunPage() {
           : 'Not worked out yet'}
       </Text>
 
+      <PayrollCycleStatus
+        period={r.period}
+        toDate={r.toDate ?? null}
+        finalised={isFinalised}
+        settings={settings.data}
+      />
+
       {!canRun ? (
         <Alert variant="info">
           You can see this payroll. Only people who can run payroll can change, finalise or reopen
@@ -243,7 +253,7 @@ export function PayrollRunPage() {
                   loading={checking || finalise.isPending}
                   onClick={() => void checkThenConfirm()}
                 >
-                  Finalise
+                  Submit and finalise
                 </Button>
               )}
             </>

@@ -281,11 +281,51 @@ describe('PayrollRunPage', () => {
     expect(within(drawer).queryByText(/Advance taken/)).toBeNull();
   });
 
+  it('lists PF, ESI and professional tax as deductions and what the employer pays on top', async () => {
+    const user = userEvent.setup();
+    signIn(RUNNER);
+    payrollApi.get.mockResolvedValue({
+      ...DRAFT,
+      lines: [
+        {
+          ...LINE,
+          warnings: ['ADVANCE_LIMITED_TO_HALF'],
+          deductions: [
+            { kind: 'PF', label: 'Provident fund (PF)', amount: 1624 },
+            { kind: 'ESI', label: 'ESI', amount: 102 },
+            { kind: 'ADVANCE', label: 'Advance recovery', amount: 1000 },
+          ],
+          statutory: {
+            pfWages: 13533.33,
+            pfEmployee: 1624,
+            pfEmployerPension: 1127,
+            pfEmployerFund: 497,
+            esiWages: 13533.33,
+            esiEmployee: 102,
+            esiEmployer: 440,
+            professionalTax: 0,
+          },
+        },
+      ],
+    });
+    renderAt('/dashboard/hr/payroll/run-sep');
+
+    await user.click(await screen.findByRole('button', { name: 'Show pay details for Asha' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Asha' });
+    const deductions = within(drawer).getByRole('region', { name: 'Deductions' });
+    expect(within(deductions).getByText('Provident fund (PF)')).toBeInTheDocument();
+    expect(within(deductions).getByText('ESI')).toBeInTheDocument();
+    const employer = within(drawer).getByRole('region', { name: 'Employer also pays' });
+    expect(within(employer).getByText('Employer PF: pension (EPS)')).toBeInTheDocument();
+    expect(within(employer).getByText('₹440.00')).toBeInTheDocument();
+    expect(within(drawer).getByText(/Advance recovery was lowered/)).toBeInTheDocument();
+  });
+
   it('finalises after a confirm that explains the attendance lock', async () => {
     const user = userEvent.setup();
     signIn(RUNNER);
     renderAt('/dashboard/hr/payroll/run-sep');
-    await user.click(await screen.findByRole('button', { name: 'Finalise' }));
+    await user.click(await screen.findByRole('button', { name: 'Submit and finalise' }));
     const dialog = await screen.findByRole('dialog');
     expect(
       within(dialog).getByText(/Attendance for September 2026 gets locked/),
@@ -309,7 +349,7 @@ describe('PayrollRunPage', () => {
       .mockResolvedValue({ period: '2026-09', employees: [] });
     renderAt('/dashboard/hr/payroll/run-sep');
 
-    await user.click(await screen.findByRole('button', { name: 'Finalise' }));
+    await user.click(await screen.findByRole('button', { name: 'Submit and finalise' }));
     const list = await screen.findByRole('list', { name: 'Unmarked days' });
     expect(within(list).getByText('Thu, 3 Sep, Fri, 4 Sep')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Mark them all Present' }));
@@ -340,7 +380,7 @@ describe('PayrollRunPage', () => {
       });
       renderAt('/dashboard/hr/payroll/run-sep');
 
-      await user.click(await screen.findByRole('button', { name: 'Finalise' }));
+      await user.click(await screen.findByRole('button', { name: 'Submit and finalise' }));
       await screen.findByRole('list', { name: 'Unmarked days' });
       expect(screen.queryByText(/after today/)).toBeNull();
       await user.click(screen.getByRole('button', { name: 'Mark them all Present' }));
@@ -363,7 +403,7 @@ describe('PayrollRunPage', () => {
     const sent = 'This month is not over yet. Payroll for 2026-09 can be finalised from 2026-10-01';
     payrollApi.finalise.mockRejectedValue(new ApiError(sent, { status: 400 }));
     renderAt('/dashboard/hr/payroll/run-sep');
-    await user.click(await screen.findByRole('button', { name: 'Finalise' }));
+    await user.click(await screen.findByRole('button', { name: 'Submit and finalise' }));
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', { name: 'Finalise payroll' }),
     );
@@ -386,7 +426,7 @@ describe('PayrollRunPage', () => {
       ),
     );
     renderAt('/dashboard/hr/payroll/run-sep');
-    await user.click(await screen.findByRole('button', { name: 'Finalise' }));
+    await user.click(await screen.findByRole('button', { name: 'Submit and finalise' }));
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', { name: 'Finalise payroll' }),
     );
@@ -442,7 +482,7 @@ describe('PayrollRunPage', () => {
       'Account 2400 in your chart of accounts is not the HR one. Rename or move it, then finalise again';
     payrollApi.finalise.mockRejectedValue(new ApiError(sent, { status: 409 }));
     renderAt('/dashboard/hr/payroll/run-sep');
-    await user.click(await screen.findByRole('button', { name: 'Finalise' }));
+    await user.click(await screen.findByRole('button', { name: 'Submit and finalise' }));
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', { name: 'Finalise payroll' }),
     );
@@ -523,7 +563,7 @@ describe('PayrollRunPage', () => {
     signIn(['VIEW_EMPLOYEES', 'VIEW_SALARIES', 'RECORD_PAYMENTS']);
     renderAt('/dashboard/hr/payroll/run-sep');
     expect(await screen.findByText(/You can see this payroll/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Finalise' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Submit and finalise' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Recalculate' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Show pay details for Asha' }));
     const drawer = await screen.findByRole('dialog', { name: 'Asha' });

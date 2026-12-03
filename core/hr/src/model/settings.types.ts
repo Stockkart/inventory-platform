@@ -3,6 +3,19 @@
  * `com.inventory.hr.rest.dto` (TS type named after the Java class). Dates are `yyyy-MM-dd`,
  * months `YYYY-MM`, times `HH:mm`; `BigDecimal` arrives as a JSON number.
  */
+import type { SalaryStructure } from './employee.types';
+
+/** States whose professional tax slabs are built in (backend `ProfessionalTaxState`). */
+export type ProfessionalTaxState = 'KARNATAKA' | 'MAHARASHTRA';
+
+/** `StatutorySettings`: PF, ESI and professional tax switches of the shop. */
+export interface StatutorySettings {
+  pfEnabled?: boolean | null;
+  esiEnabled?: boolean | null;
+  ptEnabled?: boolean | null;
+  /** Needed when `ptEnabled`. */
+  ptState?: ProfessionalTaxState | null;
+}
 import type { HrPermission } from '@inventory-platform/access';
 
 /** `java.time.DayOfWeek` names. */
@@ -93,6 +106,14 @@ export interface HrSettingsResponse {
   leaveYearStartMonth?: LeaveYearStartMonth | null;
   /** Day 1–28 the salary month starts on; null = 1 (calendar month). */
   payCycleStartDay?: number | null;
+  /** Days before attendance closes to remind (default 2, 0 = none); missing on older backends. */
+  lockReminderDays?: number | null;
+  /** Days for the payroll review after the close (default 3); missing on older backends. */
+  reviewDays?: number | null;
+  /** The shop's salary structure; null = never set (off). */
+  salaryStructure?: SalaryStructure | null;
+  /** PF, ESI and professional tax switches; missing on older backends (= all off). */
+  statutory?: StatutorySettings | null;
   /** Salary month (`YYYY-MM`) today falls in; missing on older backends (work it out locally). */
   currentSalaryPeriod?: string | null;
   /** Missing on older backends (= everything off). */
@@ -131,6 +152,14 @@ export interface UpdateHrSettingsRequest {
   leaveYearStartMonth?: LeaveYearStartMonth | null;
   /** Day 1–28 the salary month starts on; null = 1 (calendar month). */
   payCycleStartDay?: number | null;
+  /** 0–7; null = unchanged. */
+  lockReminderDays?: number | null;
+  /** 1–10; null = unchanged. */
+  reviewDays?: number | null;
+  /** Replaced as a whole; null = unchanged. */
+  salaryStructure?: SalaryStructure | null;
+  /** Replaced as a whole; null = unchanged. */
+  statutory?: StatutorySettings | null;
   /** null = unchanged. */
   attendanceCapture?: AttendanceCaptureChange | null;
   revision?: number | null;
