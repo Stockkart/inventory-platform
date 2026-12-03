@@ -12,7 +12,7 @@ import {
 } from '@inventory-platform/ui-kit';
 import { isApiError } from '@inventory-platform/api-client';
 import { useQueryClient } from '@tanstack/react-query';
-import { useAuthStore, usePlanStatusStore } from '@inventory-platform/session';
+import { usePlanStatusStore } from '@inventory-platform/session';
 import type {
   OrderResult,
   PlanOrderResultResponse,
@@ -28,7 +28,7 @@ import {
   useRedirectCountdown,
 } from '../checkout';
 import { usePlanOrderResultQuery, useVerifyPlanPaymentMutation } from '../queries/hooks';
-import { planKeys } from '../queries/keys';
+import { isPlanDataExceptQuote } from '../queries/keys';
 import { formatPlanDate } from '../ui/planDate';
 import { formatRupees } from '../ui/planPricing';
 
@@ -52,8 +52,11 @@ const VARIANT: Record<OrderResult, AlertVariant> = {
   REFUNDED: 'info',
 };
 
-/** Results where the money is settled one way or the other; a saved verify payload is no longer needed. */
-const SETTLED: ReadonlySet<OrderResult> = new Set(['SUCCESS', 'REFUNDED']);
+/**
+ * Results where the API already has the payment (or has refunded it): a saved verify payload adds
+ * nothing, so it is dropped and the API's own message shows. PROCESSING = paid, plan being applied.
+ */
+const SETTLED: ReadonlySet<OrderResult> = new Set(['SUCCESS', 'PROCESSING', 'REFUNDED']);
 
 const UNCONFIRMED_MESSAGE =
   'We could not confirm your payment yet. Confirm it to finish; you will not be charged again.';
@@ -72,7 +75,6 @@ export function PlanPaymentResultPage() {
   const orderId = searchParams.get('orderId');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { user } = useAuthStore();
   const fetchPlanStatus = usePlanStatusStore((s) => s.fetchPlanStatus);
 
   const [pollStartedAt, setPollStartedAt] = useState(() => Date.now());
@@ -106,8 +108,10 @@ export function PlanPaymentResultPage() {
     }
   }, [orderId, order]);
 
-  // On success (first load or after polling), wait for plan status and entitlements so the nav
-  // shows the new plan, then start the countdown. Runs once per order.
+  // On success (first load or after polling), wait for plan status and every plan query except
+  // cart quotes (entitlements for the nav, wallet, add-ons, usage, transactions), then start the
+  // countdown. Wallet-paid and replayed orders reach here without verify, which refreshes the
+  // Razorpay path on its own. Runs once per order.
   const refreshedFor = useRef<string | null>(null);
   const [refreshed, setRefreshed] = useState(false);
   useEffect(() => {
@@ -117,16 +121,13 @@ export function PlanPaymentResultPage() {
       try {
         await Promise.all([
           fetchPlanStatus({ force: true }),
-          user?.shopId
-            ? queryClient.invalidateQueries({ queryKey: planKeys.shopEntitlements(user.shopId) })
-            : undefined,
-          queryClient.invalidateQueries({ queryKey: planKeys.transactions() }),
+          queryClient.invalidateQueries({ predicate: isPlanDataExceptQuote }),
         ]);
       } finally {
         setRefreshed(true);
       }
     })();
-  }, [order, fetchPlanStatus, queryClient, user?.shopId]);
+  }, [order, fetchPlanStatus, queryClient]);
 
   const goToPlan = () => navigate(PLAN_STATUS_PATH, { replace: true });
   const countdownActive =
@@ -386,9 +387,9 @@ function BoughtSummary({ order }: OrderProps) {
       <Text as="h3" variant="label">
         What you bought
       </Text>
-      {items.map((line) => (
+      {items.map((line, index) => (
         <Row
-          key={`${line.type}-${line.code}`}
+          key={`${line.type}-${line.code ?? ''}-${index}`}
           label={`${line.name} × ${line.quantity}`}
           value={line.lineTotal != null ? formatRupees(line.lineTotal) : '—'}
         />
@@ -403,7 +404,7 @@ function BoughtSummary({ order }: OrderProps) {
         <>
           <Row label="Taxable value" value={formatRupees(order.taxableAmount)} />
           <Row
-            label={`GST (${order.gstRatePercent ?? ''}%)`}
+            label={order.gstRatePercent != null ? `GST (${order.gstRatePercent}%)` : 'GST'}
             value={formatRupees(order.gstAmount)}
           />
         </>

@@ -2,9 +2,11 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { ApiError } from '@inventory-platform/api-client';
+import { Text } from '@inventory-platform/ui-kit';
 import type { PlanOrderResultResponse } from '@inventory-platform/plan/types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readPendingVerify, savePendingVerify } from '../checkout/pendingVerify';
+import { planKeys } from '../queries/keys';
 import { PlanPaymentResultPage } from './PlanPaymentResultPage';
 
 // This jsdom has no Web Storage; the api client reads localStorage on import and the page keeps
@@ -103,11 +105,10 @@ const pending = (o: Partial<PlanOrderResultResponse> = {}) =>
 
 function Where() {
   const location = useLocation();
-  return <div data-testid="where">{location.pathname + location.search}</div>;
+  return <Text data-testid="where">{location.pathname + location.search}</Text>;
 }
 
-function renderAt(url: string) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function renderAt(url: string, client = newClient()) {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[url]}>
@@ -119,6 +120,10 @@ function renderAt(url: string) {
       </MemoryRouter>
     </QueryClientProvider>,
   );
+}
+
+function newClient() {
+  return new QueryClient({ defaultOptions: { queries: { retry: false } } });
 }
 
 const where = () => screen.getByTestId('where').textContent;
@@ -174,6 +179,34 @@ describe('PlanPaymentResultPage', () => {
     expect(fetchPlanStatus).toHaveBeenCalledTimes(1);
     expect(fetchPlanStatus).toHaveBeenCalledWith({ force: true });
     expect(screen.getByText(/Going to your plan in 15s/)).toBeInTheDocument();
+  });
+
+  it('refreshes all plan data (wallet, add-ons, usage) after a wallet-paid success, but not cart quotes', async () => {
+    getOrderResult.mockResolvedValue(result({ provider: 'wallet', transactionId: null }));
+    const client = newClient();
+    client.setQueryData(planKeys.wallet(), { balance: 500 });
+    client.setQueryData(planKeys.addOns('PRO'), []);
+    client.setQueryData(planKeys.usage(), {});
+    client.setQueryData(planKeys.quotes(), {});
+    renderAt('/dashboard/plan-payment/result?orderId=o1', client);
+    await flush();
+
+    expect(client.getQueryState(planKeys.wallet())?.isInvalidated).toBe(true);
+    expect(client.getQueryState(planKeys.addOns('PRO'))?.isInvalidated).toBe(true);
+    expect(client.getQueryState(planKeys.usage())?.isInvalidated).toBe(true);
+    expect(client.getQueryState(planKeys.quotes())?.isInvalidated).toBe(false);
+  });
+
+  it('lists two lines with the same code', async () => {
+    const line = result().items[0];
+    getOrderResult.mockResolvedValue(result({ items: [line, { ...line, name: 'Second copy' }] }));
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    renderAt('/dashboard/plan-payment/result?orderId=o1');
+    await flush();
+
+    expect(screen.getByText(/Second copy/)).toBeInTheDocument();
+    expect(errors.mock.calls.flat().join(' ')).not.toMatch(/same key/);
+    errors.mockRestore();
   });
 
   it('redirects to My Plan after 15 seconds', async () => {
@@ -331,6 +364,32 @@ describe('PlanPaymentResultPage', () => {
     expect(screen.getByRole('heading', { name: 'Payment received' })).toBeInTheDocument();
     expect(screen.getByText(/Contact support/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+  });
+
+  it('drops the saved payment once the API has the money (webhook already marked it paid)', async () => {
+    savePendingVerify({
+      orderId: 'o1',
+      razorpayPaymentId: 'pay_1',
+      razorpayOrderId: 'order_rzp_1',
+      razorpaySignature: 'sig',
+    });
+    getOrderResult.mockResolvedValue(
+      result({
+        status: 'PAID',
+        result: 'PROCESSING',
+        polling: true,
+        message: 'Payment received. We are applying it to your plan.',
+        validTill: null,
+      }),
+    );
+    renderAt('/dashboard/plan-payment/result?orderId=o1');
+    await flush();
+
+    expect(readPendingVerify('o1')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Confirm payment' })).not.toBeInTheDocument();
+    expect(
+      screen.getByText('Payment received. We are applying it to your plan.'),
+    ).toBeInTheDocument();
   });
 
   it('retries a failed plan order on the payment page with no countdown', async () => {
