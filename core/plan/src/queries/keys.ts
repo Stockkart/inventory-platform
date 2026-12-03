@@ -15,6 +15,8 @@ export const planKeys = {
   /** Prefix of every cart quote. */
   quotes: () => [...base.all, 'quote'] as const,
   quote: (request: QuoteRequest) => [...base.all, 'quote', request] as const,
+  /** One order on the payment result page. */
+  orderResult: (orderId: string) => [...base.all, 'order-result', orderId] as const,
   activeCampaign: () => [...base.all, 'active-campaign'] as const,
   addOns: (planCode?: string | null) => [...base.all, 'addons', planCode ?? 'all'] as const,
   addOnOptions: () => [...base.all, 'addon-options'] as const,

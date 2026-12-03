@@ -9,6 +9,8 @@ const appDir = __dirname;
 
 const TEST_FILES = ['src/**/*.test.{ts,tsx}'];
 const UI_DIR = 'src/ui/**';
+/** React tests outside src/ui (pages, hooks) are .test.tsx and need the DOM too. */
+const REACT_TESTS = 'src/**/*.test.tsx';
 
 export default defineConfig({
   root: appDir,
@@ -23,7 +25,7 @@ export default defineConfig({
     passWithNoTests: true,
     setupFiles: ['./vitest.setup.ts'],
     // Vitest 4 dropped `environmentMatchGlobs`; split environments via projects instead.
-    // Pure logic under src/lib, src/model, src/api, ... runs in node; React UI runs in jsdom.
+    // Pure logic under src/lib, src/model, src/api, ... runs in node; React UI and any .test.tsx run in jsdom.
     projects: [
       {
         extends: true,
@@ -31,7 +33,7 @@ export default defineConfig({
           name: 'node',
           environment: 'node',
           include: TEST_FILES,
-          exclude: [...configDefaults.exclude, UI_DIR],
+          exclude: [...configDefaults.exclude, UI_DIR, REACT_TESTS],
         },
       },
       {
@@ -39,7 +41,7 @@ export default defineConfig({
         test: {
           name: 'jsdom',
           environment: 'jsdom',
-          include: [`${UI_DIR}/*.test.{ts,tsx}`],
+          include: [`${UI_DIR}/*.test.{ts,tsx}`, REACT_TESTS],
         },
       },
     ],
