@@ -169,4 +169,8 @@ export const plansApi = {
     );
     return response.data;
   },
+
+  /** The payment receipt PDF of the shop's own paid order, made by the API. */
+  downloadReceipt: (orderId: string): Promise<Blob> =>
+    apiClient.getBlob(PLAN_ENDPOINTS.ORDER_RECEIPT(orderId)),
 };

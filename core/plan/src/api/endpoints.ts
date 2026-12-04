@@ -15,6 +15,7 @@ export const PLAN_ENDPOINTS = {
   PAYMENT_VERIFY: '/plans/payment/verify',
   ORDER_QUOTE: '/plans/orders/quote',
   ORDER_BY_ID: (orderId: string) => `/plans/orders/${encodeURIComponent(orderId)}`,
+  ORDER_RECEIPT: (orderId: string) => `/plans/orders/${encodeURIComponent(orderId)}/receipt`,
   ORDER_CANCEL: (orderId: string) => `/plans/orders/${encodeURIComponent(orderId)}/cancel`,
   ADDONS: '/plans/addons',
   ADDON_OPTIONS: '/plans/shop/addon-options',

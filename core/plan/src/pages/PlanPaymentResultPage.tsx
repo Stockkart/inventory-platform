@@ -29,12 +29,13 @@ import {
   isFinalVerifyRejection,
   lineAmount,
   lineLabel,
-  openReceiptPrintWindow,
   readPendingVerify,
   summaryRows,
   retryPath,
   useRedirectCountdown,
 } from '../checkout';
+import { plansApi } from '../api/plans.api';
+import { receiptFilename, triggerBlobDownload } from '../api/download';
 import { usePlanOrderResultQuery, useVerifyPlanPaymentMutation } from '../queries/hooks';
 import { isPlanDataExceptQuote } from '../queries/keys';
 import { formatPlanDate } from '../ui/planDate';
@@ -284,18 +285,19 @@ export function PlanPaymentResultPage() {
   }
 
   const tone = unconfirmed ? 'planResultToneInfo' : TONE[order.result];
-  const canDownload = order.result === 'SUCCESS' && !unconfirmed;
-  const showCheck = canDownload;
+  const canDownload = order.receiptAvailable && !unconfirmed;
+  const showCheck = order.result === 'SUCCESS' && !unconfirmed;
   const items = order.items ?? [];
   const moneyIn =
     order.result === 'SUCCESS' || order.result === 'PROCESSING' || order.result === 'REFUNDED';
 
-  const downloadReceipt = () => {
+  const downloadReceipt = async () => {
     setReceiptError(null);
     try {
-      openReceiptPrintWindow(order);
-    } catch (err) {
-      setReceiptError(err instanceof Error ? err.message : 'Could not open the receipt.');
+      const pdf = await plansApi.downloadReceipt(order.orderId);
+      triggerBlobDownload(pdf, receiptFilename(order.receiptNumber));
+    } catch {
+      setReceiptError('Could not download the receipt. Try again.');
     }
   };
 
@@ -333,7 +335,12 @@ export function PlanPaymentResultPage() {
             <OrderChips order={order} />
           </Stack>
           {canDownload ? (
-            <Button type="button" variant="outline" fullWidth onClick={downloadReceipt}>
+            <Button
+              type="button"
+              variant="outline"
+              fullWidth
+              onClick={() => void downloadReceipt()}
+            >
               Download receipt
             </Button>
           ) : null}

@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import {
+  Alert,
   Badge,
   Box,
   Button,
@@ -11,6 +12,8 @@ import {
   cn,
   surfaceChrome,
 } from '@inventory-platform/ui-kit';
+import { receiptFilename, triggerBlobDownload } from '../api/download';
+import { plansApi } from '../api/plans.api';
 import type { PlanTransactionResponse, PurchaseLine } from '../model/types';
 import { formatRupees } from './planPricing';
 import {
@@ -98,6 +101,42 @@ function PurchaseDetail({ tx }: { tx: PlanTransactionResponse }) {
   );
 }
 
+/** The receipt PDF of a purchase backed by a paid order; the API makes it. */
+function ReceiptButton({ tx }: { tx: PlanTransactionResponse }) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  if (!tx.receiptAvailable || !tx.paymentOrderId) {
+    return null;
+  }
+  const orderId = tx.paymentOrderId;
+  const download = async () => {
+    setBusy(true);
+    setFailed(false);
+    try {
+      const pdf = await plansApi.downloadReceipt(orderId);
+      triggerBlobDownload(pdf, receiptFilename(tx.receiptNumber));
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Stack gap="sm" align="start">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={busy}
+        onClick={() => void download()}
+      >
+        Receipt
+      </Button>
+      {failed ? <Alert variant="danger">Could not download the receipt. Try again.</Alert> : null}
+    </Stack>
+  );
+}
+
 function PurchaseRow({ tx }: { tx: PlanTransactionResponse }) {
   const [open, setOpen] = useState(false);
   const detailId = useId();
@@ -136,9 +175,12 @@ function PurchaseRow({ tx }: { tx: PlanTransactionResponse }) {
 
   if (!hasPurchaseDetail(tx)) {
     return (
-      <Box className={surfaceChrome.planTopUpToggle} display="flex">
-        {summary}
-      </Box>
+      <Stack gap="sm">
+        <Box className={surfaceChrome.planTopUpToggle} display="flex">
+          {summary}
+        </Box>
+        <ReceiptButton tx={tx} />
+      </Stack>
     );
   }
 
@@ -164,6 +206,7 @@ function PurchaseRow({ tx }: { tx: PlanTransactionResponse }) {
       <Box id={detailId} hidden={!open}>
         {open ? <PurchaseDetail tx={tx} /> : null}
       </Box>
+      <ReceiptButton tx={tx} />
     </Stack>
   );
 }
