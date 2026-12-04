@@ -47,7 +47,8 @@ what later phases (printing, the keyboard-first billing screen) build on through
 
 The native menu (File, Edit, View, Help) shows the same keys, read from the shared
 `DASHBOARD_HOTKEY` table; a menu click replays the shortcut in the page, so there is one handler
-per action.
+per action. On Windows the menu bar is hidden (it would sit as a strip under the title bar);
+press Alt to show it. On a Mac it is in the system menu bar as usual.
 
 ### Page keys (counter screens)
 
