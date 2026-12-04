@@ -56,6 +56,25 @@ jobs:
           pnpm exec nx run-many -t test build --all
           pnpm exec nx run-many -t typecheck --all
 
+      # One draft, created here, that both installer jobs upload into. When the jobs created it
+      # themselves they raced and produced two drafts; only one got published (v0.1.0 shipped
+      # without the Windows installer).
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          drafts=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --jq "[.[] | select(.tag_name == \"v${VERSION}\")] | length")
+          if [[ "$drafts" == "0" ]]; then
+            gh release create "v${VERSION}" --draft --title "StockKart ${VERSION}" --notes "Build in progress." --target "$GITHUB_SHA"
+            echo "created draft v${VERSION}"
+          elif [[ "$drafts" == "1" ]]; then
+            echo "release v${VERSION} already exists; installers upload into it"
+          else
+            echo "::error::$drafts releases carry tag v${VERSION}; delete the extra drafts and re-run"
+            exit 1
+          fi
+
   installers:
     name: ${{ matrix.label }}
     needs: check
@@ -123,8 +142,15 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ needs.check.outputs.version }}
         run: |
-          release_id=$(gh api "repos/${GITHUB_REPOSITORY}/releases" --jq ".[] | select(.tag_name == \"v${VERSION}\" and .draft == true) | .id" | head -1)
-          [[ -n "$release_id" ]] || { echo "::error::no draft release v${VERSION} found"; exit 1; }
+          ids=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --jq ".[] | select(.tag_name == \"v${VERSION}\" and .draft == true) | .id")
+          count=$(wc -w <<<"$ids")
+          [[ "$count" == "1" ]] || { echo "::error::expected one draft release v${VERSION}, found ${count}"; exit 1; }
+          release_id=$(tr -d '[:space:]' <<<"$ids")
+          # Every installer must be there before anyone can see the release.
+          assets=$(gh api "repos/${GITHUB_REPOSITORY}/releases/${release_id}/assets" --jq '.[].name')
+          for required in StockKart-Setup.exe latest.yml StockKart-mac-arm64.dmg StockKart-mac-x64.dmg latest-mac.yml; do
+            grep -qx "$required" <<<"$assets" || { echo "::error::draft v${VERSION} is missing ${required}"; exit 1; }
+          done
           gh api --method PATCH "repos/${GITHUB_REPOSITORY}/releases/${release_id}" \
             -F draft=false -F generate_release_notes=true -f name="StockKart ${VERSION}" >/dev/null
           echo "Published https://github.com/${GITHUB_REPOSITORY}/releases/tag/v${VERSION}" >> "$GITHUB_STEP_SUMMARY"
