@@ -115,6 +115,7 @@ export const surfaceChrome = {
   planCardName: styles.planCardName,
   planCardBestFor: styles.planCardBestFor,
   planCardPriceRow: styles.planCardPriceRow,
+  planCardPriceMain: styles.planCardPriceMain,
   planCardPrice: styles.planCardPrice,
   planCardListPrice: styles.planCardListPrice,
   planCardPeriod: styles.planCardPeriod,

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   forgetReferralCode,
   initialReferralCode,
+  isReferralCodeComplete,
   normaliseReferralCode,
   referralCodeFromSearch,
   rememberReferralCode,
@@ -85,5 +86,13 @@ describe('kept referral code', () => {
     expect(() => forgetReferralCode()).not.toThrow();
     expect(initialReferralCode('')).toBe('');
     expect(initialReferralCode('?ref=sk-ab2cd3')).toBe('SK-AB2CD3');
+  });
+});
+
+describe('isReferralCodeComplete', () => {
+  it('is false until the whole code is typed, whatever the case or spacing', () => {
+    expect(isReferralCodeComplete('')).toBe(false);
+    expect(isReferralCodeComplete('SK-CVS')).toBe(false);
+    expect(isReferralCodeComplete(' sk-cvsqzu ')).toBe(true);
   });
 });

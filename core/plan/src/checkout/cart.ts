@@ -39,13 +39,8 @@ function addOnLines(selection: AddOnSelection): QuoteAddOnLine[] {
     .map(([code, quantity]) => ({ code, quantity }));
 }
 
-function withExtras(
-  request: QuoteRequest,
-  voucherCodes: string[],
-  applyWalletCredit: boolean,
-): QuoteRequest {
+function withExtras(request: QuoteRequest, voucherCodes: string[]): QuoteRequest {
   if (voucherCodes.length > 0) request.voucherCodes = [...voucherCodes].sort();
-  if (applyWalletCredit) request.applyWalletCredit = true;
   return request;
 }
 
@@ -54,12 +49,11 @@ export function buildQuoteRequest(
   planCode: string,
   selection: AddOnSelection,
   voucherCodes: string[],
-  applyWalletCredit = false,
 ): QuoteRequest {
   const addOns = addOnLines(selection);
   const request: QuoteRequest = { planCode, durationMonths: 12 };
   if (addOns.length > 0) request.addOns = addOns;
-  return withExtras(request, voucherCodes, applyWalletCredit);
+  return withExtras(request, voucherCodes);
 }
 
 /**
@@ -69,11 +63,10 @@ export function buildQuoteRequest(
 export function buildAddOnOnlyRequest(
   selection: AddOnSelection,
   voucherCodes: string[],
-  applyWalletCredit = false,
 ): QuoteRequest | null {
   const addOns = addOnLines(selection);
   if (addOns.length === 0) return null;
-  return withExtras({ addOns }, voucherCodes, applyWalletCredit);
+  return withExtras({ addOns }, voucherCodes);
 }
 
 /** The wallet covered the whole order: the server paid and fulfilled it, no gateway to open. */

@@ -74,33 +74,16 @@ describe('buildQuoteRequest', () => {
       voucherCodes: ['A', 'B'],
     });
   });
-
-  it('asks for wallet credit only when chosen', () => {
-    expect(buildQuoteRequest('GROWTH', {}, [], true)).toEqual({
-      planCode: 'GROWTH',
-      durationMonths: 12,
-      applyWalletCredit: true,
-    });
-    expect(buildQuoteRequest('GROWTH', {}, [], false)).not.toHaveProperty('applyWalletCredit');
-  });
 });
 
 describe('buildAddOnOnlyRequest', () => {
-  it('asks for wallet credit on a scan pack bought on its own', () => {
-    expect(buildAddOnOnlyRequest({ OCR_TOPUP_500: 1 }, [], true)).toEqual({
-      addOns: [{ code: 'OCR_TOPUP_500', quantity: 1 }],
-      applyWalletCredit: true,
-    });
-  });
-
   it('sends add-ons with no plan code or duration', () => {
-    expect(buildAddOnOnlyRequest({ SEAT: 2, OCR: 1 }, ['B', 'A'], true)).toEqual({
+    expect(buildAddOnOnlyRequest({ SEAT: 2, OCR: 1 }, ['B', 'A'])).toEqual({
       addOns: [
         { code: 'OCR', quantity: 1 },
         { code: 'SEAT', quantity: 2 },
       ],
       voucherCodes: ['A', 'B'],
-      applyWalletCredit: true,
     });
   });
 
