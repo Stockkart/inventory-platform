@@ -177,7 +177,7 @@ export default function OnboardingPage() {
         .checkReferralCode(code)
         .then((check) => {
           if (cancelled) return;
-          setReferrerName(check.valid ? (check.displayName ?? null) : null);
+          setReferrerName(check.valid ? check.displayName ?? null : null);
           setReferralStatus(check.valid ? 'valid' : 'invalid');
         })
         .catch(() => {

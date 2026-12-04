@@ -144,9 +144,7 @@ export function PlanPaymentPage() {
     if (addOnOnly) {
       return buildAddOnOnlyRequest(addOnSelection, voucherCodes);
     }
-    return planCode
-      ? buildQuoteRequest(planCode, addOnSelection, voucherCodes)
-      : null;
+    return planCode ? buildQuoteRequest(planCode, addOnSelection, voucherCodes) : null;
   }, [addOnOnly, planCode, addOnSelection, voucherCodes]);
   const quoteQuery = usePlanQuoteQuery(quoteRequest, { retry: false });
   const quote = quoteQuery.isError || !quoteRequest ? undefined : quoteQuery.data;
