@@ -1,17 +1,23 @@
 import { useEffect, useState } from 'react';
-import { Link as RouterLink, useLoaderData } from 'react-router';
-import { Download } from 'lucide-react';
+import { useLoaderData, useNavigate } from 'react-router';
+import { Download, Keyboard, RefreshCw, ScanBarcode } from 'lucide-react';
 import {
+  Badge,
   Box,
   Button,
   Card,
   CardBody,
+  FeatureCard,
+  FeatureGrid,
   Icon,
   Inline,
   Link,
+  MarketingCtaBand,
+  MarketingHero,
+  MarketingSection,
+  SectionHeading,
   Stack,
   Text,
-  surfaceChrome,
 } from '@inventory-platform/ui-kit';
 import {
   DESKTOP_DOWNLOADS,
@@ -19,6 +25,7 @@ import {
   type DesktopDownload,
   detectDesktopPlatform,
   downloadPath,
+  formatMegabytes,
   type LatestRelease,
   parseLatestRelease,
 } from '../model/downloads';
@@ -27,19 +34,19 @@ import { Footer } from '../ui/Footer';
 
 export function meta() {
   return [
-    { title: 'Download StockKart for Windows and Mac - StockKart' },
+    { title: 'Download StockKart for Windows - StockKart' },
     {
       name: 'description',
       content:
-        'Install StockKart on your counter PC: faster scanning, keys for every action, and automatic updates.',
+        'Install StockKart on your counter PC: scans go straight into the bill, every action has a key, and updates install themselves.',
     },
   ];
 }
 
 /**
- * Version shown on the page, read from GitHub on the server. Cached for five minutes at the edge
- * (Cloudflare `cf` options; ignored by the Node dev server) so a busy page never reaches GitHub's
- * unauthenticated rate limit. Any failure means "no version shown", never a broken page.
+ * Version and installer sizes, read from GitHub on the server. Cached for five minutes at the
+ * edge (Cloudflare `cf` options; ignored by the Node dev server) so a busy page never reaches
+ * GitHub's unauthenticated rate limit. Any failure means "no version shown", never a broken page.
  */
 export async function loader(): Promise<{ release: LatestRelease | null }> {
   try {
@@ -59,6 +66,36 @@ export async function loader(): Promise<{ release: LatestRelease | null }> {
   }
 }
 
+/** Scan & Sell in the desktop app on a demo shop: three scanned lines and the key strip, per theme. */
+const screenshot = {
+  light: '/assets/home/desktop-scan-sell-light.webp',
+  dark: '/assets/home/desktop-scan-sell-dark.webp',
+  alt: 'StockKart desktop app on Scan and Sell: three scanned products in the bill and the key strip at the bottom',
+  width: 2600,
+  height: 1640,
+};
+
+const WHAT_IT_ADDS = [
+  {
+    icon: ScanBarcode,
+    title: 'Scan, and it is in the bill',
+    description:
+      'A barcode scan adds the product at once; the cursor stays in the scan box for the next one. No clicks between items.',
+  },
+  {
+    icon: Keyboard,
+    title: 'A key for every action',
+    description:
+      'F2 new bill, F4 customer, F7 quantity, F8 payment, F9 clear. Shown at the bottom of the screen, so nothing has to be remembered.',
+  },
+  {
+    icon: RefreshCw,
+    title: 'Updates itself',
+    description:
+      'New versions download in the background and install when the app restarts. Nothing to download again, ever.',
+  },
+] as const;
+
 function formatReleaseDate(iso: string | null): string | null {
   if (!iso) return null;
   const date = new Date(iso);
@@ -70,121 +107,206 @@ function startDownload(download: DesktopDownload) {
   window.location.assign(downloadPath(download.platform));
 }
 
+/** The one line under the button: version, date and size, whatever is known. */
+function releaseLine(download: DesktopDownload, release: LatestRelease | null): string {
+  const parts = [download.requirement];
+  if (release) {
+    parts.push(`Version ${release.version}`);
+    const date = formatReleaseDate(release.publishedAt);
+    if (date) parts.push(date);
+    const size = formatMegabytes(release.sizes[download.fileName]);
+    if (size) parts.push(size);
+  }
+  return parts.join(' · ');
+}
+
 export default function DownloadPage() {
   const { release } = useLoaderData<typeof loader>();
-  // Decided after mount: the server does not know the visitor's computer.
-  const [detected, setDetected] = useState<DesktopDownload | null>(null);
+  const navigate = useNavigate();
+  const available = DESKTOP_DOWNLOADS.filter((d) => d.available);
+  const primaryDefault = available[0] ?? null;
+  // Decided after mount: the server does not know the visitor's computer. A visitor on a platform
+  // without a download (Mac for now, phones) still gets the Windows button: that is the file they
+  // will send to the counter PC.
+  const [primary, setPrimary] = useState<DesktopDownload | null>(primaryDefault);
+  const [visitorPlatform, setVisitorPlatform] = useState<string | null>(null);
+  const [detected, setDetected] = useState(false);
   useEffect(() => {
     const platform = detectDesktopPlatform(navigator.userAgent);
-    setDetected(DESKTOP_DOWNLOADS.find((d) => d.platform === platform) ?? null);
+    setVisitorPlatform(platform);
+    setDetected(true);
+    const match = DESKTOP_DOWNLOADS.find((d) => d.platform === platform && d.available);
+    if (match) setPrimary(match);
   }, []);
-  const others = DESKTOP_DOWNLOADS.filter((d) => d !== detected);
-  const releaseDate = formatReleaseDate(release?.publishedAt ?? null);
 
   return (
     <Box bg="canvas" display="flex" flexDirection="column" minHeight="screen">
       <Header />
-      <Box as="main" flex="1" className={surfaceChrome.planPageMain}>
-        <Stack gap="lg" maxWidth="lg" mx="auto">
-          <RouterLink to="/">
-            <Text color="secondary">← Back to home</Text>
-          </RouterLink>
-          <Stack gap="xs">
-            <Text variant="heading2" as="h1">
-              StockKart for your counter PC
-            </Text>
-            <Text color="secondary">
-              The same StockKart as the website, installed as an app: scans go straight into the
-              bill, every action has a key, and updates install themselves.
-              {release ? (
-                <>
-                  {' '}
-                  Current version {release.version}
-                  {releaseDate ? `, released ${releaseDate}` : ''}.
-                </>
-              ) : null}
-            </Text>
-          </Stack>
-
-          <Card>
-            <CardBody>
-              <Stack gap="lg">
-                {detected ? (
-                  <Stack gap="sm">
-                    <Button
-                      variant="brand"
-                      size="lg"
-                      leftIcon={<Icon icon={Download} size="sm" />}
-                      onClick={() => startDownload(detected)}
-                    >
-                      Download for {detected.label}
-                    </Button>
-                    <Text variant="caption" color="secondary">
-                      {detected.requirement}
-                      {release ? ` · version ${release.version}` : ''}
-                    </Text>
-                  </Stack>
-                ) : (
-                  <Text color="secondary">
-                    The desktop app is for Windows and Mac computers. On a phone or tablet, use the
-                    website or the StockKart Team app.
-                  </Text>
-                )}
-
-                <Stack gap="sm">
-                  <Text variant="label" color="secondary">
-                    {detected ? 'Other computers' : 'Downloads'}
-                  </Text>
-                  <Stack gap="xs">
-                    {others.map((download) => (
-                      <Inline key={download.platform} gap="sm" align="center" justify="between">
-                        <Stack gap="none">
-                          <Link href={downloadPath(download.platform)}>{download.label}</Link>
-                          <Text variant="caption" color="secondary">
-                            {download.requirement}
-                          </Text>
-                        </Stack>
-                      </Inline>
-                    ))}
-                  </Stack>
-                  <Text variant="caption" color="secondary">
-                    Not sure which Mac? Apple menu → About This Mac shows &quot;Chip: Apple M…&quot;
-                    (Apple Silicon) or &quot;Processor: Intel&quot;.
-                  </Text>
-                </Stack>
-              </Stack>
-            </CardBody>
-          </Card>
-
-          <Card>
-            <CardBody>
-              <Stack gap="md">
-                <Text variant="heading4" as="h2">
-                  Installing
+      <Box as="main" flex="1">
+        <MarketingHero
+          screenshot={screenshot}
+          headline="StockKart for your counter PC"
+          support="The same StockKart as the website, installed as an app. Scans go straight into the bill, every action has a key, and it keeps itself up to date."
+          actions={
+            primary ? (
+              <Stack gap="xs">
+                <Button
+                  variant="promo"
+                  size="lg"
+                  leftIcon={<Icon icon={Download} size="sm" />}
+                  onClick={() => startDownload(primary)}
+                >
+                  Download for {primary.label}
+                </Button>
+                <Text variant="caption" color="secondary">
+                  {releaseLine(primary, release)}
                 </Text>
-                <Stack gap="xs">
-                  <Text>
-                    <Text as="strong">Windows:</Text> open the downloaded StockKart-Setup.exe. If
-                    Windows shows &quot;Windows protected your PC&quot;, click{' '}
-                    <Text as="strong">More info</Text>, then <Text as="strong">Run anyway</Text>.
-                    The app installs for your user only and needs no administrator password.
+                {visitorPlatform === 'mac' ? (
+                  <Text variant="caption" color="secondary">
+                    You are on a Mac: the Mac version is coming soon. The Windows installer is for
+                    the shop&apos;s Windows PC.
                   </Text>
-                  <Text>
-                    <Text as="strong">Mac:</Text> open the .dmg and drag StockKart to Applications.
-                    The first time, right-click the app and choose <Text as="strong">Open</Text> (or
-                    System Settings → Privacy &amp; Security → Open Anyway).
+                ) : null}
+                {detected && visitorPlatform === null ? (
+                  <Text variant="caption" color="secondary">
+                    On a phone? Open <Text as="strong">stockkart.co.in/download</Text> on the
+                    shop&apos;s Windows PC to install.
                   </Text>
-                  <Text>
-                    Sign in with your StockKart email and password. The app keeps itself up to date:
-                    new versions download in the background and install when you restart it.
-                  </Text>
-                </Stack>
+                ) : null}
               </Stack>
-            </CardBody>
-          </Card>
-        </Stack>
+            ) : (
+              <Text color="secondary">The desktop app is being prepared. Check back soon.</Text>
+            )
+          }
+        />
+
+        <MarketingSection id="platforms" tone="canvas" density="snug">
+          <SectionHeading
+            title="Pick your computer"
+            lead="Windows today. Mac follows once Apple has verified the app."
+          />
+          <FeatureGrid>
+            {DESKTOP_DOWNLOADS.map((download) => (
+              <Card key={download.platform}>
+                <CardBody>
+                  <Stack gap="md">
+                    <Stack gap="xs" align="start">
+                      <Text variant="heading4" as="h3">
+                        {download.label}
+                      </Text>
+                      {download.available ? null : <Badge variant="info">Coming soon</Badge>}
+                    </Stack>
+                    <Text variant="caption" color="secondary">
+                      {download.requirement}
+                      {download.available && release
+                        ? ` · ${[
+                            `Version ${release.version}`,
+                            formatMegabytes(release.sizes[download.fileName]),
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}`
+                        : ''}
+                    </Text>
+                    {download.available ? (
+                      <Button
+                        variant="brand"
+                        size="md"
+                        leftIcon={<Icon icon={Download} size="sm" />}
+                        onClick={() => startDownload(download)}
+                      >
+                        Download
+                      </Button>
+                    ) : (
+                      <Text variant="caption" color="secondary">
+                        Until then, StockKart works in your browser at stockkart.co.in.
+                      </Text>
+                    )}
+                  </Stack>
+                </CardBody>
+              </Card>
+            ))}
+          </FeatureGrid>
+        </MarketingSection>
+
+        <MarketingSection id="what-it-adds" tone="canvas" density="snug">
+          <SectionHeading
+            title="What the app adds"
+            lead="Everything from the website, plus what a counter needs."
+          />
+          <FeatureGrid>
+            {WHAT_IT_ADDS.map((item) => (
+              <FeatureCard
+                key={item.title}
+                icon={item.icon}
+                title={item.title}
+                description={item.description}
+              />
+            ))}
+          </FeatureGrid>
+        </MarketingSection>
+
+        <MarketingSection id="install" tone="canvas" density="snug">
+          <SectionHeading title="Installing on Windows" lead="Three steps, about a minute." />
+          <Box maxWidth="lg" mx="auto" width="full">
+            <Card>
+              <CardBody>
+                <Stack as="ol" gap="md" pl="none" margin="none">
+                  <Step n={1} title="Open the downloaded file">
+                    Double-click <Text as="strong">StockKart-Setup.exe</Text> in your Downloads
+                    folder.
+                  </Step>
+                  <Step n={2} title="Allow it once">
+                    Windows may show &quot;Windows protected your PC&quot;. Click{' '}
+                    <Text as="strong">More info</Text>, then <Text as="strong">Run anyway</Text>.
+                    This appears only the first time; the app installs for your user and needs no
+                    administrator password.
+                  </Step>
+                  <Step n={3} title="Sign in">
+                    Use your StockKart email and password. The app opens on your dashboard; new
+                    versions install themselves from here on.
+                  </Step>
+                </Stack>
+              </CardBody>
+            </Card>
+          </Box>
+        </MarketingSection>
+
+        <MarketingCtaBand
+          title="No app yet? StockKart works in your browser too."
+          lead="Same account, same data. The app is a faster counter; the website is always there."
+          actions={
+            <>
+              <Button variant="brand" size="lg" onClick={() => navigate('/login')}>
+                Sign in
+              </Button>
+              <Button variant="outline" size="lg" onClick={() => navigate('/signup')}>
+                Start free trial
+              </Button>
+            </>
+          }
+        />
+        <Box textAlign="center" pb="lg">
+          <Text variant="caption" color="secondary">
+            Need help installing?{' '}
+            <Link href="/contact" tone="muted">
+              Contact us
+            </Link>
+          </Text>
+        </Box>
       </Box>
       <Footer />
     </Box>
+  );
+}
+
+function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  return (
+    <Inline as="li" gap="md" align="start">
+      <Badge variant="info">{n}</Badge>
+      <Stack gap="none" flex="1">
+        <Text weight="semibold">{title}</Text>
+        <Text color="secondary">{children}</Text>
+      </Stack>
+    </Inline>
   );
 }
