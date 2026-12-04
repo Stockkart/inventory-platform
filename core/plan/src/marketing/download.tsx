@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useLoaderData, useNavigate } from 'react-router';
-import { Download, Keyboard, RefreshCw, ScanBarcode } from 'lucide-react';
+import { Check, Copy, Download, Keyboard, RefreshCw, ScanBarcode } from 'lucide-react';
 import {
+  AppleLogo,
   Badge,
   Box,
   Button,
@@ -9,6 +10,7 @@ import {
   CardBody,
   FeatureCard,
   FeatureGrid,
+  Grid,
   Icon,
   Inline,
   Link,
@@ -18,6 +20,7 @@ import {
   SectionHeading,
   Stack,
   Text,
+  WindowsLogo,
 } from '@inventory-platform/ui-kit';
 import {
   DESKTOP_DOWNLOADS,
@@ -27,6 +30,8 @@ import {
   downloadPath,
   formatMegabytes,
   type LatestRelease,
+  MAC_NEEDS_TERMINAL_STEP,
+  MAC_UNQUARANTINE_COMMAND,
   parseLatestRelease,
 } from '../model/downloads';
 import { Header } from '../ui/Header';
@@ -34,7 +39,7 @@ import { Footer } from '../ui/Footer';
 
 export function meta() {
   return [
-    { title: 'Download StockKart for Windows - StockKart' },
+    { title: 'Download StockKart for Windows and Mac - StockKart' },
     {
       name: 'description',
       content:
@@ -96,6 +101,10 @@ const WHAT_IT_ADDS = [
   },
 ] as const;
 
+function OsMark({ download, size }: { download: DesktopDownload; size: number }) {
+  return download.family === 'windows' ? <WindowsLogo size={size} /> : <AppleLogo size={size} />;
+}
+
 function formatReleaseDate(iso: string | null): string | null {
   if (!iso) return null;
   const date = new Date(iso);
@@ -107,37 +116,29 @@ function startDownload(download: DesktopDownload) {
   window.location.assign(downloadPath(download.platform));
 }
 
-/** The one line under the button: version, date and size, whatever is known. */
-function releaseLine(download: DesktopDownload, release: LatestRelease | null): string {
-  const parts = [download.requirement];
-  if (release) {
-    parts.push(`Version ${release.version}`);
-    const date = formatReleaseDate(release.publishedAt);
-    if (date) parts.push(date);
-    const size = formatMegabytes(release.sizes[download.fileName]);
-    if (size) parts.push(size);
-  }
-  return parts.join(' · ');
+/** Version and size, whatever is known: "Version 0.1.1 · 85 MB". */
+function versionLine(download: DesktopDownload, release: LatestRelease | null): string | null {
+  if (!release) return null;
+  return [`Version ${release.version}`, formatMegabytes(release.sizes[download.fileName])]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 export default function DownloadPage() {
   const { release } = useLoaderData<typeof loader>();
   const navigate = useNavigate();
   const available = DESKTOP_DOWNLOADS.filter((d) => d.available);
-  const primaryDefault = available[0] ?? null;
-  // Decided after mount: the server does not know the visitor's computer. A visitor on a platform
-  // without a download (Mac for now, phones) still gets the Windows button: that is the file they
-  // will send to the counter PC.
-  const [primary, setPrimary] = useState<DesktopDownload | null>(primaryDefault);
-  const [visitorPlatform, setVisitorPlatform] = useState<string | null>(null);
-  const [detected, setDetected] = useState(false);
+  // Decided after mount: the server does not know the visitor's computer. Phones get the Windows
+  // installer by default: that is the file they will send to the counter PC.
+  const [primary, setPrimary] = useState<DesktopDownload | null>(available[0] ?? null);
+  const [visitorPlatform, setVisitorPlatform] = useState<string | null | undefined>(undefined);
   useEffect(() => {
     const platform = detectDesktopPlatform(navigator.userAgent);
     setVisitorPlatform(platform);
-    setDetected(true);
     const match = DESKTOP_DOWNLOADS.find((d) => d.platform === platform && d.available);
     if (match) setPrimary(match);
   }, []);
+  const releaseDate = formatReleaseDate(release?.publishedAt ?? null);
 
   return (
     <Box bg="canvas" display="flex" flexDirection="column" minHeight="screen">
@@ -153,24 +154,20 @@ export default function DownloadPage() {
                 <Button
                   variant="promo"
                   size="lg"
-                  leftIcon={<Icon icon={Download} size="sm" />}
+                  leftIcon={<OsMark download={primary} size={18} />}
                   onClick={() => startDownload(primary)}
                 >
                   Download for {primary.label}
                 </Button>
                 <Text variant="caption" color="secondary">
-                  {releaseLine(primary, release)}
+                  {[primary.requirement, versionLine(primary, release), releaseDate]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </Text>
-                {visitorPlatform === 'mac' ? (
-                  <Text variant="caption" color="secondary">
-                    You are on a Mac: the Mac version is coming soon. The Windows installer is for
-                    the shop&apos;s Windows PC.
-                  </Text>
-                ) : null}
-                {detected && visitorPlatform === null ? (
+                {visitorPlatform === null ? (
                   <Text variant="caption" color="secondary">
                     On a phone? Open <Text as="strong">stockkart.co.in/download</Text> on the
-                    shop&apos;s Windows PC to install.
+                    shop&apos;s computer to install.
                   </Text>
                 ) : null}
               </Stack>
@@ -183,49 +180,66 @@ export default function DownloadPage() {
         <MarketingSection id="platforms" tone="canvas" density="snug">
           <SectionHeading
             title="Pick your computer"
-            lead="Windows today. Mac follows once Apple has verified the app."
+            lead="One installer per computer. Not sure which Mac? Apple menu → About This Mac shows “Chip: Apple M…” or “Processor: Intel”."
           />
-          <FeatureGrid>
+          <Grid columns={3} gap="md" width="full">
             {DESKTOP_DOWNLOADS.map((download) => (
               <Card key={download.platform}>
                 <CardBody>
-                  <Stack gap="md">
-                    <Stack gap="xs" align="start">
-                      <Text variant="heading4" as="h3">
-                        {download.label}
-                      </Text>
-                      {download.available ? null : <Badge variant="info">Coming soon</Badge>}
-                    </Stack>
-                    <Text variant="caption" color="secondary">
-                      {download.requirement}
-                      {download.available && release
-                        ? ` · ${[
-                            `Version ${release.version}`,
-                            formatMegabytes(release.sizes[download.fileName]),
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}`
-                        : ''}
-                    </Text>
-                    {download.available ? (
-                      <Button
-                        variant="brand"
-                        size="md"
-                        leftIcon={<Icon icon={Download} size="sm" />}
-                        onClick={() => startDownload(download)}
+                  <Stack gap="md" height="full" justify="between">
+                    <Inline gap="md" align="center">
+                      <Box
+                        display="flex"
+                        align="center"
+                        justify="center"
+                        bg="muted"
+                        rounded="lg"
+                        padding="sm"
                       >
-                        Download
-                      </Button>
+                        <OsMark download={download} size={28} />
+                      </Box>
+                      <Stack gap="none">
+                        <Text variant="heading4" as="h3">
+                          {download.label}
+                        </Text>
+                        <Text variant="caption" color="secondary">
+                          {download.requirement}
+                        </Text>
+                      </Stack>
+                    </Inline>
+                    {download.available ? (
+                      <Stack gap="xs">
+                        <Button
+                          variant={download === primary ? 'brand' : 'outline'}
+                          size="md"
+                          leftIcon={<Icon icon={Download} size="sm" />}
+                          onClick={() => startDownload(download)}
+                        >
+                          Download for {download.family === 'windows' ? 'Windows' : 'Mac'}
+                        </Button>
+                        <Text variant="caption" color="secondary">
+                          {versionLine(download, release) ?? download.fileName}
+                        </Text>
+                        {download.family === 'mac' && MAC_NEEDS_TERMINAL_STEP ? (
+                          <Text variant="caption" color="secondary">
+                            First open needs one Terminal line, see{' '}
+                            <Link href="#install-mac">Installing on Mac</Link>.
+                          </Text>
+                        ) : null}
+                      </Stack>
                     ) : (
-                      <Text variant="caption" color="secondary">
-                        Until then, StockKart works in your browser at stockkart.co.in.
-                      </Text>
+                      <Stack gap="xs">
+                        <Badge variant="info">Coming soon</Badge>
+                        <Text variant="caption" color="secondary">
+                          Until then, StockKart works in your browser at stockkart.co.in.
+                        </Text>
+                      </Stack>
                     )}
                   </Stack>
                 </CardBody>
               </Card>
             ))}
-          </FeatureGrid>
+          </Grid>
         </MarketingSection>
 
         <MarketingSection id="what-it-adds" tone="canvas" density="snug">
@@ -233,7 +247,7 @@ export default function DownloadPage() {
             title="What the app adds"
             lead="Everything from the website, plus what a counter needs."
           />
-          <FeatureGrid>
+          <FeatureGrid columns={3}>
             {WHAT_IT_ADDS.map((item) => (
               <FeatureCard
                 key={item.title}
@@ -246,29 +260,86 @@ export default function DownloadPage() {
         </MarketingSection>
 
         <MarketingSection id="install" tone="canvas" density="snug">
-          <SectionHeading title="Installing on Windows" lead="Three steps, about a minute." />
-          <Box maxWidth="lg" mx="auto" width="full">
+          <SectionHeading title="Installing" lead="A minute on either computer." />
+          <Grid columns={2} gap="md" width="full">
             <Card>
               <CardBody>
-                <Stack as="ol" gap="md" pl="none" margin="none">
-                  <Step n={1} title="Open the downloaded file">
-                    Double-click <Text as="strong">StockKart-Setup.exe</Text> in your Downloads
-                    folder.
-                  </Step>
-                  <Step n={2} title="Allow it once">
-                    Windows may show &quot;Windows protected your PC&quot;. Click{' '}
-                    <Text as="strong">More info</Text>, then <Text as="strong">Run anyway</Text>.
-                    This appears only the first time; the app installs for your user and needs no
-                    administrator password.
-                  </Step>
-                  <Step n={3} title="Sign in">
-                    Use your StockKart email and password. The app opens on your dashboard; new
-                    versions install themselves from here on.
-                  </Step>
+                <Stack gap="md">
+                  <Inline gap="sm" align="center">
+                    <WindowsLogo size={20} />
+                    <Text variant="heading4" as="h3">
+                      Windows
+                    </Text>
+                  </Inline>
+                  <Stack as="ol" gap="md" pl="none" margin="none">
+                    <Step n={1} title="Open the downloaded file">
+                      <Text color="secondary">
+                        Double-click <Text as="strong">StockKart-Setup.exe</Text> in your Downloads
+                        folder.
+                      </Text>
+                    </Step>
+                    <Step n={2} title="Allow it once">
+                      <Text color="secondary">
+                        If Windows shows &quot;Windows protected your PC&quot;, click{' '}
+                        <Text as="strong">More info</Text>, then <Text as="strong">Run anyway</Text>
+                        . Only the first time; no administrator password needed.
+                      </Text>
+                    </Step>
+                    <Step n={3} title="Sign in">
+                      <Text color="secondary">
+                        Your StockKart email and password. New versions install themselves from here
+                        on.
+                      </Text>
+                    </Step>
+                  </Stack>
                 </Stack>
               </CardBody>
             </Card>
-          </Box>
+            <Card>
+              <CardBody>
+                <Stack gap="md" id="install-mac">
+                  <Inline gap="sm" align="center">
+                    <AppleLogo size={20} />
+                    <Text variant="heading4" as="h3">
+                      Mac
+                    </Text>
+                  </Inline>
+                  <Stack as="ol" gap="md" pl="none" margin="none">
+                    <Step n={1} title="Drag it to Applications">
+                      <Text color="secondary">
+                        Open the downloaded <Text as="strong">.dmg</Text> and drag StockKart into
+                        the Applications folder.
+                      </Text>
+                    </Step>
+                    {MAC_NEEDS_TERMINAL_STEP ? (
+                      <Step n={2} title="Allow it once">
+                        <Stack gap="xs">
+                          <Text color="secondary">
+                            macOS may say the app is &quot;damaged&quot; because it is not yet
+                            verified by Apple. Open <Text as="strong">Terminal</Text> (press ⌘
+                            Space, type Terminal), paste this line and press Return:
+                          </Text>
+                          <CommandLine command={MAC_UNQUARANTINE_COMMAND} />
+                        </Stack>
+                      </Step>
+                    ) : (
+                      <Step n={2} title="Open it">
+                        <Text color="secondary">
+                          Open StockKart from Applications like any other app.
+                        </Text>
+                      </Step>
+                    )}
+                    <Step n={3} title="Sign in">
+                      <Text color="secondary">
+                        Your StockKart email and password. When a new version is out, the app shows
+                        a download link.
+                      </Text>
+                    </Step>
+                  </Stack>
+                </Stack>
+              </CardBody>
+            </Card>
+          </Grid>
         </MarketingSection>
 
         <MarketingCtaBand
@@ -303,10 +374,50 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   return (
     <Inline as="li" gap="md" align="start">
       <Badge variant="info">{n}</Badge>
-      <Stack gap="none" flex="1">
+      <Stack gap="xs" flex="1" minWidth="0">
         <Text weight="semibold">{title}</Text>
-        <Text color="secondary">{children}</Text>
+        {children}
       </Stack>
+    </Inline>
+  );
+}
+
+/** A command to paste, with a copy button that confirms itself for a moment. */
+function CommandLine({ command }: { command: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(command);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard blocked: the text is selectable, the user copies by hand.
+    }
+  };
+  return (
+    <Inline gap="sm" align="center" justify="between" bg="muted" rounded="md" padding="sm" border>
+      <Box
+        as="code"
+        flex="1"
+        minWidth="0"
+        style={{
+          overflowWrap: 'anywhere',
+          fontFamily: 'var(--sk-font-mono)',
+          fontSize: '0.8125rem',
+        }}
+      >
+        {command}
+      </Box>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={() => void copy()}
+        leftIcon={<Icon icon={copied ? Check : Copy} size="sm" />}
+        aria-label="Copy command"
+      >
+        {copied ? 'Copied' : 'Copy'}
+      </Button>
     </Inline>
   );
 }

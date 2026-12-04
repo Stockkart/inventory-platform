@@ -22,13 +22,10 @@ export interface DesktopDownload {
   requirement: string;
   /** Fixed asset name in every release. */
   fileName: string;
-  /**
-   * Offered on the download page. Mac builds stay hidden until they are signed and notarised by
-   * Apple: an unsigned app shows "StockKart is damaged" on current macOS and there is no way a
-   * shop owner can open it without the Terminal. The files are still published and the
-   * /download/<platform> links still work for testers.
-   */
+  /** Offered on the download page (false hides the card's button and shows "Coming soon"). */
   available: boolean;
+  /** Which install steps apply. */
+  family: 'windows' | 'mac';
 }
 
 export const DESKTOP_DOWNLOADS: readonly DesktopDownload[] = [
@@ -38,20 +35,23 @@ export const DESKTOP_DOWNLOADS: readonly DesktopDownload[] = [
     requirement: 'Windows 10 or 11, 64-bit',
     fileName: 'StockKart-Setup.exe',
     available: true,
+    family: 'windows',
   },
   {
     platform: 'mac',
     label: 'Mac (Apple Silicon)',
     requirement: 'macOS 12 or newer on M1, M2, M3, M4',
     fileName: 'StockKart-mac-arm64.dmg',
-    available: false,
+    available: true,
+    family: 'mac',
   },
   {
     platform: 'mac-intel',
     label: 'Mac (Intel)',
     requirement: 'macOS 12 or newer on an Intel Mac',
     fileName: 'StockKart-mac-x64.dmg',
-    available: false,
+    available: true,
+    family: 'mac',
   },
 ];
 
@@ -116,3 +116,12 @@ export function formatMegabytes(bytes: number | undefined): string | null {
   if (!bytes || bytes < 1_000_000) return null;
   return `${Math.round(bytes / 1_000_000)} MB`;
 }
+
+/**
+ * Until the Mac build is signed and notarised by Apple, macOS refuses to open it ("StockKart is
+ * damaged") and offers no "Open Anyway"; this one Terminal line clears the download mark.
+ * Remove it from the page (and `MAC_NEEDS_TERMINAL_STEP`) once notarisation is in place.
+ */
+export const MAC_NEEDS_TERMINAL_STEP = true;
+export const MAC_UNQUARANTINE_COMMAND =
+  'xattr -dr com.apple.quarantine /Applications/StockKart.app';

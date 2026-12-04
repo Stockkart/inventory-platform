@@ -127,9 +127,10 @@ Releases are cut on purpose, not on every merge: each one is a download for ever
 ## Download links on the website
 
 `stockkart.co.in/download` (core/plan `marketing/download.tsx`) shows the app on Scan & Sell,
-one download button for the visitor's computer (Windows for now; Mac cards say "Coming soon"),
-the current version and installer size (GitHub's release API, read on the server and cached five
-minutes), what the app adds, and the three Windows install steps including the SmartScreen notice. The buttons and every printed link point at
+one download button for the visitor's computer, a card per computer (Windows, Mac Apple
+Silicon, Mac Intel) with the OS mark, version and installer size (GitHub's release API, read on
+the server and cached five minutes), what the app adds, and the install steps for Windows
+(SmartScreen) and Mac (the Terminal line until notarised) side by side. The buttons and every printed link point at
 our own paths, which redirect to the newest installer on GitHub Releases
 (`marketing/download-platform.tsx`), so the browser starts the download at once and the links
 never change if the files move:
@@ -158,13 +159,12 @@ Help → About (and in `<meta name="build-sha">`).
   (More info → Run anyway); the app then installs and self-updates normally. macOS refuses an
   unsigned app outright on current versions ("StockKart is damaged and can't be opened", no Open
   Anyway offered); only `xattr -dr com.apple.quarantine /Applications/StockKart.app` in the
-  Terminal gets past it, which is fine for testers and useless for shop owners. **The Mac
-  downloads are therefore hidden on the website** (`available: false` in
-  `core/plan/src/model/downloads.ts`; the files are still published and `/download/mac` still
-  works for testers) until the build is signed and notarised. To enable: Apple Developer Program
-  ($99/year), Developer ID certificate + app-specific password as GitHub secrets,
-  `hardenedRuntime: true` and `notarize` in `electron-builder.yml`, `__MAC_UPDATES_INSTALLABLE__`
-  set to `true` in `scripts/build-main.mjs`, then flip `available`. Windows: a code-signing
+  Terminal gets past it. The download page therefore shows that line as Mac step 2 with a copy
+  button (`MAC_NEEDS_TERMINAL_STEP` in `core/plan/src/model/downloads.ts`; owner's choice to
+  show the Mac downloads anyway). To remove the step: Apple Developer Program ($99/year),
+  Developer ID certificate + app-specific password as GitHub secrets, `hardenedRuntime: true`
+  and `notarize` in `electron-builder.yml`, `__MAC_UPDATES_INSTALLABLE__` set to `true` in
+  `scripts/build-main.mjs`, then set `MAC_NEEDS_TERMINAL_STEP` to false. Windows: a code-signing
   certificate (~$200–400/year) removes the SmartScreen notice; optional.
 - **Email + password sign-in only.** Google refuses OAuth inside embedded windows, so the Google
   button is hidden on the desktop (`device.externalSignIn`). A system-browser flow needs a backend

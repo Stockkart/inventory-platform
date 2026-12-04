@@ -333,7 +333,7 @@ export { useMatchMedia } from './utils/useMatchMedia';
 export { useRevealOnScroll, type RevealState } from './utils/useRevealOnScroll';
 
 // Icons
-export { Icon, type IconProps } from './icons';
+export { Icon, type IconProps, AppleLogo, WindowsLogo, type OsLogoProps } from './icons';
 
 // Utils / types
 export { cn } from './utils/cn';
