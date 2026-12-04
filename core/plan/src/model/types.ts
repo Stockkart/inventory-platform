@@ -136,6 +136,10 @@ export interface PlanOrderResultResponse {
   taxableAmount: number | null;
   gstAmount: number | null;
   gstRatePercent: number | null;
+  /** `SKR/2026-27/000123`; null until the payment went through and was numbered. */
+  receiptNumber: string | null;
+  /** True once the payment went through: the receipt PDF can be downloaded. */
+  receiptAvailable: boolean;
 }
 
 export interface VerifyPlanPaymentResponse {
@@ -184,6 +188,10 @@ export interface PlanTransactionResponse {
   /** True when the term was derived from createdAt and the duration, not granted. */
   termEstimated: boolean;
   paymentOrderId: string | null;
+  /** True when this row is backed by the shop's own paid order: its receipt can be downloaded. Older APIs omit it. */
+  receiptAvailable?: boolean;
+  /** Receipt number of that order; null while it has none. */
+  receiptNumber?: string | null;
   /** Money returned to the original payment method; null when nothing was. */
   refundedToPaymentMethod: number | null;
   /** Wallet credit given back on a full refund; null otherwise. */

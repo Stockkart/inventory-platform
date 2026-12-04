@@ -31,10 +31,17 @@ vi.hoisted(() => {
 
 const getOrderResult = vi.fn();
 const verifyPayment = vi.fn();
+const downloadReceipt = vi.fn();
+const saveFile = vi.fn();
+vi.mock('../api/download', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../api/download')>()),
+  triggerBlobDownload: (blob: Blob, name: string) => saveFile(blob, name),
+}));
 vi.mock('../api/plans.api', () => ({
   plansApi: {
     getOrderResult: (id: string) => getOrderResult(id),
     verifyPayment: (req: unknown) => verifyPayment(req),
+    downloadReceipt: (id: string) => downloadReceipt(id),
   },
 }));
 
@@ -87,6 +94,8 @@ function result(overrides: Partial<PlanOrderResultResponse> = {}): PlanOrderResu
     taxableAmount: null,
     gstAmount: null,
     gstRatePercent: null,
+    receiptNumber: 'SKR/2026-27/000123',
+    receiptAvailable: true,
     ...overrides,
   };
 }
@@ -100,6 +109,8 @@ const pending = (o: Partial<PlanOrderResultResponse> = {}) =>
     transactionId: null,
     paidAt: null,
     validTill: null,
+    receiptNumber: null,
+    receiptAvailable: false,
     ...o,
   });
 
@@ -137,6 +148,8 @@ const click = async (name: string) => {
 describe('PlanPaymentResultPage', () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: false });
+    saveFile.mockClear();
+    downloadReceipt.mockReset();
     // jsdom reports the page as not visible; React Query skips interval refetches then.
     focusManager.setFocused(true);
     sessionStorage.clear();
@@ -176,35 +189,39 @@ describe('PlanPaymentResultPage', () => {
     expect(screen.queryByRole('button', { name: /share/i })).not.toBeInTheDocument();
   });
 
-  it('Download receipt opens the receipt in a new window and prints it', async () => {
+  it('Download receipt saves the PDF the API makes, named after the receipt number', async () => {
     getOrderResult.mockResolvedValue(result());
-    const win = {
-      document: { open: vi.fn(), write: vi.fn(), close: vi.fn() },
-      print: vi.fn(),
-      focus: vi.fn(),
-    };
-    const open = vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window);
+    const pdf = new Blob(['%PDF']);
+    downloadReceipt.mockResolvedValue(pdf);
     renderAt('/dashboard/plan-payment/result?orderId=o1');
     await flush();
 
     await click('Download receipt');
 
-    expect(open).toHaveBeenCalled();
-    expect(win.document.write).toHaveBeenCalledWith(expect.stringContaining('pay_ABC'));
-    expect(win.print).toHaveBeenCalled();
-    open.mockRestore();
+    expect(downloadReceipt).toHaveBeenCalledWith('o1');
+    expect(saveFile).toHaveBeenCalledWith(pdf, 'StockKart-receipt-SKR-2026-27-000123.pdf');
   });
 
-  it('says so when a pop-up blocker stops the receipt', async () => {
+  it('says so when the receipt could not be downloaded', async () => {
     getOrderResult.mockResolvedValue(result());
-    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    downloadReceipt.mockRejectedValue(new Error('boom'));
     renderAt('/dashboard/plan-payment/result?orderId=o1');
     await flush();
 
     await click('Download receipt');
 
-    expect(screen.getByText(/Pop-up blocked/)).toBeInTheDocument();
-    open.mockRestore();
+    expect(screen.getByText('Could not download the receipt. Try again.')).toBeInTheDocument();
+    expect(saveFile).not.toHaveBeenCalled();
+  });
+
+  it('offers the receipt of a payment still being applied (money taken)', async () => {
+    getOrderResult.mockResolvedValue(
+      result({ status: 'PAID', result: 'PROCESSING', receiptNumber: null, receiptAvailable: true }),
+    );
+    renderAt('/dashboard/plan-payment/result?orderId=o1');
+    await flush();
+
+    expect(screen.getByRole('button', { name: 'Download receipt' })).toBeInTheDocument();
   });
 
   it('does not say "bought" or "you paid" for an order that was not paid', async () => {
@@ -224,7 +241,7 @@ describe('PlanPaymentResultPage', () => {
     expect(screen.queryByText('Thank you for choosing StockKart')).not.toBeInTheDocument();
   });
 
-  it('offers no receipt until the payment succeeded', async () => {
+  it('offers no receipt until the payment went through', async () => {
     getOrderResult.mockResolvedValue(pending());
     renderAt('/dashboard/plan-payment/result?orderId=o1');
     await flush();
