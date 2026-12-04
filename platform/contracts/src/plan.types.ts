@@ -158,7 +158,6 @@ export interface QuoteRequest {
   durationMonths?: number;
   addOns?: QuoteAddOnLine[];
   voucherCodes?: string[];
-  applyWalletCredit?: boolean;
 }
 
 export type QuoteItemType = 'PLAN' | 'ADDON' | 'OCR_TOPUP';

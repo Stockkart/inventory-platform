@@ -55,7 +55,7 @@ export function Hero() {
         actions={
           <>
             <Button
-              variant="promo"
+              variant="brand"
               size="lg"
               onClick={() => navigate('/plans')}
               rightIcon={<ChevronRight size={20} />}

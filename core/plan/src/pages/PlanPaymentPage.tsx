@@ -9,7 +9,6 @@ import {
   CenteredLoader,
   PageHeader,
   Stack,
-  Switch,
   Text,
   VisuallyHidden,
   surfaceChrome,
@@ -58,7 +57,6 @@ import {
   usePlanTransactionsQuery,
   useShopPlanStatusQuery,
   useVerifyPlanPaymentMutation,
-  useWalletQuery,
 } from '../queries/hooks';
 import { planKeys } from '../queries/keys';
 
@@ -104,8 +102,6 @@ export function PlanPaymentPage() {
   const [voucherCodes, setVoucherCodes] = useState<string[]>([]);
   const [voucherError, setVoucherError] = useState<string | null>(null);
 
-  const [useWalletCredit, setUseWalletCredit] = useState(false);
-
   /** The add-on link already put in the cart, so a catalogue refetch never overwrites the shopper's edits. */
   const seededIntent = useRef<string | null>(null);
 
@@ -115,10 +111,6 @@ export function PlanPaymentPage() {
     setVoucherCodes([]);
     setVoucherError(null);
   }, [selectedPlan?.id, intentCode, intentQuantity]);
-
-  const { data: wallet } = useWalletQuery({ enabled: priced });
-  const walletBalance = wallet?.availableBalance ?? 0;
-  const applyWalletCredit = useWalletCredit && walletBalance > 0;
 
   // A plan cart asks for add-ons with that plan's code; a top-up asks for the shop's options.
   const planAddOnsQuery = useAddOnsQuery(planCode, { enabled: planCode != null && !addOnOnly });
@@ -150,12 +142,12 @@ export function PlanPaymentPage() {
 
   const quoteRequest = useMemo(() => {
     if (addOnOnly) {
-      return buildAddOnOnlyRequest(addOnSelection, voucherCodes, applyWalletCredit);
+      return buildAddOnOnlyRequest(addOnSelection, voucherCodes);
     }
     return planCode
-      ? buildQuoteRequest(planCode, addOnSelection, voucherCodes, applyWalletCredit)
+      ? buildQuoteRequest(planCode, addOnSelection, voucherCodes)
       : null;
-  }, [addOnOnly, planCode, addOnSelection, voucherCodes, applyWalletCredit]);
+  }, [addOnOnly, planCode, addOnSelection, voucherCodes]);
   const quoteQuery = usePlanQuoteQuery(quoteRequest, { retry: false });
   const quote = quoteQuery.isError || !quoteRequest ? undefined : quoteQuery.data;
 
@@ -351,18 +343,6 @@ export function PlanPaymentPage() {
         quote={quote}
         disabled={paying}
       />
-      {walletBalance > 0 ? (
-        <Switch
-          id="use-wallet-credit"
-          label={`Use wallet credit (${formatRupees(walletBalance)} available)`}
-          checked={useWalletCredit}
-          disabled={paying}
-          onChange={(event) => {
-            setVoucherError(null);
-            setUseWalletCredit(event.target.checked);
-          }}
-        />
-      ) : null}
     </>
   );
 

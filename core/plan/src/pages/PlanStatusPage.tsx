@@ -74,7 +74,6 @@ export function PlanStatusPage() {
     return null;
   }
 
-  const currentPlanIndex = status.plan ? plans.findIndex((p) => p.id === status.planId) : -1;
   const planName = status.trial ? 'Free trial' : status.plan?.planName ?? 'No active plan';
   const planStateLabel = status.trial
     ? status.trialExpired
@@ -118,8 +117,8 @@ export function PlanStatusPage() {
   if (entitlements) {
     usageItems.push(
       {
-        label: 'Team seats',
-        value: usageOfLimit(entitlements.userCount, entitlements.userLimit, 'seats'),
+        label: 'Users',
+        value: usageOfLimit(entitlements.userCount, entitlements.userLimit, 'users'),
         danger: entitlements.seatLimitReached === true,
       },
       {
@@ -161,16 +160,6 @@ export function PlanStatusPage() {
             {renewLabel} {formatPlanDate(status.planExpiryDate) ?? '—'}
           </Text>
         </Box>
-        {!status.trial && currentPlanIndex >= 0 ? (
-          <Box className={surfaceChrome.planStatusSide}>
-            <Text as="p" className={surfaceChrome.planStatusSideLabel}>
-              Plan tier
-            </Text>
-            <Text as="p" className={surfaceChrome.planStatusSideValue}>
-              {currentPlanIndex + 1} of {plans.length}
-            </Text>
-          </Box>
-        ) : null}
       </Box>
 
       {lockedFeature ? (

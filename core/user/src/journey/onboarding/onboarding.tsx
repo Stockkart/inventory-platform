@@ -32,6 +32,7 @@ import {
   REFERRED_BY_NAME_MAX,
   forgetReferralCode,
   initialReferralCode,
+  isReferralCodeComplete,
   normaliseReferralCode,
   rememberReferralCode,
 } from './referral';
@@ -157,6 +158,37 @@ export default function OnboardingPage() {
     referredByName: '',
   });
   const [referrerName, setReferrerName] = useState<string | null>(null);
+  const [referralStatus, setReferralStatus] = useState<
+    'idle' | 'checking' | 'valid' | 'invalid' | 'error'
+  >('idle');
+
+  // Confirm the code as soon as it is fully typed, so the shopper sees who it belongs to before Continue.
+  useEffect(() => {
+    const code = normaliseReferralCode(formData.referredByCode);
+    setReferrerName(null);
+    if (!isReferralCodeComplete(code)) {
+      setReferralStatus('idle');
+      return;
+    }
+    let cancelled = false;
+    setReferralStatus('checking');
+    const timer = setTimeout(() => {
+      shopsApi
+        .checkReferralCode(code)
+        .then((check) => {
+          if (cancelled) return;
+          setReferrerName(check.valid ? (check.displayName ?? null) : null);
+          setReferralStatus(check.valid ? 'valid' : 'invalid');
+        })
+        .catch(() => {
+          if (!cancelled) setReferralStatus('error');
+        });
+    }, 400);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [formData.referredByCode]);
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 768px)');
@@ -592,14 +624,23 @@ export default function OnboardingPage() {
             value={formData.referredByCode}
             onChange={(v) => {
               setFormData({ ...formData, referredByCode: v });
-              setReferrerName(null);
               clearError();
             }}
             disabled={isLoading}
           />
-          {referrerName ? (
+          {referralStatus === 'checking' ? (
             <Text color="secondary" variant="caption">
-              Referred by {referrerName}
+              Checking code…
+            </Text>
+          ) : null}
+          {referralStatus === 'valid' ? (
+            <Text color="success" variant="caption">
+              ✓ Code matched{referrerName ? `: referred by ${referrerName}` : ''}
+            </Text>
+          ) : null}
+          {referralStatus === 'invalid' ? (
+            <Text color="danger" variant="caption">
+              We could not find that referral code. Check it, or leave it empty.
             </Text>
           ) : null}
           <FormField

@@ -3,6 +3,13 @@ export function normaliseReferralCode(raw: string): string {
   return raw.trim().toUpperCase();
 }
 
+/** `SK-` plus six characters. Only a full-length code is worth asking the API about while typing. */
+const REFERRAL_CODE_LENGTH = 9;
+
+export function isReferralCodeComplete(raw: string): boolean {
+  return normaliseReferralCode(raw).length >= REFERRAL_CODE_LENGTH;
+}
+
 /** A shared link carries the code as `?ref=SK-AB2CD3`. */
 export function referralCodeFromSearch(search: string): string {
   const ref = new URLSearchParams(search).get('ref');

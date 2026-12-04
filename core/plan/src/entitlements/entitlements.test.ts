@@ -35,7 +35,7 @@ describe('readEntitlementError', () => {
 describe('usage helpers', () => {
   it('formats usage against a limit', () => {
     expect(usageOfLimit(0, 100, 'scans')).toBe('Used 0 of 100 scans');
-    expect(usageOfLimit(3, 5, 'seats')).toBe('Used 3 of 5 seats');
+    expect(usageOfLimit(3, 5, 'users')).toBe('Used 3 of 5 users');
     expect(usageOfLimit(1200, null, 'scans')).toBe('Used 1,200 scans');
   });
 

@@ -150,12 +150,14 @@ function PlanTile({
               {listPriceLabel}
             </Text>
           ) : null}
-          <Text as="p" className={surfaceChrome.planCardPrice}>
-            {formatRupees(planYearlyPrice(plan))}
-          </Text>
-          <Text as="span" className={surfaceChrome.planCardPeriod}>
-            /year
-          </Text>
+          <Box className={surfaceChrome.planCardPriceMain}>
+            <Text as="p" className={surfaceChrome.planCardPrice}>
+              {formatRupees(planYearlyPrice(plan))}
+            </Text>
+            <Text as="span" className={surfaceChrome.planCardPeriod}>
+              /year
+            </Text>
+          </Box>
         </Box>
 
         {plan.price != null && plan.price > 0 ? (
