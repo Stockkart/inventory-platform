@@ -25,6 +25,27 @@ export function getDashboardModLabel(): '⌘' | 'Ctrl' {
   return /Mac|iPhone|iPod|iPad/i.test(navigator.userAgent) ? '⌘' : 'Ctrl';
 }
 
+export function getAltLabel(): '⌥' | 'Alt' {
+  if (typeof navigator === 'undefined') return 'Alt';
+  return /Mac|iPhone|iPod|iPad/i.test(navigator.userAgent) ? '⌥' : 'Alt';
+}
+
+/**
+ * Key name as the app spells it (`Ctrl+Shift+P`, `F8`, `Esc`) → chips for display, with the
+ * platform's modifier labels (`⌘`, `⌥` on a Mac).
+ */
+export function keyNameToSegments(key: string, modLabel: string, altLabel: string): string[] {
+  return key
+    .split('+')
+    .filter(Boolean)
+    .map((part) => {
+      if (part === 'Ctrl') return modLabel;
+      if (part === 'Alt') return altLabel;
+      if (part.toLowerCase() === 'escape') return 'Esc';
+      return part;
+    });
+}
+
 export type ShortcutHelpRow = {
   action: string;
   /** Each entry is one shortcut alternative (shown as key chips in order). */

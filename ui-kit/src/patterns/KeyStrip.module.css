@@ -1,0 +1,30 @@
+/* One-line bar at the bottom of a page listing its keys: `F8 Payment · F4 Customer …`. Flat. */
+.strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  padding: 0.4rem 1rem;
+  border-top: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-surface);
+  color: var(--sk-color-text-secondary);
+  font-size: 0.75rem;
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.label {
+  color: var(--sk-color-text-secondary);
+}
+
+/* Phones have no F-keys; the strip would only take space. */
+@media (max-width: 768px) {
+  .strip {
+    display: none;
+  }
+}

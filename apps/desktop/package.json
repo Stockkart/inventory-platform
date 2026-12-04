@@ -1,0 +1,113 @@
+{
+  "name": "@inventory-platform/desktop",
+  "productName": "StockKart",
+  "description": "StockKart for Windows and Mac",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/main/index.cjs",
+  "author": "StockKart",
+  "homepage": "https://stockkart.co.in",
+  "scripts": {},
+  "sideEffects": false,
+  "// dependencies": "React Router's build looks for its server runtime and isbot under `dependencies` even in SPA mode. Nothing here is shipped: the renderer and main process are bundled, and electron-builder.yml excludes node_modules.",
+  "dependencies": {
+    "@react-router/node": "^7.2.0",
+    "isbot": "^5"
+  },
+  "devDependencies": {
+    "@inventory-platform/device": "workspace:*",
+    "@inventory-platform/plugin-registry": "workspace:*",
+    "@inventory-platform/query": "workspace:*",
+    "@inventory-platform/session": "workspace:*",
+    "@inventory-platform/shell": "workspace:*",
+    "@react-router/dev": "^7.2.0",
+    "@tanstack/react-query": "^5.90.12",
+    "@types/node": "^20.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0",
+    "electron-updater": "6.8.11",
+    "esbuild": "^0.25.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router": "^7.2.0"
+  },
+  "nx": {
+    "tags": [
+      "type:app",
+      "scope:desktop"
+    ],
+    "targets": {
+      "build": {
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/desktop",
+          "commands": [
+            "react-router build",
+            "node scripts/build-main.mjs"
+          ],
+          "parallel": false
+        },
+        "inputs": [
+          "production",
+          "^production",
+          {
+            "externalDependencies": [
+              "@react-router/dev",
+              "esbuild"
+            ]
+          },
+          {
+            "env": "VITE_API_URL"
+          },
+          {
+            "env": "VITE_BUILD_SHA"
+          }
+        ],
+        "outputs": [
+          "{projectRoot}/build",
+          "{projectRoot}/dist"
+        ]
+      },
+      "dev": {
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/desktop",
+          "command": "node scripts/dev.mjs"
+        }
+      },
+      "package": {
+        "executor": "nx:run-commands",
+        "dependsOn": [
+          "build"
+        ],
+        "options": {
+          "cwd": "apps/desktop",
+          "command": "electron-builder --config electron-builder.yml --publish never"
+        },
+        "outputs": [
+          "{projectRoot}/release"
+        ]
+      },
+      "test": {
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/desktop",
+          "command": "vitest run"
+        }
+      },
+      "smoke": {
+        "executor": "nx:run-commands",
+        "dependsOn": [
+          "build"
+        ],
+        "options": {
+          "cwd": "apps/desktop",
+          "command": "node scripts/smoke.mjs"
+        }
+      }
+    }
+  }
+}

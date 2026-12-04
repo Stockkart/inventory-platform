@@ -100,6 +100,7 @@ import { CardLayoutBody } from '../ui/cardLayout/CardLayoutBody';
 import { sellCatalogApi } from '../api/sell-catalog.api';
 import { pricingClient } from '../api/pricing-client.api';
 import { gstAmountRowLabel, uniqueGstRateLabel } from '../lib/gstRateLabel';
+import { pickDirectAddMatch } from '../lib/scanDirectAdd';
 import { buildCartLineTaxIndex, formatGstRate } from '../lib/cartLineTax';
 import type {
   AvailableUnit,
@@ -131,6 +132,7 @@ import {
   searchInputStyle,
   dropdownListStyle,
   dropdownItemStyle,
+  dropdownItemHighlightedStyle,
   dropdownItemNameStyle,
   dropdownFooterStyle,
   cartSectionStyle,
@@ -174,6 +176,7 @@ import {
   cafeCheckoutTotalValueStyle,
   cafeCheckoutPayBtnStyle,
   cartLineFlushStyle,
+  cartLineActiveStyle,
   lineTotalAmountStyle,
   microLabelStyle,
 } from '../ui/scanSellStyles';
@@ -188,10 +191,13 @@ import {
   useVerticalSchemaStore,
 } from '@inventory-platform/session';
 import {
+  KEYBOARD_NAV_ATTR,
+  KEYBOARD_NAV_SKIP,
   VerticalSellActions,
   isScanSellHidePurchaseKey,
   shouldSkipScanSellHidePurchaseKey,
 } from '@inventory-platform/routing';
+import { usePageShortcuts, type PageShortcut } from '@inventory-platform/shell';
 import {
   formatInventoryExpiryDate,
   hasInventoryExpiryDate,
@@ -401,12 +407,17 @@ function buildCartLineMarginIndex(
 }
 
 function CartQuantityInput({
+  id,
   value,
   onCommit,
+  onEnterCommit,
   disabled,
 }: {
+  id?: string;
   value: number;
   onCommit: (newQty: number) => Promise<void>;
+  /** Enter committed (as opposed to leaving the field): the page returns focus to the scan box. */
+  onEnterCommit?: () => void;
   disabled: boolean;
 }) {
   const [draft, setDraft] = useState(value.toString());
@@ -440,6 +451,7 @@ function CartQuantityInput({
 
   return (
     <Input
+      id={id}
       type="number"
       value={draft}
       min={1}
@@ -460,7 +472,7 @@ function CartQuantityInput({
       onKeyDown={(e) => {
         if (e.key === 'Enter') {
           skipNextBlurCommitRef.current = true;
-          commit();
+          void commit().then(() => onEnterCommit?.());
           e.currentTarget.blur();
         }
       }}
@@ -472,9 +484,12 @@ function CartSellingPriceInput({
   id,
   value,
   onCommit,
+  onEnterCommit,
   disabled,
 }: {
   id?: string;
+  /** Enter committed: the page returns focus to the scan box. */
+  onEnterCommit?: () => void;
   value: number;
   onCommit: (value: number) => void;
   disabled: boolean;
@@ -529,6 +544,7 @@ function CartSellingPriceInput({
           skipNextBlurCommitRef.current = true;
           commit();
           e.currentTarget.blur();
+          onEnterCommit?.();
         }
       }}
     />
@@ -762,6 +778,10 @@ function ProductSearchBlock({
   companies,
   selectedCompany,
   onSelectCompany,
+  inputRef,
+  highlightIndex,
+  onHighlightMove,
+  onEscape,
 }: {
   searchQuery: string;
   setSearchQuery: (value: string) => void;
@@ -787,8 +807,20 @@ function ProductSearchBlock({
   cardLayoutFor: (item: InventoryItem) => ResolvedCardLayout;
   /** Hides shop-internal figures while "hide purchase details" is on. */
   cardVisibility: FieldVisibilityPolicy;
+  /** The scan box itself, so the page can give it focus back after every action. */
+  inputRef?: React.RefObject<HTMLInputElement | null>;
+  /** Result the keyboard is on while the list is open; -1 = none. */
+  highlightIndex?: number;
+  /** ArrowDown (+1) / ArrowUp (-1) in the scan box while the list is open. */
+  onHighlightMove?: (delta: number) => void;
+  /** Esc in the scan box: close the list (the page decides what else). */
+  onEscape?: () => void;
 }) {
   const [searchFocused, setSearchFocused] = useState(false);
+  const highlightedId =
+    showSearchDropdown && highlightIndex != null && highlightIndex >= 0
+      ? searchResults[highlightIndex]?.id
+      : undefined;
 
   return (
     <Box
@@ -796,6 +828,9 @@ function ProductSearchBlock({
       width="full"
       className={cn(searchRowStyle, rowClassName)}
       ref={searchWrapperRef}
+      // The dashboard's Enter-moves-to-next-field navigator must leave the scan box alone: Enter
+      // here means "search / add", and the next field would be a cart line's price.
+      {...{ [KEYBOARD_NAV_ATTR]: KEYBOARD_NAV_SKIP }}
       onFocusCapture={() => setSearchFocused(true)}
       onBlurCapture={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
@@ -810,6 +845,7 @@ function ProductSearchBlock({
         className={cn(searchInputWrapperStyle, searchFocused && searchInputWrapperFocusedStyle)}
       >
         <Input
+          ref={inputRef}
           type="text"
           className={searchInputStyle}
           placeholder={placeholder}
@@ -819,13 +855,26 @@ function ProductSearchBlock({
             if (e.key === 'Enter') {
               e.preventDefault();
               onSearch();
+              return;
+            }
+            if (showSearchDropdown && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+              e.preventDefault();
+              onHighlightMove?.(e.key === 'ArrowDown' ? 1 : -1);
+              return;
+            }
+            if (e.key === 'Escape' && showSearchDropdown) {
+              e.preventDefault();
+              e.stopPropagation();
+              onEscape?.();
             }
           }}
-          disabled={isSearching}
+          // Stays enabled while a search runs: a disabled field drops focus, and the next scan
+          // would be typed into nothing.
           autoFocus={autoFocus}
           aria-expanded={showSearchDropdown}
           aria-haspopup="listbox"
           aria-controls="search-results-list"
+          aria-activedescendant={highlightedId ? `search-result-${highlightedId}` : undefined}
         />
         <Button type="button" variant="solid" disabled={isSearching} onClick={onSearch}>
           {isSearching ? 'Searching…' : 'Search'}
@@ -865,7 +914,7 @@ function ProductSearchBlock({
               ) : null}
               <SearchDropdownScroll>
                 <Stack as="ul" gap="none" className={dropdownListStyle}>
-                  {searchResults.map((item) => (
+                  {searchResults.map((item, index) => (
                     <SearchDropdownItem
                       key={item.id}
                       item={item}
@@ -873,6 +922,7 @@ function ProductSearchBlock({
                       visibility={cardVisibility}
                       onAddToCart={onAddToCart}
                       disabled={addDisabled(item)}
+                      highlighted={highlightIndex === index}
                     />
                   ))}
                 </Stack>
@@ -929,7 +979,10 @@ function CustomerSectionBlock({
   disabled?: boolean;
 }) {
   return (
-    <Box className={cn(customerBlockStyle, idPrefix === 'cafe' && customerBlockCafeStyle)}>
+    <Box
+      className={cn(customerBlockStyle, idPrefix === 'cafe' && customerBlockCafeStyle)}
+      data-scan-sell-customer=""
+    >
       <Button
         type="button"
         variant="ghost"
@@ -1040,6 +1093,21 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
   const [customerDlNo, setCustomerDlNo] = useState('');
   const [customerPan, setCustomerPan] = useState('');
   const [showSearchDropdown, setShowSearchDropdown] = useState(false);
+  // Keyboard on the result list: the row ArrowUp/Down is on; Enter in the scan box adds it.
+  const [highlightIndex, setHighlightIndex] = useState(0);
+  // The line the quantity / price keys edit: the one added or edited last (spec D3).
+  const [activeLineId, setActiveLineId] = useState<string | null>(null);
+  const scanInputRef = useRef<HTMLInputElement>(null);
+  // A barcode scan adds straight from runSearch, which is defined before handleAddToCart.
+  const directAddRef = useRef<(item: InventoryItem) => void>(() => undefined);
+
+  /** The scanner types wherever the cursor is, so every action ends with the cursor here. */
+  const focusScanBox = useCallback(() => {
+    const el = scanInputRef.current;
+    if (!el) return;
+    el.focus();
+    el.select();
+  }, []);
   const [customerSectionOpen, setCustomerSectionOpen] = useState(false);
   const [additionalDiscountOverrides, setAdditionalDiscountOverrides] = useState<
     Record<string, number | null>
@@ -1348,6 +1416,9 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
       pageSize = SCAN_SELL_SEARCH_PAGE_SIZE,
       append = false,
       company: string | null = selectedCompany,
+      // Only the clerk's own Enter may add a scanned barcode straight to the cart; the refreshes
+      // after a cart sync re-run the same text and must never add a second time.
+      allowDirectAdd = false,
     ) => {
       if (!query.trim()) {
         setSearchResults([]);
@@ -1388,6 +1459,20 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
           setSearchCompanies(response.facets.companyName);
         }
         const sortedItems = sortInventoryByExpirySoonest(items);
+        // A scanned barcode with one exact match goes straight into the cart: no list, no click.
+        const direct =
+          allowDirectAdd && !append
+            ? pickDirectAddMatch(query, sortedItems, response.page.totalItems)
+            : null;
+        if (direct) {
+          setShowSearchDropdown(false);
+          setSearchResults([]);
+          setSearchQuery('');
+          lastSearchedQuery.current = '';
+          directAddRef.current(direct);
+          return;
+        }
+        setHighlightIndex(0);
         setSearchResults((prev) => {
           const combined = append ? [...prev, ...sortedItems] : sortedItems;
           const seen = new Set<string>();
@@ -1428,6 +1513,17 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
   const handleSearchSubmit = useCallback(
     (e?: React.FormEvent) => {
       e?.preventDefault();
+      // Enter on an unchanged text with the list open picks the highlighted row (R2.2).
+      if (
+        showSearchDropdown &&
+        searchResults.length > 0 &&
+        searchQuery.trim() === lastSearchedQuery.current &&
+        highlightIndex >= 0 &&
+        highlightIndex < searchResults.length
+      ) {
+        directAddRef.current(searchResults[highlightIndex]);
+        return;
+      }
       if (!searchQuery.trim()) {
         setSearchResults([]);
         setShowSearchDropdown(false);
@@ -1447,10 +1543,27 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
         SCAN_SELL_SEARCH_PAGE_SIZE,
         false,
         changed ? null : selectedCompany,
+        true,
       );
     },
-    [searchQuery, runSearch, selectedCompany],
+    [searchQuery, runSearch, selectedCompany, showSearchDropdown, searchResults, highlightIndex],
   );
+
+  const moveHighlight = useCallback(
+    (delta: number) => {
+      setHighlightIndex((i) => {
+        const n = searchResults.length;
+        if (n === 0) return 0;
+        return (((i + delta) % n) + n) % n;
+      });
+    },
+    [searchResults.length],
+  );
+
+  const closeSearchList = useCallback(() => {
+    setShowSearchDropdown(false);
+    focusScanBox();
+  }, [focusScanBox]);
 
   // Alt + 1…5 picks a company chip while the dropdown is open (R7.5).
   useEffect(() => {
@@ -1999,6 +2112,8 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
       notifyError(err instanceof Error ? err.message : 'Failed to create quotation');
     } finally {
       setIsUpdatingCart(false);
+      setActiveLineId(null);
+      focusScanBox();
     }
   };
 
@@ -2634,18 +2749,18 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
 
     if (finalPrice <= 0) {
       notifyError('Please enter a valid price');
-      return;
+      return false;
     }
 
     const availableBase = getShopAvailableBaseCount(item);
     if (availableBase <= 0) {
       notifyError('Product is out of stock');
-      return;
+      return false;
     }
 
     if (cartItems.length > 0 && activeMode !== incomingMode) {
       notifyError('Cannot mix REGULAR and BASIC inventory items in a single cart');
-      return;
+      return false;
     }
 
     setShowSearchDropdown(false);
@@ -2701,6 +2816,18 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
       return updatedItems;
     });
     setError(null);
+    setActiveLineId(item.id);
+    // The counter is ready for the next scan: empty box, cursor in it (spec D2).
+    setSearchQuery('');
+    setSearchResults([]);
+    lastSearchedQuery.current = '';
+    focusScanBox();
+    return true;
+  };
+  directAddRef.current = (item) => {
+    void handleAddToCart(item).then((added) => {
+      if (added) notifySuccess(`Added ${item.name || 'product'}`);
+    });
   };
 
   const handleUpdateQuantity = async (id: string, delta: number, isBaseUnitSelected = false) => {
@@ -2750,6 +2877,11 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
   };
 
   const handleRemoveItem = (id: string) => {
+    setActiveLineId((current) => {
+      if (current !== id) return current;
+      const rest = cartItems.filter((item) => item.inventoryItem.id !== id);
+      return rest[rest.length - 1]?.inventoryItem.id ?? null;
+    });
     setCartItems((prev) => {
       // Find the item being removed to get its quantity and price
       const itemToRemove = prev.find((item) => item.inventoryItem.id === id);
@@ -3068,6 +3200,8 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
       // If cart is already empty, just clear the data
       setCartData(null);
     }
+    setActiveLineId(null);
+    focusScanBox();
   };
 
   const calculateSubtotal = () => {
@@ -3458,6 +3592,105 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
     </StickyBar>
   );
 
+  // The counter's keys (spec keyboard-first-counter R2.4). Desktop key first, browser key second
+  // where a browser keeps the F-key for itself; the shell shows whichever is in use.
+  const focusLineInput = (kind: 'qty' | 'price') => {
+    const id = activeLineId ?? cartItems[cartItems.length - 1]?.inventoryItem.id;
+    if (!id) return;
+    const el = document.getElementById(`${kind}-${id}`) as HTMLInputElement | null;
+    if (!el) return;
+    setActiveLineId(id);
+    el.focus();
+    el.select();
+  };
+  const toggleCustomerSection = () => {
+    setCustomerSectionOpen((open) => {
+      if (!open) {
+        requestAnimationFrame(() => {
+          const first = document.querySelector<HTMLInputElement>(
+            '[data-scan-sell-customer] input:not([disabled])',
+          );
+          first?.focus();
+        });
+      } else {
+        focusScanBox();
+      }
+      return !open;
+    });
+  };
+  const pageShortcuts = useMemo<PageShortcut[]>(
+    () => [
+      {
+        id: 'scan-sell.new',
+        label: 'New bill',
+        desktop: 'F2',
+        browser: 'Alt+N',
+        allowInInputs: true,
+        run: () => void handleNewQuotation(),
+      },
+      {
+        id: 'scan-sell.customer',
+        label: 'Customer',
+        desktop: 'F4',
+        browser: 'Alt+C',
+        allowInInputs: true,
+        run: toggleCustomerSection,
+      },
+      {
+        id: 'scan-sell.price',
+        label: 'Price',
+        desktop: 'F6',
+        browser: 'Alt+R',
+        allowInInputs: true,
+        run: () => focusLineInput('price'),
+      },
+      {
+        id: 'scan-sell.qty',
+        label: 'Qty',
+        desktop: 'F7',
+        browser: 'Alt+Q',
+        allowInInputs: true,
+        run: () => focusLineInput('qty'),
+      },
+      {
+        id: 'scan-sell.payment',
+        label: 'Payment',
+        desktop: 'F8',
+        browser: 'Alt+P',
+        allowInInputs: true,
+        run: () => void handleProcessPayment(),
+      },
+      {
+        id: 'scan-sell.clear',
+        label: 'Clear cart',
+        desktop: 'F9',
+        browser: 'Alt+X',
+        allowInInputs: true,
+        run: () => void handleClearCart(),
+      },
+      {
+        id: 'scan-sell.scan',
+        label: 'Scan box',
+        desktop: 'Esc',
+        allowInInputs: true,
+        run: () => {
+          if (showSearchDropdown) setShowSearchDropdown(false);
+          focusScanBox();
+        },
+      },
+    ],
+    // Handlers close over the latest state through the component scope on each render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [showSearchDropdown, activeLineId, cartItems],
+  );
+  usePageShortcuts(pageShortcuts);
+
+  // Opening the page, or coming back to it (from Checkout), puts the cursor in the scan box.
+  useEffect(() => {
+    if (isLoadingCart) return;
+    focusScanBox();
+  }, [isLoadingCart, location.key, focusScanBox]);
+
   return (
     <Stack
       gap="md"
@@ -3550,6 +3783,10 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                         onSelectCompany={handleSelectCompany}
                         placeholder="Filter menu, or search more products…"
                         onAddToCart={handleAddToCart}
+                        inputRef={scanInputRef}
+                        highlightIndex={highlightIndex}
+                        onHighlightMove={moveHighlight}
+                        onEscape={closeSearchList}
                         rowClassName={searchRowCafeStyle}
                         searchWrapperRef={searchWrapperRef}
                         cardLayoutFor={scanSellCardLayoutFor}
@@ -3693,6 +3930,10 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                       placeholder="Search products..."
                       autoFocus
                       onAddToCart={handleAddToCart}
+                      inputRef={scanInputRef}
+                      highlightIndex={highlightIndex}
+                      onHighlightMove={moveHighlight}
+                      onEscape={closeSearchList}
                       searchWrapperRef={searchWrapperRef}
                       cardLayoutFor={scanSellCardLayoutFor}
                       cardVisibility={scanSellCardVisibility}
@@ -3796,7 +4037,13 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                                   );
                                   return (
                                     <Fragment key={cartItem.inventoryItem.id}>
-                                      <DenseTableRow>
+                                      <DenseTableRow
+                                        className={
+                                          activeLineId === cartItem.inventoryItem.id
+                                            ? cartLineActiveStyle
+                                            : undefined
+                                        }
+                                      >
                                         <DenseTableCell>{idx + 1}</DenseTableCell>
                                         <DenseTableCell>
                                           <Button
@@ -3834,9 +4081,12 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                                         <DenseTableCell>
                                           <Box className={denseTableClassNames.cellInput}>
                                             <CartQuantityInput
+                                              id={`qty-${cartItem.inventoryItem.id}`}
                                               value={quantityInputValue}
                                               disabled={isUpdatingCart}
+                                              onEnterCommit={focusScanBox}
                                               onCommit={async (newQty) => {
+                                                setActiveLineId(cartItem.inventoryItem.id);
                                                 const delta = newQty - quantityInputValue;
                                                 if (delta !== 0) {
                                                   await handleUpdateQuantity(
@@ -3866,13 +4116,16 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                                             className={denseTableClassNames.priceCell}
                                           >
                                             <CartSellingPriceInput
+                                              id={`price-${cartItem.inventoryItem.id}`}
                                               value={cartItem.price}
-                                              onCommit={(n) =>
+                                              onEnterCommit={focusScanBox}
+                                              onCommit={(n) => {
+                                                setActiveLineId(cartItem.inventoryItem.id);
                                                 handleSellingPriceChange(
                                                   cartItem.inventoryItem.id,
                                                   n,
-                                                )
-                                              }
+                                                );
+                                              }}
                                               disabled={isUpdatingCart}
                                             />
                                             {showRateDropdown ? (
@@ -4045,7 +4298,11 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                               return (
                                 <Card
                                   key={cartItem.inventoryItem.id}
-                                  className={cartLineFlushStyle}
+                                  className={cn(
+                                    cartLineFlushStyle,
+                                    activeLineId === cartItem.inventoryItem.id &&
+                                      cartLineActiveStyle,
+                                  )}
                                 >
                                   <CardBody className={productChrome.cartLineBody}>
                                     <Stack gap="md" flex="1" minWidth="0">
@@ -4117,12 +4374,14 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                                               <CartSellingPriceInput
                                                 id={`price-${cartItem.inventoryItem.id}`}
                                                 value={cartItem.price}
-                                                onCommit={(num) =>
+                                                onEnterCommit={focusScanBox}
+                                                onCommit={(num) => {
+                                                  setActiveLineId(cartItem.inventoryItem.id);
                                                   handleSellingPriceChange(
                                                     cartItem.inventoryItem.id,
                                                     num,
-                                                  )
-                                                }
+                                                  );
+                                                }}
                                                 disabled={isUpdatingCart}
                                               />
                                               <Text
@@ -4290,6 +4549,8 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                                         >
                                           <Inline gap="sm" align="center">
                                             <CartQtyStepper
+                                              inputId={`qty-${cartItem.inventoryItem.id}`}
+                                              onEnterCommit={focusScanBox}
                                               value={quantityInputValue}
                                               disabled={isUpdatingCart}
                                               onDecrement={() =>
@@ -4307,6 +4568,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                                                 )
                                               }
                                               onCommit={async (newQty) => {
+                                                setActiveLineId(cartItem.inventoryItem.id);
                                                 const delta = newQty - quantityInputValue;
                                                 if (delta !== 0) {
                                                   await handleUpdateQuantity(
@@ -4807,20 +5069,36 @@ function SearchDropdownItem({
   visibility,
   onAddToCart,
   disabled,
+  highlighted = false,
 }: {
   item: InventoryItem;
   layout: ResolvedCardLayout;
   visibility: FieldVisibilityPolicy;
   onAddToCart: (item: InventoryItem, price?: number) => void;
   disabled: boolean;
+  /** The row ArrowUp/Down landed on; Enter in the scan box adds it. */
+  highlighted?: boolean;
 }) {
   const handleAdd = (e: React.MouseEvent) => {
     e.preventDefault();
     onAddToCart(item);
   };
+  const rowId = `search-result-${item.id}`;
+  useEffect(() => {
+    if (highlighted) document.getElementById(rowId)?.scrollIntoView({ block: 'nearest' });
+  }, [highlighted, rowId]);
 
   return (
-    <Inline as="li" justify="between" align="start" gap="md" className={dropdownItemStyle}>
+    <Inline
+      as="li"
+      id={rowId}
+      role="option"
+      aria-selected={highlighted}
+      justify="between"
+      align="start"
+      gap="md"
+      className={cn(dropdownItemStyle, highlighted && dropdownItemHighlightedStyle)}
+    >
       <Stack gap="xs" flex="1" minWidth="0">
         <Inline gap="sm" align="center">
           <Text weight="semibold" className={dropdownItemNameStyle}>

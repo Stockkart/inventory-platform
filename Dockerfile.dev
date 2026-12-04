@@ -4,6 +4,10 @@ FROM node:20-alpine
 # Install pnpm
 RUN npm install -g pnpm
 
+# The desktop app (apps/desktop) lists Electron as a dev dependency; its 100 MB binary cannot run
+# on Alpine and is not needed for `nx dev inventory`, so skip the download here.
+ENV ELECTRON_SKIP_BINARY_DOWNLOAD=1
+
 # Set working directory
 WORKDIR /app
 
@@ -13,10 +17,12 @@ COPY nx.json tsconfig.base.json tsconfig.json ./
 
 # Copy package.json files from workspace (Docker doesn't support glob, copy individually)
 COPY apps/inventory/package.json ./apps/inventory/
+COPY apps/desktop/package.json ./apps/desktop/
 COPY platform/access/package.json ./platform/access/
 COPY platform/api-client/package.json ./platform/api-client/
 COPY platform/attendance-protocol/package.json ./platform/attendance-protocol/
 COPY platform/contracts/package.json ./platform/contracts/
+COPY platform/device/package.json ./platform/device/
 COPY platform/query/package.json ./platform/query/
 COPY platform/routing/package.json ./platform/routing/
 COPY platform/schema/package.json ./platform/schema/

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router';
 import { GoogleLogin, type CredentialResponse } from '@react-oauth/google';
+import { getDevice } from '@inventory-platform/device';
 import { useAuthStore } from '@inventory-platform/session';
 import {
   Alert,
@@ -244,24 +245,29 @@ export function SignupForm() {
               {isLoading ? 'Creating account…' : 'Create Account'}
             </Button>
 
-            <Divider label="or" />
+            {/* Google refuses sign-in inside embedded windows, so the desktop app hides it (device.externalSignIn). */}
+            {getDevice().externalSignIn ? (
+              <>
+                <Divider label="or" />
 
-            <SocialAuthSlot>
-              {({ buttonWidth }) => (
-                <GoogleLogin
-                  onSuccess={handleGoogleSuccess}
-                  onError={handleGoogleError}
-                  useOneTap={false}
-                  auto_select={false}
-                  theme="outline"
-                  size="large"
-                  type="standard"
-                  shape="pill"
-                  ux_mode="popup"
-                  width={buttonWidth}
-                />
-              )}
-            </SocialAuthSlot>
+                <SocialAuthSlot>
+                  {({ buttonWidth }) => (
+                    <GoogleLogin
+                      onSuccess={handleGoogleSuccess}
+                      onError={handleGoogleError}
+                      useOneTap={false}
+                      auto_select={false}
+                      theme="outline"
+                      size="large"
+                      type="standard"
+                      shape="pill"
+                      ux_mode="popup"
+                      width={buttonWidth}
+                    />
+                  )}
+                </SocialAuthSlot>
+              </>
+            ) : null}
           </Box>
 
           <Box className={journeyChrome.authFooter}>

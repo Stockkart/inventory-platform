@@ -34,6 +34,12 @@ config to `apps/inventory/build/server/wrangler.json`; `wrangler deploy` in
 Backend and frontend release independently. When a change needs both, merge the
 backend PR first, wait for its release run to go green, then merge the frontend PR.
 
+The desktop app ([docs/desktop.md](./desktop.md)) bundles its own copy of the frontend and
+updates on its own schedule, so an installed app may run a frontend that is days older than
+the API. **API changes must keep working for the previous desktop release**: add fields and
+endpoints freely; rename or remove only after a desktop release that no longer uses them has
+been out for a week.
+
 ## Trying a branch on staging
 
 Add the label `deploy:staging` to the pull request. The PR's head commit is built

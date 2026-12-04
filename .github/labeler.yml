@@ -153,6 +153,11 @@
       - any-glob-to-any-file:
           - 'platform/attendance-protocol/**'
 
+'module:device':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'platform/device/**'
+
 'module:plugin-cafe':
   - changed-files:
       - any-glob-to-any-file:

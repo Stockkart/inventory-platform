@@ -1,0 +1,64 @@
+# Installers for the desktop app. `nx package desktop` builds one for the current OS;
+# .github/workflows/desktop-release.yml builds Windows and Mac on a tag and publishes them to the
+# repo's GitHub Releases, which is also where installed apps look for updates (electron-updater).
+#
+# Only the bundled main/preload (dist/) and the renderer (build/client/) are packaged: the main
+# process bundle carries its dependencies, so no node_modules ship.
+appId: co.in.stockkart.desktop
+productName: StockKart
+copyright: Copyright © 2026 StockKart
+directories:
+  output: release
+  buildResources: resources
+files:
+  - dist/**
+  - build/client/**
+  - package.json
+  - '!**/*.map'
+  - '!node_modules/**'
+asar: true
+npmRebuild: false
+nodeGypRebuild: false
+# No code signing in phase 1 (spec D5). Windows shows a SmartScreen notice on first install;
+# macOS needs right-click → Open and cannot self-update until the app is signed and notarised.
+forceCodeSigning: false
+publish:
+  provider: github
+  owner: Stockkart
+  repo: inventory-platform
+  releaseType: draft
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: resources/icon.ico
+  # Fixed names (no version) so https://github.com/<repo>/releases/latest/download/<name> always
+  # points at the newest release; the website's /download/<platform> links rely on it. The version
+  # is on the Release page and inside the app (Help → About).
+  artifactName: StockKart-Setup.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: StockKart
+  differentialPackage: true
+mac:
+  category: public.app-category.business
+  icon: resources/icon.png
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
+  artifactName: StockKart-mac-${arch}.${ext}
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  identity: null
+dmg:
+  artifactName: StockKart-mac-${arch}.${ext}
+linux:
+  target: [AppImage]
+  category: Office
+  icon: resources/icon.png

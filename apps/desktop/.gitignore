@@ -1,0 +1,6 @@
+.cache
+build
+dist
+release
+.env
+.react-router

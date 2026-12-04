@@ -5,6 +5,8 @@ export { PurchaseList } from './PurchaseList';
 export { PaymentMethodSplit } from './PaymentMethodSplit';
 export type { PaymentMethodSplitProps, PaymentMethodSplitValue } from './PaymentMethodSplit';
 export {
+  PAYMENT_METHODS,
+  defaultPaymentSplit,
   emptyPaymentSplit,
   formatPaymentMethod,
   formatPaymentSplit,

@@ -21,6 +21,7 @@ export function Footer() {
             <>
               <Link href="/#features">Features</Link>
               <Link href="/plans">Pricing</Link>
+              <Link href="/download">Desktop app</Link>
               <Link href="/signup">Free trial</Link>
             </>
           ),

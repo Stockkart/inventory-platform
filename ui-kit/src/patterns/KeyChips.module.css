@@ -1,0 +1,28 @@
+/* Keyboard key chips: `Ctrl + K`, `F8`. Used by the shortcuts help and the page key strip. */
+.chips {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--sk-color-border-strong);
+  border-radius: var(--sk-radius-sm);
+  background: var(--sk-color-bg-subtle);
+  color: var(--sk-color-text-primary);
+  font-family: var(--sk-font-sans);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.joiner {
+  color: var(--sk-color-text-muted);
+  font-size: 0.6875rem;
+}

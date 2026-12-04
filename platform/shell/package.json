@@ -31,6 +31,13 @@
       "types": "./dist/guards/index.d.ts",
       "import": "./src/guards/index.ts",
       "default": "./src/guards/index.ts"
+    },
+    "./app-base.css": "./src/app-base.css",
+    "./hotkeys": {
+      "@inventory-platform/source": "./src/lib/dashboardHotkeys.ts",
+      "types": "./dist/lib/dashboardHotkeys.d.ts",
+      "import": "./src/lib/dashboardHotkeys.ts",
+      "default": "./src/lib/dashboardHotkeys.ts"
     }
   },
   "nx": {
@@ -42,6 +49,7 @@
   "dependencies": {
     "@inventory-platform/ui-kit": "workspace:*",
     "@inventory-platform/access": "workspace:*",
+    "@inventory-platform/device": "workspace:*",
     "@inventory-platform/api-client": "workspace:*",
     "@inventory-platform/routing": "workspace:*",
     "@inventory-platform/session": "workspace:*",

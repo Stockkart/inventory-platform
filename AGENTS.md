@@ -53,9 +53,10 @@ Resolved versions from `pnpm-lock.yaml`; ranges in `package.json`.
 ## Repository layout
 
 ```text
-apps/inventory/      route composer, providers, global reset only
+apps/inventory/      route composer, providers, global reset only (web, SSR on Cloudflare)
+apps/desktop/        Electron shell around the same routes (window, menu, keys, updater); no business logic
 core/<domain>/       one business domain each
-platform/<infra>/    access, api-client, attendance-protocol, contracts, query, routing, schema, session, shell
+platform/<infra>/    access, api-client, attendance-protocol, contracts, device, query, routing, schema, session, shell
 plugins/cafe/        vertical extras
 plugins/registry/    merges core + plugin routes, nav, profile tabs
 ui-kit/              design system: primitives, patterns, chrome maps, tokens

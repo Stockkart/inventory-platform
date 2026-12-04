@@ -1,0 +1,130 @@
+# Desktop release: push a tag `desktop/vX.Y.Z` → checks → Windows installer + Mac disk image built
+# from that commit → one GitHub Release `vX.Y.Z` with the installers and the update metadata that
+# installed apps read (electron-updater). See docs/desktop.md.
+#
+# Repository variable DESKTOP_API_URL: the production API base baked into the renderer.
+name: Desktop release
+
+on:
+  push:
+    tags: ['desktop/v*']
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    name: Version and checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Tag and package.json must name the same version
+        id: version
+        run: |
+          tag_version="${GITHUB_REF_NAME#desktop/v}"
+          pkg_version=$(node -p "require('./apps/desktop/package.json').version")
+          if [[ "$tag_version" != "$pkg_version" ]]; then
+            echo "::error::tag says $tag_version but apps/desktop/package.json says $pkg_version"
+            exit 1
+          fi
+          echo "version=$tag_version" >> "$GITHUB_OUTPUT"
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+        with:
+          version: 9.8.0
+          run_install: false
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+
+      - name: Test, build, typecheck
+        run: |
+          pnpm exec nx run-many -t test build --all
+          pnpm exec nx run-many -t typecheck --all
+
+  installers:
+    name: ${{ matrix.label }}
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            label: Windows installer
+            args: --win --x64
+          - os: macos-latest
+            label: Mac disk image
+            args: --mac --arm64 --x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      VITE_API_URL: ${{ vars.DESKTOP_API_URL }}
+      VITE_BUILD_SHA: ${{ github.sha }}
+      DESKTOP_RELEASES_URL: https://github.com/${{ github.repository }}/releases/tag/v${{ needs.check.outputs.version }}
+    steps:
+      - name: Check configuration
+        shell: bash
+        run: |
+          [[ -n "$VITE_API_URL" ]] || { echo "::error::repository variable DESKTOP_API_URL is not set"; exit 1; }
+
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+        with:
+          version: 9.8.0
+          run_install: false
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build renderer and main process
+        run: pnpm exec nx build @inventory-platform/desktop --skip-nx-cache
+
+      # Draft release: both jobs upload into the same draft; `publish` below makes it visible once
+      # every file is there, so an installed app never sees a half-finished release.
+      - name: Package and upload to the draft release
+        working-directory: apps/desktop
+        run: pnpm exec electron-builder --config electron-builder.yml ${{ matrix.args }} --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Unsigned in phase 1 (spec D5).
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+  publish:
+    name: Publish release
+    needs: [check, installers]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Publish the draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          release_id=$(gh api "repos/${GITHUB_REPOSITORY}/releases" --jq ".[] | select(.tag_name == \"v${VERSION}\" and .draft == true) | .id" | head -1)
+          [[ -n "$release_id" ]] || { echo "::error::no draft release v${VERSION} found"; exit 1; }
+          gh api --method PATCH "repos/${GITHUB_REPOSITORY}/releases/${release_id}" \
+            -F draft=false -F generate_release_notes=true -f name="StockKart ${VERSION}" >/dev/null
+          echo "Published https://github.com/${GITHUB_REPOSITORY}/releases/tag/v${VERSION}" >> "$GITHUB_STEP_SUMMARY"
