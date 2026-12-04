@@ -88,6 +88,18 @@ export function runFormKeyboardNavigation(
   }
 
   if (e.key === 'Enter' && !e.shiftKey) {
+    // A closed ui-kit Select is a field like any other: Enter moves on instead of opening it
+    // (Space or a click opens; inside the open list, focus is in a listbox and never gets here).
+    if (
+      tag === 'BUTTON' &&
+      active.hasAttribute('data-sk-select') &&
+      active.getAttribute('aria-expanded') !== 'true'
+    ) {
+      e.preventDefault();
+      const next = list[idx + 1];
+      if (next) next.focus();
+      return;
+    }
     if (tag === 'SELECT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
     if (tag === 'INPUT') {
       const it = (active as HTMLInputElement).type?.toLowerCase();

@@ -6,6 +6,10 @@ export interface CartQtyStepperProps {
   onDecrement: () => void;
   onIncrement: () => void;
   onCommit: (newQty: number) => void | Promise<void>;
+  /** Enter committed (as opposed to leaving the field); e.g. the page returns focus to its scan box. */
+  onEnterCommit?: () => void;
+  /** DOM id of the number field, so a page shortcut can focus it. */
+  inputId?: string;
   disabled?: boolean;
 }
 
@@ -15,6 +19,8 @@ export function CartQtyStepper({
   onDecrement,
   onIncrement,
   onCommit,
+  onEnterCommit,
+  inputId,
   disabled,
 }: CartQtyStepperProps) {
   const [draft, setDraft] = useState(String(value));
@@ -46,11 +52,11 @@ export function CartQtyStepper({
       onBlur={() => void commit()}
       onKeyDown={(e) => {
         if (e.key === 'Enter') {
-          void commit();
+          void Promise.resolve(commit()).then(() => onEnterCommit?.());
           e.currentTarget.blur();
         }
       }}
-      inputProps={{ min: 1, onFocus: (e) => e.currentTarget.select() }}
+      inputProps={{ id: inputId, min: 1, onFocus: (e) => e.currentTarget.select() }}
     />
   );
 }

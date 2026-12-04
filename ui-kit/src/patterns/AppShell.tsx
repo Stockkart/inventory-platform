@@ -7,6 +7,8 @@ export type AppShellProps = {
   children: ReactNode;
   sidebar: ReactNode;
   header?: ReactNode;
+  /** Sticks to the bottom of the main column (the page key strip). */
+  footer?: ReactNode;
   collapsed?: boolean;
   mobileOpen?: boolean;
   onMobileClose?: () => void;
@@ -22,6 +24,7 @@ export function AppShell({
   children,
   sidebar,
   header,
+  footer,
   collapsed = false,
   mobileOpen = false,
   onMobileClose,
@@ -48,11 +51,17 @@ export function AppShell({
             {sidebar}
           </Box>
         </Box>
-        <Box display="flex" flexDirection="column" width="full" className={styles.mainColumn}>
+        <Box
+          display="flex"
+          flexDirection="column"
+          width="full"
+          className={cn(styles.mainColumn, footer ? styles.mainColumnWithFooter : undefined)}
+        >
           {header ? <Box className={styles.shellHeader}>{header}</Box> : null}
           <Box className={styles.mainContent} padding="md">
             {children}
           </Box>
+          {footer ? <Box className={styles.shellFooter}>{footer}</Box> : null}
         </Box>
       </Box>
     </Box>

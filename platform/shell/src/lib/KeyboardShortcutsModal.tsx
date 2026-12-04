@@ -5,6 +5,7 @@ import {
   Button,
   Divider,
   Inline,
+  KeyChips,
   Label,
   Modal,
   Select,
@@ -18,11 +19,18 @@ import {
   VisuallyHidden,
   shellChrome,
 } from '@inventory-platform/ui-kit';
-import { DASHBOARD_HOTKEY, getShortcutHelpRows } from './dashboardHotkeys';
+import {
+  DASHBOARD_HOTKEY,
+  getAltLabel,
+  getShortcutHelpRows,
+  keyNameToSegments,
+} from './dashboardHotkeys';
+import { usePageShortcutList } from './pageShortcuts';
 import type { DashboardNavRow } from '@inventory-platform/routing';
 import type { FavoritePageShortcut } from './favoritePageShortcuts';
 import {
   addOrUpdateFavoritePageShortcut,
+  favoriteKeyName,
   formatFavoriteShortcutDisplay,
   parseRecordedFavoriteBinding,
   removeFavoritePageShortcut,
@@ -38,34 +46,6 @@ type KeyboardShortcutsModalProps = {
   onFavoritesChange: (next: FavoritePageShortcut[]) => void;
 };
 
-function ShortcutKeys({ alternatives }: { alternatives: string[][] }) {
-  return (
-    <>
-      {alternatives.map((segments, altIdx) => (
-        <Text key={altIdx} as="span" className={shellChrome.nowrap}>
-          {segments.map((seg, segIdx) => (
-            <Text key={`${seg}-${segIdx}`} as="span">
-              {segIdx > 0 ? (
-                <Text as="span" color="secondary">
-                  {' '}
-                  +{' '}
-                </Text>
-              ) : null}
-              <Text as="kbd">{seg}</Text>
-            </Text>
-          ))}
-          {altIdx < alternatives.length - 1 ? (
-            <Text as="span" color="secondary">
-              {' '}
-              or{' '}
-            </Text>
-          ) : null}
-        </Text>
-      ))}
-    </>
-  );
-}
-
 export function KeyboardShortcutsModal({
   open,
   onClose,
@@ -75,6 +55,10 @@ export function KeyboardShortcutsModal({
   onFavoritesChange,
 }: KeyboardShortcutsModalProps) {
   const helpRows = useMemo(() => getShortcutHelpRows(modLabel), [modLabel]);
+  // Keys the open page declared (platform/shell pageShortcuts); they win over favourites there.
+  const pageShortcuts = usePageShortcutList();
+  const altLabel = getAltLabel();
+  const pageKeys = new Set(pageShortcuts.map((s) => s.key));
 
   const sortedNav = useMemo(() => {
     return [...navRows].sort((a, b) =>
@@ -179,6 +163,40 @@ export function KeyboardShortcutsModal({
               <Text as="kbd">9</Text> there. Close any dialog with <Text as="kbd">Esc</Text> or ×.
             </Text>
           </Box>
+          {pageShortcuts.length > 0 ? (
+            <>
+              <Text variant="heading3" weight="semibold">
+                This page
+              </Text>
+              <Box mt="xs" mb="sm">
+                <Text color="secondary" variant="caption">
+                  Keys that work on the page you have open. They take priority over the same key
+                  bound to a page below.
+                </Text>
+              </Box>
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableHeaderCell>Action</TableHeaderCell>
+                    <TableHeaderCell>Shortcut</TableHeaderCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {pageShortcuts.map((s) => (
+                    <TableRow key={s.id}>
+                      <TableCell>
+                        <Text weight="medium">{s.label}</Text>
+                      </TableCell>
+                      <TableCell>
+                        <KeyChips alternatives={[keyNameToSegments(s.key, modLabel, altLabel)]} />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              <Divider />
+            </>
+          ) : null}
           <Table>
             <TableHead>
               <TableRow>
@@ -193,7 +211,7 @@ export function KeyboardShortcutsModal({
                     <Text weight="medium">{row.action}</Text>
                   </TableCell>
                   <TableCell>
-                    <ShortcutKeys alternatives={row.alternatives} />
+                    <KeyChips alternatives={row.alternatives} />
                   </TableCell>
                 </TableRow>
               ))}
@@ -280,7 +298,13 @@ export function KeyboardShortcutsModal({
                         <Text weight="medium">{f.label}</Text>
                       </TableCell>
                       <TableCell>
-                        <ShortcutKeys alternatives={formatFavoriteShortcutDisplay(f, modLabel)} />
+                        <KeyChips alternatives={formatFavoriteShortcutDisplay(f, modLabel)} />
+                        {pageKeys.has(favoriteKeyName(f)) ? (
+                          <Text as="span" variant="caption" color="secondary">
+                            {' '}
+                            (used by this page)
+                          </Text>
+                        ) : null}
                       </TableCell>
                       <TableCell className={shellChrome.kbdActionCell}>
                         <Button

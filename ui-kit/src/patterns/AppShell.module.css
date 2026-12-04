@@ -83,6 +83,21 @@
   flex-direction: column;
 }
 
+/* Page key strip: fixed to the bottom of the viewport like the header is to the top, so the keys
+   stay in sight while the page scrolls. The main column reserves its height so nothing hides
+   behind it. */
+.shellFooter {
+  position: fixed;
+  bottom: 0;
+  left: var(--shell-sidebar-width);
+  right: 0;
+  z-index: 110;
+  transition: left 0.3s ease;
+}
+.mainColumnWithFooter {
+  padding-bottom: 2.5rem;
+}
+
 .popover {
   position: absolute;
   z-index: 1000;
@@ -1552,7 +1567,8 @@
 }
 
 @media (max-width: 768px) {
-  .shellHeader {
+  .shellHeader,
+  .shellFooter {
     left: 0;
   }
 

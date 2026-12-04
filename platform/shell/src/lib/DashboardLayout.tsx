@@ -99,6 +99,8 @@ import { ContextualHelpPanel } from './ContextualHelpPanel';
 import { NavIcon } from './NavIcon';
 import { RouteChunkPreloader } from './RouteChunkPreloader';
 import { UpdateNotice } from './UpdateNotice';
+import { PageKeyStrip } from './PageKeyStrip';
+import { usePageShortcutList } from './pageShortcuts';
 
 /**
  * Discovery hint, once per browser *session*. sessionStorage rather than
@@ -250,6 +252,8 @@ export function DashboardLayout({
     toggleFullscreen,
     exitFullscreen,
   } = useFullscreen();
+  // Keys the open page declared; the strip at the bottom shows them (platform/shell pageShortcuts).
+  const pageShortcuts = usePageShortcutList();
   // null means "first render", so mounting outside full screen is not mistaken
   // for having just exited it.
   const prevFullscreen = useRef<boolean | null>(null);
@@ -673,6 +677,7 @@ export function DashboardLayout({
         collapsed={!sidebarOpen}
         mobileOpen={sidebarOpen && isMobile}
         onMobileClose={() => setSidebarOpen(false)}
+        footer={pageShortcuts.length > 0 ? <PageKeyStrip /> : undefined}
         mobileMenuButton={
           !sidebarOpen && isMobile ? (
             <IconButton

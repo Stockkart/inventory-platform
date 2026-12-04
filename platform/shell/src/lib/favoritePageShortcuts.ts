@@ -140,6 +140,18 @@ export function refreshFavoriteLabels(
   }));
 }
 
+/** The binding as a key name in the app's spelling (`F8`, `Ctrl+Shift+G`), for comparisons. */
+export function favoriteKeyName(s: FavoritePageShortcut): string {
+  const b = s.binding;
+  if (b.kind === 'fn') return b.fn;
+  const parts: string[] = [];
+  if (b.mod) parts.push('Ctrl');
+  if (b.alt) parts.push('Alt');
+  if (b.shift) parts.push('Shift');
+  parts.push(b.key.length === 1 ? b.key.toUpperCase() : b.key);
+  return parts.join('+');
+}
+
 export function formatFavoriteShortcutDisplay(
   s: FavoritePageShortcut,
   modLabel: string,

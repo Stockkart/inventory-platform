@@ -154,6 +154,12 @@
 .dropdownItem:hover {
   background: var(--sk-color-bg-muted);
 }
+/* The result the keyboard is on (ArrowUp/Down in the scan box); Enter adds it. */
+.dropdownItemHighlighted,
+.dropdownItemHighlighted:hover {
+  background: var(--sk-color-accent-soft);
+  box-shadow: inset 3px 0 0 var(--sk-color-accent);
+}
 .dropdownItemName {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -630,6 +636,10 @@
 }
 .cartLineBody {
   padding: 0.9rem 1rem !important;
+}
+/* The active line: the one the quantity and price keys (F7 / F6) edit. */
+.cartLineActive {
+  box-shadow: inset 3px 0 0 var(--sk-color-accent) !important;
 }
 .cartLineName {
   display: inline-flex !important;

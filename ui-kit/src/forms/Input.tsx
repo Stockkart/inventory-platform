@@ -6,15 +6,21 @@ import styles from './forms.module.css';
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   hasError?: boolean;
   readOnlyStyle?: boolean;
+  /** Select the whole value on focus, so typing replaces it (amount and quantity fields). */
+  selectOnFocus?: boolean;
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
-  { hasError, readOnlyStyle, className, readOnly, ...rest },
+  { hasError, readOnlyStyle, selectOnFocus, className, readOnly, onFocus, ...rest },
   ref,
 ) {
   return (
     <input
       ref={ref}
+      onFocus={(e) => {
+        if (selectOnFocus) e.currentTarget.select();
+        onFocus?.(e);
+      }}
       className={cn(
         styles.control,
         readOnlyStyle || readOnly ? styles.controlReadOnly : undefined,

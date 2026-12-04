@@ -49,6 +49,32 @@ The native menu (File, Edit, View, Help) shows the same keys, read from the shar
 `DASHBOARD_HOTKEY` table; a menu click replays the shortcut in the page, so there is one handler
 per action.
 
+### Page keys (counter screens)
+
+Pages declare their own keys with `usePageShortcuts` (`platform/shell`); the shell binds them,
+shows them in a strip at the bottom of the page and lists them under "This page" in the `?`
+help. Each key has a desktop form and, where a browser reserves that key, a browser form; the
+one in use is chosen with `getDevice().canCapture`. Spec: `.kiro/specs/keyboard-first-counter/`.
+
+| Page          | Desktop | Browser    | Action                                                                |
+| ------------- | ------- | ---------- | --------------------------------------------------------------------- |
+| Scan & Sell   | F2      | Alt+N      | New bill (quotation)                                                  |
+|               | F4      | Alt+C      | Customer section (focus its first field; again closes)                |
+|               | F6      | Alt+R      | Price of the active line (last added or edited)                       |
+|               | F7      | Alt+Q      | Quantity of the active line                                           |
+|               | F8      | Alt+P      | Process payment                                                       |
+|               | F9      | Alt+X      | Clear cart                                                            |
+|               | Esc     | Esc        | Close the result list / back to the scan box                          |
+| Checkout      | 1–6     | 1–6        | Tender: Cash, Online, Credit, Cash+Online, Online+Credit, Credit+Cash |
+|               | Enter   | Enter      | Complete sale (F10 / Ctrl+Enter also inside a field)                  |
+|               | Esc     | Esc        | Back to selling                                                       |
+| Product Entry | F2      | Alt+N      | Add product (cursor lands in its name)                                |
+|               | F10     | Ctrl+Enter | Register                                                              |
+
+A scanned barcode (8+ digits) with one exact match goes straight into the cart; typed names show
+the list, where ArrowUp/Down and Enter pick. After every action the cursor returns to the scan
+box, so the next scan always lands. On a Mac, Alt is ⌥ and Ctrl is ⌘.
+
 ## Running it while developing
 
 Electron does not run inside the Alpine dev container, so this runs on your own machine:

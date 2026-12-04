@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, type ReactNode } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { cartApi } from '../api/cart.api';
 import { gstAmountRowLabel, uniqueGstRateLabel } from '../lib/gstRateLabel';
@@ -28,7 +28,9 @@ import {
   productChrome,
 } from '@inventory-platform/ui-kit';
 import {
+  PAYMENT_METHODS,
   PaymentMethodSplit,
+  defaultPaymentSplit,
   emptyPaymentSplit,
   formatPaymentMethod,
   formatPaymentSplit,
@@ -40,6 +42,7 @@ import {
 import { schemeLabel } from '../lib/billedLineLabels';
 import { useResolvedSellPath } from '@inventory-platform/routing';
 import { useAuthStore, useNotify, useShopCapabilitiesStore } from '@inventory-platform/session';
+import { usePageShortcuts, type PageShortcut } from '@inventory-platform/shell';
 
 export function meta() {
   return [
@@ -179,6 +182,76 @@ export function CheckoutPage() {
   const grandTotalNum = roundMoney(checkoutData?.grandTotal ?? 0);
   const paymentValidation = validatePaymentSplit(paymentMethod, paymentSplit, grandTotalNum);
   const canSubmitPayment = paymentValidation.ok && grandTotalNum > 0;
+  const isCompleted = checkoutData?.status === 'COMPLETED';
+
+  // Keys (spec keyboard-first-counter R3): 1–6 pick the tender in the order shown, Enter (or
+  // F10 / Ctrl+Enter) completes, Esc goes back to selling. Handlers are declared below; the
+  // registration reads them through refs so the hook order stays stable across the early returns.
+  const handlersRef = useRef({ pay: () => undefined as void, back: () => undefined as void });
+  const pickTender = (index: number) => {
+    const method = PAYMENT_METHODS[index];
+    if (!method || isCompleted || isProcessingPayment || isUpdating) return;
+    setPaymentMethod(method);
+    setPaymentSplit(defaultPaymentSplit(method, grandTotalNum));
+    // Split tenders need an amount: land in the first amount field.
+    requestAnimationFrame(() => {
+      const first = document.querySelector<HTMLInputElement>('[data-payment-split] input');
+      first?.focus();
+      first?.select();
+    });
+  };
+  const checkoutShortcuts = useMemo<PageShortcut[]>(
+    () => [
+      ...PAYMENT_METHODS.map((method, index) => ({
+        id: `checkout.tender.${method}`,
+        label: index === 0 ? 'Tender (1–6)' : formatPaymentMethod(method),
+        desktop: String(index + 1),
+        showInStrip: index === 0,
+        run: () => pickTender(index),
+      })),
+      {
+        id: 'checkout.complete',
+        label: 'Complete sale',
+        desktop: 'Enter',
+        run: () => handlersRef.current.pay(),
+      },
+      {
+        id: 'checkout.complete-anywhere',
+        label: 'Complete sale',
+        desktop: 'F10',
+        browser: 'Ctrl+Enter',
+        allowInInputs: true,
+        showInStrip: false,
+        run: () => handlersRef.current.pay(),
+      },
+      {
+        id: 'checkout.back',
+        label: 'Back to selling',
+        desktop: 'Esc',
+        allowInInputs: true,
+        run: () => handlersRef.current.back(),
+      },
+    ],
+    // pickTender closes over the latest state on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [isCompleted, isProcessingPayment, isUpdating, grandTotalNum],
+  );
+  usePageShortcuts(checkoutShortcuts);
+
+  // Arrival: the first tender when none is chosen yet, else the Complete button.
+  useEffect(() => {
+    if (isLoading || !checkoutData) return;
+    const target = isCompleted
+      ? document.querySelector<HTMLButtonElement>('[data-checkout-back]')
+      : paymentMethod
+      ? document.querySelector<HTMLButtonElement>('[data-checkout-complete]')
+      : document.querySelector<HTMLButtonElement>(
+          '[role="radiogroup"][aria-label="Payment method"] button',
+        );
+    target?.focus();
+    // Only on load: later method changes manage their own focus (pickTender).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoading, checkoutData?.purchaseId]);
 
   if (isLoading) {
     return (
@@ -304,6 +377,25 @@ export function CheckoutPage() {
       notifyError(errorMessage);
       setIsUpdating(false);
     }
+  };
+
+  handlersRef.current = {
+    pay: () => {
+      if (isCompleted || isProcessingPayment || isUpdating) return;
+      if (!canSubmitPayment) {
+        notifyError(paymentValidation.message ?? 'Select a payment method to continue.');
+        return;
+      }
+      void handlePayment();
+    },
+    back: () => {
+      if (isProcessingPayment || isUpdating) return;
+      if (isCompleted) {
+        navigate(sellPath);
+        return;
+      }
+      void handleGoBack();
+    },
   };
 
   const billingMode = checkoutData.billingMode === 'BASIC' ? 'BASIC' : 'REGULAR';
@@ -601,18 +693,20 @@ export function CheckoutPage() {
                   Payment
                 </Text>
 
-                <PaymentMethodSplit
-                  context="sale"
-                  title="How was this bill settled?"
-                  intro="Pick one of the six tenders. For split sales (e.g. Credit + Cash), enter the deposit and the remainder posts to Credit balances."
-                  total={grandTotalNum}
-                  value={{ method: paymentMethod, split: paymentSplit }}
-                  onChange={(next) => {
-                    setPaymentMethod(next.method);
-                    setPaymentSplit(next.split);
-                  }}
-                  disabled={isProcessingPayment || isUpdating}
-                />
+                <Box data-payment-split="">
+                  <PaymentMethodSplit
+                    context="sale"
+                    title="How was this bill settled?"
+                    intro="Pick one of the six tenders. For split sales (e.g. Credit + Cash), enter the deposit and the remainder posts to Credit balances."
+                    total={grandTotalNum}
+                    value={{ method: paymentMethod, split: paymentSplit }}
+                    onChange={(next) => {
+                      setPaymentMethod(next.method);
+                      setPaymentSplit(next.split);
+                    }}
+                    disabled={isProcessingPayment || isUpdating}
+                  />
+                </Box>
 
                 {paymentMethod && isCreditMethod(paymentMethod) && paymentSplit.creditAmount > 0 ? (
                   <Text variant="caption" color="secondary" className={productChrome.helperLine}>
@@ -632,6 +726,7 @@ export function CheckoutPage() {
                 <Button
                   variant="solid"
                   fullWidth
+                  data-checkout-complete=""
                   onClick={handlePayment}
                   disabled={isProcessingPayment || isUpdating || !canSubmitPayment}
                   loading={isProcessingPayment}
@@ -653,6 +748,7 @@ export function CheckoutPage() {
         <Inline justify="center" width="full" padding="md">
           <Button
             variant="outline"
+            data-checkout-back=""
             onClick={handleGoBack}
             disabled={isUpdating}
             loading={isUpdating}

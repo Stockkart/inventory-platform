@@ -105,6 +105,7 @@ import {
   useShopCapabilitiesStore,
   shopSchemaCacheKey,
 } from '@inventory-platform/session';
+import { usePageShortcuts, type PageShortcut } from '@inventory-platform/shell';
 import type { VerticalSchemaFieldDef } from '@inventory-platform/schema/types';
 import {
   VerticalRegistrationGridCell,
@@ -1492,8 +1493,14 @@ export function ProductEntryPage() {
     if (!registrationSchemaReady) {
       return;
     }
-    setProducts([...products, createEmptyProduct()]);
+    const product = createEmptyProduct();
+    setProducts([...products, product]);
     setError(null);
+    // The cursor lands in the new product's name, ready to type (keyboard-first-counter R4.2).
+    requestAnimationFrame(() => {
+      const name = document.getElementById(`name-${product.id}`) as HTMLInputElement | null;
+      name?.focus();
+    });
   };
 
   const parsedItemHasTax = (item: ParseInvoiceItem): boolean =>
@@ -4303,6 +4310,51 @@ export function ProductEntryPage() {
       ),
     },
   ];
+
+  // Keys (spec keyboard-first-counter R4): add a product, register the bill. Handlers close over
+  // the latest state through the component scope on each render.
+  const registerShortcut = () => {
+    if (isLoading) return;
+    if (!vendorPaymentMethod) {
+      notifyError('Select a payment method to continue');
+      return;
+    }
+    void handleSubmit();
+  };
+  const pageShortcuts = useMemo<PageShortcut[]>(
+    () => [
+      {
+        id: 'product-entry.add',
+        label: 'Add product',
+        desktop: 'F2',
+        browser: 'Alt+N',
+        allowInInputs: true,
+        run: handleAddProduct,
+      },
+      // The estimate workspace saves and locks through its own buttons; no register key there.
+      ...(estimateWorkspace
+        ? []
+        : [
+            {
+              id: 'product-entry.register',
+              label: 'Register',
+              desktop: 'F10',
+              browser: 'Ctrl+Enter',
+              allowInInputs: true,
+              run: registerShortcut,
+            } satisfies PageShortcut,
+          ]),
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [registrationSchemaReady, products, estimateWorkspace, isLoading, vendorPaymentMethod],
+  );
+  usePageShortcuts(pageShortcuts);
+
+  // Arrival: start at the first field instead of nowhere (R4.1).
+  useEffect(() => {
+    const el = document.getElementById('vendorSearch') as HTMLInputElement | null;
+    el?.focus();
+  }, []);
 
   return (
     <Stack gap="md" maxWidth="xl" mx="auto">

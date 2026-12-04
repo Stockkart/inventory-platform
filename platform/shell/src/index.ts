@@ -62,3 +62,10 @@ export { ContextualHelpPanel } from './lib/ContextualHelpPanel';
 export { YouTubeHelpModal } from './lib/YouTubeHelpModal';
 export { useCapabilityFeatureGuard } from './lib/useCapabilityFeatureGuard';
 export { UpdateNotice, useDeviceUpdateStatus } from './lib/UpdateNotice';
+export {
+  usePageShortcuts,
+  usePageShortcutList,
+  type PageShortcut,
+  type ResolvedShortcut,
+} from './lib/pageShortcuts';
+export { PageKeyStrip } from './lib/PageKeyStrip';

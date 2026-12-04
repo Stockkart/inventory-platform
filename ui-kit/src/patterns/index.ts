@@ -20,6 +20,8 @@ export {
 } from './SegmentedControl';
 export { QtyStepper, type QtyStepperProps } from './QtyStepper';
 export { CartQtyStepper, type CartQtyStepperProps } from './CartQtyStepper';
+export { KeyChips, type KeyChipsProps } from './KeyChips';
+export { KeyStrip, type KeyStripItem, type KeyStripProps } from './KeyStrip';
 export {
   AppShell,
   navItemClassName,
