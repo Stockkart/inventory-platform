@@ -126,9 +126,10 @@ Releases are cut on purpose, not on every merge: each one is a download for ever
 
 ## Download links on the website
 
-`stockkart.co.in/download` (core/plan `marketing/download.tsx`) detects the visitor's computer,
-shows one button and the current version (read from GitHub's release API on the server, cached
-five minutes), and explains the first-run notices. The buttons and every printed link point at
+`stockkart.co.in/download` (core/plan `marketing/download.tsx`) shows the app on Scan & Sell,
+one download button for the visitor's computer (Windows for now; Mac cards say "Coming soon"),
+the current version and installer size (GitHub's release API, read on the server and cached five
+minutes), what the app adds, and the three Windows install steps including the SmartScreen notice. The buttons and every printed link point at
 our own paths, which redirect to the newest installer on GitHub Releases
 (`marketing/download-platform.tsx`), so the browser starts the download at once and the links
 never change if the files move:
@@ -154,12 +155,17 @@ Help → About (and in `<meta name="build-sha">`).
 ## Known limits of phase 1
 
 - **Unsigned builds.** Windows shows a SmartScreen "unrecognised app" notice on first install
-  (More info → Run anyway). macOS blocks the app on first open: right-click → Open, or System
-  Settings → Privacy & Security → Open Anyway. **Mac builds cannot self-update until signed and
-  notarised**; the app shows a "Download" notice instead. To enable: Apple Developer account,
-  signing certificate in CI, `hardenedRuntime: true` and notarize settings in
-  `electron-builder.yml`, and `__MAC_UPDATES_INSTALLABLE__` set to `true` in
-  `scripts/build-main.mjs`. Windows: a code-signing certificate removes the SmartScreen notice.
+  (More info → Run anyway); the app then installs and self-updates normally. macOS refuses an
+  unsigned app outright on current versions ("StockKart is damaged and can't be opened", no Open
+  Anyway offered); only `xattr -dr com.apple.quarantine /Applications/StockKart.app` in the
+  Terminal gets past it, which is fine for testers and useless for shop owners. **The Mac
+  downloads are therefore hidden on the website** (`available: false` in
+  `core/plan/src/model/downloads.ts`; the files are still published and `/download/mac` still
+  works for testers) until the build is signed and notarised. To enable: Apple Developer Program
+  ($99/year), Developer ID certificate + app-specific password as GitHub secrets,
+  `hardenedRuntime: true` and `notarize` in `electron-builder.yml`, `__MAC_UPDATES_INSTALLABLE__`
+  set to `true` in `scripts/build-main.mjs`, then flip `available`. Windows: a code-signing
+  certificate (~$200–400/year) removes the SmartScreen notice; optional.
 - **Email + password sign-in only.** Google refuses OAuth inside embedded windows, so the Google
   button is hidden on the desktop (`device.externalSignIn`). A system-browser flow needs a backend
   change and is a separate piece of work.

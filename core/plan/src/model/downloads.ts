@@ -22,6 +22,13 @@ export interface DesktopDownload {
   requirement: string;
   /** Fixed asset name in every release. */
   fileName: string;
+  /**
+   * Offered on the download page. Mac builds stay hidden until they are signed and notarised by
+   * Apple: an unsigned app shows "StockKart is damaged" on current macOS and there is no way a
+   * shop owner can open it without the Terminal. The files are still published and the
+   * /download/<platform> links still work for testers.
+   */
+  available: boolean;
 }
 
 export const DESKTOP_DOWNLOADS: readonly DesktopDownload[] = [
@@ -30,18 +37,21 @@ export const DESKTOP_DOWNLOADS: readonly DesktopDownload[] = [
     label: 'Windows',
     requirement: 'Windows 10 or 11, 64-bit',
     fileName: 'StockKart-Setup.exe',
+    available: true,
   },
   {
     platform: 'mac',
     label: 'Mac (Apple Silicon)',
     requirement: 'macOS 12 or newer on M1, M2, M3, M4',
     fileName: 'StockKart-mac-arm64.dmg',
+    available: false,
   },
   {
     platform: 'mac-intel',
     label: 'Mac (Intel)',
     requirement: 'macOS 12 or newer on an Intel Mac',
     fileName: 'StockKart-mac-x64.dmg',
+    available: false,
   },
 ];
 
@@ -77,6 +87,8 @@ export interface LatestRelease {
   version: string;
   /** ISO date of publication. */
   publishedAt: string | null;
+  /** Installer sizes in bytes by fixed file name, for the "85 MB" hint. */
+  sizes: Record<string, number>;
 }
 
 /** Read what the download page needs from GitHub's "latest release" answer; null when it is not a release. */
@@ -87,5 +99,20 @@ export function parseLatestRelease(json: unknown): LatestRelease | null {
   const version = tag.replace(/^desktop\//, '').replace(/^v/, '');
   if (!/^\d+\.\d+\.\d+/.test(version)) return null;
   const publishedAt = (json as { published_at?: unknown }).published_at;
-  return { version, publishedAt: typeof publishedAt === 'string' ? publishedAt : null };
+  const assets = (json as { assets?: unknown }).assets;
+  const sizes: Record<string, number> = {};
+  if (Array.isArray(assets)) {
+    for (const asset of assets) {
+      const name = (asset as { name?: unknown }).name;
+      const size = (asset as { size?: unknown }).size;
+      if (typeof name === 'string' && typeof size === 'number') sizes[name] = size;
+    }
+  }
+  return { version, publishedAt: typeof publishedAt === 'string' ? publishedAt : null, sizes };
+}
+
+/** "85 MB" from bytes; null below 1 MB (nothing worth saying). */
+export function formatMegabytes(bytes: number | undefined): string | null {
+  if (!bytes || bytes < 1_000_000) return null;
+  return `${Math.round(bytes / 1_000_000)} MB`;
 }
