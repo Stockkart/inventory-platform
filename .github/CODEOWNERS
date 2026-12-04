@@ -18,6 +18,7 @@
 /platform/access/ @your-org/stockkart-frontend
 /platform/contracts/ @your-org/stockkart-frontend
 /platform/attendance-protocol/ @your-org/stockkart-frontend
+/platform/device/ @your-org/stockkart-frontend
 
 /core/accounting/ @your-org/stockkart-frontend
 /core/analytics/ @your-org/stockkart-frontend
@@ -38,3 +39,4 @@
 
 /.github/ @your-org/stockkart-frontend
 /apps/inventory/ @your-org/stockkart-frontend
+/apps/desktop/ @your-org/stockkart-frontend
