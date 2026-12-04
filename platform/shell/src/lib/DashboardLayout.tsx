@@ -98,6 +98,7 @@ import {
 import { ContextualHelpPanel } from './ContextualHelpPanel';
 import { NavIcon } from './NavIcon';
 import { RouteChunkPreloader } from './RouteChunkPreloader';
+import { UpdateNotice } from './UpdateNotice';
 
 /**
  * Discovery hint, once per browser *session*. sessionStorage rather than
@@ -1283,6 +1284,7 @@ export function DashboardLayout({
             runFormKeyboardNavigation(e, mainEl, 'list');
           }}
         >
+          <UpdateNotice />
           {children}
         </Box>
       </AppShell>

@@ -1,0 +1,118 @@
+# StockKart Desktop
+
+The desktop app is the same StockKart as the website, installed on a shop's counter PC. It is
+built mainly for Windows; a Mac build is produced on every release for testing. Everything a user
+sees comes from the shared code (`core/*`, `platform/*`, `plugins/*`); `apps/desktop` holds only
+the shell around it: the window, the menu, the keys a browser would keep, self-updates.
+
+Spec: `.kiro/specs/desktop-app/` (requirements, design, tasks).
+
+## What is where
+
+| Path                                    | What                                                                                                               |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `apps/desktop/app/`                     | Renderer entry: the same route list as `apps/inventory` (`publicRoutes({ webOnly: false })`), built in SPA mode.   |
+| `apps/desktop/src/main/`                | Main process (Node): window, `app://stockkart` protocol, shortcuts, menu, updater, IPC.                            |
+| `apps/desktop/src/preload/`             | Exposes `window.stockkartDevice` to the page: exactly the functions in `src/shared/bridge.types.ts`, nothing else. |
+| `apps/desktop/src/renderer/`            | `createDesktopDevice()`: the desktop implementation of the shared `Device` interface.                              |
+| `platform/device/`                      | The `Device` interface (`host`, `canCapture`, `externalSignIn`, `updates`) and its web implementation.             |
+| `apps/desktop/electron-builder.yml`     | Installer settings (Windows NSIS x64, Mac dmg for Apple Silicon and Intel) and the GitHub Releases publish target. |
+| `.github/workflows/desktop-release.yml` | Builds and publishes a release when a tag `desktop/vX.Y.Z` is pushed.                                              |
+
+How the pieces fit:
+
+```
+┌──────────── StockKart window (Electron) ─────────────┐
+│ Renderer: shared React app, loaded from app://stockkart │  ← identical screens to the web
+│   uses getDevice() → createDesktopDevice()             │
+│          │ window.stockkartDevice (preload)            │
+├──────────┼─────────────────────────────────────────────┤
+│ Main process: window, menu, shortcuts, updater, IPC    │  ← desktop only
+└──────────┴─────────────────────────────────────────────┘
+                     │ HTTPS
+              StockKart API (CLIENT_URL must list app://stockkart)
+```
+
+Rule: no `if (isElectron)` in shared code. Anything host-specific goes through the `Device`
+interface so a screen never knows which host it runs in.
+
+## Keyboard
+
+All web shortcuts work unchanged (Ctrl+K, Ctrl+B, `?`, Alt+C, F-key favourite pages). The shell
+owns only these (`src/main/shortcuts.ts`): F5 / Ctrl+R reload the screen, F11 (Mac: Ctrl+Cmd+F)
+toggles full screen, Ctrl+W / N / T do nothing (no tabs here), Ctrl+Alt+Shift+I opens devtools.
+Ctrl means Cmd on a Mac. Everything else, including F-keys and Ctrl+P, reaches the page, which is
+what later phases (printing, the keyboard-first billing screen) build on through
+`getDevice().canCapture(key)`.
+
+The native menu (File, Edit, View, Help) shows the same keys, read from the shared
+`DASHBOARD_HOTKEY` table; a menu click replays the shortcut in the page, so there is one handler
+per action.
+
+## Running it while developing
+
+Electron does not run inside the Alpine dev container, so this runs on your own machine:
+
+```sh
+pnpm install                       # once; downloads Electron (~100 MB)
+cp apps/desktop/.env.example apps/desktop/.env   # VITE_API_URL=http://localhost:8080/api/v1
+pnpm nx dev @inventory-platform/desktop
+```
+
+That starts the renderer on Vite (port 4210, hot reload), rebuilds the main process on change and
+opens Electron pointed at the dev server. Sign in needs the API running with
+`CLIENT_URL` including `http://localhost:4210`.
+
+Other commands:
+
+```sh
+pnpm nx build @inventory-platform/desktop     # build/client (renderer) + dist/main, dist/preload
+pnpm nx test @inventory-platform/desktop      # unit tests of the main-process logic
+pnpm nx package @inventory-platform/desktop   # installer for this OS into apps/desktop/release/
+```
+
+The dev container skips the Electron download (`ELECTRON_SKIP_BINARY_DOWNLOAD=1` in
+`Dockerfile.dev`); `nx dev inventory` is unaffected.
+
+## Releasing
+
+Releases are cut on purpose, not on every merge: each one is a download for every shop.
+
+1. Bump `version` in `apps/desktop/package.json` (for example `0.1.0` → `0.2.0`) in a PR and merge it.
+2. Tag that commit and push the tag:
+   ```sh
+   git tag desktop/v0.2.0 && git push origin desktop/v0.2.0
+   ```
+3. The **Desktop release** workflow checks that the tag and `package.json` agree, runs the checks,
+   builds the Windows installer and the Mac disk image from that commit (renderer built with the
+   production API from the repository variable `DESKTOP_API_URL` and `VITE_BUILD_SHA=<commit>`),
+   and publishes GitHub Release `v0.2.0` with:
+   - `StockKart-Setup-0.2.0.exe` and its `.blockmap` (differential updates), `latest.yml`
+   - `StockKart-0.2.0-arm64.dmg`, `StockKart-0.2.0-x64.dmg`, the matching `.zip`s, `latest-mac.yml`
+4. Installed apps check that page on start and every 4 hours. Windows downloads in the background
+   and shows "Restart to update" in the dashboard; otherwise the update installs on next launch.
+
+Rollback: there is none in place; publish a new version. Every release names its commit in
+Help → About (and in `<meta name="build-sha">`).
+
+## One-time setup (owner)
+
+- Repository variable `DESKTOP_API_URL` = the production API base, e.g. `https://api.stockkart.co.in/api/v1`.
+- API: `CLIENT_URL` becomes a comma-separated list that includes `app://stockkart`.
+- Nothing else for phase 1. Code signing (below) comes later.
+
+## Known limits of phase 1
+
+- **Unsigned builds.** Windows shows a SmartScreen "unrecognised app" notice on first install
+  (More info → Run anyway). macOS blocks the app on first open: right-click → Open, or System
+  Settings → Privacy & Security → Open Anyway. **Mac builds cannot self-update until signed and
+  notarised**; the app shows a "Download" notice instead. To enable: Apple Developer account,
+  signing certificate in CI, `hardenedRuntime: true` and notarize settings in
+  `electron-builder.yml`, and `__MAC_UPDATES_INSTALLABLE__` set to `true` in
+  `scripts/build-main.mjs`. Windows: a code-signing certificate removes the SmartScreen notice.
+- **Email + password sign-in only.** Google refuses OAuth inside embedded windows, so the Google
+  button is hidden on the desktop (`device.externalSignIn`). A system-browser flow needs a backend
+  change and is a separate piece of work.
+- **Online only.** The window opens without internet, but every screen needs the API.
+- Printing, cash drawer and weighing scale (phase 2) and the keyboard-first billing screen
+  (phase 3) have their own specs.

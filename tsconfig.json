@@ -80,6 +80,12 @@
     },
     {
       "path": "./platform/attendance-protocol"
+    },
+    {
+      "path": "./platform/device"
+    },
+    {
+      "path": "./apps/desktop"
     }
   ]
 }

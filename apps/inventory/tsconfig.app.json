@@ -13,6 +13,7 @@
     "tsBuildInfoFile": "dist/tsconfig.app.tsbuildinfo",
     "baseUrl": ".",
     "paths": {
+      "@inventory-platform/device": ["../../platform/device/src/index.ts"],
       "@inventory-platform/ui-kit": ["../../ui-kit/src/index.ts"],
       "@inventory-platform/schema": ["../../platform/schema/src/index.ts"],
       "@inventory-platform/session": ["../../platform/session/src/index.ts"],

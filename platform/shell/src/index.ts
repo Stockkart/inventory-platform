@@ -61,3 +61,4 @@ export { ShopSwitcher } from './lib/ShopSwitcher';
 export { ContextualHelpPanel } from './lib/ContextualHelpPanel';
 export { YouTubeHelpModal } from './lib/YouTubeHelpModal';
 export { useCapabilityFeatureGuard } from './lib/useCapabilityFeatureGuard';
+export { UpdateNotice, useDeviceUpdateStatus } from './lib/UpdateNotice';

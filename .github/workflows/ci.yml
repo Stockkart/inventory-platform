@@ -38,6 +38,9 @@ jobs:
           cache: 'pnpm'
 
       - run: pnpm install --frozen-lockfile
+        env:
+          # The desktop app's Electron binary is only needed by the smoke job below.
+          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
 
       - name: Verify Nx project graph
         run: pnpm exec nx show projects
@@ -47,3 +50,45 @@ jobs:
 
       - name: Typecheck
         run: pnpm exec nx run-many -t typecheck --all
+
+  # Starts the real desktop shell (apps/desktop) under a virtual display: the bundled app must load
+  # from app://stockkart, show the sign-in page, expose exactly the bridge functions and nothing of
+  # Node to the page. See docs/desktop.md.
+  desktop-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        name: Install pnpm
+        with:
+          version: 9.8.0
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install a virtual display
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb xauth
+
+      - name: Build the desktop app
+        run: pnpm exec nx build @inventory-platform/desktop
+        env:
+          VITE_API_URL: https://api.example.invalid/api/v1
+          VITE_BUILD_SHA: ${{ github.sha }}
+
+      - name: Start it and check the first screen
+        run: xvfb-run -a node apps/desktop/scripts/smoke.mjs
+
+      - name: Keep the screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-smoke
+          path: apps/desktop/release/smoke/
+          if-no-files-found: ignore

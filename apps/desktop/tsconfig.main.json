@@ -1,0 +1,29 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist/types-main",
+    "rootDir": "src",
+    "tsBuildInfoFile": "dist/tsconfig.main.tsbuildinfo",
+    "lib": ["ES2022", "DOM"],
+    "types": ["node", "vite/client"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "baseUrl": ".",
+    "paths": {
+      "@inventory-platform/device": ["../../platform/device/src/index.ts"],
+      "@inventory-platform/shell/hotkeys": ["../../platform/shell/src/lib/dashboardHotkeys.ts"]
+    }
+  },
+  "include": ["src/main/**/*.ts", "src/preload/**/*.ts", "src/shared/**/*.ts"],
+  "exclude": ["src/**/*.test.ts"],
+  "references": [
+    {
+      "path": "../../platform/device/tsconfig.lib.json"
+    },
+    {
+      "path": "../../platform/shell/tsconfig.lib.json"
+    }
+  ]
+}

@@ -48,4 +48,4 @@ export { useComposedHeaderNotifications } from './header-notifications';
 export { registerComposedProfileTabs, BARCODE_LABELS_PROFILE_TAB_ID } from './profile-tabs';
 export { loadSellSurfaceComponent, resolveSellPath } from './sell-surface';
 export { composedDashboardRoutes, DASHBOARD_ROUTE_ENTRIES } from './composed-dashboard-routes.js';
-export { publicRoutes, PUBLIC_ROUTE_MANIFEST } from './public-routes.js';
+export { publicRoutes, PUBLIC_ROUTE_MANIFEST, type PublicRoutesOptions } from './public-routes.js';

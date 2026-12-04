@@ -13,6 +13,7 @@
     "jsx": "react-jsx",
     "types": ["node", "@nx/react/typings/cssmodule.d.ts", "vite/client"],
     "paths": {
+      "@inventory-platform/device": ["../../platform/device/src/index.ts"],
       "@inventory-platform/api-client": ["../../platform/api-client/src/index.ts"],
       "@inventory-platform/session": ["../../platform/session/src/index.ts"],
       "@inventory-platform/user/shops": ["../../core/user/src/api/shops.api.ts"],
@@ -51,6 +52,9 @@
     },
     {
       "path": "../api-client/tsconfig.lib.json"
+    },
+    {
+      "path": "../device/tsconfig.lib.json"
     },
     {
       "path": "../access/tsconfig.lib.json"

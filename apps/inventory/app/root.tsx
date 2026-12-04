@@ -17,7 +17,8 @@ import {
 } from '@inventory-platform/shell';
 import { QueryProvider } from '@inventory-platform/query';
 import { useAuthStore } from '@inventory-platform/session';
-import '../styles.css';
+// Base styles shared with the desktop app (apps/desktop).
+import '@inventory-platform/shell/app-base.css';
 
 export const meta: MetaFunction = () => [
   {

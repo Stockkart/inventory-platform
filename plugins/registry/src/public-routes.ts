@@ -9,15 +9,25 @@ const CORE = '../../../core';
 const USER_JOURNEY = `${CORE}/user/src/journey`;
 const PLAN_MARKETING = `${CORE}/plan/src/marketing`;
 
-const PUBLIC_ROUTE_MANIFEST: Array<
-  { kind: 'index'; file: string } | { kind: 'route'; path: string; file: string }
-> = [
+type PublicRouteEntry = (
+  | { kind: 'index'; file: string }
+  | { kind: 'route'; path: string; file: string }
+) & {
+  /**
+   * Served by the web app's server only (the route has a server `loader`). Left out of hosts that
+   * build in single-page mode (the desktop app), where a server loader cannot run.
+   */
+  webOnly?: true;
+};
+
+const PUBLIC_ROUTE_MANIFEST: PublicRouteEntry[] = [
   { kind: 'index', file: `${PLAN_MARKETING}/landing.tsx` },
-  { kind: 'route', path: 'favicon.ico', file: './routes/favicon.tsx' },
+  { kind: 'route', path: 'favicon.ico', file: './routes/favicon.tsx', webOnly: true },
   {
     kind: 'route',
     path: '.well-known/appspecific/com.chrome.devtools.json',
     file: './routes/well-known-chrome-devtools.tsx',
+    webOnly: true,
   },
   { kind: 'route', path: 'login', file: `${USER_JOURNEY}/auth/routes/login.tsx` },
   { kind: 'route', path: 'signup', file: `${USER_JOURNEY}/auth/routes/signup.tsx` },
@@ -68,14 +78,21 @@ const MOBILE_UPLOAD_REGISTRATION: RoutePackageRegistration = {
   modules: mobileUploadRoutes,
 };
 
+export interface PublicRoutesOptions {
+  /** Include the routes that need the web app's server (default true; the desktop app passes false). */
+  webOnly?: boolean;
+}
+
 /** Pre-auth and utility routes for the inventory app shell. */
-export function publicRoutes(): RouteConfigEntry[] {
-  const utilityRoutes = PUBLIC_ROUTE_MANIFEST.map((entry) => {
-    if (entry.kind === 'index') {
-      return index(entry.file);
-    }
-    return route(entry.path, entry.file);
-  });
+export function publicRoutes({ webOnly = true }: PublicRoutesOptions = {}): RouteConfigEntry[] {
+  const utilityRoutes = PUBLIC_ROUTE_MANIFEST.filter((entry) => webOnly || !entry.webOnly).map(
+    (entry) => {
+      if (entry.kind === 'index') {
+        return index(entry.file);
+      }
+      return route(entry.path, entry.file);
+    },
+  );
 
   const mobileUpload = composeDashboardRouteEntries([MOBILE_UPLOAD_REGISTRATION]).map((entry) =>
     route(entry.path, entry.file),
