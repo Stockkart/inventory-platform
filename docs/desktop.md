@@ -113,10 +113,34 @@ Releases are cut on purpose, not on every merge: each one is a download for ever
    builds the Windows installer and the Mac disk image from that commit (renderer built with the
    production API from the repository variable `DESKTOP_API_URL` and `VITE_BUILD_SHA=<commit>`),
    and publishes GitHub Release `v0.2.0` with:
-   - `StockKart-Setup-0.2.0.exe` and its `.blockmap` (differential updates), `latest.yml`
-   - `StockKart-0.2.0-arm64.dmg`, `StockKart-0.2.0-x64.dmg`, the matching `.zip`s, `latest-mac.yml`
+
+   - `StockKart-Setup.exe` and its `.blockmap` (differential updates), `latest.yml`
+   - `StockKart-mac-arm64.dmg`, `StockKart-mac-x64.dmg`, the matching `.zip`s, `latest-mac.yml`
+
+   File names carry no version on purpose: GitHub's
+   `releases/latest/download/<file>` alias then always serves the newest release, and the
+   website's links rely on that.
+
 4. Installed apps check that page on start and every 4 hours. Windows downloads in the background
    and shows "Restart to update" in the dashboard; otherwise the update installs on next launch.
+
+## Download links on the website
+
+`stockkart.co.in/download` (core/plan `marketing/download.tsx`) detects the visitor's computer,
+shows one button and the current version (read from GitHub's release API on the server, cached
+five minutes), and explains the first-run notices. The buttons and every printed link point at
+our own paths, which redirect to the newest installer on GitHub Releases
+(`marketing/download-platform.tsx`), so the browser starts the download at once and the links
+never change if the files move:
+
+| Link                                         | Serves                    |
+| -------------------------------------------- | ------------------------- |
+| `https://stockkart.co.in/download/windows`   | `StockKart-Setup.exe`     |
+| `https://stockkart.co.in/download/mac`       | `StockKart-mac-arm64.dmg` |
+| `https://stockkart.co.in/download/mac-intel` | `StockKart-mac-x64.dmg`   |
+
+Both routes need the web server, so they are `webOnly` in the route registry and absent from the
+desktop build.
 
 Rollback: there is none in place; publish a new version. Every release names its commit in
 Help → About (and in `<meta name="build-sha">`).

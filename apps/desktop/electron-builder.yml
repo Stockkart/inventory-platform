@@ -32,7 +32,10 @@ win:
     - target: nsis
       arch: [x64]
   icon: resources/icon.ico
-  artifactName: StockKart-Setup-${version}.${ext}
+  # Fixed names (no version) so https://github.com/<repo>/releases/latest/download/<name> always
+  # points at the newest release; the website's /download/<platform> links rely on it. The version
+  # is on the Release page and inside the app (Help → About).
+  artifactName: StockKart-Setup.${ext}
 nsis:
   oneClick: false
   perMachine: false
@@ -49,12 +52,12 @@ mac:
       arch: [arm64, x64]
     - target: zip
       arch: [arm64, x64]
-  artifactName: StockKart-${version}-${arch}.${ext}
+  artifactName: StockKart-mac-${arch}.${ext}
   hardenedRuntime: false
   gatekeeperAssess: false
   identity: null
 dmg:
-  artifactName: StockKart-${version}-${arch}.${ext}
+  artifactName: StockKart-mac-${arch}.${ext}
 linux:
   target: [AppImage]
   category: Office

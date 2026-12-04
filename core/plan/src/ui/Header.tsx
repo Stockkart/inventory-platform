@@ -50,6 +50,9 @@ export function Header({ banner }: HeaderProps = {}) {
             <Link href="/about" tone="nav">
               About
             </Link>
+            <Link href="/download" tone="nav">
+              Download
+            </Link>
           </Box>
         ) : null}
 

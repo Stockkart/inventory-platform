@@ -48,6 +48,15 @@ const PUBLIC_ROUTE_MANIFEST: PublicRouteEntry[] = [
   { kind: 'route', path: 'security', file: `${PLAN_MARKETING}/security.tsx` },
   { kind: 'route', path: 'refund-policy', file: `${PLAN_MARKETING}/refund-policy.tsx` },
   { kind: 'route', path: 'about', file: `${PLAN_MARKETING}/about.tsx` },
+  // Desktop app downloads: the page reads the current version on the server and the platform
+  // links redirect to GitHub Releases, so both need the web server (not in the desktop build).
+  { kind: 'route', path: 'download', file: `${PLAN_MARKETING}/download.tsx`, webOnly: true },
+  {
+    kind: 'route',
+    path: 'download/:platform',
+    file: `${PLAN_MARKETING}/download-platform.tsx`,
+    webOnly: true,
+  },
   { kind: 'route', path: 'contact', file: `${PLAN_MARKETING}/contact.tsx` },
   // Stockkart Team app privacy policy: public, the URL given to Google Play.
   { kind: 'route', path: 'privacy/team-app', file: `${CORE}/hr/src/routes/team-app-privacy.tsx` },
