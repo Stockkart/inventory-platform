@@ -45,7 +45,10 @@ export function createMainWindow({
     minWidth: MIN_SIZE.width,
     minHeight: MIN_SIZE.height,
     show: false,
-    autoHideMenuBar: false,
+    // Windows and Linux draw the app menu as a strip under the title bar, which looks dated and
+    // takes a row from the counter. Hidden there; Alt shows it (About, Check for Updates, the
+    // shortcut list). On a Mac the menu lives in the system menu bar anyway.
+    autoHideMenuBar: process.platform !== 'darwin',
     backgroundColor: '#111113',
     webPreferences: {
       preload: preloadPath,
