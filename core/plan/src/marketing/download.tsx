@@ -152,7 +152,7 @@ export default function DownloadPage() {
             primary ? (
               <Stack gap="xs">
                 <Button
-                  variant="promo"
+                  variant="brand"
                   size="lg"
                   leftIcon={<OsMark download={primary} size={18} />}
                   onClick={() => startDownload(primary)}
