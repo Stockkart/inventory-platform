@@ -367,7 +367,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--sk-space-md);
-  max-width: 64rem;
+  width: 100%;
 }
 
 /* ── Join-request drawer (worker-app R4.14–R4.17) ─────────────────────────────────────────────

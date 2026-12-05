@@ -203,13 +203,39 @@ function DaysField({ id, label, hint, value, min, max, disabled, onChange }: Day
   );
 }
 
+/** Which working rules a card shows (one per HR settings tab). */
+export type HrSettingsPart = 'attendance' | 'leave' | 'payroll';
+
+const PART_TEXT: Record<HrSettingsPart, { title: string; lead: string; save: string }> = {
+  attendance: {
+    title: 'Shop days and hours',
+    lead: 'Weekly off days, opening hours, late marks and half days.',
+    save: 'Save days and hours',
+  },
+  leave: {
+    title: 'Leave year',
+    lead: 'When each year of leave balances starts.',
+    save: 'Save leave year',
+  },
+  payroll: {
+    title: 'Pay rules',
+    lead: "Overtime, a day's pay, the salary month, the reminder and the payroll review.",
+    save: 'Save pay rules',
+  },
+};
+
 export interface HrSettingsFormProps {
   settings: HrSettingsResponse;
   readOnly: boolean;
+  /** The fields this card shows. Saving sends the stored values for the rest. */
+  part: HrSettingsPart;
 }
 
-/** Working rules of the shop (R2): weekly off, hours, grace, half-day, overtime, pay basis. */
-export function HrSettingsForm({ settings, readOnly }: HrSettingsFormProps) {
+/**
+ * Working rules of the shop (R2), one part per HR settings tab: days and hours (attendance),
+ * the leave year (leave), or overtime, pay basis and the salary month (payroll).
+ */
+export function HrSettingsForm({ settings, readOnly, part }: HrSettingsFormProps) {
   const [draft, setDraft] = useState<SettingsDraft>(() => draftFrom(settings));
   const [error, setError] = useState<string | null>(null);
   const save = useUpdateHrSettingsMutation();
@@ -284,240 +310,259 @@ export function HrSettingsForm({ settings, readOnly }: HrSettingsFormProps) {
         <Stack gap="md">
           <Stack gap="xs">
             <Text variant="heading4" as="h3">
-              Working rules
+              {PART_TEXT[part].title}
             </Text>
             <Text variant="caption" color="muted">
-              How attendance and pay are worked out in this shop.
+              {PART_TEXT[part].lead}
             </Text>
           </Stack>
 
-          <Stack gap="xs">
-            <Text variant="label" as="span" id="hr-weekly-off-label">
-              Weekly off days
-            </Text>
-            <Inline gap="xs" flexWrap role="group" aria-labelledby="hr-weekly-off-label">
-              {DAYS_OF_WEEK.map((day) => {
-                const on = draft.weeklyOffDays.includes(day);
-                return (
+          {part === 'attendance' ? (
+            <>
+              <Stack gap="xs">
+                <Text variant="label" as="span" id="hr-weekly-off-label">
+                  Weekly off days
+                </Text>
+                <Inline gap="xs" flexWrap role="group" aria-labelledby="hr-weekly-off-label">
+                  {DAYS_OF_WEEK.map((day) => {
+                    const on = draft.weeklyOffDays.includes(day);
+                    return (
+                      <Button
+                        key={day}
+                        type="button"
+                        size="sm"
+                        variant={on ? 'solid' : 'outline'}
+                        aria-pressed={on}
+                        aria-label={DAY_LABELS[day].long}
+                        disabled={disabled}
+                        onClick={() => toggleDay(day)}
+                      >
+                        {DAY_LABELS[day].short}
+                      </Button>
+                    );
+                  })}
+                </Inline>
+                {weeklyOffChanged && !readOnly ? (
+                  <Stack gap="xs">
+                    <MonthPicker
+                      label="New weekly off applies from"
+                      value={draft.weeklyOffFrom}
+                      min={currentMonth()}
+                      onChange={(v) => set('weeklyOffFrom', v)}
+                      disabled={disabled}
+                    />
+                    <Text variant="caption" color="muted">
+                      Months before {formatMonth(draft.weeklyOffFrom)} keep the old weekly off days.
+                    </Text>
+                  </Stack>
+                ) : null}
+              </Stack>
+
+              <FormRow>
+                <FormField label="Shop opens at" id="hr-work-start">
+                  <Input
+                    id="hr-work-start"
+                    type="time"
+                    value={draft.workStart}
+                    onChange={(e) => set('workStart', e.target.value)}
+                    disabled={disabled}
+                  />
+                </FormField>
+                <FormField label="Shop closes at" id="hr-work-end">
+                  <Input
+                    id="hr-work-end"
+                    type="time"
+                    value={draft.workEnd}
+                    onChange={(e) => set('workEnd', e.target.value)}
+                    disabled={disabled}
+                  />
+                </FormField>
+              </FormRow>
+
+              <FormRow>
+                <FormField
+                  label="Late after (grace minutes)"
+                  id="hr-grace"
+                  hint="Someone who comes in later than opening time plus these minutes is marked late."
+                >
+                  <Input
+                    id="hr-grace"
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={240}
+                    value={draft.graceMinutes}
+                    onChange={(e) => set('graceMinutes', e.target.value)}
+                    disabled={disabled}
+                  />
+                </FormField>
+                <FormField
+                  label="Half-day if worked less than (hours)"
+                  id="hr-half-day"
+                  hint="Days with fewer worked hours count as a half-day."
+                >
+                  <Input
+                    id="hr-half-day"
+                    type="number"
+                    inputMode="decimal"
+                    min={0.5}
+                    max={23.5}
+                    step={0.5}
+                    value={draft.halfDayBelowHours}
+                    onChange={(e) => set('halfDayBelowHours', e.target.value)}
+                    disabled={disabled}
+                  />
+                </FormField>
+              </FormRow>
+            </>
+          ) : null}
+
+          {part === 'payroll' ? (
+            <>
+              <Stack gap="xs">
+                <Switch
+                  label="Pay overtime"
+                  checked={draft.overtimeEnabled}
+                  onChange={(e) => set('overtimeEnabled', e.target.checked)}
+                  disabled={disabled}
+                />
+                {draft.overtimeEnabled ? (
+                  <FormField
+                    label="Overtime pay rate (times normal pay)"
+                    id="hr-ot-multiplier"
+                    hint="For example 1.5 pays one and a half times the normal hourly pay."
+                  >
+                    <Input
+                      id="hr-ot-multiplier"
+                      type="number"
+                      inputMode="decimal"
+                      min={1}
+                      max={5}
+                      step={0.25}
+                      value={draft.overtimeMultiplier}
+                      onChange={(e) => set('overtimeMultiplier', e.target.value)}
+                      disabled={disabled}
+                    />
+                  </FormField>
+                ) : null}
+              </Stack>
+
+              <Stack gap="xs">
+                <Text variant="label" as="span">
+                  A day&apos;s pay for monthly salaries is the salary divided by
+                </Text>
+                <SegmentedControl
+                  aria-label="Per-day pay basis"
+                  value={draft.perDayBasis}
+                  options={PER_DAY_OPTIONS}
+                  onChange={(v) => set('perDayBasis', v)}
+                  disabled={disabled}
+                />
+              </Stack>
+            </>
+          ) : null}
+
+          {part === 'leave' ? (
+            <Stack gap="xs">
+              <Text variant="label" as="span">
+                Leave year starts in
+              </Text>
+              <SegmentedControl
+                aria-label="Leave year starts in"
+                value={draft.leaveYearStartMonth}
+                options={LEAVE_YEAR_OPTIONS}
+                onChange={(v) => set('leaveYearStartMonth', v)}
+                disabled={disabled}
+              />
+              {leaveYearChanged ? (
+                <Alert variant="warning">
+                  Changing the start of the leave year moves every employee&apos;s leave balance to
+                  the new year. Balances are worked out again from{' '}
+                  {LEAVE_YEAR_LABELS[draft.leaveYearStartMonth]}; leave already taken is not lost.
+                </Alert>
+              ) : null}
+            </Stack>
+          ) : null}
+
+          {part === 'payroll' ? (
+            <>
+              <FormField
+                label="Salary month starts on day"
+                id="hr-pay-cycle-start"
+                hint="1 = calendar month. Example: 26 means the October salary covers 26 Sep – 25 Oct, and you can pay it from 26 Oct."
+              >
+                <Inline gap="xs" align="center">
                   <Button
-                    key={day}
                     type="button"
                     size="sm"
-                    variant={on ? 'solid' : 'outline'}
-                    aria-pressed={on}
-                    aria-label={DAY_LABELS[day].long}
-                    disabled={disabled}
-                    onClick={() => toggleDay(day)}
+                    variant="outline"
+                    aria-label="Start one day earlier"
+                    disabled={disabled || (startDay ?? 1) <= 1}
+                    onClick={() => stepDay(-1)}
                   >
-                    {DAY_LABELS[day].short}
+                    −
                   </Button>
-                );
-              })}
-            </Inline>
-            {weeklyOffChanged && !readOnly ? (
-              <Stack gap="xs">
-                <MonthPicker
-                  label="New weekly off applies from"
-                  value={draft.weeklyOffFrom}
-                  min={currentMonth()}
-                  onChange={(v) => set('weeklyOffFrom', v)}
-                  disabled={disabled}
-                />
-                <Text variant="caption" color="muted">
-                  Months before {formatMonth(draft.weeklyOffFrom)} keep the old weekly off days.
-                </Text>
-              </Stack>
-            ) : null}
-          </Stack>
-
-          <FormRow>
-            <FormField label="Shop opens at" id="hr-work-start">
-              <Input
-                id="hr-work-start"
-                type="time"
-                value={draft.workStart}
-                onChange={(e) => set('workStart', e.target.value)}
-                disabled={disabled}
-              />
-            </FormField>
-            <FormField label="Shop closes at" id="hr-work-end">
-              <Input
-                id="hr-work-end"
-                type="time"
-                value={draft.workEnd}
-                onChange={(e) => set('workEnd', e.target.value)}
-                disabled={disabled}
-              />
-            </FormField>
-          </FormRow>
-
-          <FormRow>
-            <FormField
-              label="Late after (grace minutes)"
-              id="hr-grace"
-              hint="Someone who comes in later than opening time plus these minutes is marked late."
-            >
-              <Input
-                id="hr-grace"
-                type="number"
-                inputMode="numeric"
-                min={0}
-                max={240}
-                value={draft.graceMinutes}
-                onChange={(e) => set('graceMinutes', e.target.value)}
-                disabled={disabled}
-              />
-            </FormField>
-            <FormField
-              label="Half-day if worked less than (hours)"
-              id="hr-half-day"
-              hint="Days with fewer worked hours count as a half-day."
-            >
-              <Input
-                id="hr-half-day"
-                type="number"
-                inputMode="decimal"
-                min={0.5}
-                max={23.5}
-                step={0.5}
-                value={draft.halfDayBelowHours}
-                onChange={(e) => set('halfDayBelowHours', e.target.value)}
-                disabled={disabled}
-              />
-            </FormField>
-          </FormRow>
-
-          <Stack gap="xs">
-            <Switch
-              label="Pay overtime"
-              checked={draft.overtimeEnabled}
-              onChange={(e) => set('overtimeEnabled', e.target.checked)}
-              disabled={disabled}
-            />
-            {draft.overtimeEnabled ? (
-              <FormField
-                label="Overtime pay rate (times normal pay)"
-                id="hr-ot-multiplier"
-                hint="For example 1.5 pays one and a half times the normal hourly pay."
-              >
-                <Input
-                  id="hr-ot-multiplier"
-                  type="number"
-                  inputMode="decimal"
-                  min={1}
-                  max={5}
-                  step={0.25}
-                  value={draft.overtimeMultiplier}
-                  onChange={(e) => set('overtimeMultiplier', e.target.value)}
-                  disabled={disabled}
-                />
+                  <Input
+                    id="hr-pay-cycle-start"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={2}
+                    className={hrChrome.hrDayInput}
+                    value={draft.payCycleStartDay}
+                    onChange={(e) => set('payCycleStartDay', e.target.value)}
+                    disabled={disabled}
+                    aria-invalid={startDay == null}
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    aria-label="Start one day later"
+                    disabled={disabled || (startDay ?? 1) >= 28}
+                    onClick={() => stepDay(1)}
+                  >
+                    +
+                  </Button>
+                </Inline>
               </FormField>
-            ) : null}
-          </Stack>
+              <Text variant="caption" color="secondary" role="status">
+                {thisCycle
+                  ? `This month's salary: ${formatDateRange(thisCycle.from, thisCycle.to)}`
+                  : 'Enter a day from 1 to 28.'}
+              </Text>
 
-          <Stack gap="xs">
-            <Text variant="label" as="span">
-              A day&apos;s pay for monthly salaries is the salary divided by
-            </Text>
-            <SegmentedControl
-              aria-label="Per-day pay basis"
-              value={draft.perDayBasis}
-              options={PER_DAY_OPTIONS}
-              onChange={(v) => set('perDayBasis', v)}
-              disabled={disabled}
-            />
-          </Stack>
-
-          <Stack gap="xs">
-            <Text variant="label" as="span">
-              Leave year starts in
-            </Text>
-            <SegmentedControl
-              aria-label="Leave year starts in"
-              value={draft.leaveYearStartMonth}
-              options={LEAVE_YEAR_OPTIONS}
-              onChange={(v) => set('leaveYearStartMonth', v)}
-              disabled={disabled}
-            />
-            {leaveYearChanged ? (
-              <Alert variant="warning">
-                Changing the start of the leave year moves every employee&apos;s leave balance to
-                the new year. Balances are worked out again from{' '}
-                {LEAVE_YEAR_LABELS[draft.leaveYearStartMonth]}; leave already taken is not lost.
-              </Alert>
-            ) : null}
-          </Stack>
-
-          <FormField
-            label="Salary month starts on day"
-            id="hr-pay-cycle-start"
-            hint="1 = calendar month. Example: 26 means the October salary covers 26 Sep – 25 Oct, and you can pay it from 26 Oct."
-          >
-            <Inline gap="xs" align="center">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                aria-label="Start one day earlier"
-                disabled={disabled || (startDay ?? 1) <= 1}
-                onClick={() => stepDay(-1)}
+              <Inline gap="lg" flexWrap align="start">
+                <DaysField
+                  id="hr-lock-reminder"
+                  label="Remind before attendance closes"
+                  hint="Days before the salary month ends. 0 = no reminder."
+                  value={draft.lockReminderDays}
+                  min={0}
+                  max={MAX_LOCK_REMINDER_DAYS}
+                  disabled={disabled}
+                  onChange={(v) => set('lockReminderDays', v)}
+                />
+                <DaysField
+                  id="hr-review-days"
+                  label="Payroll review window"
+                  hint="Days after attendance closes to check and submit payroll."
+                  value={draft.reviewDays}
+                  min={1}
+                  max={MAX_REVIEW_DAYS}
+                  disabled={disabled}
+                  onChange={(v) => set('reviewDays', v)}
+                />
+              </Inline>
+              <Text
+                variant="caption"
+                color="secondary"
+                role="status"
+                data-testid="hr-cycle-sentence"
               >
-                −
-              </Button>
-              <Input
-                id="hr-pay-cycle-start"
-                type="text"
-                inputMode="numeric"
-                maxLength={2}
-                className={hrChrome.hrDayInput}
-                value={draft.payCycleStartDay}
-                onChange={(e) => set('payCycleStartDay', e.target.value)}
-                disabled={disabled}
-                aria-invalid={startDay == null}
-              />
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                aria-label="Start one day later"
-                disabled={disabled || (startDay ?? 1) >= 28}
-                onClick={() => stepDay(1)}
-              >
-                +
-              </Button>
-            </Inline>
-          </FormField>
-          <Text variant="caption" color="secondary" role="status">
-            {thisCycle
-              ? `This month's salary: ${formatDateRange(thisCycle.from, thisCycle.to)}`
-              : 'Enter a day from 1 to 28.'}
-          </Text>
-
-          <Inline gap="lg" flexWrap align="start">
-            <DaysField
-              id="hr-lock-reminder"
-              label="Remind before attendance closes"
-              hint="Days before the salary month ends. 0 = no reminder."
-              value={draft.lockReminderDays}
-              min={0}
-              max={MAX_LOCK_REMINDER_DAYS}
-              disabled={disabled}
-              onChange={(v) => set('lockReminderDays', v)}
-            />
-            <DaysField
-              id="hr-review-days"
-              label="Payroll review window"
-              hint="Days after attendance closes to check and submit payroll."
-              value={draft.reviewDays}
-              min={1}
-              max={MAX_REVIEW_DAYS}
-              disabled={disabled}
-              onChange={(v) => set('reviewDays', v)}
-            />
-          </Inline>
-          <Text variant="caption" color="secondary" role="status" data-testid="hr-cycle-sentence">
-            {timeline ? cycleSentence(timeline) : 'Enter whole days within the limits.'}
-          </Text>
+                {timeline ? cycleSentence(timeline) : 'Enter whole days within the limits.'}
+              </Text>
+            </>
+          ) : null}
 
           {error ? <Alert variant="danger">{error}</Alert> : null}
 
@@ -535,7 +580,7 @@ export function HrSettingsForm({ settings, readOnly }: HrSettingsFormProps) {
                 Undo changes
               </Button>
               <Button type="button" variant="solid" onClick={handleSave} loading={save.isPending}>
-                Save working rules
+                {PART_TEXT[part].save}
               </Button>
             </Inline>
           )}
