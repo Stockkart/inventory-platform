@@ -59,13 +59,16 @@ function signIn(permissions: HrPermission[], owner = false) {
   });
 }
 
-function renderSection(): void {
+function renderSection(path = '/') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrap = (node: ReactNode) => (
     <QueryClientProvider client={client}>{node}</QueryClientProvider>
   );
-  const router = createMemoryRouter([{ path: '/', element: wrap(<HrSettingsSection />) }]);
+  const router = createMemoryRouter([{ path: '/', element: wrap(<HrSettingsSection />) }], {
+    initialEntries: [path],
+  });
   render(<RouterProvider router={router} />);
+  return router;
 }
 
 beforeEach(() => {
@@ -99,7 +102,7 @@ describe('HrSettingsSection', () => {
     expect(await screen.findByText('Independence Day')).toBeInTheDocument();
     expect(screen.getByLabelText('Shop opens at')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Sunday' })).toBeDisabled();
-    expect(screen.queryByRole('button', { name: 'Save working rules' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save days and hours' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add holidays' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add leave type' })).not.toBeInTheDocument();
     expect(screen.queryByText('Who can do what in HR')).not.toBeInTheDocument();
@@ -115,7 +118,7 @@ describe('HrSettingsSection', () => {
     const grace = await screen.findByLabelText('Late after (grace minutes)');
     await user.clear(grace);
     await user.type(grace, '20');
-    await user.click(screen.getByRole('button', { name: 'Save working rules' }));
+    await user.click(screen.getByRole('button', { name: 'Save days and hours' }));
 
     await waitFor(() => expect(api.updateSettings).toHaveBeenCalledTimes(1));
     const body = api.updateSettings.mock.calls[0][0];
@@ -126,7 +129,7 @@ describe('HrSettingsSection', () => {
     const user = userEvent.setup();
     signIn(['MANAGE_SETTINGS']);
     api.updateSettings.mockResolvedValue({ ...SETTINGS, payCycleStartDay: 26, revision: 3 });
-    renderSection();
+    renderSection('/?hrSection=payroll');
 
     const day = await screen.findByLabelText('Salary month starts on day');
     expect(day).toHaveValue('1');
@@ -139,7 +142,7 @@ describe('HrSettingsSection', () => {
     await user.clear(day);
     await user.type(day, '29');
     expect(screen.getByText('Enter a day from 1 to 28.')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Save working rules' }));
+    await user.click(screen.getByRole('button', { name: 'Save pay rules' }));
     expect(
       screen.getByText('Salary month start day must be a whole number from 1 to 28'),
     ).toBeInTheDocument();
@@ -153,7 +156,7 @@ describe('HrSettingsSection', () => {
     expect(
       screen.getByText(`This month's salary: ${formatDateRange(cycle.from, cycle.to)}`),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Save working rules' }));
+    await user.click(screen.getByRole('button', { name: 'Save pay rules' }));
     await waitFor(() => expect(api.updateSettings).toHaveBeenCalledTimes(1));
     expect(api.updateSettings.mock.calls[0][0]).toMatchObject({ payCycleStartDay: 26 });
   });
@@ -162,7 +165,7 @@ describe('HrSettingsSection', () => {
     const user = userEvent.setup();
     signIn(['MANAGE_SETTINGS']);
     api.updateSettings.mockResolvedValue({ ...SETTINGS, lockReminderDays: 0, reviewDays: 5 });
-    renderSection();
+    renderSection('/?hrSection=payroll');
 
     const remind = await screen.findByLabelText('Remind before attendance closes');
     const review = screen.getByLabelText('Payroll review window');
@@ -175,7 +178,7 @@ describe('HrSettingsSection', () => {
 
     await user.clear(review);
     await user.type(review, '11');
-    await user.click(screen.getByRole('button', { name: 'Save working rules' }));
+    await user.click(screen.getByRole('button', { name: 'Save pay rules' }));
     expect(screen.getByText('The payroll review must take from 1 to 10 days')).toBeInTheDocument();
     expect(api.updateSettings).not.toHaveBeenCalled();
 
@@ -186,7 +189,7 @@ describe('HrSettingsSection', () => {
     await user.clear(remind);
     await user.type(remind, '0');
     expect(screen.getByTestId('hr-cycle-sentence').textContent).toContain('No reminder.');
-    await user.click(screen.getByRole('button', { name: 'Save working rules' }));
+    await user.click(screen.getByRole('button', { name: 'Save pay rules' }));
     await waitFor(() => expect(api.updateSettings).toHaveBeenCalledTimes(1));
     expect(api.updateSettings.mock.calls[0][0]).toMatchObject({
       lockReminderDays: 0,
@@ -201,27 +204,54 @@ describe('HrSettingsSection', () => {
     signIn(['MANAGE_SETTINGS']);
     const sent = 'The salary month start can be changed only before any payroll is finalised.';
     api.updateSettings.mockRejectedValue(new Error(sent));
-    renderSection();
+    renderSection('/?hrSection=payroll');
 
     const day = await screen.findByLabelText('Salary month starts on day');
     await user.clear(day);
     await user.type(day, '26');
-    await user.click(screen.getByRole('button', { name: 'Save working rules' }));
+    await user.click(screen.getByRole('button', { name: 'Save pay rules' }));
     await waitFor(() => expect(notifyError).toHaveBeenCalledWith(sent));
   });
 
   it('warns before the leave year start changes', async () => {
     const user = userEvent.setup();
     signIn(['MANAGE_SETTINGS']);
-    renderSection();
+    renderSection('/?hrSection=leave');
 
     await user.click(await screen.findByRole('button', { name: 'April' }));
     expect(screen.getByText(/moves every employee's leave balance/)).toBeInTheDocument();
   });
 
+  it('splits the settings into Attendance, Leave and Payroll tabs kept in the URL', async () => {
+    const user = userEvent.setup();
+    signIn(['MANAGE_SETTINGS']);
+    const router = renderSection();
+
+    expect(
+      await screen.findByRole('tab', { name: 'Attendance', selected: true }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Shop opens at')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Salary month starts on day')).not.toBeInTheDocument();
+    // no Roles tab for anyone but the owner
+    expect(screen.queryByRole('tab', { name: 'Roles' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Payroll' }));
+    expect(screen.getByLabelText('Salary month starts on day')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Salary structure' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'PF, ESI and professional tax' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText('Shop opens at')).not.toBeInTheDocument();
+    expect(router.state.location.search).toBe('?hrSection=payroll');
+
+    await user.click(screen.getByRole('tab', { name: 'Leave' }));
+    expect(screen.getByRole('button', { name: 'Save leave year' })).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?hrSection=leave');
+  });
+
   it('shows the role grid to the owner', async () => {
     signIn(['MANAGE_SETTINGS'], true);
-    renderSection();
+    renderSection('/?hrSection=roles');
     expect(await screen.findByText('Who can do what in HR')).toBeInTheDocument();
     expect(await screen.findByRole('checkbox', { name: 'Run payroll, Admin' })).toBeInTheDocument();
   });
