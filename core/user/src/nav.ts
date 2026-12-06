@@ -40,6 +40,7 @@ export const userMarketingNav: NavContribution = {
   groupId: 'marketing',
   label: 'Marketing',
   icon: 'megaphone',
+  requiresFeature: 'MARKETING',
   items: [
     {
       path: '/dashboard/whatsapp-marketing',
