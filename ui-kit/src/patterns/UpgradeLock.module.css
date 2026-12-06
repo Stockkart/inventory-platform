@@ -3,8 +3,8 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background: var(--sk-color-premium, #d9f24a);
-  color: var(--sk-color-on-premium, #1e293b);
+  background: var(--sk-color-premium);
+  color: var(--sk-color-on-premium);
 }
 
 .crownSm {
@@ -35,7 +35,7 @@
   background: var(--sk-color-bg-elevated);
   border: 1px solid var(--sk-color-border-default);
   border-radius: var(--sk-radius-lg, 16px);
-  box-shadow: 0 1px 3px var(--sk-color-shadow, rgba(15, 23, 42, 0.08));
+  box-shadow: 0 1px 3px var(--sk-color-shadow);
 }
 
 .title {
