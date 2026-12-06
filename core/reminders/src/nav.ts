@@ -5,6 +5,7 @@ export const remindersNav: NavContribution = {
   groupId: 'reminders-alerts',
   label: 'Reminders & Alerts',
   icon: 'calendar',
+  requiresFeature: 'LOW_STOCK_NOTIFICATION',
   items: [
     { path: '/dashboard/reminders', label: 'Reminder', icon: 'calendar' },
     {
