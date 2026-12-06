@@ -1,7 +1,10 @@
 import type { NavContribution, NavContributionItem } from './types';
 import type { NavIconName } from './nav-icon-name';
 
-export type DashboardMenuItem = NavContributionItem;
+export type DashboardMenuItem = NavContributionItem & {
+  /** Set by the shell when the shop's plan lacks `requiresFeature`: shown with a crown. */
+  planLocked?: boolean;
+};
 
 export type DashboardMenuGroup = {
   id: string;

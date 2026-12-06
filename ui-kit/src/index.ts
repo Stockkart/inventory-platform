@@ -326,6 +326,10 @@ export {
   type CalculatorKey,
   type CalculatorPanelProps,
   type CalculatorTapeRow,
+  PremiumCrown,
+  UpgradeLock,
+  type PremiumCrownProps,
+  type UpgradeLockProps,
 } from './patterns';
 
 // Hooks

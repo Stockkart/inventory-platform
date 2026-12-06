@@ -39,6 +39,7 @@ import {
   navItemLabelClassName,
   navSubListClassName,
   PopoverPanel,
+  PremiumCrown,
   shellChrome,
   Stack,
   Text,
@@ -47,6 +48,7 @@ import {
 } from '@inventory-platform/ui-kit';
 import { ToastProvider } from './ToastProvider';
 import { getDashboardMenuGroupsWithCapabilities } from './capabilityNav';
+import { lockedPlanFeatureForPath } from './planEntitlementNav';
 import { CommandPalette } from './CommandPalette';
 import { KeyboardShortcutsModal } from './KeyboardShortcutsModal';
 import {
@@ -183,6 +185,7 @@ export function DashboardLayout({
   verticalPlugin = null,
   baseMenuGroups,
   planEntitlements = null,
+  renderPlanLocked,
   useDomainNotifications = useNoDomainNotifications,
 }: DashboardLayoutProps) {
   const location = useLocation();
@@ -310,6 +313,14 @@ export function DashboardLayout({
         planEntitlements,
       ),
     [baseMenuGroups, user?.role, shopCapabilities, shopAccess, verticalPlugin, planEntitlements],
+  );
+
+  // A screen the plan lacks stays reachable from the menu; its page is replaced by the upgrade
+  // screen, so it never asks the API and shows a refusal.
+  const lockedFeature = lockedPlanFeatureForPath(
+    baseMenuGroups,
+    location.pathname,
+    planEntitlements,
   );
 
   const navRowsForPalette = useMemo(
@@ -849,6 +860,12 @@ export function DashboardLayout({
                               <Text as="span" variant="micro" className={navItemLabelClassName}>
                                 {item.label}
                               </Text>
+                              {item.planLocked ? (
+                                <PremiumCrown
+                                  label="Upgrade to unlock"
+                                  className={shellChrome.navItemCrown}
+                                />
+                              ) : null}
                             </Link>
                           ))}
                         </Box>
@@ -862,12 +879,15 @@ export function DashboardLayout({
                     <Link
                       key={item.path}
                       to={item.path}
-                      title={item.label}
+                      title={item.planLocked ? `${item.label} (upgrade to unlock)` : item.label}
                       className={navItemCollapsedClassName(item.path === activeNavPath)}
                     >
                       <Box as="span" className={navItemIconClassName(false, true)}>
                         <NavIcon name={item.icon} size="sm" />
                       </Box>
+                      {item.planLocked ? (
+                        <PremiumCrown className={shellChrome.navItemCrownCollapsed} />
+                      ) : null}
                     </Link>
                   ))}
                 </Stack>
@@ -1290,7 +1310,7 @@ export function DashboardLayout({
           }}
         >
           <UpdateNotice />
-          {children}
+          {lockedFeature && renderPlanLocked ? renderPlanLocked(lockedFeature) : children}
         </Box>
       </AppShell>
 

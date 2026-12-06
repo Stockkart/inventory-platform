@@ -12,7 +12,7 @@ import type {
 import { resolveSellPath } from '@inventory-platform/routing';
 import { isCustomerReturnEnabled, isVendorReturnEnabled } from '@inventory-platform/routing';
 import { filterDashboardMenuGroupsByAccess } from './accessNav';
-import { filterMenuGroupsByEntitlements } from './planEntitlementNav';
+import { markPlanLockedMenuGroups } from './planEntitlementNav';
 
 export { isCustomerReturnEnabled, isVendorReturnEnabled };
 
@@ -122,7 +122,10 @@ function mergeMenuListProductNav(
 
 export { resolveSellPath };
 
-/** Vertical capability, shop access and plan entitlements must all allow an item. */
+/**
+ * Vertical capability and shop access must allow an item. Plan entitlements never remove one:
+ * items the plan lacks are kept and marked `planLocked`.
+ */
 export function getDashboardMenuGroupsWithCapabilities(
   baseMenuGroups: DashboardMenuGroup[],
   role: string | undefined,
@@ -139,7 +142,7 @@ export function getDashboardMenuGroupsWithCapabilities(
     groups = mergeMenuListProductNav(baseMenuGroups, capItems);
   }
 
-  return filterMenuGroupsByEntitlements(
+  return markPlanLockedMenuGroups(
     filterDashboardMenuGroupsByAccess(filterReturnsGroup(groups, capabilities), access, role),
     entitlements,
   );

@@ -207,6 +207,25 @@
   color: inherit !important;
 }
 
+/* Crown after a nav label whose screen the plan lacks (PremiumCrown). */
+.navItemCrown {
+  margin-left: auto;
+}
+
+/* Collapsed rail: the crown sits on the icon's top-right corner. */
+.navLinkCollapsed {
+  position: relative;
+}
+
+.navItemCrownCollapsed {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+
 /* Accordion section — calm, slightly stronger than links */
 .navGroup {
   display: flex;

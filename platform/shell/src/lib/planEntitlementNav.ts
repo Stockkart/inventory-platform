@@ -18,26 +18,30 @@ export function planFeatureForPath(groups: DashboardMenuGroup[], path: string): 
   return null;
 }
 
-export function isPathEntitled(
+/** The plan feature that locks `path` for this shop, or null when the path is open to it. */
+export function lockedPlanFeatureForPath(
   groups: DashboardMenuGroup[],
   path: string,
   entitlements: PlanEntitlementsView | null | undefined,
-): boolean {
+): string | null {
   const feature = planFeatureForPath(groups, path);
-  return feature == null || isPlanFeatureEnabled(entitlements, feature);
+  return feature != null && !isPlanFeatureEnabled(entitlements, feature) ? feature : null;
 }
 
-/** Drops nav items whose plan feature is off, then groups left empty. */
-export function filterMenuGroupsByEntitlements(
+/**
+ * Marks nav items whose plan feature is off with `planLocked`. Nothing is hidden: a locked item
+ * stays in the menu with a crown and opens the upgrade screen.
+ */
+export function markPlanLockedMenuGroups(
   groups: DashboardMenuGroup[],
   entitlements: PlanEntitlementsView | null | undefined,
 ): DashboardMenuGroup[] {
-  return groups
-    .map((group) => ({
-      ...group,
-      items: group.items.filter(
-        (item) => !item.requiresFeature || isPlanFeatureEnabled(entitlements, item.requiresFeature),
-      ),
-    }))
-    .filter((group) => group.items.length > 0);
+  return groups.map((group) => ({
+    ...group,
+    items: group.items.map((item) =>
+      item.requiresFeature && !isPlanFeatureEnabled(entitlements, item.requiresFeature)
+        ? { ...item, planLocked: true }
+        : item,
+    ),
+  }));
 }

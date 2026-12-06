@@ -34,12 +34,12 @@ A theme is a **mode** (Light, Dark, System) and an **accent** (Navy, Teal, Indig
 
 ## Layers
 
-| Layer       | Location                                     | Examples                                                                                                                                                                       |
-| ----------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Tokens      | `theme/`, `tokens/`                          | `--sk-*` CSS variables                                                                                                                                                         |
-| Primitives  | `forms/`, `layout/`, `feedback/`, `overlay/` | `Button`, `Box`, `Alert`, `Drawer`, `FloatingPanel`                                                                                                                            |
-| Patterns    | `patterns/`                                  | `PageHeader`, `PaginationBar`, `AppShell`, `CalculatorPanel`, `ComparisonTable` (plan feature grid, pinned label column), `SaleBanner` (scrolling sale strip, no close button) |
-| Chrome maps | `patterns/*Chrome*`                          | CSS module class bags for domains                                                                                                                                              |
+| Layer       | Location                                     | Examples                                                                                                                                                                                                                                                               |
+| ----------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tokens      | `theme/`, `tokens/`                          | `--sk-*` CSS variables                                                                                                                                                                                                                                                 |
+| Primitives  | `forms/`, `layout/`, `feedback/`, `overlay/` | `Button`, `Box`, `Alert`, `Drawer`, `FloatingPanel`                                                                                                                                                                                                                    |
+| Patterns    | `patterns/`                                  | `PageHeader`, `PaginationBar`, `AppShell`, `CalculatorPanel`, `ComparisonTable` (plan feature grid, pinned label column), `SaleBanner` (scrolling sale strip, no close button), `UpgradeLock` + `PremiumCrown` (screen a plan lacks; lime crown, `--sk-color-premium`) |
+| Chrome maps | `patterns/*Chrome*`                          | CSS module class bags for domains                                                                                                                                                                                                                                      |
 
 Dense grids with shop-set column layouts use `GridColGroup` + `denseDataGrid.tableFixed` (fixed
 widths, sideways scroll), `ResizableHeaderCell` (drag or arrow-key resize, optional drag-to-reorder)
