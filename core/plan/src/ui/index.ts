@@ -9,4 +9,6 @@ export { PlanCarousel } from './PlanCarousel';
 export { PlanComparisonTable } from './PlanComparisonTable';
 export type { PlanComparisonTableProps } from './PlanComparisonTable';
 export { CTA } from './CTA';
+export { PlanLockedScreen } from './PlanLockedScreen';
+export type { PlanLockedScreenProps } from './PlanLockedScreen';
 export { Footer } from './Footer';

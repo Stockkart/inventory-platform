@@ -9,6 +9,7 @@ export { PlanStatusPage } from './pages/PlanStatusPage';
 export { PlanPaymentPage } from './pages/PlanPaymentPage';
 export { ReferralsPage } from './pages/ReferralsPage';
 export { PlanGrid, buildPlanFeatures } from './ui/PlanGrid';
+export { PlanLockedScreen, type PlanLockedScreenProps } from './ui/PlanLockedScreen';
 export { CampaignBanner, type CampaignBannerProps } from './campaign';
 export { readEntitlementError, type EntitlementDenial } from './entitlements';
 export { Header, Hero, Stats, Features, Pricing, PlanCarousel, CTA, Footer } from './ui';

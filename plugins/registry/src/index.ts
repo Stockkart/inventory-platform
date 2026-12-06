@@ -40,10 +40,11 @@ export async function loadVerticalPluginRoutes(
 
 export { useVerticalPluginStore } from './useVerticalPluginStore';
 /**
- * Plan entitlements for the dashboard layout's nav filter and route guard. Re-exported here
- * because the app may not import domain packages, and the shell takes the data as props.
+ * Plan entitlements for the dashboard layout's locked nav items, and the screen it shows in place
+ * of a locked one. Re-exported here because the app may not import domain packages, and the
+ * shell takes both as props.
  */
-export { useShopEntitlementsQuery } from '@inventory-platform/plan';
+export { useShopEntitlementsQuery, PlanLockedScreen } from '@inventory-platform/plan';
 export { useComposedHeaderNotifications } from './header-notifications';
 export { registerComposedProfileTabs, BARCODE_LABELS_PROFILE_TAB_ID } from './profile-tabs';
 export { loadSellSurfaceComponent, resolveSellPath } from './sell-surface';

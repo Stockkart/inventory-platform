@@ -204,3 +204,9 @@ export {
   type CalculatorPanelProps,
   type CalculatorTapeRow,
 } from './CalculatorPanel';
+export {
+  PremiumCrown,
+  UpgradeLock,
+  type PremiumCrownProps,
+  type UpgradeLockProps,
+} from './UpgradeLock';

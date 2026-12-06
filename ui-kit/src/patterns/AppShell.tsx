@@ -103,6 +103,8 @@ export const navItemLabelClassName = styles.navItemLabel;
 
 export const shellChrome = {
   mobileMenuFab: styles.mobileMenuFab,
+  navItemCrown: styles.navItemCrown,
+  navItemCrownCollapsed: styles.navItemCrownCollapsed,
   sidebarHeader: styles.sidebarHeader,
   sidebarHeaderCollapsed: styles.sidebarHeaderCollapsed,
   sidebarBrandLink: styles.sidebarBrandLink,

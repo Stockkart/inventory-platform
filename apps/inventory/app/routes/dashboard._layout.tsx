@@ -6,6 +6,7 @@ import type { DashboardLayoutProps } from '@inventory-platform/shell/types';
 import {
   COMPOSED_DASHBOARD_MENU_GROUPS,
   registerComposedProfileTabs,
+  PlanLockedScreen,
   useShopEntitlementsQuery,
   useComposedHeaderNotifications,
   useVerticalPluginStore,
@@ -17,16 +18,17 @@ import { Outlet } from 'react-router';
 registerComposedProfileTabs();
 
 export default function DashboardLayoutRoute() {
-  // Server state from TanStack Query; the shell only filters nav and guards routes with it.
+  // Server state from TanStack Query; the shell marks locked nav items and screens with it.
   const { data: planEntitlements } = useShopEntitlementsQuery();
   return (
-    <DashboardRouteGuard
-      menuGroups={COMPOSED_DASHBOARD_MENU_GROUPS}
-      planEntitlements={planEntitlements}
-    >
+    <DashboardRouteGuard>
       <DashboardLayoutShell planEntitlements={planEntitlements ?? null} />
     </DashboardRouteGuard>
   );
+}
+
+function renderPlanLocked(feature: string) {
+  return <PlanLockedScreen feature={feature} />;
 }
 
 function DashboardLayoutShell({
@@ -57,6 +59,7 @@ function DashboardLayoutShell({
         verticalPlugin={verticalPlugin ?? null}
         baseMenuGroups={COMPOSED_DASHBOARD_MENU_GROUPS}
         planEntitlements={planEntitlements}
+        renderPlanLocked={renderPlanLocked}
         useDomainNotifications={useComposedHeaderNotifications}
       >
         <Outlet />

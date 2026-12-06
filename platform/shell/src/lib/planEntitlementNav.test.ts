@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { NavContribution } from '@inventory-platform/routing';
 import { mergeNavContributions } from '@inventory-platform/routing';
 import {
-  filterMenuGroupsByEntitlements,
-  isPathEntitled,
+  lockedPlanFeatureForPath,
+  markPlanLockedMenuGroups,
   planFeatureForPath,
 } from './planEntitlementNav';
 
@@ -61,27 +61,40 @@ describe('planFeatureForPath', () => {
   });
 });
 
-describe('isPathEntitled', () => {
-  it('blocks gated paths the plan lacks only when enforcing', () => {
-    expect(isPathEntitled(groups, '/dashboard/accounting/ledger', enforcing)).toBe(false);
-    expect(isPathEntitled(groups, '/dashboard/credit', enforcing)).toBe(true);
-    expect(isPathEntitled(groups, '/dashboard/overview', enforcing)).toBe(true);
-    expect(isPathEntitled(groups, '/dashboard/accounting', null)).toBe(true);
+describe('lockedPlanFeatureForPath', () => {
+  it('names the missing feature only when enforcing', () => {
+    expect(lockedPlanFeatureForPath(groups, '/dashboard/accounting/ledger', enforcing)).toBe(
+      'ACCOUNTING',
+    );
+    expect(lockedPlanFeatureForPath(groups, '/dashboard/barcodes', enforcing)).toBe(
+      'BARCODE_GENERATOR',
+    );
+    expect(lockedPlanFeatureForPath(groups, '/dashboard/credit', enforcing)).toBeNull();
+    expect(lockedPlanFeatureForPath(groups, '/dashboard/overview', enforcing)).toBeNull();
+    expect(lockedPlanFeatureForPath(groups, '/dashboard/accounting', null)).toBeNull();
+    expect(
+      lockedPlanFeatureForPath(groups, '/dashboard/accounting', {
+        enforcement: 'LOG_ONLY',
+        features: [],
+      }),
+    ).toBeNull();
   });
 });
 
-describe('filterMenuGroupsByEntitlements', () => {
-  it('drops items the plan lacks and empty groups', () => {
-    const filtered = filterMenuGroupsByEntitlements(groups, enforcing);
-    expect(filtered.map((g) => g.id)).toEqual(['products', 'credit']);
-    expect(filtered[0]?.items.map((i) => i.path)).toEqual(['/dashboard/product-search']);
+describe('markPlanLockedMenuGroups', () => {
+  it('keeps every group and item, marking the ones the plan lacks', () => {
+    const marked = markPlanLockedMenuGroups(groups, enforcing);
+    expect(marked.map((g) => g.id)).toEqual(['products', 'credit', 'accounting']);
+    const locked = marked.flatMap((g) => g.items.filter((i) => i.planLocked).map((i) => i.path));
+    expect(locked).toEqual([
+      '/dashboard/barcodes',
+      '/dashboard/accounting',
+      '/dashboard/accounting/ledger',
+    ]);
   });
 
-  it('keeps everything when the backend is not enforcing', () => {
-    const filtered = filterMenuGroupsByEntitlements(groups, {
-      enforcement: 'LOG_ONLY',
-      features: [],
-    });
-    expect(filtered).toEqual(groups);
+  it('marks nothing when the backend is not enforcing', () => {
+    const marked = markPlanLockedMenuGroups(groups, { enforcement: 'LOG_ONLY', features: [] });
+    expect(marked).toEqual(groups);
   });
 });
