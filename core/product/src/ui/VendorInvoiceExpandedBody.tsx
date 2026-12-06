@@ -1,10 +1,12 @@
 import { useMemo } from 'react';
 import type {
   AmendVendorPurchaseInvoicePayload,
+  ChargeGst,
   InventoryItem,
   VendorPurchaseInvoiceDetail,
 } from '@inventory-platform/product/types';
 import { AmendInvoiceHeaderForm } from './AmendInvoiceHeaderForm';
+import { chargeGstLabel } from '../lib/chargeGst';
 import {
   Alert,
   Badge,
@@ -30,6 +32,13 @@ function formatMoney(n: number | null | undefined): string {
     currency: 'INR',
     maximumFractionDigits: 2,
   }).format(n);
+}
+
+/** A charge and, when it carried GST, how ("₹500.00 · At the items' rates"). */
+function chargeWithGst(amount: number | null | undefined, gst: ChargeGst | null | undefined) {
+  const money = formatMoney(amount);
+  if (!amount || !gst || gst.mode === 'NONE') return money;
+  return `${money} · ${chargeGstLabel(gst)}`;
 }
 
 function formatDate(iso: string | null | undefined): string {
@@ -93,8 +102,11 @@ export function VendorInvoiceExpandedBody({
     () => [
       { label: 'Line subtotal', value: formatMoney(detail.lineSubTotal) },
       { label: 'Tax total', value: formatMoney(detail.taxTotal) },
-      { label: 'Shipping', value: formatMoney(detail.shippingCharge) },
-      { label: 'Other charges', value: formatMoney(detail.otherCharges) },
+      { label: 'Shipping', value: chargeWithGst(detail.shippingCharge, detail.shippingGst) },
+      { label: 'Other charges', value: chargeWithGst(detail.otherCharges, detail.otherChargesGst) },
+      ...((detail.chargesTax ?? 0) > 0
+        ? [{ label: 'GST on charges', value: formatMoney(detail.chargesTax) }]
+        : []),
       { label: 'Overall discount', value: formatMoney(detail.overallDiscount) },
       { label: 'Round off', value: formatMoney(detail.roundOff) },
       { label: 'Invoice total', value: formatMoney(detail.invoiceTotal) },

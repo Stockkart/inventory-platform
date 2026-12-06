@@ -56,6 +56,8 @@ export {
   Switch,
   FormField,
   FormRow,
+  InputGroup,
+  inputGroupClasses,
   type ButtonProps,
   type IconButtonProps,
   type LinkProps,
@@ -71,6 +73,7 @@ export {
   type FormFieldProps,
   type LegacyFormFieldProps,
   type FormFieldWrapperProps,
+  type InputGroupProps,
 } from './forms';
 
 // Feedback — Layer 3

@@ -22,3 +22,4 @@ export {
   type FormFieldWrapperProps,
 } from './FormField';
 export { FormRow } from './FormRow';
+export { InputGroup, inputGroupClasses, type InputGroupProps } from './InputGroup';

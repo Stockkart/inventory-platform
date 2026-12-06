@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type {
   AmendVendorPurchaseInvoicePayload,
+  ChargeGst,
   InvoiceHeaderFigures,
   PurchaseTaxTreatment,
   VendorPurchaseInvoiceDetail,
@@ -12,6 +13,7 @@ import {
   Grid,
   Inline,
   Input,
+  InputGroup,
   Select,
   Stack,
   Table,
@@ -21,9 +23,12 @@ import {
   TableHeaderCell,
   TableRow,
   Text,
+  inputGroupClasses,
   surfaceChrome,
 } from '@inventory-platform/ui-kit';
 import { useInvoiceAmendmentPreviewQuery } from '../queries/hooks';
+import { chargeGstLabel } from '../lib/chargeGst';
+import { ChargeGstSelect } from './ChargeGstSelect';
 
 /**
  * Corrects an invoice header against the paper bill.
@@ -73,6 +78,13 @@ const ROWS: {
   { field: 'overallDiscount', label: 'Bill discount', show: (f) => money(f.overallDiscount) },
   { field: 'roundOff', label: 'Round off', show: (f) => money(f.roundOff) },
   { field: 'lineSubTotal', label: 'Line subtotal', show: (f) => money(f.lineSubTotal) },
+  { field: 'shippingGst', label: 'GST on shipping', show: (f) => chargeGstLabel(f.shippingGst) },
+  {
+    field: 'otherChargesGst',
+    label: 'GST on other charges',
+    show: (f) => chargeGstLabel(f.otherChargesGst),
+  },
+  { field: 'chargesTax', label: 'GST on charges', show: (f) => money(f.chargesTax ?? 0) },
   { field: 'taxTotal', label: 'Tax total', show: (f) => money(f.taxTotal) },
   { field: 'invoiceTotal', label: 'Invoice total', show: (f) => money(f.invoiceTotal) },
 ];
@@ -84,6 +96,9 @@ export function AmendInvoiceHeaderForm({ detail, onAmend, busy }: AmendInvoiceHe
   const [taxTreatment, setTaxTreatment] = useState<PurchaseTaxTreatment | ''>(
     detail.taxTreatment ?? '',
   );
+  // Null until changed, so an untouched choice is not sent as a correction.
+  const [shippingGst, setShippingGst] = useState<ChargeGst | null>(null);
+  const [otherChargesGst, setOtherChargesGst] = useState<ChargeGst | null>(null);
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -92,9 +107,11 @@ export function AmendInvoiceHeaderForm({ detail, onAmend, busy }: AmendInvoiceHe
       overallDiscount: numberOrUndefined(overallDiscount),
       roundOff: numberOrUndefined(roundOff),
       taxTreatment: taxTreatment || undefined,
+      shippingGst: shippingGst ?? undefined,
+      otherChargesGst: otherChargesGst ?? undefined,
       reason: '',
     }),
-    [overallDiscount, roundOff, taxTreatment],
+    [overallDiscount, roundOff, taxTreatment, shippingGst, otherChargesGst],
   );
   const preview = useInvoiceAmendmentPreviewQuery(detail.id, changes, open).data;
   const changed = new Set(preview?.changedFields ?? []);
@@ -172,6 +189,54 @@ export function AmendInvoiceHeaderForm({ detail, onAmend, busy }: AmendInvoiceHe
             <option value="INCLUSIVE">GST is already included in the price</option>
           </Select>
         </FormField>
+        {(detail.shippingCharge ?? 0) > 0 ? (
+          <FormField
+            label="Shipping / delivery"
+            htmlFor="amendShippingGst"
+            hint="The amount stays; pick how GST was charged on it"
+          >
+            <InputGroup>
+              <Input
+                aria-label="Shipping / delivery amount"
+                value={money(detail.shippingCharge)}
+                readOnly
+                className={inputGroupClasses.main}
+              />
+              <ChargeGstSelect
+                id="amendShippingGst"
+                aria-label="GST on shipping"
+                value={shippingGst ?? detail.shippingGst ?? null}
+                onChange={(v) => setShippingGst(v ?? { mode: 'NONE' })}
+                disabled={busy}
+                className={inputGroupClasses.addon}
+              />
+            </InputGroup>
+          </FormField>
+        ) : null}
+        {(detail.otherCharges ?? 0) > 0 ? (
+          <FormField
+            label="Other charges"
+            htmlFor="amendOtherChargesGst"
+            hint="The amount stays; pick how GST was charged on it"
+          >
+            <InputGroup>
+              <Input
+                aria-label="Other charges amount"
+                value={money(detail.otherCharges)}
+                readOnly
+                className={inputGroupClasses.main}
+              />
+              <ChargeGstSelect
+                id="amendOtherChargesGst"
+                aria-label="GST on other charges"
+                value={otherChargesGst ?? detail.otherChargesGst ?? null}
+                onChange={(v) => setOtherChargesGst(v ?? { mode: 'NONE' })}
+                disabled={busy}
+                className={inputGroupClasses.addon}
+              />
+            </InputGroup>
+          </FormField>
+        ) : null}
       </Grid>
 
       {preview ? (

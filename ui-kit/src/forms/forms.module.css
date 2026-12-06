@@ -144,6 +144,75 @@
   align-items: start;
 }
 
+/*
+ * InputGroup: one field-shaped box holding an input and a trailing control (a Select, a unit,
+ * a button) side by side. The box carries the border and focus ring; the controls inside lose
+ * theirs so the whole reads as a single field.
+ */
+.inputGroup {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  min-height: 2.5rem;
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-md);
+  background: var(--sk-color-bg-elevated);
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.inputGroup:focus-within {
+  border-color: var(--sk-color-accent);
+  box-shadow: 0 0 0 3px var(--sk-color-focus-ring);
+}
+
+.inputGroupError {
+  border-color: var(--sk-color-danger);
+}
+
+.inputGroup > .control {
+  min-height: calc(2.5rem - 2px);
+  border: none;
+  border-radius: 0;
+  /* Colour only: a Select keeps its arrow (drawn with background-image). */
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.inputGroup > .control:focus {
+  border: none;
+  box-shadow: none;
+}
+
+.inputGroup > .control:first-child {
+  border-radius: calc(var(--sk-radius-md) - 1px) 0 0 calc(var(--sk-radius-md) - 1px);
+}
+
+.inputGroup > .control:last-child {
+  border-radius: 0 calc(var(--sk-radius-md) - 1px) calc(var(--sk-radius-md) - 1px) 0;
+}
+
+.inputGroupMain {
+  flex: 1 1 4rem;
+  min-width: 4rem;
+}
+
+/* The trailing control: as wide as its text, divided from the amount by a hairline. Always beside
+   the amount; in a narrow column it gives way first and its text ellipsizes. */
+.inputGroup > .inputGroupAddon {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 3.5rem;
+  max-width: 60%;
+  border-left: 1px solid var(--sk-color-border-default);
+  color: var(--sk-color-text-secondary);
+  font-size: 0.9rem;
+}
+
+.inputGroup > .inputGroupAddon:hover:not(:disabled) {
+  border-left-color: var(--sk-color-border-default);
+}
+
 .formActions {
   display: flex;
   justify-content: flex-end;
