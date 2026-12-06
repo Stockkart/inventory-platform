@@ -241,6 +241,16 @@ export interface Gstr1ReportResponse {
   'hsn(b2b)': Gstr1HsnTab;
   'hsn(b2c)': Gstr1HsnTab;
   docs: Gstr1DocsTab;
+  /** Lines filed under a blank or invalid HSN; the portal rejects them. Older APIs omit it. */
+  hsnIssues?: Gstr1HsnIssue[];
+}
+
+export interface Gstr1HsnIssue {
+  /** Invoice or credit note number. */
+  documentNo: string;
+  itemName: string;
+  /** The stored code; null when there is none. */
+  hsn: string | null;
 }
 
 // GSTR-2 types (inward supplies)

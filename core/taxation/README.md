@@ -20,6 +20,12 @@ GST reporting surfaces: GSTR-1, GSTR-2, GSTR-3B tabs and downloads.
 
 `api/` · `queries/` · `pages/` · `ui/` · `routes.ts` · `nav.ts`
 
+## HSN check
+
+`GET /taxation/gstr1` returns `hsnIssues`: every line the return would file under a blank or
+invalid HSN. `HsnIssuesAlert` (`ui/`) lists them above the GSTR-1 tabs, so the product's HSN is
+fixed before the Excel or offline JSON is downloaded. Older APIs omit the field and nothing shows.
+
 ## Related
 
 - `@inventory-platform/api-client`
