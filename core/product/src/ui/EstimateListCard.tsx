@@ -279,6 +279,7 @@ export function EstimateListCard({
                   cgstAmount={detailQuery.data?.cgstAmount}
                   taxTotal={detailQuery.data?.taxTotal}
                   grandTotal={detailQuery.data?.grandTotal}
+                  charges={detailQuery.data}
                 />
               </>
             )}

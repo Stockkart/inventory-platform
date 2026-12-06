@@ -1063,7 +1063,7 @@ export interface SaleTaxSummary {
   lines?: SaleLineTax[] | null;
 }
 
-export interface CheckoutResponse {
+export interface CheckoutResponse extends SaleChargesFields {
   invoiceId: string;
   invoiceNo: string;
   businessType: string;
@@ -1091,8 +1091,38 @@ export interface CheckoutResponse {
   creditEntryId?: string | null;
 }
 
+/** Where a sale's charge-GST choice came from: this bill, the shop's memory, or the default. */
+export type SaleChargeGstSource = 'STATED' | 'SHOP' | 'DEFAULT';
+
+/**
+ * Charges the shop adds to a sale bill (delivery, other) and how GST is charged on them. Amounts
+ * are before GST; `chargesTax` is their GST, already inside `taxTotal` and the heads.
+ */
+export interface SaleChargesFields {
+  deliveryCharge?: number | null;
+  otherCharges?: number | null;
+  deliveryChargeGst?: ChargeGst | null;
+  otherChargesGst?: ChargeGst | null;
+  deliveryChargeGstSource?: SaleChargeGstSource | null;
+  otherChargesGstSource?: SaleChargeGstSource | null;
+  chargesTax?: number | null;
+  /** False when the bill carries no GST at all (shop without GSTIN, tax-free billing mode). */
+  taxApplicable?: boolean | null;
+}
+
+/** Sets the charges on an open bill; a field left out keeps what the bill has, 0 removes it. */
+export interface UpdateCartChargesDto {
+  purchaseId: string;
+  deliveryCharge?: number;
+  otherCharges?: number;
+  deliveryChargeGst?: ChargeGst;
+  otherChargesGst?: ChargeGst;
+  clearDeliveryChargeGst?: boolean;
+  clearOtherChargesGst?: boolean;
+}
+
 // Cart types
-export interface CartResponse {
+export interface CartResponse extends SaleChargesFields {
   purchaseId: string;
   invoiceId: string;
   invoiceNo: string;
@@ -1258,7 +1288,7 @@ export interface UpdateCartStatusDto {
 }
 
 // Purchase History types
-export interface Purchase {
+export interface Purchase extends SaleChargesFields {
   purchaseId: string;
   invoiceId: string;
   invoiceNo: string;

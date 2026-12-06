@@ -5,6 +5,7 @@ import type {
   CartResponse,
   CreateQuotationDto,
   QuotationListResponse,
+  UpdateCartChargesDto,
   UpdateCartStatusDto,
 } from '@inventory-platform/product/types';
 import type { ApiResponse } from '@inventory-platform/contracts';
@@ -46,6 +47,12 @@ export const cartApi = {
 
   add: async (data: AddToCartDto): Promise<CartResponse> => {
     const response = await apiClient.post<ApiResponse<CartResponse>>(CART_ENDPOINTS.ADD, data);
+    return response.data;
+  },
+
+  /** Delivery / other charges on an open bill, with how GST is charged on them. */
+  updateCharges: async (data: UpdateCartChargesDto): Promise<CartResponse> => {
+    const response = await apiClient.put<ApiResponse<CartResponse>>(CART_ENDPOINTS.CHARGES, data);
     return response.data;
   },
 

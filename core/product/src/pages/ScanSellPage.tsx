@@ -210,6 +210,7 @@ import {
   shouldShowCustomerHistorySubrow,
   PrintInvoiceModal,
   PendingCustomerSellFlow,
+  SaleChargesFields,
 } from '../ui';
 import { CustomerSearchPanel } from '../ui/CustomerSearchPanel';
 import { ScanSellQuotationStack } from '../ui/ScanSellQuotationStack';
@@ -4690,6 +4691,17 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                               }
                             />
                           )}
+                        {cartData?.purchaseId ? (
+                          <SaleChargesFields
+                            key={cartData.purchaseId}
+                            purchaseId={cartData.purchaseId}
+                            bill={cartData}
+                            onSaved={setCartData}
+                            onError={notifyError}
+                            disabled={isUpdatingCart}
+                            stacked
+                          />
+                        ) : null}
                         {cartBillingMode === 'REGULAR' &&
                           ((cartData?.taxTotal ?? 0) !== 0 ||
                             (cartData?.sgstAmount ?? 0) !== 0 ||
@@ -4708,7 +4720,16 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                         {((cartData?.taxTotal ?? 0) !== 0 ||
                           (cartData?.sgstAmount ?? 0) !== 0 ||
                           (cartData?.cgstAmount ?? 0) !== 0) && (
-                          <SummaryRow label="Total Tax" value={`₹${calculateTax().toFixed(2)}`} />
+                          <SummaryRow
+                            label={
+                              (cartData?.chargesTax ?? 0) > 0
+                                ? `Total Tax (incl. ₹${(cartData?.chargesTax ?? 0).toFixed(
+                                    2,
+                                  )} on charges)`
+                                : 'Total Tax'
+                            }
+                            value={`₹${calculateTax().toFixed(2)}`}
+                          />
                         )}
                         <SummaryRow label="Total" value={`₹${calculateTotal().toFixed(2)}`} total />
                       </>

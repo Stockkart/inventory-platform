@@ -46,6 +46,8 @@ export { AmendInvoiceHeaderForm } from './AmendInvoiceHeaderForm';
 export { ChargeGstSelect } from './ChargeGstSelect';
 export type { ChargeGstSelectProps } from './ChargeGstSelect';
 export { ChargeAmountField } from './ChargeAmountField';
+export { SaleChargesFields } from './SaleChargesFields';
+export type { SaleChargesFieldsProps } from './SaleChargesFields';
 export type { ChargeAmountFieldProps } from './ChargeAmountField';
 export { HsnGstRateSelect } from './HsnGstRateSelect';
 export type { HsnGstRateSelectProps } from './HsnGstRateSelect';
