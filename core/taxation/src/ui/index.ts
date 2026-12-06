@@ -11,3 +11,4 @@ export {
   type GstrSummaryGridProps,
 } from './GstrSummaryGrid';
 export { formatCurrency, formatDate, getDefaultPeriod } from './gstrFormat';
+export { HsnIssuesAlert, type HsnIssuesAlertProps } from './HsnIssuesAlert';

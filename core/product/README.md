@@ -121,6 +121,9 @@ Product Search and Scan & Sell call `POST /inventory/search` (`inventoryApi.sear
   (`useHsnGstRatesQuery`). Picking one fills CGST and SGST with the halves the server sends;
   both stay editable, and a rate typed by hand shows as "Custom". Used in the stock-in grid and
   the product detail form.
+- **HSN box.** The stock-in grid and the product detail form keep only digits, at most 8
+  (`lib/hsnInput`). The API requires a 4, 6 or 8 digit HSN on every GST (non-BASIC) item and
+  refuses to blank one, and its message is shown as is (inventory-api `feat/hsn-validation`).
 - **Correcting a header.** `VendorInvoicesPage` → `AmendInvoiceHeaderForm` sends
   `PATCH /vendor-purchase-invoices/{id}` through `useAmendVendorPurchaseInvoiceMutation`. Header
   only (bill discount, round off, tax treatment), with a required reason. While the form is open

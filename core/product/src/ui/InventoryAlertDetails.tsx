@@ -4,6 +4,7 @@ import { inventoryApi, resolveInventoryDocumentId } from '../api/inventory.api';
 import { getShopAvailableDisplayCount } from '../lib/inventoryAvailability';
 import { splitUpdateByAccess } from '../lib/productEditPermissions';
 import { canEditAnyPriceField, priceEditPath } from '../lib/priceEdit';
+import { hsnInput } from '../lib/hsnInput';
 import { barcodesApi } from '../api/barcodes.api';
 import { openLocalBarcodeLabelPrint } from '../lib/printBarcodeLabels';
 import { vendorsApi } from '@inventory-platform/user/vendors';
@@ -639,8 +640,10 @@ export function InventoryAlertDetails({
                 {showEditor('hsn') ? (
                   <Input
                     type="text"
+                    inputMode="numeric"
+                    title="4, 6 or 8 digits"
                     value={String(editForm.hsn ?? '')}
-                    onChange={(e) => updateEditField('hsn', e.target.value)}
+                    onChange={(e) => updateEditField('hsn', hsnInput(e.target.value))}
                     placeholder="HSN"
                   />
                 ) : (

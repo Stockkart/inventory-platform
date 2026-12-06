@@ -21,6 +21,7 @@ import { PrintBarcodeLabelsModal } from '../ui/PrintBarcodeLabelsModal';
 import { EntryRatePreview } from '../ui/rateRules';
 import { ratePreviewRequest } from '../lib/ratePreviewRequest';
 import { entryRateFlags } from '../lib/entryRateFlags';
+import { hsnInput } from '../lib/hsnInput';
 import { openLocalBarcodeLabelPrint } from '../lib/printBarcodeLabels';
 import {
   MAX_INVOICE_IMAGES,
@@ -4191,10 +4192,12 @@ export function ProductEntryPage() {
                 <Input
                   type="text"
                   className={denseDataGrid.input}
+                  inputMode="numeric"
                   placeholder="HSN"
+                  title="4, 6 or 8 digits"
                   aria-label="HSN (tax)"
                   value={product.hsn || ''}
-                  onChange={(e) => handleProductChange(product.id, 'hsn', e.target.value)}
+                  onChange={(e) => handleProductChange(product.id, 'hsn', hsnInput(e.target.value))}
                   disabled={isLoading}
                 />
               </TableCell>

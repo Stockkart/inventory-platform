@@ -25,6 +25,7 @@ import {
   GstrReportHeader,
   GstrSubTabs,
   GstrSummaryGrid,
+  HsnIssuesAlert,
 } from '../ui';
 import { numColStyle } from '../ui/tabNav';
 
@@ -157,6 +158,7 @@ export function Gstr1Tab() {
         <CenteredLoader label="Loading GSTR-1 report…" />
       ) : data ? (
         <>
+          <HsnIssuesAlert issues={data.hsnIssues} />
           <GstrSubTabs tabs={TABS} activeTab={activeTab} onTabChange={setActiveTab} />
 
           <Card>
