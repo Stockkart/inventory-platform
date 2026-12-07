@@ -46,6 +46,8 @@ Trial badges and the My Plan trial line read the trial length from the API (`tri
 
 `buildPlanComparison` (`ui/planPricing.ts`) builds the `/plans` table in the 2026 brochure's sections. "Billing & stock" rows are fixed text because every plan includes them; every other row comes from the plan API: `features`, `roleLimit` ("Limited (2 roles)" / "Advanced") and `attendanceUserLimit` ("Up to 4 users"), needing inventory-api #341. Rows no plan includes are hidden, so the table degrades cleanly on an older API.
 
+Plan cards (`buildPlanFeatures`, `ui/PlanGrid.tsx`, used by `PlanGrid` and the landing carousel) list everything the table includes for that plan: the limits (an empty billing or bill limit reads "Unlimited billing" / "Unlimited bills", as in the table), every "Billing & stock" line from `CORE_FEATURES`, then the gated `features` the plan has. Gated features a plan lacks are left off the card; the table shows them as "—".
+
 ## Add-ons & top-ups (add-on-only orders)
 
 On an active paid plan (plan status `canBuyAddOnsAlone`, decided by the API) My Plan shows a collapsed **Add-ons & top-ups** disclosure above "Available plans". It renders nothing on a trial, an expired plan or no plan. Opening it loads `GET /plans/addons` and lists the add-ons from `GET /plans/shop/addon-options` that the API marks eligible (`topUpAddOns`). Each card shows the catalogue price label and what one unit gives (`addOnGrantLabel`); stackable add-ons get a stepper capped at `maxQuantity` (UI bound only, the API validates).

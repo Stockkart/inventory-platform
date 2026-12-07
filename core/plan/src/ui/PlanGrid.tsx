@@ -11,6 +11,7 @@ import {
 } from '@inventory-platform/ui-kit';
 import {
   COMING_SOON_FEATURES,
+  CORE_FEATURES,
   FEATURE_LABELS,
   formatRupees,
   planListPriceLabel,
@@ -28,7 +29,11 @@ export function isMostPopular(plan: PlanResponse): boolean {
   return plan.badge === 'MOST_POPULAR';
 }
 
-/** Card lines in a fixed order; SMS / WhatsApp allowances and MARKETING are tagged coming soon. */
+/**
+ * Card lines in a fixed order: the plan limits, every "Billing & stock" feature, then the gated
+ * features this plan includes, so the card lists everything the comparison table ticks for it.
+ * SMS / WhatsApp allowances and MARKETING are tagged coming soon.
+ */
 export function buildPlanFeatures(plan: PlanResponse): PlanFeatureLine[] {
   const features: PlanFeatureLine[] = [];
   const add = (label: string, comingSoon = false) =>
@@ -36,29 +41,29 @@ export function buildPlanFeatures(plan: PlanResponse): PlanFeatureLine[] {
 
   if (plan.unlimited) {
     add('Unlimited billing');
+    add('Unlimited bills');
     add('Unlimited SMS', true);
     add('Unlimited WhatsApp', true);
-    return features;
-  }
+  } else {
+    // A capped plan: the API words the monthly limit ("₹1.5L").
+    if (plan.billingLimit != null && plan.billingLimitLabel) {
+      add(`Billing cap ${plan.billingLimitLabel}/month`);
+    } else {
+      add('Unlimited billing');
+    }
 
-  // A capped plan: the API words the monthly limit ("₹1.5L").
-  if (plan.billingLimit != null && plan.billingLimitLabel) {
-    add(`Billing cap ${plan.billingLimitLabel}/month`);
-  }
+    // A null limit is unmetered on the backend, not "none".
+    add(plan.billCountLimit != null ? `${plan.billCountLimit} bills/month` : 'Unlimited bills');
 
-  if (plan.billCountLimit != null) {
-    add(`${plan.billCountLimit} bills/month`);
-  }
+    if (plan.smsLimit != null) {
+      if (plan.smsLimit > 0) add(`${plan.smsLimit} SMS/month`, true);
+      else add('No SMS');
+    }
 
-  // A null limit is unmetered on the backend, not "none".
-  if (plan.smsLimit != null) {
-    if (plan.smsLimit > 0) add(`${plan.smsLimit} SMS/month`, true);
-    else add('No SMS');
-  }
-
-  if (plan.whatsappLimit != null) {
-    if (plan.whatsappLimit > 0) add(`${plan.whatsappLimit} WhatsApp/month`, true);
-    else add('No WhatsApp');
+    if (plan.whatsappLimit != null) {
+      if (plan.whatsappLimit > 0) add(`${plan.whatsappLimit} WhatsApp/month`, true);
+      else add('No WhatsApp');
+    }
   }
 
   if (plan.userLimit != null) {
@@ -75,11 +80,18 @@ export function buildPlanFeatures(plan: PlanResponse): PlanFeatureLine[] {
     add(`${plan.ocrLimit.toLocaleString('en-IN')} OCR invoices/month`);
   }
 
+  for (const core of CORE_FEATURES) {
+    add(core.label);
+  }
+
   // The API sends features as a set, so list them in one fixed order on every card.
   for (const feature of FEATURE_ORDER) {
-    if (plan.features?.includes(feature)) {
-      add(FEATURE_LABELS[feature], COMING_SOON_FEATURES.includes(feature));
-    }
+    if (!plan.features?.includes(feature)) continue;
+    const label =
+      feature === 'BIOMETRIC_ATTENDANCE' && plan.attendanceUserLimit != null
+        ? `${FEATURE_LABELS[feature]} (up to ${plan.attendanceUserLimit} users)`
+        : FEATURE_LABELS[feature];
+    add(label, COMING_SOON_FEATURES.includes(feature));
   }
 
   return features;
