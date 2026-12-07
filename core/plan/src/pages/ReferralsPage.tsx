@@ -135,7 +135,6 @@ export function ReferralsPage() {
               ) : null}
               {rewards ? (
                 <>
-                  <Figure label="Rewards on hold" value={formatRupees(rewards.pendingAmount)} />
                   <Figure label="Rewards credited" value={formatRupees(rewards.creditedAmount)} />
                 </>
               ) : null}
@@ -151,9 +150,8 @@ export function ReferralsPage() {
               Rewards
             </Text>
             <Text variant="caption" color="secondary">
-              A reward is held for a short period after the referred shop pays. Once the hold ends,
-              it is added to your wallet within 24 hours. It is cancelled if that purchase is
-              refunded.
+              A reward is added to your wallet as soon as the referred shop pays. It is taken back if
+              that purchase is refunded.
             </Text>
             {rewardsQuery.isError ? (
               <RetryAlert
@@ -171,7 +169,7 @@ export function ReferralsPage() {
                     <TableHeaderCell>Plan</TableHeaderCell>
                     <TableHeaderCell>Reward</TableHeaderCell>
                     <TableHeaderCell>Status</TableHeaderCell>
-                    <TableHeaderCell>Available from</TableHeaderCell>
+                    <TableHeaderCell>Credited on</TableHeaderCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -189,9 +187,7 @@ export function ReferralsPage() {
                             <Badge variant={badge.variant}>{badge.label}</Badge>
                           </TableCell>
                           <TableCell>
-                            {formatDate(
-                              reward.status === 'CREDITED' ? reward.creditedAt : reward.holdUntil,
-                            )}
+                            {formatDate(reward.creditedAt)}
                           </TableCell>
                         </TableRow>
                       );
