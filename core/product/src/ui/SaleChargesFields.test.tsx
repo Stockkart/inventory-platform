@@ -69,10 +69,10 @@ describe('SaleChargesFields', () => {
     );
     expect(screen.queryByRole('button', { name: 'GST on other charges' })).toBeNull();
     const picker = screen.getByRole('button', { name: 'GST on delivery charge' });
-    expect(picker).toHaveTextContent("On invoice · items' rates");
+    expect(picker).toHaveTextContent("Items' rates");
 
     fireEvent.click(picker);
-    fireEvent.click(screen.getByRole('option', { name: 'On invoice · 18%' }));
+    fireEvent.click(screen.getByRole('option', { name: '18%' }));
     expect(api.updateCharges).toHaveBeenCalledWith({
       purchaseId: 'p1',
       deliveryChargeGst: { mode: 'FIXED', ratePct: 18 },
@@ -93,11 +93,11 @@ describe('SaleChargesFields', () => {
     );
     expect(screen.getByLabelText('Delivery charge')).toHaveValue('50');
     const plain = screen.getByRole('button', { name: 'GST on delivery charge' });
-    expect(plain).toHaveTextContent('On invoice');
+    expect(plain).toHaveTextContent('Include in bill');
     fireEvent.click(plain);
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
-      'On invoice',
-      'Not on invoice (recorded only)',
+      'Include in bill',
+      "Don't include in bill",
     ]);
     unmount();
 
@@ -131,7 +131,7 @@ describe('SaleChargesFields', () => {
       />,
     );
     expect(screen.getByRole('button', { name: 'GST on delivery charge' })).toHaveTextContent(
-      'Not on invoice (recorded only)',
+      "Don't include in GST",
     );
     expect(screen.getByText(/Recorded only: not in the bill total/)).toBeInTheDocument();
   });

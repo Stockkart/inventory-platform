@@ -45,7 +45,7 @@ describe('ChargeAmountField', () => {
 
     fireEvent.change(screen.getByPlaceholderText('0'), { target: { value: '200' } });
     expect(screen.getByRole('button', { name: 'GST on shipping' })).toHaveTextContent(
-      "On invoice · items' rates",
+      "Items' rates",
     );
   });
 
@@ -60,11 +60,9 @@ describe('ChargeAmountField', () => {
     const onGstChange = vi.fn();
     render(<Harness initialAmount="150" onGstChange={onGstChange} />);
     fireEvent.click(screen.getByRole('button', { name: 'GST on shipping' }));
-    fireEvent.click(screen.getByRole('option', { name: 'On invoice · 18%' }));
+    fireEvent.click(screen.getByRole('option', { name: '18%' }));
     expect(onGstChange).toHaveBeenCalledWith({ mode: 'FIXED', ratePct: 18 });
-    expect(screen.getByRole('button', { name: 'GST on shipping' })).toHaveTextContent(
-      'On invoice · 18%',
-    );
+    expect(screen.getByRole('button', { name: 'GST on shipping' })).toHaveTextContent('18%');
   });
 
   it('uses the amount id for the input and a derived id for the choice', () => {

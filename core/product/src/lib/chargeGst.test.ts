@@ -44,10 +44,10 @@ describe('chargeGst', () => {
     expect(chargeOnInvoice({ mode: 'OFF_INVOICE' })).toBe(false);
   });
 
-  it('describes a choice, reading a missing one as on the invoice with no GST (older bills)', () => {
-    expect(chargeGstLabel(null)).toBe('On invoice · no GST');
-    expect(chargeGstLabel({ mode: 'FIXED', ratePct: 5 })).toBe('On invoice · 5%');
-    expect(chargeGstLabel({ mode: 'ITEM_RATES' })).toBe("On invoice · items' rates");
-    expect(chargeGstLabel({ mode: 'OFF_INVOICE' })).toBe('Not on invoice');
+  it('describes a choice, reading a missing one as no GST (older bills)', () => {
+    expect(chargeGstLabel(null)).toBe('No GST');
+    expect(chargeGstLabel({ mode: 'FIXED', ratePct: 5 })).toBe('GST 5%');
+    expect(chargeGstLabel({ mode: 'ITEM_RATES' })).toBe("GST at items' rates");
+    expect(chargeGstLabel({ mode: 'OFF_INVOICE' })).toBe('Not in GST');
   });
 });

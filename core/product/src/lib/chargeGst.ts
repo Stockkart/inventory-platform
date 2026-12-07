@@ -4,7 +4,7 @@ import type { ChargeGst } from '@inventory-platform/product/types';
 export const CHARGE_GST_RATES = [5, 12, 18, 28, 40] as const;
 
 /** Recorded on the bill, but not part of the invoice total and not taxed. */
-export const OFF_INVOICE_OPTION = { value: 'OFF_INVOICE', label: 'Not on invoice (recorded only)' };
+export const OFF_INVOICE_OPTION = { value: 'OFF_INVOICE', label: "Don't include in GST" };
 
 /**
  * The choices for a charge on a taxable bill: on the invoice (and so taxed, at the items' rates
@@ -12,15 +12,15 @@ export const OFF_INVOICE_OPTION = { value: 'OFF_INVOICE', label: 'Not on invoice
  * invoice is taxed; older bills that carry it still read as such (see {@link chargeGstLabel}).
  */
 export const CHARGE_GST_OPTIONS: readonly { value: string; label: string }[] = [
-  { value: 'ITEM_RATES', label: "On invoice · items' rates" },
-  ...CHARGE_GST_RATES.map((rate) => ({ value: `FIXED:${rate}`, label: `On invoice · ${rate}%` })),
+  { value: 'ITEM_RATES', label: "Items' rates" },
+  ...CHARGE_GST_RATES.map((rate) => ({ value: `FIXED:${rate}`, label: `${rate}%` })),
   OFF_INVOICE_OPTION,
 ];
 
 /** The choices when the bill carries no GST at all (a shop without a GSTIN). */
 export const CHARGE_PLAIN_OPTIONS: readonly { value: string; label: string }[] = [
-  { value: 'NONE', label: 'On invoice' },
-  OFF_INVOICE_OPTION,
+  { value: 'NONE', label: 'Include in bill' },
+  { value: 'OFF_INVOICE', label: "Don't include in bill" },
 ];
 
 /** The options for a picker, by whether the bill carries GST. */
@@ -53,10 +53,10 @@ export function chargeOnInvoice(gst: ChargeGst | null | undefined): boolean {
   return gst?.mode !== 'OFF_INVOICE';
 }
 
-/** How a charge was handled, in words; a missing choice (older bills) is on the invoice, no GST. */
+/** How a charge was handled, in words; a missing choice (older bills) is on the bill, no GST. */
 export function chargeGstLabel(gst: ChargeGst | null | undefined): string {
-  if (!gst || gst.mode === 'NONE') return 'On invoice · no GST';
-  if (gst.mode === 'OFF_INVOICE') return 'Not on invoice';
-  if (gst.mode === 'ITEM_RATES') return "On invoice · items' rates";
-  return gst.ratePct != null ? `On invoice · ${Number(gst.ratePct)}%` : 'On invoice';
+  if (!gst || gst.mode === 'NONE') return 'No GST';
+  if (gst.mode === 'OFF_INVOICE') return 'Not in GST';
+  if (gst.mode === 'ITEM_RATES') return "GST at items' rates";
+  return gst.ratePct != null ? `GST ${Number(gst.ratePct)}%` : 'GST';
 }
