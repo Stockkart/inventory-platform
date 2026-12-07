@@ -58,6 +58,10 @@ export {
   FormRow,
   InputGroup,
   inputGroupClasses,
+  PhoneInput,
+  INDIAN_MOBILE_DIGITS,
+  isIndianMobile,
+  toIndianMobileDigits,
   type ButtonProps,
   type IconButtonProps,
   type LinkProps,
@@ -74,6 +78,7 @@ export {
   type LegacyFormFieldProps,
   type FormFieldWrapperProps,
   type InputGroupProps,
+  type PhoneInputProps,
 } from './forms';
 
 // Feedback — Layer 3

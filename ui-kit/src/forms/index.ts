@@ -23,3 +23,10 @@ export {
 } from './FormField';
 export { FormRow } from './FormRow';
 export { InputGroup, inputGroupClasses, type InputGroupProps } from './InputGroup';
+export {
+  PhoneInput,
+  INDIAN_MOBILE_DIGITS,
+  isIndianMobile,
+  toIndianMobileDigits,
+  type PhoneInputProps,
+} from './PhoneInput';
