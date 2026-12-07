@@ -3428,20 +3428,15 @@ export function ProductEntryPage() {
       label: '#',
       header: '#',
       bulk: (
-        <>
-          <Text as="span" className={denseDataGrid.bulkLabel}>
-            Fill all
-          </Text>
-          <Button
-            type="button"
-            className={denseDataGrid.bulkApplyBtn}
-            onClick={handleApplyGridBulkFill}
-            disabled={isLoading}
-            title="Apply the filled values to every product row"
-          >
-            Apply
-          </Button>
-        </>
+        <Button
+          type="button"
+          className={denseDataGrid.bulkApplyBtn}
+          onClick={handleApplyGridBulkFill}
+          disabled={isLoading}
+          title="Apply the values typed in this row to every product row"
+        >
+          Apply
+        </Button>
       ),
       cell: (_product, idx) => <TableCell className={denseDataGrid.td}>{idx + 1}</TableCell>,
     },
