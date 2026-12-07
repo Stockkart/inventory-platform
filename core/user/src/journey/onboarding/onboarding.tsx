@@ -21,9 +21,12 @@ import {
   FormField,
   FormRow,
   IconButton,
+  PhoneInput,
   Select,
   Stack,
   Text,
+  isIndianMobile,
+  toIndianMobileDigits,
   cn,
   journeyChrome,
 } from '@inventory-platform/ui-kit';
@@ -146,7 +149,7 @@ export default function OnboardingPage() {
       country: 'IND',
     },
     contactEmail: user?.email || '',
-    contactPhone: user?.phone || '',
+    contactPhone: toIndianMobileDigits(user?.phone || ''),
     gstinNo: '',
     fssai: '',
     dlNo: '',
@@ -215,7 +218,7 @@ export default function OnboardingPage() {
       setFormData((prev) => ({ ...prev, contactEmail: user.email || '' }));
     }
     if (user?.phone && !formData.contactPhone) {
-      setFormData((prev) => ({ ...prev, contactPhone: user.phone || '' }));
+      setFormData((prev) => ({ ...prev, contactPhone: toIndianMobileDigits(user.phone || '') }));
     }
   }, [isAuthenticated, user, navigate, formData.contactEmail, formData.contactPhone, addShop]);
 
@@ -370,6 +373,10 @@ export default function OnboardingPage() {
       const value = getCurrentValue().trim();
       if (!value) {
         notifyError(`Please enter ${STEP_LABELS[step].toLowerCase()}`);
+        return;
+      }
+      if (step === 'contactPhone' && !isIndianMobile(value)) {
+        notifyError('Enter the 10-digit mobile number after +91');
         return;
       }
     }
@@ -783,14 +790,27 @@ export default function OnboardingPage() {
       );
     }
 
-    const inputType = step === 'contactEmail' ? 'email' : step === 'contactPhone' ? 'tel' : 'text';
+    if (step === 'contactPhone') {
+      return (
+        <FormField label={STEP_LABELS[step]} htmlFor="currentInput" required>
+          <PhoneInput
+            id="currentInput"
+            placeholder="10-digit mobile"
+            value={formData.contactPhone}
+            onChange={(digits) => {
+              setFormData({ ...formData, contactPhone: digits });
+              clearError();
+            }}
+            disabled={isLoading}
+            required
+          />
+        </FormField>
+      );
+    }
 
-    const placeholder =
-      step === 'name'
-        ? 'Enter shop name'
-        : step === 'contactPhone'
-        ? '+91 1234 567890'
-        : 'Enter contact email';
+    const inputType = step === 'contactEmail' ? 'email' : 'text';
+
+    const placeholder = step === 'name' ? 'Enter shop name' : 'Enter contact email';
 
     return (
       <FormField
@@ -802,8 +822,6 @@ export default function OnboardingPage() {
         onChange={(v) => {
           if (step === 'name') {
             setFormData({ ...formData, name: v });
-          } else if (step === 'contactPhone') {
-            setFormData({ ...formData, contactPhone: v });
           } else if (step === 'contactEmail') {
             setFormData({ ...formData, contactEmail: v });
           }

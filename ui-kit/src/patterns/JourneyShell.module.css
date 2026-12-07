@@ -322,9 +322,16 @@
     var(--sk-color-bg-canvas);
 }
 
+/*
+ * A fixed width, not "as wide as the content": the shell sits in a centred flex row with no
+ * sized parent, so `width: 100%` resolved to the widest child and the card jumped wider the
+ * moment the Google button loaded. `max-width: 100%` keeps it inside a phone.
+ */
 .authShell {
-  width: 100%;
-  max-width: 26rem;
+  width: 26rem;
+  /* The journey main pads 1.5rem a side and the parents are shrink-to-fit, so a percentage
+     max-width has nothing to resolve against; the viewport does. */
+  max-width: calc(100vw - 3rem);
 }
 
 .authCard {

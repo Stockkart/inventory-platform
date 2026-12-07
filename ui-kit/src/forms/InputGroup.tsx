@@ -30,4 +30,5 @@ export function InputGroup({ children, hasError, className }: InputGroupProps) {
 export const inputGroupClasses = {
   main: styles.inputGroupMain,
   addon: styles.inputGroupAddon,
+  prefix: styles.inputGroupPrefix,
 } as const;

@@ -197,6 +197,20 @@
   min-width: 4rem;
 }
 
+/* A fixed leading label (a country code, a unit): not a control, reads as part of the field. */
+.inputGroupPrefix {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 0 0.75rem;
+  border-right: 1px solid var(--sk-color-border-default);
+  color: var(--sk-color-text-secondary);
+  font-size: 1rem;
+  font-family: var(--sk-font-sans);
+  user-select: none;
+  white-space: nowrap;
+}
+
 /* The trailing control: as wide as its text, divided from the amount by a hairline. Always beside
    the amount; in a narrow column it gives way first and its text ellipsizes. */
 .inputGroup > .inputGroupAddon {
