@@ -13,6 +13,10 @@ export interface ChargeAmountFieldProps {
   /** Label for the GST picker read by screen readers, e.g. "GST on shipping". */
   gstLabel: string;
   disabled?: boolean;
+  /** False when the bill carries no GST (only on / not on the invoice to pick). */
+  taxable?: boolean;
+  /** True on an estimate: the charge is simply added, nothing to pick. */
+  hideChoice?: boolean;
 }
 
 /**
@@ -28,6 +32,8 @@ export function ChargeAmountField({
   onGstChange,
   gstLabel,
   disabled,
+  taxable = true,
+  hideChoice = false,
 }: ChargeAmountFieldProps) {
   const amountNumber = Number(amount);
   const hasAmount = amount.trim() !== '' && Number.isFinite(amountNumber) && amountNumber > 0;
@@ -43,13 +49,14 @@ export function ChargeAmountField({
         disabled={disabled}
         className={inputGroupClasses.main}
       />
-      {hasAmount ? (
+      {hasAmount && !hideChoice ? (
         <ChargeGstSelect
           id={`${id}Gst`}
           aria-label={gstLabel}
           value={gst}
           onChange={onGstChange}
           disabled={disabled}
+          taxable={taxable}
           className={inputGroupClasses.addon}
         />
       ) : null}

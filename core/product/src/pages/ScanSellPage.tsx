@@ -4700,6 +4700,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                             onError={notifyError}
                             disabled={isUpdatingCart}
                             stacked
+                            estimate={cartData.documentType === 'ESTIMATE'}
                           />
                         ) : null}
                         {cartBillingMode === 'REGULAR' &&

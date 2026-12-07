@@ -6,7 +6,7 @@ import type {
   VendorPurchaseInvoiceDetail,
 } from '@inventory-platform/product/types';
 import { AmendInvoiceHeaderForm } from './AmendInvoiceHeaderForm';
-import { chargeGstLabel } from '../lib/chargeGst';
+import { chargeGstLabel, chargeOnInvoice } from '../lib/chargeGst';
 import {
   Alert,
   Badge,
@@ -106,6 +106,15 @@ export function VendorInvoiceExpandedBody({
       { label: 'Other charges', value: chargeWithGst(detail.otherCharges, detail.otherChargesGst) },
       ...((detail.chargesTax ?? 0) > 0
         ? [{ label: 'GST on charges', value: formatMoney(detail.chargesTax) }]
+        : []),
+      ...(((detail.shippingCharge ?? 0) > 0 && !chargeOnInvoice(detail.shippingGst)) ||
+      ((detail.otherCharges ?? 0) > 0 && !chargeOnInvoice(detail.otherChargesGst))
+        ? [
+            {
+              label: 'Recorded-only charge paid by',
+              value: detail.offInvoiceChargesPaidBy === 'ONLINE' ? 'Online / bank' : 'Cash',
+            },
+          ]
         : []),
       { label: 'Overall discount', value: formatMoney(detail.overallDiscount) },
       { label: 'Round off', value: formatMoney(detail.roundOff) },

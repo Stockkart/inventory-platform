@@ -49,6 +49,7 @@ export interface ProductEntryDraft<TProduct = unknown, TVendor = unknown> {
   /** GST on each charge, when the operator picked one. */
   shippingGst?: ChargeGst | null;
   otherChargesGst?: ChargeGst | null;
+  offInvoiceChargesPaidBy?: 'CASH' | 'ONLINE' | null;
   vendorOverallDiscount?: string;
   vendorRoundOff?: string;
   vendorInvoiceTotal?: string;

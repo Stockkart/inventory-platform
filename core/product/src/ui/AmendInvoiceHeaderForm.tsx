@@ -27,7 +27,7 @@ import {
   surfaceChrome,
 } from '@inventory-platform/ui-kit';
 import { useInvoiceAmendmentPreviewQuery } from '../queries/hooks';
-import { chargeGstLabel } from '../lib/chargeGst';
+import { chargeGstLabel, chargeOnInvoice } from '../lib/chargeGst';
 import { ChargeGstSelect } from './ChargeGstSelect';
 
 /**
@@ -85,6 +85,11 @@ const ROWS: {
     show: (f) => chargeGstLabel(f.otherChargesGst),
   },
   { field: 'chargesTax', label: 'GST on charges', show: (f) => money(f.chargesTax ?? 0) },
+  {
+    field: 'offInvoiceChargesPaidBy',
+    label: 'Recorded-only charge paid by',
+    show: (f) => (f.offInvoiceChargesPaidBy === 'ONLINE' ? 'Online / bank' : 'Cash'),
+  },
   { field: 'taxTotal', label: 'Tax total', show: (f) => money(f.taxTotal) },
   { field: 'invoiceTotal', label: 'Invoice total', show: (f) => money(f.invoiceTotal) },
 ];
@@ -99,8 +104,13 @@ export function AmendInvoiceHeaderForm({ detail, onAmend, busy }: AmendInvoiceHe
   // Null until changed, so an untouched choice is not sent as a correction.
   const [shippingGst, setShippingGst] = useState<ChargeGst | null>(null);
   const [otherChargesGst, setOtherChargesGst] = useState<ChargeGst | null>(null);
+  const [offInvoicePaidBy, setOffInvoicePaidBy] = useState<'CASH' | 'ONLINE' | null>(null);
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
+
+  const anyOffInvoice =
+    ((detail.shippingCharge ?? 0) > 0 && !chargeOnInvoice(shippingGst ?? detail.shippingGst)) ||
+    ((detail.otherCharges ?? 0) > 0 && !chargeOnInvoice(otherChargesGst ?? detail.otherChargesGst));
 
   const changes = useMemo<AmendVendorPurchaseInvoicePayload>(
     () => ({
@@ -109,9 +119,10 @@ export function AmendInvoiceHeaderForm({ detail, onAmend, busy }: AmendInvoiceHe
       taxTreatment: taxTreatment || undefined,
       shippingGst: shippingGst ?? undefined,
       otherChargesGst: otherChargesGst ?? undefined,
+      offInvoiceChargesPaidBy: offInvoicePaidBy ?? undefined,
       reason: '',
     }),
-    [overallDiscount, roundOff, taxTreatment, shippingGst, otherChargesGst],
+    [overallDiscount, roundOff, taxTreatment, shippingGst, otherChargesGst, offInvoicePaidBy],
   );
   const preview = useInvoiceAmendmentPreviewQuery(detail.id, changes, open).data;
   const changed = new Set(preview?.changedFields ?? []);
@@ -235,6 +246,24 @@ export function AmendInvoiceHeaderForm({ detail, onAmend, busy }: AmendInvoiceHe
                 className={inputGroupClasses.addon}
               />
             </InputGroup>
+          </FormField>
+        ) : null}
+        {anyOffInvoice ? (
+          <FormField
+            label="Recorded-only charge paid by"
+            htmlFor="amendOffInvoicePaidBy"
+            hint="Not on this invoice: booked as the shop's own expense"
+          >
+            <Select
+              id="amendOffInvoicePaidBy"
+              value={offInvoicePaidBy ?? detail.offInvoiceChargesPaidBy ?? 'CASH'}
+              onChange={(e) => setOffInvoicePaidBy(e.target.value === 'ONLINE' ? 'ONLINE' : 'CASH')}
+              options={[
+                { value: 'CASH', label: 'Cash' },
+                { value: 'ONLINE', label: 'Online / bank' },
+              ]}
+              disabled={busy}
+            />
           </FormField>
         ) : null}
       </Grid>

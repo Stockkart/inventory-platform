@@ -1,6 +1,6 @@
 import type { ChargeGst } from '@inventory-platform/product/types';
 import { Select } from '@inventory-platform/ui-kit';
-import { CHARGE_GST_OPTIONS, chargeGstFromValue, chargeGstToValue } from '../lib/chargeGst';
+import { chargeGstFromValue, chargeGstOptions, chargeGstToValue } from '../lib/chargeGst';
 
 export interface ChargeGstSelectProps {
   id?: string;
@@ -10,6 +10,8 @@ export interface ChargeGstSelectProps {
   disabled?: boolean;
   'aria-label'?: string;
   className?: string;
+  /** False when the bill carries no GST: the choice is then only on / not on the invoice. */
+  taxable?: boolean;
 }
 
 /** Whether the supplier charged GST on shipping or other charges, and at what rate. */
@@ -20,14 +22,15 @@ export function ChargeGstSelect({
   disabled,
   'aria-label': ariaLabel,
   className,
+  taxable = true,
 }: ChargeGstSelectProps) {
   return (
     <Select
       id={id}
       aria-label={ariaLabel}
-      value={chargeGstToValue(value) || 'NONE'}
+      value={chargeGstToValue(value) || (taxable ? 'ITEM_RATES' : 'NONE')}
       onChange={(e) => onChange(chargeGstFromValue(e.target.value))}
-      options={CHARGE_GST_OPTIONS}
+      options={chargeGstOptions(taxable)}
       disabled={disabled}
       className={className}
     />

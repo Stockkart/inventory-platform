@@ -79,6 +79,7 @@ import {
   HsnGstRateSelect,
   ChargeAmountField,
 } from '../ui';
+import { chargeOnInvoice } from '../lib/chargeGst';
 import {
   VerticalInventoryFields,
   VerticalSchemaFieldInput,
@@ -705,6 +706,11 @@ function ProductsRegistrationSummaryBar({ summary }: { summary: ProductsRegistra
 const PRODUCT_ENTRY_DRAWER_DESCRIPTION =
   'Changes apply to everyone in this shop, in list and grid view. Columns with a lock are required and cannot be hidden.';
 
+const OFF_INVOICE_PAID_BY_OPTIONS = [
+  { value: 'CASH', label: 'Cash' },
+  { value: 'ONLINE', label: 'Online / bank' },
+] as const;
+
 export function ProductEntryPage() {
   const fetchShopSchema = useVerticalSchemaStore((s) => s.fetchShopSchema);
   const activeShopId = useAuthStore((s) => s.user?.shopId ?? null) ?? apiClient.getShopId();
@@ -816,6 +822,8 @@ export function ProductEntryPage() {
   // applies this vendor's usual choice, else none.
   const [shippingGst, setShippingGst] = useState<ChargeGst | null>(null);
   const [otherChargesGst, setOtherChargesGst] = useState<ChargeGst | null>(null);
+  /** How a charge recorded only (not on the invoice) was paid by the shop. */
+  const [offInvoiceChargesPaidBy, setOffInvoiceChargesPaidBy] = useState<'CASH' | 'ONLINE'>('CASH');
   const [vendorOverallDiscount, setVendorOverallDiscount] = useState('');
   const [vendorRoundOff, setVendorRoundOff] = useState('');
   const [vendorInvoiceTotal, setVendorInvoiceTotal] = useState('');
@@ -895,6 +903,7 @@ export function ProductEntryPage() {
     if (draft.vendorOtherCharges) setVendorOtherCharges(draft.vendorOtherCharges);
     if (draft.shippingGst) setShippingGst(draft.shippingGst);
     if (draft.otherChargesGst) setOtherChargesGst(draft.otherChargesGst);
+    if (draft.offInvoiceChargesPaidBy) setOffInvoiceChargesPaidBy(draft.offInvoiceChargesPaidBy);
     if (draft.vendorOverallDiscount) setVendorOverallDiscount(draft.vendorOverallDiscount);
     if (draft.vendorRoundOff) setVendorRoundOff(draft.vendorRoundOff);
     if (draft.vendorInvoiceTotal) setVendorInvoiceTotal(draft.vendorInvoiceTotal);
@@ -935,6 +944,7 @@ export function ProductEntryPage() {
           vendorOtherCharges,
           shippingGst,
           otherChargesGst,
+          offInvoiceChargesPaidBy,
           vendorOverallDiscount,
           vendorRoundOff,
           vendorInvoiceTotal,
@@ -959,6 +969,7 @@ export function ProductEntryPage() {
     vendorOtherCharges,
     shippingGst,
     otherChargesGst,
+    offInvoiceChargesPaidBy,
     vendorOverallDiscount,
     vendorRoundOff,
     vendorInvoiceTotal,
@@ -1424,6 +1435,14 @@ export function ProductEntryPage() {
     vendorRoundOff,
   ]);
   const purchaseTaxPreview = usePurchaseTaxPreviewQuery(purchaseTaxPreviewRequest).data;
+
+  // A charge recorded only (not on the invoice) needs to say how the shop paid it.
+  const anyChargeOffInvoice =
+    ((optionalNumFromString(vendorShippingCharge) ?? 0) > 0 &&
+      !chargeOnInvoice(shippingGst ?? purchaseTaxPreview?.shippingGst)) ||
+    ((optionalNumFromString(vendorOtherCharges) ?? 0) > 0 &&
+      !chargeOnInvoice(otherChargesGst ?? purchaseTaxPreview?.otherChargesGst));
+
   const previewLineSubTotal = purchaseTaxPreview?.lineSubTotal;
   const previewTaxTotal = purchaseTaxPreview?.taxTotal;
 
@@ -2933,6 +2952,8 @@ export function ProductEntryPage() {
       if (oc !== undefined) vendorPurchaseInvoice.otherCharges = oc;
       if (shippingGst) vendorPurchaseInvoice.shippingGst = shippingGst;
       if (otherChargesGst) vendorPurchaseInvoice.otherChargesGst = otherChargesGst;
+      if (anyChargeOffInvoice)
+        vendorPurchaseInvoice.offInvoiceChargesPaidBy = offInvoiceChargesPaidBy;
       const od = optionalNumFromString(vendorOverallDiscount);
       if (od !== undefined) vendorPurchaseInvoice.overallDiscount = od;
       const ro = optionalNumFromString(vendorRoundOff);
@@ -4858,6 +4879,7 @@ export function ProductEntryPage() {
                           onGstChange={setShippingGst}
                           gstLabel="GST on shipping"
                           disabled={isLoading}
+                          hideChoice={billingMode === 'BASIC'}
                         />
                         {(optionalNumFromString(vendorShippingCharge) ?? 0) > 0 &&
                         !shippingGst &&
@@ -4877,6 +4899,7 @@ export function ProductEntryPage() {
                           onGstChange={setOtherChargesGst}
                           gstLabel="GST on other charges"
                           disabled={isLoading}
+                          hideChoice={billingMode === 'BASIC'}
                         />
                         {(optionalNumFromString(vendorOtherCharges) ?? 0) > 0 &&
                         !otherChargesGst &&
@@ -4886,6 +4909,27 @@ export function ProductEntryPage() {
                           </Text>
                         ) : null}
                       </Box>
+                      {anyChargeOffInvoice ? (
+                        <Box className={pageStyles.formGroup}>
+                          <Label htmlFor="vendorOffInvoicePaidBy">
+                            Recorded-only charge paid by
+                          </Label>
+                          <Select
+                            id="vendorOffInvoicePaidBy"
+                            value={offInvoiceChargesPaidBy}
+                            onChange={(e) =>
+                              setOffInvoiceChargesPaidBy(
+                                e.target.value === 'ONLINE' ? 'ONLINE' : 'CASH',
+                              )
+                            }
+                            options={OFF_INVOICE_PAID_BY_OPTIONS}
+                            disabled={isLoading}
+                          />
+                          <Text variant="caption" color="secondary">
+                            Not on this invoice: booked as the shop&apos;s own expense
+                          </Text>
+                        </Box>
+                      ) : null}
                       {(purchaseTaxPreview?.chargesTax ?? 0) > 0 ? (
                         <Box className={pageStyles.formGroup}>
                           <Label htmlFor="vendorChargesTax">GST on charges</Label>
