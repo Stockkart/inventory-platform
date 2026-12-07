@@ -1,4 +1,11 @@
-/* Dense excel-style bulk-edit grid */
+/*
+ * Dense spreadsheet-style bulk-edit grid.
+ *
+ * The cell is the field: inputs fill their cell with no border of their own, so the grid reads as
+ * one sheet rather than rows of boxes. A hairline between cells, a tinted header, zebra rows, and
+ * a ring only on the cell being edited. Pinned columns (row number, actions) stay put while the
+ * sheet scrolls sideways.
+ */
 
 .srOnly {
   position: absolute;
@@ -17,8 +24,9 @@
   overflow-y: auto;
   max-height: 70vh;
   margin-top: 0.5rem;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-md);
+  background: var(--sk-color-bg-elevated);
 }
 
 /* Table always wraps itself in an overflow-x container. Disable that here so
@@ -30,60 +38,77 @@
 
 .table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: 0.85rem;
-  background: var(--bg-primary);
+  background: var(--sk-color-bg-elevated);
 }
 
-/* Higher specificity than ui-kit Table `.th` so muted header colors win. */
+/* Header: quiet, small, sticky. Higher specificity than ui-kit Table `.th`. */
 .table .th {
-  padding: 0.5rem 0.6rem;
+  height: 2.25rem;
+  padding: 0 0.6rem;
   text-align: left;
+  font-size: 0.74rem;
   font-weight: 600;
-  /* Use muted surface — not --bg-secondary (aliased to sidebar navy). */
+  letter-spacing: 0.01em;
+  color: var(--sk-color-text-secondary);
   background: var(--sk-color-bg-muted);
-  color: var(--sk-color-text-primary);
-  border: 1px solid var(--sk-color-border-default);
+  border-bottom: 1px solid var(--sk-color-border-default);
+  border-right: 1px solid color-mix(in srgb, var(--sk-color-border-default) 60%, transparent);
   white-space: nowrap;
+  vertical-align: middle;
   position: sticky;
   top: 0;
   z-index: 6;
 }
 
+.table .th:last-child {
+  border-right: 0;
+}
+
+/* The "Fill all" row: a secondary strip under the header, lightly tinted with the accent. */
 .bulkRow .bulkTh {
-  top: 2.35rem;
+  top: 2.25rem;
   z-index: 5;
+  height: auto;
+  padding: 0.2rem 0.3rem;
   font-weight: 500;
-  background: color-mix(in srgb, var(--sk-color-bg-muted) 88%, var(--sk-color-highlight) 12%);
-  vertical-align: middle;
+  background: color-mix(in srgb, var(--sk-color-accent) 7%, var(--sk-color-bg-muted));
+  border-bottom: 1px solid var(--sk-color-border-default);
 }
 
 .bulkLabel {
   display: block;
-  font-size: 0.7rem;
+  font-size: 0.62rem;
   font-weight: 600;
-  color: var(--sk-color-text-secondary);
-  margin-bottom: 0.25rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sk-color-text-muted);
+  margin: 0 0 0.15rem;
+  text-align: center;
   white-space: nowrap;
 }
 
 .bulkApplyBtn {
   display: block;
   width: 100%;
-  padding: 0.3rem 0.45rem;
-  font-size: 0.72rem;
+  padding: 0.2rem 0.3rem;
+  font-size: 0.7rem;
   font-weight: 600;
   line-height: 1.2;
-  border: 1px solid var(--sk-color-highlight);
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--sk-color-highlight) 8%, var(--sk-color-bg-elevated));
-  color: var(--sk-color-link);
+  border: 1px solid color-mix(in srgb, var(--sk-color-accent) 45%, transparent);
+  border-radius: var(--sk-radius-sm, 4px);
+  background: color-mix(in srgb, var(--sk-color-accent) 12%, var(--sk-color-bg-elevated));
+  color: var(--sk-color-accent);
   cursor: pointer;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .bulkApplyBtn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--sk-color-highlight) 8%, var(--sk-color-bg-elevated));
+  background: color-mix(in srgb, var(--sk-color-accent) 20%, var(--sk-color-bg-elevated));
 }
 
 .bulkApplyBtn:disabled {
@@ -91,37 +116,54 @@
   cursor: not-allowed;
 }
 
+/* A fill-row cell that cannot be filled for everyone: a quiet dash, not a dead input. */
 .bulkDisabled {
-  display: inline-block;
-  min-width: 2.5rem;
+  display: block;
   padding: 0.35rem 0.5rem;
   text-align: center;
-  color: var(--text-tertiary);
+  color: var(--sk-color-text-muted);
   font-size: 0.85rem;
   cursor: not-allowed;
   user-select: none;
 }
 
 .tr {
-  transition: background 0.15s;
+  transition: background 0.12s;
 }
 
-.tr:nth-child(even) {
-  background: var(--bg-card);
+.tr:nth-child(even) .td {
+  background: color-mix(in srgb, var(--sk-color-bg-muted) 55%, transparent);
 }
 
-.tr:hover {
-  background: var(--hover-bg);
+.tr:hover .td {
+  background: color-mix(in srgb, var(--sk-color-accent) 6%, var(--sk-color-bg-elevated));
 }
 
-[data-theme='dark'] .tr:hover {
-  background: color-mix(in srgb, var(--bg-card) 85%, var(--text-primary) 15%);
+/* Row-focus highlight: the row being edited is marked along its left edge. */
+.tr:focus-within .td:first-child {
+  box-shadow: inset 3px 0 0 var(--sk-color-accent);
 }
 
 .td {
-  padding: 0.4rem 0.6rem;
-  border: 1px solid var(--border-color);
+  height: 2.5rem;
+  padding: 0.15rem 0.25rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--sk-color-border-default) 60%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--sk-color-border-default) 60%, transparent);
   vertical-align: middle;
+  color: var(--sk-color-text-primary);
+  background: var(--sk-color-bg-elevated);
+}
+
+.td:last-child {
+  border-right: 0;
+}
+
+/* The row number and anything else that is text, not a field. */
+.td:first-child {
+  padding: 0 0.6rem;
+  text-align: center;
+  color: var(--sk-color-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .tdPackaging {
@@ -129,35 +171,62 @@
   overflow: visible;
 }
 
-.input {
+/* Cell fields: borderless until hovered or edited. Specific enough to beat ui-kit `.control`. */
+.table .input,
+.table .inputNarrow,
+.table .inputDate,
+.table .select {
+  display: block;
   width: 100%;
-  min-width: 90px;
-  padding: 0.35rem 0.5rem;
+  min-width: 0;
+  min-height: 2.1rem;
+  padding: 0.3rem 0.5rem;
   font-size: 0.85rem;
-  border: 1px solid var(--border-color);
-  border-radius: 4px;
-  background: var(--bg-primary);
-  color: var(--text-primary);
+  font-family: var(--sk-font-sans);
+  line-height: 1.3;
+  border: 1px solid transparent;
+  border-radius: var(--sk-radius-sm, 4px);
+  background: transparent;
+  color: var(--sk-color-text-primary);
+  box-shadow: none;
+  transition: background 0.12s, border-color 0.12s, box-shadow 0.12s;
 }
 
-.input:focus {
+.table .input::placeholder,
+.table .inputNarrow::placeholder,
+.table .inputDate::placeholder {
+  color: var(--sk-color-text-muted);
+}
+
+.table .input:hover:not(:disabled):not(:focus),
+.table .inputNarrow:hover:not(:disabled):not(:focus),
+.table .inputDate:hover:not(:disabled):not(:focus),
+.table .select:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sk-color-bg-muted) 80%, transparent);
+}
+
+.table .input:focus,
+.table .inputNarrow:focus,
+.table .inputDate:focus,
+.table .select:focus {
   outline: none;
-  border-color: var(--sk-color-highlight);
+  background: var(--sk-color-bg-elevated);
+  border-color: var(--sk-color-accent);
+  box-shadow: 0 0 0 2px var(--sk-color-focus-ring);
 }
 
-.inputNarrow {
-  width: 60px;
-  padding: 0.35rem 0.5rem;
-  font-size: 0.85rem;
-  border: 1px solid var(--border-color);
-  border-radius: 4px;
-  background: var(--bg-primary);
-  color: var(--text-primary);
+.table .input:disabled,
+.table .inputNarrow:disabled,
+.table .inputDate:disabled,
+.table .select:disabled {
+  opacity: 0.6;
+  background: transparent;
 }
 
-.inputNarrow:focus {
-  outline: none;
-  border-color: var(--sk-color-highlight);
+/* Numbers read right-aligned, as in a sheet. */
+.table .inputNarrow {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .input[type='number'],
@@ -174,60 +243,40 @@
   margin: 0;
 }
 
-.inputDate {
-  min-width: 115px;
-  padding: 0.35rem 0.5rem;
-  font-size: 0.85rem;
-  border: 1px solid var(--border-color);
-  border-radius: 4px;
-  background: var(--bg-primary);
-  color: var(--text-primary);
+.table .inputDate {
+  color-scheme: light dark;
 }
 
-.inputDate:focus {
-  outline: none;
-  border-color: var(--sk-color-highlight);
-}
-
-.select {
-  width: 100%;
-  min-width: 7.5rem;
-  max-width: 11rem;
-  padding: 0.3rem 1.35rem 0.3rem 0.35rem;
-  font-size: 0.8rem;
-  border: 1px solid var(--border-color);
-  border-radius: 4px;
-  background-color: var(--bg-primary);
-  color: var(--text-primary);
-  appearance: none;
-  -webkit-appearance: none;
+/* Select: ui-kit's trigger inside a cell, same quiet look, arrow kept at the right. */
+.table .select {
+  padding-right: 1.6rem;
+  text-align: left;
   cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2394a3b8' d='M3 4.5L6 8l3-3.5'/%3E%3C/svg%3E");
+  background-image: linear-gradient(45deg, transparent 50%, var(--sk-color-text-secondary) 50%),
+    linear-gradient(135deg, var(--sk-color-text-secondary) 50%, transparent 50%);
+  background-position: calc(100% - 0.85rem) calc(50% - 0.1rem),
+    calc(100% - 0.55rem) calc(50% - 0.1rem);
+  background-size: 0.3rem 0.3rem, 0.3rem 0.3rem;
   background-repeat: no-repeat;
-  background-position: right 0.35rem center;
-  background-size: 0.65rem;
-}
-
-.select:focus {
-  outline: none;
-  border-color: var(--sk-color-highlight);
 }
 
 .cellDash {
   display: inline-block;
   min-width: 1.25rem;
-  color: var(--text-tertiary);
+  color: var(--sk-color-text-muted);
   text-align: center;
 }
 
 .footnote {
-  margin: 0.5rem 0 0;
-  padding: 0 0.6rem 0.6rem;
-  font-size: 0.8rem;
-  color: var(--text-secondary);
+  margin: 0;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.78rem;
+  color: var(--sk-color-text-muted);
   position: sticky;
   left: 0;
   max-width: 100%;
+  border-top: 1px solid color-mix(in srgb, var(--sk-color-border-default) 60%, transparent);
+  background: var(--sk-color-bg-muted);
 }
 
 /* Fixed column widths (spreadsheet layout). The <colgroup> sets each column; content
@@ -258,4 +307,41 @@
   min-width: 0;
   max-width: none;
   width: 100%;
+}
+
+/* Pinned columns: the row number stays at the left and the actions at the right while the sheet
+   scrolls sideways, so a row is always identifiable and removable. The header cells keep their
+   top-stickiness and gain the side one. */
+.stickyLeft {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  box-shadow: 1px 0 0 var(--sk-color-border-default);
+}
+
+.stickyRight {
+  position: sticky;
+  right: 0;
+  z-index: 3;
+  box-shadow: -1px 0 0 var(--sk-color-border-default);
+}
+
+.table .th.stickyLeft,
+.table .th.stickyRight {
+  z-index: 8;
+}
+
+.bulkRow .bulkTh.stickyLeft,
+.bulkRow .bulkTh.stickyRight {
+  z-index: 7;
+}
+
+.tr:nth-child(even) .td.stickyLeft,
+.tr:nth-child(even) .td.stickyRight {
+  background: color-mix(in srgb, var(--sk-color-bg-muted) 55%, transparent);
+}
+
+.tr:hover .td.stickyLeft,
+.tr:hover .td.stickyRight {
+  background: color-mix(in srgb, var(--sk-color-accent) 6%, var(--sk-color-bg-elevated));
 }
