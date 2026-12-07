@@ -15,6 +15,7 @@ import {
   Text,
 } from '@inventory-platform/ui-kit';
 import { cartApi } from '../api/cart.api';
+import { chargeOnInvoice } from '../lib/chargeGst';
 import { ChargeGstSelect } from './ChargeGstSelect';
 
 export interface SaleChargesFieldsProps {
@@ -27,6 +28,8 @@ export interface SaleChargesFieldsProps {
   disabled?: boolean;
   /** Stack the two fields (narrow panels); side by side otherwise. */
   stacked?: boolean;
+  /** True on an estimate: charges are simply added, there is nothing to pick. */
+  estimate?: boolean;
 }
 
 const SAVE_DELAY_MS = 400;
@@ -55,6 +58,7 @@ export function SaleChargesFields({
   onError,
   disabled,
   stacked,
+  estimate = false,
 }: SaleChargesFieldsProps) {
   const [delivery, setDelivery] = useState(amountText(bill.deliveryCharge));
   const [other, setOther] = useState(amountText(bill.otherCharges));
@@ -107,6 +111,8 @@ export function SaleChargesFields({
     }, SAVE_DELAY_MS);
   };
 
+  // The choice: on a taxable bill, taxed on the invoice or recorded only; without GST, on or not
+  // on the invoice; on an estimate there is no choice at all.
   const taxable = bill.taxApplicable !== false;
   const busy = disabled || saving;
 
@@ -120,7 +126,8 @@ export function SaleChargesFields({
     onGst: (g: ChargeGst | null) => void,
   ) => {
     const amount = parseAmount(value);
-    const showGst = taxable && amount != null && amount > 0;
+    const showGst = !estimate && amount != null && amount > 0;
+    const offInvoice = showGst && !chargeOnInvoice(gst);
     return (
       <Stack gap="xs" className={stacked ? undefined : undefined}>
         <Label htmlFor={id}>{label}</Label>
@@ -146,13 +153,18 @@ export function SaleChargesFields({
               value={gst ?? null}
               onChange={onGst}
               disabled={busy}
+              taxable={taxable}
               className={inputGroupClasses.addon}
             />
           ) : null}
         </InputGroup>
-        {showGst && source === 'SHOP' ? (
+        {offInvoice ? (
           <Text variant="caption" color="secondary">
-            GST as last time
+            Recorded only: not in the bill total, not on the invoice
+          </Text>
+        ) : showGst && source === 'SHOP' ? (
+          <Text variant="caption" color="secondary">
+            As last time
           </Text>
         ) : null}
       </Stack>

@@ -3,12 +3,30 @@ import type { ChargeGst } from '@inventory-platform/product/types';
 /** The GST rates a fixed-rate charge may carry, as the server accepts them. */
 export const CHARGE_GST_RATES = [5, 12, 18, 28, 40] as const;
 
-/** Picker values: '' = not chosen (the vendor's usual applies), then each choice. */
+/** Recorded on the bill, but not part of the invoice total and not taxed. */
+export const OFF_INVOICE_OPTION = { value: 'OFF_INVOICE', label: "Don't include in GST" };
+
+/**
+ * The choices for a charge on a taxable bill: on the invoice (and so taxed, at the items' rates
+ * or a fixed rate), or recorded only. "On invoice, no GST" is not offered: a charge on a tax
+ * invoice is taxed; older bills that carry it still read as such (see {@link chargeGstLabel}).
+ */
 export const CHARGE_GST_OPTIONS: readonly { value: string; label: string }[] = [
-  { value: 'NONE', label: 'No GST' },
-  { value: 'ITEM_RATES', label: "At the items' rates" },
-  ...CHARGE_GST_RATES.map((rate) => ({ value: `FIXED:${rate}`, label: `At ${rate}%` })),
+  { value: 'ITEM_RATES', label: "Items' rates" },
+  ...CHARGE_GST_RATES.map((rate) => ({ value: `FIXED:${rate}`, label: `${rate}%` })),
+  OFF_INVOICE_OPTION,
 ];
+
+/** The choices when the bill carries no GST at all (a shop without a GSTIN). */
+export const CHARGE_PLAIN_OPTIONS: readonly { value: string; label: string }[] = [
+  { value: 'NONE', label: 'Include in bill' },
+  { value: 'OFF_INVOICE', label: "Don't include in bill" },
+];
+
+/** The options for a picker, by whether the bill carries GST. */
+export function chargeGstOptions(taxable: boolean): readonly { value: string; label: string }[] {
+  return taxable ? CHARGE_GST_OPTIONS : CHARGE_PLAIN_OPTIONS;
+}
 
 /** The picker value for a choice; '' for none chosen. */
 export function chargeGstToValue(gst: ChargeGst | null | undefined): string {
@@ -19,7 +37,7 @@ export function chargeGstToValue(gst: ChargeGst | null | undefined): string {
 
 /** The choice for a picker value; null for '' or anything unknown. */
 export function chargeGstFromValue(value: string): ChargeGst | null {
-  if (value === 'NONE' || value === 'ITEM_RATES') return { mode: value };
+  if (value === 'NONE' || value === 'ITEM_RATES' || value === 'OFF_INVOICE') return { mode: value };
   const match = /^FIXED:(\d+)$/.exec(value);
   if (match) {
     const rate = Number(match[1]);
@@ -30,8 +48,15 @@ export function chargeGstFromValue(value: string): ChargeGst | null {
   return null;
 }
 
-/** How a charge was taxed, in words; "No GST" for a missing choice (older bills). */
+/** Whether a charge with this choice is part of the invoice total (none chosen = yes). */
+export function chargeOnInvoice(gst: ChargeGst | null | undefined): boolean {
+  return gst?.mode !== 'OFF_INVOICE';
+}
+
+/** How a charge was handled, in words; a missing choice (older bills) is on the bill, no GST. */
 export function chargeGstLabel(gst: ChargeGst | null | undefined): string {
-  const value = chargeGstToValue(gst);
-  return CHARGE_GST_OPTIONS.find((o) => o.value === value)?.label ?? 'No GST';
+  if (!gst || gst.mode === 'NONE') return 'No GST';
+  if (gst.mode === 'OFF_INVOICE') return 'Not in GST';
+  if (gst.mode === 'ITEM_RATES') return "GST at items' rates";
+  return gst.ratePct != null ? `GST ${Number(gst.ratePct)}%` : 'GST';
 }

@@ -1424,6 +1424,7 @@ export function ProductEntryPage() {
     vendorRoundOff,
   ]);
   const purchaseTaxPreview = usePurchaseTaxPreviewQuery(purchaseTaxPreviewRequest).data;
+
   const previewLineSubTotal = purchaseTaxPreview?.lineSubTotal;
   const previewTaxTotal = purchaseTaxPreview?.taxTotal;
 
@@ -4858,6 +4859,7 @@ export function ProductEntryPage() {
                           onGstChange={setShippingGst}
                           gstLabel="GST on shipping"
                           disabled={isLoading}
+                          hideChoice={billingMode === 'BASIC'}
                         />
                         {(optionalNumFromString(vendorShippingCharge) ?? 0) > 0 &&
                         !shippingGst &&
@@ -4877,6 +4879,7 @@ export function ProductEntryPage() {
                           onGstChange={setOtherChargesGst}
                           gstLabel="GST on other charges"
                           disabled={isLoading}
+                          hideChoice={billingMode === 'BASIC'}
                         />
                         {(optionalNumFromString(vendorOtherCharges) ?? 0) > 0 &&
                         !otherChargesGst &&

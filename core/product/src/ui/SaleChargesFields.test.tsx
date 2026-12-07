@@ -69,27 +69,48 @@ describe('SaleChargesFields', () => {
     );
     expect(screen.queryByRole('button', { name: 'GST on other charges' })).toBeNull();
     const picker = screen.getByRole('button', { name: 'GST on delivery charge' });
-    expect(picker).toHaveTextContent("At the items' rates");
+    expect(picker).toHaveTextContent("Items' rates");
 
     fireEvent.click(picker);
-    fireEvent.click(screen.getByRole('option', { name: 'At 18%' }));
+    fireEvent.click(screen.getByRole('option', { name: '18%' }));
     expect(api.updateCharges).toHaveBeenCalledWith({
       purchaseId: 'p1',
       deliveryChargeGst: { mode: 'FIXED', ratePct: 18 },
     });
   });
 
-  it('hides the picker when the bill carries no GST, and says when the choice is remembered', () => {
+  it('offers only on/not on invoice without GST, none on an estimate, and says when remembered', () => {
     const { unmount } = render(
       <SaleChargesFields
         purchaseId="p1"
-        bill={bill({ deliveryCharge: 50, taxApplicable: false })}
+        bill={bill({
+          deliveryCharge: 50,
+          taxApplicable: false,
+          deliveryChargeGst: { mode: 'NONE' },
+        })}
         onSaved={() => undefined}
       />,
     );
     expect(screen.getByLabelText('Delivery charge')).toHaveValue('50');
-    expect(screen.queryByRole('button', { name: 'GST on delivery charge' })).toBeNull();
+    const plain = screen.getByRole('button', { name: 'GST on delivery charge' });
+    expect(plain).toHaveTextContent('Include in bill');
+    fireEvent.click(plain);
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Include in bill',
+      "Don't include in bill",
+    ]);
     unmount();
+
+    const estimate = render(
+      <SaleChargesFields
+        purchaseId="p1"
+        bill={bill({ deliveryCharge: 50 })}
+        onSaved={() => undefined}
+        estimate
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'GST on delivery charge' })).toBeNull();
+    estimate.unmount();
 
     render(
       <SaleChargesFields
@@ -98,7 +119,21 @@ describe('SaleChargesFields', () => {
         onSaved={() => undefined}
       />,
     );
-    expect(screen.getByText('GST as last time')).toBeInTheDocument();
+    expect(screen.getByText('As last time')).toBeInTheDocument();
+  });
+
+  it('explains a charge recorded only', () => {
+    render(
+      <SaleChargesFields
+        purchaseId="p1"
+        bill={bill({ deliveryCharge: 50, deliveryChargeGst: { mode: 'OFF_INVOICE' } })}
+        onSaved={() => undefined}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'GST on delivery charge' })).toHaveTextContent(
+      "Don't include in GST",
+    );
+    expect(screen.getByText(/Recorded only: not in the bill total/)).toBeInTheDocument();
   });
 
   it('does not save an amount the server already has', async () => {

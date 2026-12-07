@@ -637,6 +637,7 @@ export function CheckoutPage() {
                     onSaved={setCheckoutData}
                     onError={notifyError}
                     disabled={isProcessingPayment || isUpdating}
+                    estimate={checkoutData.documentType === 'ESTIMATE'}
                   />
                 )}
                 {checkoutData.sgstAmount !== undefined && checkoutData.sgstAmount > 0 ? (

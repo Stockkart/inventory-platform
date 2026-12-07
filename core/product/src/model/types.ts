@@ -288,7 +288,7 @@ export interface BulkCreateInventoryItem {
 export type { PurchaseTaxTreatment } from '@inventory-platform/user/types';
 
 /** Whether, and how, the supplier charged GST on a bill-level charge. */
-export type ChargeGstMode = 'NONE' | 'ITEM_RATES' | 'FIXED';
+export type ChargeGstMode = 'NONE' | 'ITEM_RATES' | 'FIXED' | 'OFF_INVOICE';
 
 /** GST on shipping or other charges; ratePct only with FIXED. Null on old bills means none. */
 export interface ChargeGst {
@@ -320,6 +320,8 @@ export interface VendorPurchaseInvoicePayload {
   /** GST on each charge; omitted means "as this vendor usually bills". */
   shippingGst?: ChargeGst | null;
   otherChargesGst?: ChargeGst | null;
+  /** CASH or ONLINE: how a charge recorded only (not on the invoice) was paid. */
+  offInvoiceChargesPaidBy?: 'CASH' | 'ONLINE' | null;
   /** Bill-level discount (₹), taken off the lines before tax. */
   overallDiscount?: number | null;
   roundOff?: number | null;
@@ -381,6 +383,8 @@ export interface PurchaseTaxPreviewRequest {
   /** GST on each charge; omitted means "as this vendor usually bills". */
   shippingGst?: ChargeGst | null;
   otherChargesGst?: ChargeGst | null;
+  /** CASH or ONLINE: how a charge recorded only (not on the invoice) was paid. */
+  offInvoiceChargesPaidBy?: 'CASH' | 'ONLINE' | null;
   overallDiscount?: number;
   roundOff?: number;
 }
@@ -418,6 +422,8 @@ export interface PurchaseTaxPreviewResponse {
   /** How each charge was taxed, and where that choice came from. */
   shippingGst?: ChargeGst | null;
   otherChargesGst?: ChargeGst | null;
+  /** CASH or ONLINE: how a charge recorded only (not on the invoice) was paid. */
+  offInvoiceChargesPaidBy?: 'CASH' | 'ONLINE' | null;
   shippingGstSource?: ChargeGstSource | null;
   otherChargesGstSource?: ChargeGstSource | null;
   /** Items only: taxable value plus tax, before header charges. */
@@ -505,6 +511,8 @@ export interface VendorPurchaseInvoiceDetail {
   /** How each charge was taxed; null on bills recorded before the choice existed (no GST). */
   shippingGst?: ChargeGst | null;
   otherChargesGst?: ChargeGst | null;
+  /** CASH or ONLINE: how a charge recorded only (not on the invoice) was paid. */
+  offInvoiceChargesPaidBy?: 'CASH' | 'ONLINE' | null;
   /** The GST on shipping and other charges, inside taxTotal. */
   chargesTax?: number | null;
 
@@ -528,6 +536,8 @@ export interface InvoiceHeaderFigures {
   taxTreatment: PurchaseTaxTreatment | null;
   shippingGst?: ChargeGst | null;
   otherChargesGst?: ChargeGst | null;
+  /** CASH or ONLINE: how a charge recorded only (not on the invoice) was paid. */
+  offInvoiceChargesPaidBy?: 'CASH' | 'ONLINE' | null;
   chargesTax?: number | null;
 }
 
@@ -555,6 +565,8 @@ export interface AmendVendorPurchaseInvoicePayload {
   taxTreatment?: PurchaseTaxTreatment | null;
   shippingGst?: ChargeGst | null;
   otherChargesGst?: ChargeGst | null;
+  /** CASH or ONLINE: how a charge recorded only (not on the invoice) was paid. */
+  offInvoiceChargesPaidBy?: 'CASH' | 'ONLINE' | null;
   reason: string;
 }
 
