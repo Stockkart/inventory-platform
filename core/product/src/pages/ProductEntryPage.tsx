@@ -5169,8 +5169,8 @@ export function ProductEntryPage() {
                         }}
                         footer={
                           <Text className={denseDataGrid.footnote}>
-                            Type in the &quot;Fill all&quot; row and press Apply to set a value on
-                            every row. * = required.
+                            Type in the top row and press Apply to set a value on every row. * =
+                            required.
                             {isRetailPricing
                               ? ' MRP and PTR follow from Rate and Selling price.'
                               : isSimplePricing

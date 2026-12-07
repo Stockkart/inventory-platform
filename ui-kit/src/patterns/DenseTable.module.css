@@ -1,9 +1,20 @@
-/* A POS grid that scrolls sideways must say so: keep its scrollbar visible at rest instead of
-   the app-wide "only while scrolling" thumb, or the columns past the fold go unnoticed. */
+/*
+ * Dense POS / spreadsheet-style table (Scan & Sell cart, payroll and attendance registers).
+ *
+ * Same language as DenseDataGrid: the cell is the field. Inputs sit flush in their cell with no
+ * border of their own, a light fill on hover and an accent ring only while being edited; hairline
+ * cell borders, a quiet sticky header, zebra rows, numbers right-aligned.
+ *
+ * A POS grid that scrolls sideways must say so: keep its scrollbar visible at rest instead of the
+ * app-wide "only while scrolling" thumb, or the columns past the fold go unnoticed.
+ */
 .root {
   overflow: auto;
   max-height: 100%;
   scrollbar-color: var(--sk-color-border-strong) transparent;
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-md);
+  background: var(--sk-color-bg-elevated);
 }
 
 .tableWrap {
@@ -14,40 +25,66 @@
 
 .table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: 0.85rem;
-  background: var(--sk-color-bg-canvas);
+  background: var(--sk-color-bg-elevated);
 }
 
 .th {
-  padding: 0.5rem 0.6rem;
+  height: 2.25rem;
+  padding: 0 0.6rem;
   text-align: left;
+  font-size: 0.74rem;
   font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--sk-color-text-secondary);
   background: var(--sk-color-bg-muted);
-  color: var(--sk-color-text-primary);
-  border: 1px solid var(--sk-color-border-default);
+  border-bottom: 1px solid var(--sk-color-border-default);
+  border-right: 1px solid color-mix(in srgb, var(--sk-color-border-default) 60%, transparent);
   white-space: nowrap;
+  vertical-align: middle;
   position: sticky;
   top: 0;
   z-index: 5;
 }
 
-.tr:nth-child(even) {
-  background: var(--sk-color-bg-elevated);
+.th:last-child {
+  border-right: 0;
 }
 
-.tr:hover {
-  background: var(--sk-color-hover);
+.tr:nth-child(even) .td {
+  background: color-mix(in srgb, var(--sk-color-bg-muted) 55%, transparent);
 }
 
-[data-theme='dark'] .tr:hover {
-  background: color-mix(in srgb, var(--bg-card) 85%, var(--text-primary) 15%);
+.tr:hover .td {
+  background: color-mix(in srgb, var(--sk-color-accent) 6%, transparent);
 }
 
 .td {
-  padding: 0.4rem 0.6rem;
-  border: 1px solid var(--sk-color-border-default);
+  padding: 0.3rem 0.4rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--sk-color-border-default) 60%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--sk-color-border-default) 60%, transparent);
   vertical-align: middle;
+  color: var(--sk-color-text-primary);
+  background: var(--sk-color-bg-elevated);
+}
+
+.td:last-child {
+  border-right: 0;
+}
+
+/* Row number: quiet, centred, tabular. */
+.td:first-child {
+  padding: 0 0.5rem;
+  text-align: center;
+  color: var(--sk-color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The product name: a link-like button, allowed two lines, never a one-word-per-line column. */
+.td:nth-child(2) {
+  min-width: 10rem;
 }
 
 .productBtn {
@@ -58,23 +95,58 @@
   font-weight: 500;
   color: var(--sk-color-text-primary);
   text-align: left;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .productBtn:hover {
-  color: var(--link-hover);
+  color: var(--sk-color-link);
 }
 
-.cellInput input[type='number'] {
-  width: 50px;
-  padding: 0.25rem 0.35rem;
-  font-size: 0.8rem;
-  /* Same canvas + border pair as the price, discount and scheme inputs in this
-     row. The border is not decoration: on a var(--sk-color-bg-elevated) row a border-less var(--sk-color-bg-elevated) field
-     reads as static text, losing the cue that it is editable. */
-  background: var(--sk-color-bg-canvas);
+/* Cell fields: flush, borderless until hovered or edited. */
+.cellInput input,
+.priceCell input,
+.cellAdditionalInput,
+.select {
+  min-height: 2rem;
+  padding: 0.25rem 0.45rem;
+  font-size: 0.85rem;
+  font-family: var(--sk-font-sans);
+  line-height: 1.3;
+  border: 1px solid transparent;
+  border-radius: var(--sk-radius-sm, 4px);
+  background: color-mix(in srgb, var(--sk-color-bg-muted) 55%, transparent);
   color: var(--sk-color-text-primary);
-  border: 1px solid var(--sk-color-border-default);
-  border-radius: 6px;
+  box-shadow: none;
+  transition: background 0.12s, border-color 0.12s, box-shadow 0.12s;
+}
+
+.cellInput input:hover:not(:disabled):not(:focus),
+.priceCell input:hover:not(:disabled):not(:focus),
+.cellAdditionalInput:hover:not(:disabled):not(:focus),
+.select:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sk-color-bg-muted) 90%, transparent);
+}
+
+.cellInput input:focus,
+.priceCell input:focus,
+.cellAdditionalInput:focus,
+.select:focus {
+  outline: none;
+  background: var(--sk-color-bg-elevated);
+  border-color: var(--sk-color-accent);
+  box-shadow: 0 0 0 2px var(--sk-color-focus-ring);
+}
+
+/* Numbers read right-aligned, as on a bill. */
+.cellInput input[type='number'],
+.priceCell input[type='number'],
+.cellAdditionalInput {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
   -moz-appearance: textfield;
   appearance: textfield;
 }
@@ -87,13 +159,13 @@
   margin: 0;
 }
 
-.cellInput input[type='number']:focus {
-  box-shadow: 0 0 0 1px var(--border-hover);
+.cellInput input[type='number'] {
+  width: 3.5rem;
 }
 
 .table td:nth-child(4) .cellInput input {
-  width: 35px;
-  min-width: 35px;
+  width: 3.25rem;
+  min-width: 3.25rem;
 }
 
 .table td:nth-child(5) [data-sk-select] {
@@ -101,42 +173,32 @@
   min-width: 60px;
 }
 
+/* Unit picker: the ui-kit Select trigger, kept narrow, arrow at the right. */
 .select {
-  padding: 0.25rem 1.35rem 0.25rem 0.4rem;
-  font-size: 0.8rem;
-  border: 1px solid var(--sk-color-border-default);
-  border-radius: 4px;
-  min-width: 70px;
+  padding-right: 1.5rem;
+  min-width: 5.5rem;
+  max-width: 8rem;
   appearance: none;
-  background-color: var(--sk-color-bg-canvas);
-  color: var(--sk-color-text-primary);
   cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2394a3b8' d='M3 4.5L6 8l3-3.5'/%3E%3C/svg%3E");
+  background-image: linear-gradient(45deg, transparent 50%, var(--sk-color-text-secondary) 50%),
+    linear-gradient(135deg, var(--sk-color-text-secondary) 50%, transparent 50%);
+  background-position: calc(100% - 0.8rem) calc(50% - 0.1rem),
+    calc(100% - 0.5rem) calc(50% - 0.1rem);
+  background-size: 0.3rem 0.3rem, 0.3rem 0.3rem;
   background-repeat: no-repeat;
-  background-position: right 0.35rem center;
-  background-size: 0.65rem;
 }
 
 .priceCell input[type='number'] {
-  width: 70px;
-  padding: 0.25rem 0.4rem;
-  font-size: 0.8rem;
-  background: var(--sk-color-bg-canvas);
-  color: var(--sk-color-text-primary);
-  border: 1px solid var(--sk-color-border-default);
-  -moz-appearance: textfield;
-  appearance: textfield;
+  width: 5rem;
 }
 
+/* The rate picker sits under the product name, as a small secondary control. */
 .rateSelect {
-  width: 9rem;
+  width: auto;
   max-width: 100%;
+  font-size: 0.78rem;
 }
 
 .cellAdditionalInput {
-  width: 55px;
-  padding: 0.25rem 0.35rem;
-  font-size: 0.8rem;
-  background: var(--sk-color-bg-canvas);
-  color: var(--sk-color-text-primary);
+  width: 3.5rem;
 }

@@ -4047,14 +4047,44 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                                       >
                                         <DenseTableCell>{idx + 1}</DenseTableCell>
                                         <DenseTableCell>
-                                          <Button
-                                            type="button"
-                                            variant="ghost"
-                                            className={denseTableClassNames.productBtn}
-                                            onClick={() => setDetailModalItem(cartItem)}
-                                          >
-                                            {cartItem.inventoryItem.name || '—'}
-                                          </Button>
+                                          <Stack gap="xs" align="start">
+                                            <Button
+                                              type="button"
+                                              variant="ghost"
+                                              className={denseTableClassNames.productBtn}
+                                              onClick={() => setDetailModalItem(cartItem)}
+                                            >
+                                              {cartItem.inventoryItem.name || '—'}
+                                            </Button>
+                                            {showRateDropdown ? (
+                                              <RatePicker
+                                                layout="grid"
+                                                className={denseTableClassNames.rateSelect}
+                                                options={rateOpts}
+                                                value={selectedRateValue(
+                                                  rateOpts,
+                                                  cartItem.price,
+                                                  appliedRateNames[cartItem.inventoryItem.id],
+                                                  pickedRateNames[cartItem.inventoryItem.id],
+                                                )}
+                                                onPick={(value) =>
+                                                  handleRatePick(
+                                                    cartItem.inventoryItem.id,
+                                                    rateOpts,
+                                                    value,
+                                                  )
+                                                }
+                                                onOpen={() =>
+                                                  loadPricingOnDropdownClick(
+                                                    cartItem.inventoryItem.pricingId ?? undefined,
+                                                    cartItem.inventoryItem.id,
+                                                  )
+                                                }
+                                                disabled={isUpdatingCart || isLoading}
+                                                loading={isLoading}
+                                              />
+                                            ) : null}
+                                          </Stack>
                                         </DenseTableCell>
                                         <DenseTableCell>
                                           <Select
@@ -4112,10 +4142,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                                           </DenseTableCell>
                                         ) : null}
                                         <DenseTableCell>
-                                          <Stack
-                                            gap="xs"
-                                            className={denseTableClassNames.priceCell}
-                                          >
+                                          <Box className={denseTableClassNames.priceCell}>
                                             <CartSellingPriceInput
                                               id={`price-${cartItem.inventoryItem.id}`}
                                               value={cartItem.price}
@@ -4129,35 +4156,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                                               }}
                                               disabled={isUpdatingCart}
                                             />
-                                            {showRateDropdown ? (
-                                              <RatePicker
-                                                layout="grid"
-                                                className={denseTableClassNames.rateSelect}
-                                                options={rateOpts}
-                                                value={selectedRateValue(
-                                                  rateOpts,
-                                                  cartItem.price,
-                                                  appliedRateNames[cartItem.inventoryItem.id],
-                                                  pickedRateNames[cartItem.inventoryItem.id],
-                                                )}
-                                                onPick={(value) =>
-                                                  handleRatePick(
-                                                    cartItem.inventoryItem.id,
-                                                    rateOpts,
-                                                    value,
-                                                  )
-                                                }
-                                                onOpen={() =>
-                                                  loadPricingOnDropdownClick(
-                                                    cartItem.inventoryItem.pricingId ?? undefined,
-                                                    cartItem.inventoryItem.id,
-                                                  )
-                                                }
-                                                disabled={isUpdatingCart || isLoading}
-                                                loading={isLoading}
-                                              />
-                                            ) : null}
-                                          </Stack>
+                                          </Box>
                                         </DenseTableCell>
                                         <DenseTableCell>
                                           <Stack gap="xs">
