@@ -11,24 +11,14 @@ import {
   Divider,
   FormField,
   Link as UiLink,
+  PhoneInput,
   SocialAuthSlot,
+  isIndianMobile,
   Text,
   cn,
   journeyChrome,
 } from '@inventory-platform/ui-kit';
 import { rememberReferralCode } from '../../onboarding/referral';
-
-/** Normalize to 10-digit Indian mobile; accepts 10 digits or +91 / 91 prefix. */
-function normalizePhone(raw: string): string | null {
-  const digitsOnly = raw.replace(/\D/g, '');
-  if (/^\d{10}$/.test(digitsOnly)) {
-    return digitsOnly;
-  }
-  if (/^91\d{10}$/.test(digitsOnly)) {
-    return digitsOnly.slice(2);
-  }
-  return null;
-}
 
 export function SignupForm() {
   const navigate = useNavigate();
@@ -75,9 +65,9 @@ export function SignupForm() {
       return;
     }
 
-    const phone = normalizePhone(formData.phone);
-    if (!phone) {
-      setLocalError('Phone must be a valid Indian number (10 digits or +91 format)');
+    const phone = formData.phone;
+    if (!isIndianMobile(phone)) {
+      setLocalError('Enter the 10-digit mobile number after +91');
       return;
     }
 
@@ -161,19 +151,19 @@ export function SignupForm() {
               disabled={isLoading}
             />
 
-            <FormField
-              label="Phone"
-              id="phone"
-              type="tel"
-              placeholder="10-digit mobile or +91…"
-              value={formData.phone}
-              onChange={(v) => {
-                setFormData({ ...formData, phone: v });
-                clearErrors();
-              }}
-              required
-              disabled={isLoading}
-            />
+            <FormField label="Phone" htmlFor="phone" required>
+              <PhoneInput
+                id="phone"
+                placeholder="10-digit mobile"
+                value={formData.phone}
+                onChange={(digits) => {
+                  setFormData({ ...formData, phone: digits });
+                  clearErrors();
+                }}
+                required
+                disabled={isLoading}
+              />
+            </FormField>
 
             <FormField
               label="Email"
