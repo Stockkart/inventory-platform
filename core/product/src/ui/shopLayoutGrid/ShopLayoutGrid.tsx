@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, cloneElement, isValidElement, useMemo, useState } from 'react';
 import type { HTMLAttributes, ReactNode } from 'react';
 import { Columns3 } from 'lucide-react';
 import {
@@ -90,6 +90,17 @@ export function ShopLayoutGrid<Row>({
   const widthOf = (key: string, saved: number) => draftWidths[key] ?? saved;
   const fixed = layout != null;
   const tableWidth = visible.reduce((sum, c) => sum + widthOf(c.key, c.widthPx), 0);
+  // A pinned column (not reorderable) at either edge stays in view while the sheet scrolls.
+  const stickyClass = (key: string): string | undefined => {
+    if (!fixed) return undefined;
+    const first = visible[0];
+    const last = visible[visible.length - 1];
+    if (first && first.key === key && !first.reorderable) return denseDataGrid.stickyLeft;
+    if (last && last.key === key && !last.reorderable && visible.length > 1) {
+      return denseDataGrid.stickyRight;
+    }
+    return undefined;
+  };
 
   const send = (change: GridLayoutChange | null) => {
     if (change) {
@@ -112,7 +123,7 @@ export function ShopLayoutGrid<Row>({
         gridId={gridId}
         columns={columns}
         drawerDescription={drawerDescription}
-        caption="Column widths and order are shared with everyone in this shop. Drag a header edge to resize, drag a header to move it."
+        caption="Drag a header edge to resize, drag a header to move. The layout is shared with everyone in this shop."
         allowReorder
       />
       {changeMutation.error ? <LayoutSaveError error={changeMutation.error} /> : null}
@@ -132,9 +143,9 @@ export function ShopLayoutGrid<Row>({
                 if (!def) {
                   return null;
                 }
-                const className = def.headerClassName
-                  ? `${denseDataGrid.th} ${def.headerClassName}`
-                  : denseDataGrid.th;
+                const className = [denseDataGrid.th, def.headerClassName, stickyClass(col.key)]
+                  .filter(Boolean)
+                  .join(' ');
                 if (!canEdit) {
                   return (
                     <TableHeaderCell key={col.key} className={className} title={def.headerTitle}>
@@ -169,7 +180,9 @@ export function ShopLayoutGrid<Row>({
               {visible.map((col) => (
                 <TableHeaderCell
                   key={col.key}
-                  className={`${denseDataGrid.th} ${denseDataGrid.bulkTh}`}
+                  className={[denseDataGrid.th, denseDataGrid.bulkTh, stickyClass(col.key)]
+                    .filter(Boolean)
+                    .join(' ')}
                 >
                   {byKey.get(col.key)?.bulk}
                 </TableHeaderCell>
@@ -179,9 +192,17 @@ export function ShopLayoutGrid<Row>({
           <TableBody>
             {rows.map((row, idx) => (
               <TableRow key={rowKey(row)} className={denseDataGrid.tr}>
-                {visible.map((col) => (
-                  <Fragment key={col.key}>{byKey.get(col.key)?.cell(row, idx)}</Fragment>
-                ))}
+                {visible.map((col) => {
+                  const sticky = stickyClass(col.key);
+                  const cell = byKey.get(col.key)?.cell(row, idx);
+                  if (!sticky || !isValidElement<{ className?: string }>(cell)) {
+                    return <Fragment key={col.key}>{cell}</Fragment>;
+                  }
+                  return cloneElement(cell, {
+                    key: col.key,
+                    className: [cell.props.className, sticky].filter(Boolean).join(' '),
+                  });
+                })}
               </TableRow>
             ))}
           </TableBody>

@@ -74,6 +74,7 @@ export function RatePicker({
   return (
     <FilterDropdown
       block
+      portal
       className={className}
       label="Rate"
       value={shown}

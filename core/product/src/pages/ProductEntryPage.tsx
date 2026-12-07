@@ -3429,20 +3429,15 @@ export function ProductEntryPage() {
       label: '#',
       header: '#',
       bulk: (
-        <>
-          <Text as="span" className={denseDataGrid.bulkLabel}>
-            Fill all
-          </Text>
-          <Button
-            type="button"
-            className={denseDataGrid.bulkApplyBtn}
-            onClick={handleApplyGridBulkFill}
-            disabled={isLoading}
-            title="Apply filled values to every product row"
-          >
-            Apply to all
-          </Button>
-        </>
+        <Button
+          type="button"
+          className={denseDataGrid.bulkApplyBtn}
+          onClick={handleApplyGridBulkFill}
+          disabled={isLoading}
+          title="Apply the values typed in this row to every product row"
+        >
+          Apply
+        </Button>
       ),
       cell: (_product, idx) => <TableCell className={denseDataGrid.td}>{idx + 1}</TableCell>,
     },
@@ -4330,7 +4325,11 @@ export function ProductEntryPage() {
     {
       key: 'actions',
       label: 'Actions',
-      header: 'Actions',
+      header: (
+        <Text as="span" className={denseDataGrid.srOnly}>
+          Actions
+        </Text>
+      ),
       bulk: bulkDash('Actions are per row'),
       cell: (product) => (
         <TableCell className={denseDataGrid.td}>
@@ -5173,17 +5172,14 @@ export function ProductEntryPage() {
                         }}
                         footer={
                           <Text className={denseDataGrid.footnote}>
-                            Use the fill row above to copy the same value into every row (only
-                            columns you type in are updated). Columns marked * match required
-                            fields.
+                            Type in the top row and press Apply to set a value on every row. * =
+                            required.
                             {isRetailPricing
-                              ? ' Enter Rate and Selling Price (MRP/PTR set automatically). Schemes, item type, and discount-applicable are available. Use list view for reminders.'
+                              ? ' MRP and PTR follow from Rate and Selling price.'
                               : isSimplePricing
-                              ? ' Customer price is set on the Menu; sell price here is optional reference only. Use list view for custom reminders.'
-                              : ' Use list view for rate tiers, description, and reminders.'}
-                            {billingMode === 'REGULAR'
-                              ? ' Tax columns (HSN, CGST %, SGST %) are grouped at the end of each row.'
-                              : ''}
+                              ? ' Customer price is set on the Menu.'
+                              : ''}{' '}
+                            Rate tiers, descriptions and reminders are in list view.
                           </Text>
                         }
                       />

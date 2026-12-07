@@ -3,6 +3,7 @@ import { Check, ChevronDown, X } from 'lucide-react';
 import { cn } from '../utils/cn';
 import { Icon } from '../icons';
 import styles from './FacetFilter.module.css';
+import { AnchoredPortal } from './AnchoredPortal';
 
 /** Classes for a "filters in a strip under the search bar" page. */
 export const searchChrome = {
@@ -64,6 +65,11 @@ export interface FilterDropdownProps {
   headerAction?: ReactNode;
   /** Panel heading when it should differ from the button text (e.g. button "Sort: …", heading "Sort by"). */
   panelTitle?: string;
+  /**
+   * Render the panel in a portal pinned under the button. For a picker inside a scrolling grid or
+   * table cell, where an absolutely positioned panel would be clipped by the scroll container.
+   */
+  portal?: boolean;
   className?: string;
 }
 
@@ -86,6 +92,7 @@ export function FilterDropdown({
   block = false,
   headerAction,
   panelTitle,
+  portal = false,
   className,
 }: FilterDropdownProps) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
@@ -97,12 +104,17 @@ export function FilterDropdown({
     onOpenChangeRef.current?.(next);
   }, []);
   const rootRef = useRef<HTMLDivElement>(null);
+  const portalPanelRef = useRef<HTMLDivElement | null>(null);
   const panelId = useId();
 
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Node;
+      const inside =
+        (rootRef.current && rootRef.current.contains(target)) ||
+        (portalPanelRef.current && portalPanelRef.current.contains(target));
+      if (!inside) setOpen(false);
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false);
@@ -165,7 +177,7 @@ export function FilterDropdown({
           <Icon icon={X} size="sm" />
         </button>
       ) : null}
-      {open ? (
+      {open && !portal ? (
         <div
           id={panelId}
           role="dialog"
@@ -182,6 +194,26 @@ export function FilterDropdown({
           </div>
           {children}
         </div>
+      ) : null}
+      {portal ? (
+        <AnchoredPortal anchorRef={rootRef} open={open} offset={4} flip panelRef={portalPanelRef}>
+          <div
+            id={panelId}
+            role="dialog"
+            aria-label={panelTitle ?? label}
+            className={cn(
+              styles.dropdownPanel,
+              styles.dropdownPanelPortalled,
+              wide && styles.dropdownPanelWide,
+            )}
+          >
+            <div className={styles.dropdownPanelHead}>
+              <span className={styles.dropdownPanelTitle}>{panelTitle ?? label}</span>
+              {headerAction}
+            </div>
+            {children}
+          </div>
+        </AnchoredPortal>
       ) : null}
     </div>
   );

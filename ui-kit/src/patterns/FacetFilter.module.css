@@ -179,6 +179,13 @@
   box-shadow: 0 10px 30px -10px color-mix(in srgb, var(--sk-color-shadow) 25%, transparent);
 }
 
+/* Inside an AnchoredPortal the portal positions the panel; the panel itself just sits there. */
+.dropdownPanelPortalled {
+  position: static;
+  top: auto;
+  left: auto;
+}
+
 .dropdownBlock {
   display: flex;
   width: 100%;
