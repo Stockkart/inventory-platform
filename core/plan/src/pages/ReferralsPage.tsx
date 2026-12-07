@@ -150,8 +150,8 @@ export function ReferralsPage() {
               Rewards
             </Text>
             <Text variant="caption" color="secondary">
-              A reward is added to your wallet as soon as the referred shop pays. It is taken back if
-              that purchase is refunded.
+              A reward is added to your wallet as soon as the referred shop pays. It is taken back
+              if that purchase is refunded.
             </Text>
             {rewardsQuery.isError ? (
               <RetryAlert
@@ -186,9 +186,7 @@ export function ReferralsPage() {
                           <TableCell>
                             <Badge variant={badge.variant}>{badge.label}</Badge>
                           </TableCell>
-                          <TableCell>
-                            {formatDate(reward.creditedAt)}
-                          </TableCell>
+                          <TableCell>{formatDate(reward.creditedAt)}</TableCell>
                         </TableRow>
                       );
                     })
