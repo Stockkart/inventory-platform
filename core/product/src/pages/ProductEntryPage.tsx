@@ -58,6 +58,7 @@ import type {
   StockEntryEstimateLine,
   BulkCreateInventoryItem,
   PurchaseTaxPreviewRequest,
+  ChargeGst,
 } from '@inventory-platform/product/types';
 import type { CustomReminderInput } from '@inventory-platform/contracts';
 import type {
@@ -76,6 +77,7 @@ import {
   validatePaymentSplit,
   CustomRemindersSection,
   HsnGstRateSelect,
+  ChargeAmountField,
 } from '../ui';
 import {
   VerticalInventoryFields,
@@ -810,6 +812,10 @@ export function ProductEntryPage() {
   const [vendorTaxTotal, setVendorTaxTotal] = useState('');
   const [vendorShippingCharge, setVendorShippingCharge] = useState('');
   const [vendorOtherCharges, setVendorOtherCharges] = useState('');
+  // GST the supplier charged on each charge. Null until the operator picks: the server then
+  // applies this vendor's usual choice, else none.
+  const [shippingGst, setShippingGst] = useState<ChargeGst | null>(null);
+  const [otherChargesGst, setOtherChargesGst] = useState<ChargeGst | null>(null);
   const [vendorOverallDiscount, setVendorOverallDiscount] = useState('');
   const [vendorRoundOff, setVendorRoundOff] = useState('');
   const [vendorInvoiceTotal, setVendorInvoiceTotal] = useState('');
@@ -887,6 +893,8 @@ export function ProductEntryPage() {
     if (draft.vendorTaxTotal) setVendorTaxTotal(draft.vendorTaxTotal);
     if (draft.vendorShippingCharge) setVendorShippingCharge(draft.vendorShippingCharge);
     if (draft.vendorOtherCharges) setVendorOtherCharges(draft.vendorOtherCharges);
+    if (draft.shippingGst) setShippingGst(draft.shippingGst);
+    if (draft.otherChargesGst) setOtherChargesGst(draft.otherChargesGst);
     if (draft.vendorOverallDiscount) setVendorOverallDiscount(draft.vendorOverallDiscount);
     if (draft.vendorRoundOff) setVendorRoundOff(draft.vendorRoundOff);
     if (draft.vendorInvoiceTotal) setVendorInvoiceTotal(draft.vendorInvoiceTotal);
@@ -925,6 +933,8 @@ export function ProductEntryPage() {
           vendorTaxTotal,
           vendorShippingCharge,
           vendorOtherCharges,
+          shippingGst,
+          otherChargesGst,
           vendorOverallDiscount,
           vendorRoundOff,
           vendorInvoiceTotal,
@@ -947,6 +957,8 @@ export function ProductEntryPage() {
     vendorTaxTotal,
     vendorShippingCharge,
     vendorOtherCharges,
+    shippingGst,
+    otherChargesGst,
     vendorOverallDiscount,
     vendorRoundOff,
     vendorInvoiceTotal,
@@ -1394,6 +1406,8 @@ export function ProductEntryPage() {
       items: buildBulkItems(products),
       shippingCharge: optionalNumFromString(vendorShippingCharge),
       otherCharges: optionalNumFromString(vendorOtherCharges),
+      shippingGst,
+      otherChargesGst,
       overallDiscount: optionalNumFromString(vendorOverallDiscount),
       roundOff: optionalNumFromString(vendorRoundOff),
     };
@@ -1404,6 +1418,8 @@ export function ProductEntryPage() {
     buildBulkItems,
     vendorShippingCharge,
     vendorOtherCharges,
+    shippingGst,
+    otherChargesGst,
     vendorOverallDiscount,
     vendorRoundOff,
   ]);
@@ -2915,6 +2931,8 @@ export function ProductEntryPage() {
       if (sh !== undefined) vendorPurchaseInvoice.shippingCharge = sh;
       const oc = optionalNumFromString(vendorOtherCharges);
       if (oc !== undefined) vendorPurchaseInvoice.otherCharges = oc;
+      if (shippingGst) vendorPurchaseInvoice.shippingGst = shippingGst;
+      if (otherChargesGst) vendorPurchaseInvoice.otherChargesGst = otherChargesGst;
       const od = optionalNumFromString(vendorOverallDiscount);
       if (od !== undefined) vendorPurchaseInvoice.overallDiscount = od;
       const ro = optionalNumFromString(vendorRoundOff);
@@ -3018,6 +3036,8 @@ export function ProductEntryPage() {
             setVendorTaxTotal('');
             setVendorShippingCharge('');
             setVendorOtherCharges('');
+            setShippingGst(null);
+            setOtherChargesGst(null);
             setVendorOverallDiscount('');
             setVendorRoundOff('');
             setVendorInvoiceTotal('');
@@ -3048,6 +3068,8 @@ export function ProductEntryPage() {
             setVendorTaxTotal('');
             setVendorShippingCharge('');
             setVendorOtherCharges('');
+            setShippingGst(null);
+            setOtherChargesGst(null);
             setVendorOverallDiscount('');
             setVendorRoundOff('');
             setVendorInvoiceTotal('');
@@ -3091,7 +3113,7 @@ export function ProductEntryPage() {
       setVendorSearchResults(vendors || []);
       setShowVendorDropdown(true);
       if (vendors.length === 1) {
-        handleSelectVendor(vendors[0]);
+        pickVendor(vendors[0]);
       } else {
         setSelectedVendor(null);
       }
@@ -3116,6 +3138,17 @@ export function ProductEntryPage() {
     // a choice and override what the rows say.
     setVendorTaxTreatment(null);
     setVendorTaxTreatmentConfirmed(false);
+  };
+
+  /**
+   * The operator picks a vendor. GST on charges goes back to "as this vendor usually bills", so
+   * the new vendor's usual choice applies until one is picked. A vendor restored with the draft
+   * keeps the draft's choices.
+   */
+  const pickVendor = (vendor: Vendor) => {
+    handleSelectVendor(vendor);
+    setShippingGst(null);
+    setOtherChargesGst(null);
   };
 
   useLayoutEffect(() => {
@@ -3261,6 +3294,8 @@ export function ProductEntryPage() {
     setVendorTaxTotal('');
     setVendorShippingCharge('');
     setVendorOtherCharges('');
+    setShippingGst(null);
+    setOtherChargesGst(null);
     setVendorOverallDiscount('');
     setVendorRoundOff('');
     setVendorInvoiceTotal('');
@@ -4606,7 +4641,7 @@ export function ProductEntryPage() {
                             <Box
                               key={vendor.vendorId}
                               className={vendorStyles.dropdownItem}
-                              onClick={() => handleSelectVendor(vendor)}
+                              onClick={() => pickVendor(vendor)}
                             >
                               <Box className={productChrome.fontMedium}>{vendor.name}</Box>
                               {vendor.contactPhone && (
@@ -4815,28 +4850,57 @@ export function ProductEntryPage() {
                       </Box>
                       <Box className={pageStyles.formGroup}>
                         <Label htmlFor="vendorShippingCharge">Shipping / delivery</Label>
-                        <Input
+                        <ChargeAmountField
                           id="vendorShippingCharge"
-                          type="text"
-                          inputMode="decimal"
-                          value={vendorShippingCharge}
-                          onChange={(e) => setVendorShippingCharge(e.target.value)}
-                          placeholder="0"
+                          amount={vendorShippingCharge}
+                          onAmountChange={setVendorShippingCharge}
+                          gst={shippingGst ?? purchaseTaxPreview?.shippingGst ?? null}
+                          onGstChange={setShippingGst}
+                          gstLabel="GST on shipping"
                           disabled={isLoading}
                         />
+                        {(optionalNumFromString(vendorShippingCharge) ?? 0) > 0 &&
+                        !shippingGst &&
+                        purchaseTaxPreview?.shippingGstSource === 'VENDOR' ? (
+                          <Text variant="caption" color="secondary">
+                            GST as this vendor usually bills
+                          </Text>
+                        ) : null}
                       </Box>
                       <Box className={pageStyles.formGroup}>
                         <Label htmlFor="vendorOtherCharges">Other charges</Label>
-                        <Input
+                        <ChargeAmountField
                           id="vendorOtherCharges"
-                          type="text"
-                          inputMode="decimal"
-                          value={vendorOtherCharges}
-                          onChange={(e) => setVendorOtherCharges(e.target.value)}
-                          placeholder="0"
+                          amount={vendorOtherCharges}
+                          onAmountChange={setVendorOtherCharges}
+                          gst={otherChargesGst ?? purchaseTaxPreview?.otherChargesGst ?? null}
+                          onGstChange={setOtherChargesGst}
+                          gstLabel="GST on other charges"
                           disabled={isLoading}
                         />
+                        {(optionalNumFromString(vendorOtherCharges) ?? 0) > 0 &&
+                        !otherChargesGst &&
+                        purchaseTaxPreview?.otherChargesGstSource === 'VENDOR' ? (
+                          <Text variant="caption" color="secondary">
+                            GST as this vendor usually bills
+                          </Text>
+                        ) : null}
                       </Box>
+                      {(purchaseTaxPreview?.chargesTax ?? 0) > 0 ? (
+                        <Box className={pageStyles.formGroup}>
+                          <Label htmlFor="vendorChargesTax">GST on charges</Label>
+                          <Input
+                            id="vendorChargesTax"
+                            type="text"
+                            value={formatComputedAmount(purchaseTaxPreview?.chargesTax ?? 0)}
+                            disabled={isLoading}
+                            readOnly
+                          />
+                          <Text variant="caption" color="secondary">
+                            Included in the tax total
+                          </Text>
+                        </Box>
+                      ) : null}
                       <Box className={pageStyles.formGroup}>
                         <Label htmlFor="vendorOverallDiscount">Overall discount</Label>
                         <Input

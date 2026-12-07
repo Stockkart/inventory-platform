@@ -15,6 +15,7 @@
  */
 
 import { apiClient } from '@inventory-platform/api-client';
+import type { ChargeGst } from '@inventory-platform/product/types';
 
 const DRAFT_KEY_PREFIX = 'sk-product-entry-draft';
 
@@ -45,6 +46,9 @@ export interface ProductEntryDraft<TProduct = unknown, TVendor = unknown> {
   vendorTaxTotal?: string;
   vendorShippingCharge?: string;
   vendorOtherCharges?: string;
+  /** GST on each charge, when the operator picked one. */
+  shippingGst?: ChargeGst | null;
+  otherChargesGst?: ChargeGst | null;
   vendorOverallDiscount?: string;
   vendorRoundOff?: string;
   vendorInvoiceTotal?: string;

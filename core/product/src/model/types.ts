@@ -287,6 +287,18 @@ export interface BulkCreateInventoryItem {
 /** How a vendor's bill states tax; owned by the vendor (user domain), re-exported here. */
 export type { PurchaseTaxTreatment } from '@inventory-platform/user/types';
 
+/** Whether, and how, the supplier charged GST on a bill-level charge. */
+export type ChargeGstMode = 'NONE' | 'ITEM_RATES' | 'FIXED';
+
+/** GST on shipping or other charges; ratePct only with FIXED. Null on old bills means none. */
+export interface ChargeGst {
+  mode: ChargeGstMode;
+  ratePct?: number | null;
+}
+
+/** Where an applied charge GST choice came from. */
+export type ChargeGstSource = 'STATED' | 'VENDOR' | 'NONE';
+
 /** Optional vendor invoice header on bulk stock-in. Omit for legacy behavior. */
 
 export interface VendorPurchaseInvoicePayload {
@@ -305,6 +317,9 @@ export interface VendorPurchaseInvoicePayload {
   taxTotal?: number | null;
   shippingCharge?: number | null;
   otherCharges?: number | null;
+  /** GST on each charge; omitted means "as this vendor usually bills". */
+  shippingGst?: ChargeGst | null;
+  otherChargesGst?: ChargeGst | null;
   /** Bill-level discount (₹), taken off the lines before tax. */
   overallDiscount?: number | null;
   roundOff?: number | null;
@@ -363,6 +378,9 @@ export interface PurchaseTaxPreviewRequest {
   items: BulkCreateInventoryItem[];
   shippingCharge?: number;
   otherCharges?: number;
+  /** GST on each charge; omitted means "as this vendor usually bills". */
+  shippingGst?: ChargeGst | null;
+  otherChargesGst?: ChargeGst | null;
   overallDiscount?: number;
   roundOff?: number;
 }
@@ -391,7 +409,17 @@ export interface PurchaseTaxPreviewResponse {
    */
   taxTreatmentConflict?: string | null;
   lineSubTotal: number;
+  /** The items' GST plus the GST on shipping and other charges. */
   taxTotal: number;
+  /** The GST on shipping and other charges, inside taxTotal. */
+  chargesTax?: number | null;
+  shippingTax?: number | null;
+  otherChargesTax?: number | null;
+  /** How each charge was taxed, and where that choice came from. */
+  shippingGst?: ChargeGst | null;
+  otherChargesGst?: ChargeGst | null;
+  shippingGstSource?: ChargeGstSource | null;
+  otherChargesGstSource?: ChargeGstSource | null;
   /** Items only: taxable value plus tax, before header charges. */
   itemsTotal: number;
   /** Taxable value after the bill-level discount, plus tax, charges and round-off. */
@@ -474,6 +502,11 @@ export interface VendorPurchaseInvoiceDetail {
   lines: VendorPurchaseInvoiceLineDto[];
 
   taxTreatment?: PurchaseTaxTreatment | null;
+  /** How each charge was taxed; null on bills recorded before the choice existed (no GST). */
+  shippingGst?: ChargeGst | null;
+  otherChargesGst?: ChargeGst | null;
+  /** The GST on shipping and other charges, inside taxTotal. */
+  chargesTax?: number | null;
 
   /** Set once the header has been corrected against the paper bill. */
   amendedAt?: string | null;
@@ -493,6 +526,9 @@ export interface InvoiceHeaderFigures {
   roundOff: number | null;
   invoiceTotal: number | null;
   taxTreatment: PurchaseTaxTreatment | null;
+  shippingGst?: ChargeGst | null;
+  otherChargesGst?: ChargeGst | null;
+  chargesTax?: number | null;
 }
 
 /** POST /vendor-purchase-invoices/{id}/amend-preview: a correction worked out, not saved. */
@@ -517,6 +553,8 @@ export interface AmendVendorPurchaseInvoicePayload {
   overallDiscount?: number | null;
   roundOff?: number | null;
   taxTreatment?: PurchaseTaxTreatment | null;
+  shippingGst?: ChargeGst | null;
+  otherChargesGst?: ChargeGst | null;
   reason: string;
 }
 
@@ -1025,7 +1063,7 @@ export interface SaleTaxSummary {
   lines?: SaleLineTax[] | null;
 }
 
-export interface CheckoutResponse {
+export interface CheckoutResponse extends SaleChargesFields {
   invoiceId: string;
   invoiceNo: string;
   businessType: string;
@@ -1053,8 +1091,38 @@ export interface CheckoutResponse {
   creditEntryId?: string | null;
 }
 
+/** Where a sale's charge-GST choice came from: this bill, the shop's memory, or the default. */
+export type SaleChargeGstSource = 'STATED' | 'SHOP' | 'DEFAULT';
+
+/**
+ * Charges the shop adds to a sale bill (delivery, other) and how GST is charged on them. Amounts
+ * are before GST; `chargesTax` is their GST, already inside `taxTotal` and the heads.
+ */
+export interface SaleChargesFields {
+  deliveryCharge?: number | null;
+  otherCharges?: number | null;
+  deliveryChargeGst?: ChargeGst | null;
+  otherChargesGst?: ChargeGst | null;
+  deliveryChargeGstSource?: SaleChargeGstSource | null;
+  otherChargesGstSource?: SaleChargeGstSource | null;
+  chargesTax?: number | null;
+  /** False when the bill carries no GST at all (shop without GSTIN, tax-free billing mode). */
+  taxApplicable?: boolean | null;
+}
+
+/** Sets the charges on an open bill; a field left out keeps what the bill has, 0 removes it. */
+export interface UpdateCartChargesDto {
+  purchaseId: string;
+  deliveryCharge?: number;
+  otherCharges?: number;
+  deliveryChargeGst?: ChargeGst;
+  otherChargesGst?: ChargeGst;
+  clearDeliveryChargeGst?: boolean;
+  clearOtherChargesGst?: boolean;
+}
+
 // Cart types
-export interface CartResponse {
+export interface CartResponse extends SaleChargesFields {
   purchaseId: string;
   invoiceId: string;
   invoiceNo: string;
@@ -1220,7 +1288,7 @@ export interface UpdateCartStatusDto {
 }
 
 // Purchase History types
-export interface Purchase {
+export interface Purchase extends SaleChargesFields {
   purchaseId: string;
   invoiceId: string;
   invoiceNo: string;

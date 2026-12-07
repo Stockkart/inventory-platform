@@ -175,6 +175,7 @@ export function SaleHistoryCard({ purchase }: { purchase: Purchase }) {
               cgstAmount={purchase.cgstAmount}
               taxTotal={purchase.taxTotal}
               grandTotal={purchase.grandTotal}
+              charges={purchase}
             />
           </Box>
         ) : null}

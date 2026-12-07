@@ -1,5 +1,10 @@
 import { Fragment } from 'react';
-import type { CheckoutItemResponse, SaleTaxSummary } from '@inventory-platform/product/types';
+import type {
+  CheckoutItemResponse,
+  SaleChargesFields,
+  SaleTaxSummary,
+} from '@inventory-platform/product/types';
+import { chargeGstLabel } from '../lib/chargeGst';
 import { formatPercent, schemeLabel } from '../lib/billedLineLabels';
 import {
   Box,
@@ -157,6 +162,7 @@ export function SaleTotals({
   cgstAmount,
   taxTotal,
   grandTotal,
+  charges,
 }: {
   taxSummary?: SaleTaxSummary | null;
   subTotal?: number | null;
@@ -165,7 +171,30 @@ export function SaleTotals({
   cgstAmount?: number | null;
   taxTotal?: number | null;
   grandTotal?: number | null;
+  /** Delivery / other charges on the bill and how GST was charged on them; absent on older sales. */
+  charges?: SaleChargesFields | null;
 }) {
+  // The charges the shop added, each with its GST choice, and the GST on them as its own row:
+  // the per-rate GST rows above come from the goods alone, so the two together explain the total.
+  const chargeRows = (
+    <>
+      {charges?.deliveryCharge ? (
+        <SummaryRow
+          label={`Delivery charge · ${chargeGstLabel(charges.deliveryChargeGst)}`}
+          value={formatCurrency(charges.deliveryCharge)}
+        />
+      ) : null}
+      {charges?.otherCharges ? (
+        <SummaryRow
+          label={`Other charges · ${chargeGstLabel(charges.otherChargesGst)}`}
+          value={formatCurrency(charges.otherCharges)}
+        />
+      ) : null}
+      {charges?.chargesTax ? (
+        <SummaryRow label="GST on charges" value={formatCurrency(charges.chargesTax)} />
+      ) : null}
+    </>
+  );
   if (taxSummary) {
     return (
       <Box className={productChrome.historyTotalsPanel}>
@@ -189,6 +218,7 @@ export function SaleTotals({
             />
           </Fragment>
         ))}
+        {chargeRows}
         {taxSummary.roundOff ? (
           <SummaryRow label="Round off" value={formatCurrency(taxSummary.roundOff)} />
         ) : null}
@@ -211,6 +241,7 @@ export function SaleTotals({
       {!sgstAmount && !cgstAmount && taxTotal ? (
         <SummaryRow label="Tax" value={formatCurrency(taxTotal)} />
       ) : null}
+      {chargeRows}
       <SummaryRow label="Total" value={formatCurrency(grandTotal ?? 0)} total />
     </Box>
   );

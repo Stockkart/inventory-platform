@@ -37,6 +37,7 @@ import {
   isCreditMethod,
   PrintInvoiceModal,
   roundMoney,
+  SaleChargesFields,
   validatePaymentSplit,
 } from '../ui';
 import { schemeLabel } from '../lib/billedLineLabels';
@@ -613,6 +614,31 @@ export function CheckoutPage() {
               </Text>
               <Stack gap="sm">
                 <SummaryRow label="Subtotal:" value={`₹${checkoutData.subTotal.toFixed(2)}`} />
+                {isCompleted ? (
+                  <>
+                    {(checkoutData.deliveryCharge ?? 0) > 0 ? (
+                      <SummaryRow
+                        label="Delivery charge:"
+                        value={`₹${(checkoutData.deliveryCharge ?? 0).toFixed(2)}`}
+                      />
+                    ) : null}
+                    {(checkoutData.otherCharges ?? 0) > 0 ? (
+                      <SummaryRow
+                        label="Other charges:"
+                        value={`₹${(checkoutData.otherCharges ?? 0).toFixed(2)}`}
+                      />
+                    ) : null}
+                  </>
+                ) : (
+                  <SaleChargesFields
+                    key={checkoutData.purchaseId}
+                    purchaseId={checkoutData.purchaseId}
+                    bill={checkoutData}
+                    onSaved={setCheckoutData}
+                    onError={notifyError}
+                    disabled={isProcessingPayment || isUpdating}
+                  />
+                )}
                 {checkoutData.sgstAmount !== undefined && checkoutData.sgstAmount > 0 ? (
                   <SummaryRow
                     label={`${gstAmountRowLabel('SGST', sgstPercentage)}:`}
@@ -628,7 +654,14 @@ export function CheckoutPage() {
                 {((checkoutData.taxTotal ?? 0) !== 0 ||
                   (checkoutData.sgstAmount ?? 0) !== 0 ||
                   (checkoutData.cgstAmount ?? 0) !== 0) && (
-                  <SummaryRow label="Tax:" value={`₹${checkoutData.taxTotal.toFixed(2)}`} />
+                  <SummaryRow
+                    label={
+                      (checkoutData.chargesTax ?? 0) > 0
+                        ? `Tax (incl. ₹${(checkoutData.chargesTax ?? 0).toFixed(2)} on charges):`
+                        : 'Tax:'
+                    }
+                    value={`₹${checkoutData.taxTotal.toFixed(2)}`}
+                  />
                 )}
                 {checkoutData.saleAdditionalDiscountTotal !== 0 &&
                 checkoutData.saleAdditionalDiscountTotal != null ? (
