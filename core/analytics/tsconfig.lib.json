@@ -22,6 +22,7 @@
       "@inventory-platform/session/types": ["../../platform/session/src/model/index.ts"],
       "@inventory-platform/shell/types": ["../../platform/shell/src/model/index.ts"],
       "@inventory-platform/user/types": ["../user/src/model/index.ts"],
+      "@inventory-platform/product/api": ["../product/src/api/index.ts"],
       "@inventory-platform/product/types": ["../product/src/model/index.ts"],
       "@inventory-platform/analytics/types": ["./src/model/index.ts"],
       "@inventory-platform/reminders/types": ["../reminders/src/model/index.ts"],

@@ -1,6 +1,12 @@
 import { NavTabBar, NavTabButton } from './tabNav';
 
-export type AnalyticsTabId = 'sales' | 'profit' | 'inventory' | 'vendors' | 'customers';
+export type AnalyticsTabId =
+  | 'sales'
+  | 'profit'
+  | 'inventory'
+  | 'vendors'
+  | 'customers'
+  | 'products';
 
 const TABS: ReadonlyArray<{ id: AnalyticsTabId; label: string }> = [
   { id: 'sales', label: 'Sales Analytics' },
@@ -8,6 +14,7 @@ const TABS: ReadonlyArray<{ id: AnalyticsTabId; label: string }> = [
   { id: 'inventory', label: 'Inventory Analytics' },
   { id: 'vendors', label: 'Vendor Analytics' },
   { id: 'customers', label: 'Customer Analytics' },
+  { id: 'products', label: 'Product Analytics' },
 ];
 
 interface AnalyticsTabsProps {

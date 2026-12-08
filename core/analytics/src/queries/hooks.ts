@@ -1,7 +1,13 @@
-import { useMutation, useQuery, type UseQueryOptions } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  type UseQueryOptions,
+} from '@tanstack/react-query';
 import type {
   CustomerAnalytics,
   InventoryAnalytics,
+  ProductAnalytics,
   ProfitAnalytics,
   SalesAnalytics,
   VendorAnalytics,
@@ -13,6 +19,7 @@ import {
   type ExpiryBucketsParams,
   type InventoryAnalyticsParams,
   type InventoryItemsParams,
+  type ProductAnalyticsParams,
   type ProfitAnalyticsParams,
   type SalesAnalyticsParams,
   type VendorAnalyticsParams,
@@ -74,6 +81,21 @@ export function useCustomerAnalyticsQuery(
     queryKey: analyticsKeys.customers(params),
     queryFn: () => analyticsApi.getCustomers(params),
     enabled: Boolean(params.startDate && params.endDate),
+    ...options,
+  });
+}
+
+/** Kept 5 minutes and shown while the next filter loads, so the tab never blanks. */
+export function useProductAnalyticsQuery(
+  params: ProductAnalyticsParams,
+  options?: Omit<UseQueryOptions<ProductAnalytics>, 'queryKey' | 'queryFn'>,
+) {
+  return useQuery({
+    queryKey: analyticsKeys.products(params),
+    queryFn: () => analyticsApi.getProducts(params),
+    enabled: Boolean(params.startDate && params.endDate),
+    staleTime: 5 * 60_000,
+    placeholderData: keepPreviousData,
     ...options,
   });
 }

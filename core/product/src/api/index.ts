@@ -1,3 +1,4 @@
+export { productApi } from './product.api';
 export { barcodesApi } from './barcodes.api';
 export { barcodeLabelLayoutApi } from './barcodeLabelLayout.api';
 export { inventoryApi, resolveInventoryDocumentId } from './inventory.api';

@@ -372,3 +372,41 @@ export interface InventoryAnalyticsItemsPage {
   size: number;
   total: number;
 }
+
+export interface ProductSales {
+  productId: string | null;
+  name: string;
+  quantitySold: number;
+  revenue: number;
+  numberOfSales: number;
+}
+
+export interface ProductAnalytics {
+  productId: string | null;
+  productName: string | null;
+  summary: {
+    quantitySold: number;
+    revenue: number;
+    numberOfBills: number;
+    /** Only with a picked product. */
+    uniqueCustomers: number | null;
+    repeatCustomers: number | null;
+    walkInBills: number | null;
+    averagePrice: number;
+  };
+  /** Top products plus an "Other" row; only without a picked product. */
+  products: ProductSales[] | null;
+  /** Top buyers of the picked product, by spend. */
+  buyers: Array<{
+    customerId: string | null;
+    customerName: string;
+    timesBought: number;
+    quantity: number;
+    amountSpent: number;
+    lastBoughtAt: string | null;
+  }> | null;
+  buyerSplit: Array<{ segment: 'REPEAT' | 'ONE_TIME' | 'WALK_IN'; count: number }> | null;
+  timeSeries: Array<{ period: string; quantity: number; revenue: number }> | null;
+  startDate: string;
+  endDate: string;
+}

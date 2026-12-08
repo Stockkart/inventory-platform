@@ -8,6 +8,7 @@ export const ANALYTICS_ENDPOINTS = {
   INVENTORY_ITEMS: '/analytics/inventory/items',
   VENDORS: '/analytics/vendors',
   CUSTOMERS: '/analytics/customers',
+  PRODUCTS: '/analytics/products',
   /** Inventory expiry index; lives under inventory API, used by inventory analytics tab. */
   EXPIRY_BUCKETS: '/inventory/expiry-buckets',
 } as const;
