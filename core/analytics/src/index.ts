@@ -5,6 +5,7 @@ export {
   type InventoryAnalyticsParams,
   type VendorAnalyticsParams,
   type CustomerAnalyticsParams,
+  type ProductAnalyticsParams,
   type ExpiryBucketsParams,
 } from './api/analytics.api';
 export { ANALYTICS_ENDPOINTS } from './api/endpoints';
@@ -18,6 +19,8 @@ export { SalesAnalytics } from './ui/SalesAnalytics';
 export { ProfitAnalytics } from './ui/ProfitAnalytics';
 export { VendorAnalytics } from './ui/VendorAnalytics';
 export { CustomerAnalytics } from './ui/CustomerAnalytics';
+export { ProductAnalytics } from './ui/ProductAnalytics';
+export { DonutBreakdown } from './ui/DonutBreakdown';
 export { InventoryAnalytics } from './ui/InventoryAnalytics';
 export { SummaryCards } from './ui/SummaryCards';
 export { RevenueChart } from './ui/RevenueChart';

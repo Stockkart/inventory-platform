@@ -6,6 +6,7 @@ import type {
   VendorAnalytics,
   CustomerAnalytics,
   InventoryAnalytics,
+  ProductAnalytics,
   InventoryAnalyticsItemsPage,
   InventoryPagedList,
 } from '@inventory-platform/analytics/types';
@@ -56,6 +57,14 @@ export type CustomerAnalyticsParams = {
   endDate?: string;
   topN?: number;
   includeAll?: boolean;
+};
+
+export type ProductAnalyticsParams = {
+  startDate?: string;
+  endDate?: string;
+  productId?: string;
+  timeSeries?: 'day' | 'week' | 'month';
+  topN?: number;
 };
 
 export type ExpiryBucketsParams = {
@@ -148,6 +157,20 @@ export const analyticsApi = {
         endDate: params.endDate,
         topN: params.topN,
         includeAll: params.includeAll,
+      }),
+    );
+    return response.data;
+  },
+
+  getProducts: async (params: ProductAnalyticsParams = {}): Promise<ProductAnalytics> => {
+    const response = await apiClient.get<ApiResponse<ProductAnalytics>>(
+      ANALYTICS_ENDPOINTS.PRODUCTS,
+      toQuery({
+        startDate: params.startDate,
+        endDate: params.endDate,
+        productId: params.productId,
+        timeSeries: params.timeSeries,
+        topN: params.topN,
       }),
     );
     return response.data;

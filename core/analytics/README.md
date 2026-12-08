@@ -2,7 +2,7 @@
 
 **Status:** Migrated
 
-Sales, profit, inventory, vendor, and customer analytics dashboards (charts + KPI cards).
+Sales, profit, inventory, vendor, customer, and product analytics dashboards (charts + KPI cards).
 
 ## Owns
 
@@ -10,6 +10,7 @@ Sales, profit, inventory, vendor, and customer analytics dashboards (charts + KP
 - Nav item **Analytics**
 - Analytics REST (`/analytics/*`) + Query hooks
 - Chart components (Recharts) and filter bars
+- `DonutBreakdown`: the one pie/donut (ring + legend list) used by every pie; the Product Analytics tab calls `GET /analytics/products` (one query, kept 5 min, previous result shown while a new filter loads)
 
 ## Does not own
 

@@ -3,6 +3,7 @@ import type {
   CustomerAnalyticsParams,
   ExpiryBucketsParams,
   InventoryAnalyticsParams,
+  ProductAnalyticsParams,
   ProfitAnalyticsParams,
   SalesAnalyticsParams,
   VendorAnalyticsParams,
@@ -17,6 +18,7 @@ export const analyticsKeys = {
   inventory: (params: InventoryAnalyticsParams) => [...base.all, 'inventory', params] as const,
   vendors: (params: VendorAnalyticsParams) => [...base.all, 'vendors', params] as const,
   customers: (params: CustomerAnalyticsParams) => [...base.all, 'customers', params] as const,
+  products: (params: ProductAnalyticsParams) => [...base.all, 'products', params] as const,
   expiryBuckets: (params: ExpiryBucketsParams) => [...base.all, 'expiry-buckets', params] as const,
 };
 

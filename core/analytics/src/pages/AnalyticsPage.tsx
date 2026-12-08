@@ -4,6 +4,7 @@ import { SalesAnalytics } from '../ui/SalesAnalytics';
 import { ProfitAnalytics } from '../ui/ProfitAnalytics';
 import { VendorAnalytics } from '../ui/VendorAnalytics';
 import { CustomerAnalytics } from '../ui/CustomerAnalytics';
+import { ProductAnalytics } from '../ui/ProductAnalytics';
 import { InventoryAnalytics } from '../ui/InventoryAnalytics';
 import { AnalyticsTabs, type AnalyticsTabId } from '../ui/AnalyticsTabs';
 
@@ -19,6 +20,7 @@ export function AnalyticsPage() {
       {activeTab === 'inventory' && <InventoryAnalytics />}
       {activeTab === 'vendors' && <VendorAnalytics />}
       {activeTab === 'customers' && <CustomerAnalytics />}
+      {activeTab === 'products' && <ProductAnalytics />}
     </Stack>
   );
 }
