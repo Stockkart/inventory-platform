@@ -76,6 +76,7 @@ import {
   isCreditMethod,
   validatePaymentSplit,
   CustomRemindersSection,
+  HsnCheckHint,
   HsnGstRateSelect,
   ChargeAmountField,
 } from '../ui';
@@ -4227,10 +4228,12 @@ export function ProductEntryPage() {
                   placeholder="HSN"
                   title="4, 6 or 8 digits"
                   aria-label="HSN (tax)"
+                  aria-describedby={`hsn-check-grid-${product.id}`}
                   value={product.hsn || ''}
                   onChange={(e) => handleProductChange(product.id, 'hsn', hsnInput(e.target.value))}
                   disabled={isLoading}
                 />
+                <HsnCheckHint id={`hsn-check-grid-${product.id}`} hsn={product.hsn} dense />
               </TableCell>
             ),
           },
@@ -6544,10 +6547,12 @@ function ProductAccordion({
                       type="text"
                       id={`hsn-${product.id}`}
                       placeholder="Enter the HSN code"
+                      aria-describedby={`hsn-check-${product.id}`}
                       value={product.hsn || ''}
-                      onChange={(e) => onChange(product.id, 'hsn', e.target.value)}
+                      onChange={(e) => onChange(product.id, 'hsn', hsnInput(e.target.value))}
                       disabled={isLoading}
                     />
+                    <HsnCheckHint id={`hsn-check-${product.id}`} hsn={product.hsn} />
                   </Box>
                 )}
                 {!isHidden('gstRate') && (

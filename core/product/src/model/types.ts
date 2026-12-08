@@ -368,6 +368,13 @@ export interface HsnGstRates {
   rates: HsnGstRateOption[];
   /** The notification entries the rates come from. */
   ref: string | null;
+  /**
+   * Whether the code is exactly a 4, 6 or 8 digit entry of the official GST HSN list. The API
+   * refuses to save a lot whose HSN is not (`HSN code <code> is not in the GST HSN list`).
+   */
+  known: boolean;
+  /** The official description of exactly this code; null when the code is not in the list. */
+  description: string | null;
 }
 
 /**
