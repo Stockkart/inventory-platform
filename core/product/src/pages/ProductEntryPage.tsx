@@ -6549,7 +6549,7 @@ function ProductAccordion({
                       placeholder="Enter the HSN code"
                       aria-describedby={`hsn-check-${product.id}`}
                       value={product.hsn || ''}
-                      onChange={(e) => onChange(product.id, 'hsn', e.target.value)}
+                      onChange={(e) => onChange(product.id, 'hsn', hsnInput(e.target.value))}
                       disabled={isLoading}
                     />
                     <HsnCheckHint id={`hsn-check-${product.id}`} hsn={product.hsn} />
