@@ -162,3 +162,32 @@ function access(canView: boolean) {
     editableFields: [],
   };
 }
+
+describe('delivery charge card field', () => {
+  const field: ResolvedCardField = {
+    fieldKey: 'deliveryCharge',
+    label: 'Delivery charge',
+    showLabel: true,
+    emphasis: 'NORMAL',
+    valueType: 'currency',
+    sourceGroup: 'pricing',
+    itemPath: 'deliveryCharge',
+    schemaApiKey: null,
+    sensitivity: 'SHOP_INTERNAL',
+  };
+
+  it('reads the lot share from the item and is hidden where cost is hidden', () => {
+    const item = { deliveryCharge: 47.2 } as Parameters<typeof resolveRawValue>[0];
+
+    expect(resolveRawValue(item, field)).toBe(47.2);
+    expect(isBlankValue(formatCardValue(resolveRawValue(item, field), 'currency'))).toBe(false);
+    expect(hideSensitivePolicy()(field)).toBe(false);
+    expect(allowAll(field)).toBe(true);
+  });
+
+  it('is blank when the bill had no delivery charge', () => {
+    const item = { deliveryCharge: null } as Parameters<typeof resolveRawValue>[0];
+
+    expect(isBlankValue(formatCardValue(resolveRawValue(item, field), 'currency'))).toBe(true);
+  });
+});

@@ -773,6 +773,8 @@ export interface InventoryItem {
   costPrice: number;
   /** Landed cost per unit: costPrice after purchase scheme and additional discount. */
   effectiveCostPrice?: number | null;
+  /** This lot's share of its purchase bill's delivery charge, GST included; null = none. */
+  deliveryCharge?: number | null;
   priceToRetail: number;
   receivedCount: number;
   soldCount: number;

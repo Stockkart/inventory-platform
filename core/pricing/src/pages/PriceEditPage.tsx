@@ -345,6 +345,21 @@ export function PriceEditPage() {
                     />
                   </FormField>
                 ))}
+                {pricing?.deliveryCharge != null ? (
+                  <FormField
+                    label="Delivery charge"
+                    htmlFor="deliveryCharge"
+                    hint="This lot's share of the purchase bill's delivery, with GST (set when stock is received)"
+                  >
+                    <Input
+                      id="deliveryCharge"
+                      type="number"
+                      value={pricing.deliveryCharge}
+                      readOnly
+                      disabled
+                    />
+                  </FormField>
+                ) : null}
               </Grid>
             </Box>
 

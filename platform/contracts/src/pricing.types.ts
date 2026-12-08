@@ -37,6 +37,8 @@ export interface PricingResponse {
   priceToRetail: number;
   maximumRetailPrice?: number;
   costPrice?: number;
+  /** This lot's share of its purchase bill's delivery charge, GST included; null = none. */
+  deliveryCharge?: number | null;
   rates?: PricingRate[];
   defaultRate?: string;
   /**

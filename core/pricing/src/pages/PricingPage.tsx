@@ -142,6 +142,9 @@ export function PricingPage() {
                   Selling
                 </TableHeaderCell>
                 <TableHeaderCell className={surfaceChrome.pricingMoneyCell}>MRP</TableHeaderCell>
+                <TableHeaderCell className={surfaceChrome.pricingMoneyCell}>
+                  Delivery
+                </TableHeaderCell>
                 <TableHeaderCell>Location</TableHeaderCell>
                 <TableHeaderCell className={surfaceChrome.pricingActionCell}>
                   Actions
@@ -150,10 +153,10 @@ export function PricingPage() {
             </TableHead>
             <TableBody>
               {isLoading ? (
-                <TableLoadingRow colSpan={7} label="Loading inventory…" />
+                <TableLoadingRow colSpan={8} label="Loading inventory…" />
               ) : inventory.length === 0 ? (
                 <TableEmptyRow
-                  colSpan={7}
+                  colSpan={8}
                   message={query ? 'No inventory matches your search.' : 'No inventory found.'}
                 />
               ) : (
@@ -171,6 +174,9 @@ export function PricingPage() {
                     </TableCell>
                     <TableCell className={surfaceChrome.pricingMoneyCell}>
                       {formatMoney(item.maximumRetailPrice)}
+                    </TableCell>
+                    <TableCell className={surfaceChrome.pricingMoneyCell}>
+                      {formatMoney(item.deliveryCharge)}
                     </TableCell>
                     <TableCell>{item.location || '—'}</TableCell>
                     <TableCell className={surfaceChrome.pricingActionCell}>
