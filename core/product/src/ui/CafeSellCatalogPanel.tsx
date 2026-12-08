@@ -1,15 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { InventoryItem } from '@inventory-platform/product/types';
 import type { MenuItem, MenuRate, SellCatalog } from '@inventory-platform/product/types';
 import {
-  Badge,
   Box,
   Button,
   CenteredLoader,
   EmptyState,
   Inline,
   Modal,
-  Stack,
   Text,
   cn,
   productChrome,
@@ -19,7 +17,44 @@ function money(n: number): string {
   return `₹${n.toFixed(2)}`;
 }
 
-type CafeTab = { id: string; label: string; kind: 'all' | 'menu' | 'stock'; tone?: string };
+/**
+ * A tile's price. Whole rupees drop the ".00" so a portion range stays on one line of a narrow
+ * tile; a price with paise keeps both digits. The portion picker and the order still show the
+ * full amount.
+ */
+function tileMoney(n: number): string {
+  return Number.isInteger(n) ? `₹${n}` : money(n);
+}
+
+type CafeTab = {
+  id: string;
+  label: string;
+  kind: 'all' | 'menu' | 'stock';
+  /** How many tiles the tab shows, after the search filter. */
+  count: number;
+  tone?: string;
+};
+
+/** The words on a tile: name on top, price and an optional note underneath. */
+function TileText({ name, price, hint }: { name: string; price: string; hint?: string }) {
+  return (
+    <>
+      <Text as="span" weight="semibold" className={productChrome.cafeCatalogTileName}>
+        {name}
+      </Text>
+      <Text as="span" className={productChrome.cafeCatalogTileMeta}>
+        <Text as="span" weight="semibold" className={productChrome.cafeCatalogTilePrice}>
+          {price}
+        </Text>
+        {hint ? (
+          <Text as="span" className={productChrome.cafeCatalogTileHint}>
+            {hint}
+          </Text>
+        ) : null}
+      </Text>
+    </>
+  );
+}
 
 const SECTION_TONES = [
   productChrome.cafeTone0,
@@ -50,7 +85,7 @@ function portionPriceRange(portions: MenuRate[]): string {
   const prices = portions.map((rate) => Number(rate.price) || 0);
   const low = Math.min(...prices);
   const high = Math.max(...prices);
-  return low === high ? money(low) : `${money(low)} – ${money(high)}`;
+  return low === high ? tileMoney(low) : `${tileMoney(low)} – ${tileMoney(high)}`;
 }
 
 export interface CafeSellCatalogPanelProps {
@@ -164,12 +199,16 @@ export function CafeSellCatalogPanel({
   );
 
   const tabs = useMemo((): CafeTab[] => {
-    const next: CafeTab[] = [{ id: 'all', label: 'All', kind: 'all' }];
+    const menuCount = visibleSections.reduce((sum, section) => sum + section.items.length, 0);
+    const next: CafeTab[] = [
+      { id: 'all', label: 'All', kind: 'all', count: menuCount + filteredDirectStock.length },
+    ];
     for (const section of visibleSections) {
       next.push({
         id: section.id,
         label: section.title || 'Menu',
         kind: 'menu',
+        count: section.items.length,
         tone: tonesBySectionId.get(section.id),
       });
     }
@@ -178,6 +217,7 @@ export function CafeSellCatalogPanel({
         id: '__stock__',
         label: 'Stock',
         kind: 'stock',
+        count: filteredDirectStock.length,
         tone: productChrome.cafeToneStock,
       });
     }
@@ -185,6 +225,23 @@ export function CafeSellCatalogPanel({
   }, [visibleSections, filteredDirectStock.length, tonesBySectionId]);
 
   const [activeTab, setActiveTab] = useState('all');
+  const shellRef = useRef<HTMLElement>(null);
+  const scrollRef = useRef<HTMLElement>(null);
+
+  /**
+   * A new section starts from its first tile. On a wide screen the tiles scroll inside the panel.
+   * On a narrow one the page scrolls and the section chips stay pinned; if they are pinned, the
+   * panel's top has scrolled away and is brought back.
+   */
+  const selectTab = (id: string) => {
+    setActiveTab(id);
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    const shell = shellRef.current;
+    const tabList = shell?.firstElementChild;
+    if (!shell || !tabList) return;
+    const pinned = tabList.getBoundingClientRect().top - shell.getBoundingClientRect().top > 1;
+    if (pinned) shell.scrollIntoView?.({ block: 'start' });
+  };
   /** The item whose portion picker is open. Null means no picker. */
   const [portionItem, setPortionItem] = useState<MenuItem | null>(null);
   const openPortions = portionItem ? sellablePortions(portionItem) : [];
@@ -203,13 +260,7 @@ export function CafeSellCatalogPanel({
 
   if (loading) {
     return (
-      <Box
-        padding="lg"
-        border
-        rounded="lg"
-        bg="elevated"
-        className={productChrome.cafeCatalogShell}
-      >
+      <Box padding="lg" className={productChrome.cafeCatalogStatus}>
         <CenteredLoader label="Loading menu…" />
       </Box>
     );
@@ -217,13 +268,7 @@ export function CafeSellCatalogPanel({
 
   if (!hasMenu && !hasDirectStock) {
     return (
-      <Box
-        padding="lg"
-        border
-        rounded="lg"
-        bg="elevated"
-        className={productChrome.cafeCatalogShell}
-      >
+      <Box padding="lg" className={productChrome.cafeCatalogStatus}>
         <EmptyState
           title={
             normalizedFilter
@@ -236,51 +281,53 @@ export function CafeSellCatalogPanel({
   }
 
   return (
-    <Stack gap="none" border rounded="lg" bg="elevated" className={productChrome.cafeCatalogShell}>
+    <Box ref={shellRef} className={productChrome.cafeCatalogShell}>
       {tabs.length > 1 ? (
-        <Inline gap="xs" padding="sm" bg="surface" className={productChrome.cafeCatalogTabs}>
+        <Box role="tablist" aria-label="Menu sections" className={productChrome.cafeCatalogTabs}>
           {tabs.map((tab) => {
             const isActive = resolvedTab === tab.id;
             return (
               <Button
                 key={tab.id}
                 type="button"
-                variant={isActive ? 'solid' : 'ghost'}
+                variant="ghost"
                 size="sm"
+                align="start"
                 role="tab"
                 aria-selected={isActive}
-                onClick={() => setActiveTab(tab.id)}
+                title={tab.label}
+                onClick={() => selectTab(tab.id)}
                 className={cn(
                   productChrome.cafeCatalogTab,
                   tab.tone && productChrome.cafeCatalogTabToned,
                   tab.tone,
                 )}
               >
-                {tab.label}
+                <Text as="span" className={productChrome.cafeCatalogTabLabel}>
+                  {tab.label}
+                </Text>
+                <Text as="span" className={productChrome.cafeCatalogTabCount}>
+                  {tab.count}
+                </Text>
               </Button>
             );
           })}
-        </Inline>
+        </Box>
       ) : null}
 
-      <Box padding="md" className={productChrome.cafeCatalogScroll}>
+      <Box ref={scrollRef} className={productChrome.cafeCatalogScroll}>
         {menuSectionsToRender.map((section) => (
           <Box
             key={section.id}
             className={cn(productChrome.cafeCatalogSection, tonesBySectionId.get(section.id))}
           >
-            <Inline
-              justify="between"
-              align="center"
-              gap="sm"
-              className={productChrome.cafeCatalogSectionHeader}
-            >
-              <Text weight="bold" className={productChrome.cafeCatalogSectionTitle}>
+            <Inline align="center" gap="sm" className={productChrome.cafeCatalogSectionHeader}>
+              <Text as="h3" className={productChrome.cafeCatalogSectionTitle}>
                 {section.title || 'Menu'}
               </Text>
-              <Badge variant="neutral" className={productChrome.cafeCatalogCount}>
+              <Text as="span" className={productChrome.cafeCatalogCount}>
                 {section.items.length}
-              </Badge>
+              </Text>
             </Inline>
             <Box className={productChrome.cafeCatalogGrid}>
               {section.items.map((item) => {
@@ -297,22 +344,15 @@ export function CafeSellCatalogPanel({
                       }}
                       className={productChrome.cafeCatalogTileStock}
                     >
-                      <Stack gap="xs" width="full">
-                        <Text weight="semibold" truncate>
-                          {lot?.name || item.name}
-                        </Text>
-                        <Text variant="caption" color="secondary">
-                          {blocked
+                      <TileText
+                        name={lot?.name || item.name}
+                        price={lot ? tileMoney(stockPrice(lot)) : '—'}
+                        hint={
+                          blocked
                             ? BLOCKED_LABEL[blocked]
-                            : `${stockAvailable(lot as InventoryItem)} in stock`}
-                        </Text>
-                        <Inline justify="between" align="center" width="full">
-                          <Text weight="semibold">{lot ? money(stockPrice(lot)) : '—'}</Text>
-                          <Text aria-hidden className={productChrome.cafeCatalogAddBadgeStock}>
-                            +
-                          </Text>
-                        </Inline>
-                      </Stack>
+                            : `${stockAvailable(lot as InventoryItem)} in stock`
+                        }
+                      />
                     </Button>
                   );
                 }
@@ -331,26 +371,15 @@ export function CafeSellCatalogPanel({
                         : productChrome.cafeCatalogTile
                     }
                   >
-                    <Stack gap="xs" width="full">
-                      <Text weight="semibold" truncate>
-                        {item.name}
-                      </Text>
-                      <Inline justify="between" align="center" width="full">
-                        <Text weight="semibold">
-                          {isPortioned
-                            ? portionPriceRange(portions)
-                            : money(item.sellingPrice ?? 0)}
-                        </Text>
-                        <Text aria-hidden className={productChrome.cafeCatalogAddBadge}>
-                          +
-                        </Text>
-                      </Inline>
-                      {isPortioned ? (
-                        <Text className={productChrome.cafeCatalogTileHint}>
-                          {portions.length} portions
-                        </Text>
-                      ) : null}
-                    </Stack>
+                    <TileText
+                      name={item.name}
+                      price={
+                        isPortioned
+                          ? portionPriceRange(portions)
+                          : tileMoney(item.sellingPrice ?? 0)
+                      }
+                      hint={isPortioned ? `${portions.length} portions` : undefined}
+                    />
                   </Button>
                 );
               })}
@@ -360,18 +389,13 @@ export function CafeSellCatalogPanel({
 
         {showStock && hasDirectStock ? (
           <Box className={cn(productChrome.cafeCatalogSection, productChrome.cafeToneStock)}>
-            <Inline
-              justify="between"
-              align="center"
-              gap="sm"
-              className={productChrome.cafeCatalogSectionHeader}
-            >
-              <Text weight="bold" className={productChrome.cafeCatalogSectionTitle}>
+            <Inline align="center" gap="sm" className={productChrome.cafeCatalogSectionHeader}>
+              <Text as="h3" className={productChrome.cafeCatalogSectionTitle}>
                 Direct stock
               </Text>
-              <Badge variant="neutral" className={productChrome.cafeCatalogCount}>
+              <Text as="span" className={productChrome.cafeCatalogCount}>
                 {filteredDirectStock.length}
-              </Badge>
+              </Text>
             </Inline>
             <Box className={productChrome.cafeCatalogGrid}>
               {filteredDirectStock.map((item) => {
@@ -386,20 +410,11 @@ export function CafeSellCatalogPanel({
                     onClick={() => onAddDirectStock(item)}
                     className={productChrome.cafeCatalogTileStock}
                   >
-                    <Stack gap="xs" width="full">
-                      <Text weight="semibold" truncate>
-                        {item.name}
-                      </Text>
-                      <Text variant="caption" color="secondary">
-                        {outOfStock ? 'Out of stock' : `${available} in stock`}
-                      </Text>
-                      <Inline justify="between" align="center" width="full">
-                        <Text weight="semibold">{money(stockPrice(item))}</Text>
-                        <Text aria-hidden className={productChrome.cafeCatalogAddBadgeStock}>
-                          +
-                        </Text>
-                      </Inline>
-                    </Stack>
+                    <TileText
+                      name={item.name ?? ''}
+                      price={tileMoney(stockPrice(item))}
+                      hint={outOfStock ? 'Out of stock' : `${available} in stock`}
+                    />
                   </Button>
                 );
               })}
@@ -449,6 +464,6 @@ export function CafeSellCatalogPanel({
           </Button>
         </Modal.Footer>
       </Modal>
-    </Stack>
+    </Box>
   );
 }

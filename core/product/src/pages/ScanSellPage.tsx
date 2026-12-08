@@ -34,7 +34,7 @@ import {
   AsideLayout,
   SearchDropdown,
   SearchDropdownScroll,
-  StickyBar,
+  SegmentedControl,
   DenseTable,
   DenseTableSurface,
   DenseTableRow,
@@ -171,7 +171,12 @@ import {
   cafeOrderListStyle,
   cafeOrderEmptyStyle,
   cafeAnalyticsStyle,
-  cafeCheckoutBarInnerStyle,
+  cafeCatalogHostStyle,
+  cafeCheckoutActionsStyle,
+  cafeCheckoutBarStyle,
+  cafeCheckoutMinorStyle,
+  cafeCheckoutTotalsStyle,
+  cafePaneBarStyle,
   cafeCheckoutTotalRowStyle,
   cafeCheckoutTotalValueStyle,
   cafeCheckoutPayBtnStyle,
@@ -1110,6 +1115,8 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
     el.select();
   }, []);
   const [customerSectionOpen, setCustomerSectionOpen] = useState(false);
+  /** Cafe, narrow screens only: which of the two panes is showing. */
+  const [cafePane, setCafePane] = useState<'menu' | 'order'>('menu');
   const [additionalDiscountOverrides, setAdditionalDiscountOverrides] = useState<
     Record<string, number | null>
   >({});
@@ -3487,110 +3494,119 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
     );
   };
 
+  /**
+   * Totals and the pay buttons. One element, placed by CSS: under the order on a wide screen,
+   * pinned to the bottom of the screen on a narrow one, where the order may be on the other tab.
+   */
   const renderCafeCheckoutBar = () => (
-    <StickyBar fixed className={productChrome.stickySurface}>
-      <Inline className={cafeCheckoutBarInnerStyle} justify="between" align="center" width="full">
-        <Stack gap="xs">
-          {isLoadingCart ? (
-            <Text color="secondary">Loading…</Text>
-          ) : (
-            <>
+    <Box className={cafeCheckoutBarStyle}>
+      <Stack gap="xs" className={cafeCheckoutTotalsStyle}>
+        {isLoadingCart ? (
+          <Text color="secondary">Loading…</Text>
+        ) : (
+          <>
+            <Stack gap="xs" className={cafeCheckoutMinorStyle}>
               <SummaryRow label="Subtotal" value={`₹${calculateSubtotal().toFixed(2)}`} />
               {((cartData?.taxTotal ?? 0) !== 0 ||
                 (cartData?.sgstAmount ?? 0) !== 0 ||
                 (cartData?.cgstAmount ?? 0) !== 0) && (
                 <SummaryRow label="Tax" value={`₹${calculateTax().toFixed(2)}`} />
               )}
-              <Inline justify="between" width="full" className={cafeCheckoutTotalRowStyle}>
-                <Text weight="bold">Total</Text>
-                <Text weight="bold" className={cafeCheckoutTotalValueStyle}>
-                  ₹{calculateTotal().toFixed(2)}
-                </Text>
-              </Inline>
-            </>
-          )}
-        </Stack>
-        <Inline gap="sm" flexShrink={0}>
-          <Button
-            type="button"
-            variant="outline"
-            className={shellChrome.nowrap}
-            onClick={() => void handleClearCart()}
-            disabled={isUpdatingCart || isLoadingCart || !isEstimateEditable}
-          >
-            Clear Cart
-          </Button>
-          {isEstimateMode ? (
-            <>
-              {estimateState === 'OPEN' ? (
-                <Button
-                  type="button"
-                  variant="solid"
-                  className={cafeCheckoutPayBtnStyle}
-                  onClick={() => void handleLockEstimate()}
-                  disabled={
-                    !activePurchaseId ||
-                    (cartItems.length === 0 && menuCartLines.length === 0) ||
-                    isLockingEstimate ||
-                    isUpdatingCart ||
-                    isLoadingCart
-                  }
-                >
-                  {isLockingEstimate ? 'Locking…' : 'Lock estimate'}
-                </Button>
-              ) : null}
+            </Stack>
+            <Inline
+              justify="between"
+              align="center"
+              width="full"
+              className={cafeCheckoutTotalRowStyle}
+            >
+              <Text weight="bold">Total</Text>
+              <Text weight="bold" className={cafeCheckoutTotalValueStyle}>
+                ₹{calculateTotal().toFixed(2)}
+              </Text>
+            </Inline>
+          </>
+        )}
+      </Stack>
+      <Box className={cafeCheckoutActionsStyle}>
+        <Button
+          type="button"
+          variant="outline"
+          className={shellChrome.nowrap}
+          onClick={() => void handleClearCart()}
+          disabled={isUpdatingCart || isLoadingCart || !isEstimateEditable}
+        >
+          Clear Cart
+        </Button>
+        {isEstimateMode ? (
+          <>
+            {estimateState === 'OPEN' ? (
               <Button
                 type="button"
-                variant="outline"
-                className={shellChrome.nowrap}
+                variant="solid"
+                className={cafeCheckoutPayBtnStyle}
+                onClick={() => void handleLockEstimate()}
                 disabled={
-                  !isEstimatePrintable ||
                   !activePurchaseId ||
                   (cartItems.length === 0 && menuCartLines.length === 0) ||
+                  isLockingEstimate ||
                   isUpdatingCart ||
                   isLoadingCart
                 }
-                onClick={() => setPrintEstimateOpen(true)}
               >
-                Print
+                {isLockingEstimate ? 'Locking…' : 'Lock estimate'}
               </Button>
-              {isEstimateConvertible ? (
-                <Button
-                  type="button"
-                  variant="solid"
-                  className={cafeCheckoutPayBtnStyle}
-                  onClick={() => void handleConvertEstimate()}
-                  disabled={
-                    (cartItems.length === 0 && menuCartLines.length === 0) ||
-                    isConvertingEstimate ||
-                    isUpdatingCart ||
-                    isLoadingCart
-                  }
-                >
-                  {isConvertingEstimate ? 'Converting…' : 'Convert to invoice'}
-                </Button>
-              ) : null}
-            </>
-          ) : (
+            ) : null}
             <Button
               type="button"
-              variant="solid"
-              className={cafeCheckoutPayBtnStyle}
-              onClick={() => void handleProcessPayment()}
+              variant="outline"
+              className={shellChrome.nowrap}
               disabled={
+                !isEstimatePrintable ||
+                !activePurchaseId ||
                 (cartItems.length === 0 && menuCartLines.length === 0) ||
-                isProcessing ||
                 isUpdatingCart ||
-                isLoadingCart ||
-                cartBillingMode === 'BASIC'
+                isLoadingCart
               }
+              onClick={() => setPrintEstimateOpen(true)}
             >
-              {isProcessing ? 'Processing…' : isUpdatingCart ? 'Updating…' : 'Process Payment'}
+              Print
             </Button>
-          )}
-        </Inline>
-      </Inline>
-    </StickyBar>
+            {isEstimateConvertible ? (
+              <Button
+                type="button"
+                variant="solid"
+                className={cafeCheckoutPayBtnStyle}
+                onClick={() => void handleConvertEstimate()}
+                disabled={
+                  (cartItems.length === 0 && menuCartLines.length === 0) ||
+                  isConvertingEstimate ||
+                  isUpdatingCart ||
+                  isLoadingCart
+                }
+              >
+                {isConvertingEstimate ? 'Converting…' : 'Convert to invoice'}
+              </Button>
+            ) : null}
+          </>
+        ) : (
+          <Button
+            type="button"
+            variant="solid"
+            className={cafeCheckoutPayBtnStyle}
+            onClick={() => void handleProcessPayment()}
+            disabled={
+              (cartItems.length === 0 && menuCartLines.length === 0) ||
+              isProcessing ||
+              isUpdatingCart ||
+              isLoadingCart ||
+              cartBillingMode === 'BASIC'
+            }
+          >
+            {isProcessing ? 'Processing…' : isUpdatingCart ? 'Updating…' : 'Process Payment'}
+          </Button>
+        )}
+      </Box>
+    </Box>
   );
 
   // The counter's keys (spec keyboard-first-counter R2.4). Desktop key first, browser key second
@@ -3707,7 +3723,9 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
           isEstimateMode
             ? 'Lock to print. Convert REGULAR estimates to invoice anytime; BASIC stock is lock + print only.'
             : isCafeSell
-            ? 'Tap menu items or direct stock to build the order'
+            ? // The empty order already says "Tap menu or stock items to start an order"; a second
+              // line saying it again only takes height from the menu.
+              undefined
             : 'Speed up sales with barcode scanning'
         }
         actions={
@@ -3757,150 +3775,159 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
 
           {isCafeSell ? (
             <>
-              <Box flex="1" minHeight="0">
-                <Inline className={cafeSellWorkspaceStyle} align="start" width="full">
-                  <Box display="flex" className={cafePickerColumnStyle}>
-                    <Stack
-                      gap="md"
-                      bg="elevated"
-                      border
-                      rounded="lg"
-                      padding="md"
-                      className={cafePickerSectionStyle}
-                    >
-                      <ProductSearchBlock
-                        searchQuery={searchQuery}
-                        setSearchQuery={setSearchQuery}
-                        isSearching={isSearching}
-                        isLoadingMore={isLoadingMore}
-                        showSearchDropdown={showSearchDropdown}
-                        searchResults={searchResults}
-                        searchTotalItems={searchTotalItems}
-                        hasMoreResults={hasMoreSearchResults}
-                        onSearch={() => handleSearchSubmit()}
-                        onLoadMore={handleLoadMoreSearch}
-                        companies={searchCompanies}
-                        selectedCompany={selectedCompany}
-                        onSelectCompany={handleSelectCompany}
-                        placeholder="Filter menu, or search more products…"
-                        onAddToCart={handleAddToCart}
-                        inputRef={scanInputRef}
-                        highlightIndex={highlightIndex}
-                        onHighlightMove={moveHighlight}
-                        onEscape={closeSearchList}
-                        rowClassName={searchRowCafeStyle}
-                        searchWrapperRef={searchWrapperRef}
-                        cardLayoutFor={scanSellCardLayoutFor}
-                        cardVisibility={scanSellCardVisibility}
-                        addDisabled={(item) =>
-                          getShopAvailableBaseCount(item) <= 0 ||
-                          (item.sellingPrice ?? item.priceToRetail) == null ||
-                          isUpdatingCart
-                        }
-                      />
-                      <Box className={cartSectionBodyStyle}>
-                        <CafeSellCatalogPanel
-                          catalog={sellCatalog}
-                          loading={isLoadingCatalog}
-                          disabled={isUpdatingCart || isLoadingCart}
-                          filterQuery={searchQuery}
-                          onAddMenuItem={(item, rate) => void handleAddMenuItem(item, rate)}
-                          onAddDirectStock={handleAddDirectStock}
-                        />
-                      </Box>
-                    </Stack>
-                  </Box>
-
-                  <Box as="aside" className={cafeOrderColumnStyle}>
-                    <CustomerSectionBlock
-                      idPrefix="cafe"
-                      customerSectionOpen={customerSectionOpen}
-                      setCustomerSectionOpen={setCustomerSectionOpen}
-                      selectedCustomer={selectedCustomer}
-                      summaryLabel={customerSectionSummary(customerName, customerPhone)}
-                      walkInName={customerName}
-                      onWalkInNameChange={setCustomerName}
-                      onSelectCustomer={handleSelectCustomer}
-                      onClearCustomer={handleClearCustomer}
-                      disabled={isUpdatingCart || isLoadingCart}
+              {/* `data-pane` only matters on a narrow screen, where menu and order take turns. */}
+              <Box className={cafeSellWorkspaceStyle} data-pane={cafePane}>
+                <Box className={cafePaneBarStyle}>
+                  <SegmentedControl
+                    aria-label="Show the menu or the order"
+                    value={cafePane}
+                    onChange={setCafePane}
+                    options={[
+                      { value: 'menu', label: 'Menu' },
+                      { value: 'order', label: `Order · ${cafeOrderItemCount}` },
+                    ]}
+                  />
+                </Box>
+                <Box display="flex" className={cafePickerColumnStyle}>
+                  <Stack
+                    gap="none"
+                    bg="elevated"
+                    border
+                    rounded="lg"
+                    className={cafePickerSectionStyle}
+                  >
+                    <ProductSearchBlock
+                      searchQuery={searchQuery}
+                      setSearchQuery={setSearchQuery}
+                      isSearching={isSearching}
+                      isLoadingMore={isLoadingMore}
+                      showSearchDropdown={showSearchDropdown}
+                      searchResults={searchResults}
+                      searchTotalItems={searchTotalItems}
+                      hasMoreResults={hasMoreSearchResults}
+                      onSearch={() => handleSearchSubmit()}
+                      onLoadMore={handleLoadMoreSearch}
+                      companies={searchCompanies}
+                      selectedCompany={selectedCompany}
+                      onSelectCompany={handleSelectCompany}
+                      placeholder="Filter menu, or search more products…"
+                      onAddToCart={handleAddToCart}
+                      inputRef={scanInputRef}
+                      highlightIndex={highlightIndex}
+                      onHighlightMove={moveHighlight}
+                      onEscape={closeSearchList}
+                      rowClassName={searchRowCafeStyle}
+                      searchWrapperRef={searchWrapperRef}
+                      cardLayoutFor={scanSellCardLayoutFor}
+                      cardVisibility={scanSellCardVisibility}
+                      addDisabled={(item) =>
+                        getShopAvailableBaseCount(item) <= 0 ||
+                        (item.sellingPrice ?? item.priceToRetail) == null ||
+                        isUpdatingCart
+                      }
                     />
+                    <Box className={cafeCatalogHostStyle}>
+                      <CafeSellCatalogPanel
+                        catalog={sellCatalog}
+                        loading={isLoadingCatalog}
+                        disabled={isUpdatingCart || isLoadingCart}
+                        filterQuery={searchQuery}
+                        onAddMenuItem={(item, rate) => void handleAddMenuItem(item, rate)}
+                        onAddDirectStock={handleAddDirectStock}
+                      />
+                    </Box>
+                  </Stack>
+                </Box>
 
-                    <Card className={cafeOrderPanelStyle}>
-                      <CardBody className={cafeOrderPanelBodyStyle}>
-                        <Inline
-                          justify="between"
-                          align="center"
-                          width="full"
-                          className={cafeOrderHeaderStyle}
-                        >
-                          <Text as="h3" className={cafeOrderHeaderTitleStyle}>
-                            Current order
-                          </Text>
-                          <Badge variant="neutral">
-                            {cafeOrderItemCount} item
-                            {cafeOrderItemCount === 1 ? '' : 's'}
-                          </Badge>
-                        </Inline>
-                        <Stack gap="md" className={cafeOrderListStyle}>
-                          {renderCafeOrderLines()}
-                        </Stack>
-                      </CardBody>
-                    </Card>
+                <Box as="aside" className={cafeOrderColumnStyle}>
+                  <CustomerSectionBlock
+                    idPrefix="cafe"
+                    customerSectionOpen={customerSectionOpen}
+                    setCustomerSectionOpen={setCustomerSectionOpen}
+                    selectedCustomer={selectedCustomer}
+                    summaryLabel={customerSectionSummary(customerName, customerPhone)}
+                    walkInName={customerName}
+                    onWalkInNameChange={setCustomerName}
+                    onSelectCustomer={handleSelectCustomer}
+                    onClearCustomer={handleClearCustomer}
+                    disabled={isUpdatingCart || isLoadingCart}
+                  />
 
-                    {/* Vertical-contributed sell actions (cafe: Print KOT). Sits with the
+                  <Card className={cafeOrderPanelStyle}>
+                    <CardBody className={cafeOrderPanelBodyStyle}>
+                      <Inline
+                        justify="between"
+                        align="center"
+                        width="full"
+                        className={cafeOrderHeaderStyle}
+                      >
+                        <Text as="h3" className={cafeOrderHeaderTitleStyle}>
+                          Current order
+                        </Text>
+                        <Badge variant="neutral">
+                          {cafeOrderItemCount} item
+                          {cafeOrderItemCount === 1 ? '' : 's'}
+                        </Badge>
+                      </Inline>
+                      <Stack gap="md" className={cafeOrderListStyle}>
+                        {renderCafeOrderLines()}
+                      </Stack>
+                    </CardBody>
+                  </Card>
+
+                  {/* Vertical-contributed sell actions (cafe: Print KOT). Sits with the
                         order it punches rather than in the checkout bar, which has no room
                         for the ticket strip. Estimates are not orders, so they get none. */}
-                    {!isEstimateMode ? (
-                      <VerticalSellActions
-                        purchaseId={activePurchaseId ?? cartData?.purchaseId ?? null}
-                        disabled={isUpdatingCart || isLoadingCart}
-                      />
-                    ) : null}
+                  {!isEstimateMode ? (
+                    <VerticalSellActions
+                      purchaseId={activePurchaseId ?? cartData?.purchaseId ?? null}
+                      disabled={isUpdatingCart || isLoadingCart}
+                    />
+                  ) : null}
 
-                    {/* Same figures as the Margins block below, in the cafe layout —
+                  {/* Same figures as the Margins block below, in the cafe layout —
                         hidden by `~` too, or the numbers would just leak here instead. */}
-                    {!hidePurchaseDetailsInSell &&
-                      cartData &&
-                      (cartData.totalCost != null ||
-                        cartData.revenueAfterTax != null ||
-                        cartData.totalProfit != null ||
-                        cartData.marginPercent != null) && (
-                        <Stack
-                          gap="xs"
-                          padding="md"
-                          border
-                          rounded="md"
-                          bg="surface"
-                          className={cafeAnalyticsStyle}
-                        >
+                  {!hidePurchaseDetailsInSell &&
+                    cartData &&
+                    (cartData.totalCost != null ||
+                      cartData.revenueAfterTax != null ||
+                      cartData.totalProfit != null ||
+                      cartData.marginPercent != null) && (
+                      <Stack
+                        gap="xs"
+                        padding="md"
+                        border
+                        rounded="md"
+                        bg="surface"
+                        className={cafeAnalyticsStyle}
+                      >
+                        <SummaryRow
+                          label="Total Cost"
+                          value={`₹${(cartData.totalCost ?? 0).toFixed(2)}`}
+                        />
+                        {cartData.revenueAfterTax != null && (
                           <SummaryRow
-                            label="Total Cost"
-                            value={`₹${(cartData.totalCost ?? 0).toFixed(2)}`}
+                            label="Revenue (after tax)"
+                            value={`₹${cartData.revenueAfterTax.toFixed(2)}`}
                           />
-                          {cartData.revenueAfterTax != null && (
-                            <SummaryRow
-                              label="Revenue (after tax)"
-                              value={`₹${cartData.revenueAfterTax.toFixed(2)}`}
-                            />
-                          )}
-                          {cartData.totalProfit != null && (
-                            <SummaryRow
-                              label="Profit"
-                              value={`₹${cartData.totalProfit.toFixed(2)}`}
-                            />
-                          )}
-                          {cartData.marginPercent != null && (
-                            <SummaryRow
-                              label="Margin"
-                              value={`${cartData.marginPercent.toFixed(1)}%`}
-                            />
-                          )}
-                        </Stack>
-                      )}
-                  </Box>
-                </Inline>
+                        )}
+                        {cartData.totalProfit != null && (
+                          <SummaryRow
+                            label="Profit"
+                            value={`₹${cartData.totalProfit.toFixed(2)}`}
+                          />
+                        )}
+                        {cartData.marginPercent != null && (
+                          <SummaryRow
+                            label="Margin"
+                            value={`${cartData.marginPercent.toFixed(1)}%`}
+                          />
+                        )}
+                      </Stack>
+                    )}
+                </Box>
+                {renderCafeCheckoutBar()}
               </Box>
-              {renderCafeCheckoutBar()}
             </>
           ) : (
             <AsideLayout

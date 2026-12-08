@@ -83,7 +83,7 @@ afterEach(() => {
 describe('CafeSellCatalogPanel portions', () => {
   it('shows a price range on a portioned tile instead of one misleading price', () => {
     renderPanel(catalogOf(menuItem()));
-    expect(tile('Chicken Biryani').textContent).toContain('₹180.00 – ₹320.00');
+    expect(tile('Chicken Biryani').textContent).toContain('₹180 – ₹320');
     expect(tile('Chicken Biryani').textContent).toContain('2 portions');
   });
 
@@ -143,7 +143,8 @@ describe('CafeSellCatalogPanel portions', () => {
 
   it('adds an unportioned item straight away, with no picker in the way', () => {
     const { onAddMenuItem } = renderPanel(catalogOf(plainItem));
-    expect(tile('Masala Chai').textContent).toContain('₹30.00');
+    expect(tile('Masala Chai').textContent).toContain('₹30');
+    expect(tile('Masala Chai').textContent).not.toContain('.00');
 
     fireEvent.click(tile('Masala Chai'));
 
@@ -327,7 +328,7 @@ describe('CafeSellCatalogPanel linked stock', () => {
   it('shows a linked lot inside its section with the lot price, and not in Direct stock', () => {
     renderPanel(catalog([link()], [lot(), lot({ id: 'inv-2', name: 'Sprite' })]));
     expect(sectionNamed('Beverages').textContent).toContain('Lassi');
-    expect(tile('Lassi').textContent).toContain('₹40.00');
+    expect(tile('Lassi').textContent).toContain('₹40');
     expect(tile('Lassi').textContent).toContain('8 in stock');
     expect(sectionNamed('Direct stock').textContent).toContain('Sprite');
     expect(sectionNamed('Direct stock').textContent).not.toContain('Lassi');
