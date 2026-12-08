@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { orderFullyCovered, payCaption, pricedPayLabel } from './payButton';
+import { orderFullyCovered, payCaption, payDisabled, pricedPayLabel } from './payButton';
 
 const due = { grandTotal: 4999, walletCredit: 0 };
 const walletPaid = { grandTotal: 0, walletCredit: 4999 };
@@ -51,5 +51,44 @@ describe('payCaption', () => {
     expect(payCaption(undefined)).toContain('Razorpay');
     expect(payCaption(walletPaid)).toContain('wallet credit covers');
     expect(payCaption(voucherPaid)).not.toContain('Razorpay');
+  });
+});
+
+describe('payDisabled', () => {
+  const ready = {
+    paying: false,
+    priced: true,
+    hasRequest: true,
+    hasQuote: true,
+    quoteFetching: false,
+    termsAccepted: true,
+  };
+
+  it('waits for the no-refund agreement even when the quote is ready', () => {
+    expect(payDisabled({ ...ready, termsAccepted: false })).toBe(true);
+  });
+
+  it('allows paying once everything is ready and the terms are accepted', () => {
+    expect(payDisabled(ready)).toBe(false);
+  });
+
+  it('stays disabled while paying or while the priced cart is not ready', () => {
+    expect(payDisabled({ ...ready, paying: true })).toBe(true);
+    expect(payDisabled({ ...ready, hasRequest: false })).toBe(true);
+    expect(payDisabled({ ...ready, hasQuote: false })).toBe(true);
+    expect(payDisabled({ ...ready, quoteFetching: true })).toBe(true);
+  });
+
+  it('for a legacy unpriced plan depends only on paying and the agreement', () => {
+    const legacy = {
+      ...ready,
+      priced: false,
+      hasRequest: false,
+      hasQuote: false,
+      quoteFetching: true,
+    };
+    expect(payDisabled(legacy)).toBe(false);
+    expect(payDisabled({ ...legacy, termsAccepted: false })).toBe(true);
+    expect(payDisabled({ ...legacy, paying: true })).toBe(true);
   });
 });

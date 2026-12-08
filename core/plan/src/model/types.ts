@@ -72,6 +72,8 @@ export interface PlanCheckoutResponse {
 /** Same cart as the quote. `planId` is only for legacy plans without a catalogue code. */
 export interface CreatePlanCheckoutRequest extends Partial<QuoteRequest> {
   planId?: string;
+  /** The shop ticked "All payments are final and non-refundable"; the API refuses checkout without it. */
+  acceptedTerms?: boolean;
 }
 
 export interface CreatePlanCheckoutInput {
