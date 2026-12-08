@@ -49,3 +49,30 @@ export function payCaption(quote: QuoteTotals | undefined): string {
     ? 'Your wallet credit covers this order; no card or UPI payment is needed.'
     : 'Nothing to pay for this order; no card or UPI payment is needed.';
 }
+
+/** Second sentence of the agreement shown above Pay; owner decision 2026-12-08. */
+export const TERMS_ACCEPTANCE_SENTENCE = 'All payments are final and non-refundable.';
+
+export interface PayDisabledInput {
+  paying: boolean;
+  /** The cart is priced by the API (false only for a legacy plan without a catalogue code). */
+  priced: boolean;
+  hasRequest: boolean;
+  hasQuote: boolean;
+  quoteFetching: boolean;
+  /** The shop ticked the no-refund agreement. */
+  termsAccepted: boolean;
+}
+
+/** Pay stays off while paying, while a priced cart is not ready, and until the terms are accepted. */
+export function payDisabled({
+  paying,
+  priced,
+  hasRequest,
+  hasQuote,
+  quoteFetching,
+  termsAccepted,
+}: PayDisabledInput): boolean {
+  if (paying || !termsAccepted) return true;
+  return priced && (!hasRequest || !hasQuote || quoteFetching);
+}
