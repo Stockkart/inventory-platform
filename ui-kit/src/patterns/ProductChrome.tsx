@@ -342,4 +342,6 @@ export const productChrome = {
   printOptionTitle: styles.printOptionTitle,
   printOptionDesc: styles.printOptionDesc,
   printOptionRadio: styles.printOptionRadio,
+  /** The GST list check line under an HSN box; never widens its cell or field. */
+  hsnCheckHint: styles.hsnCheckHint,
 } as const;

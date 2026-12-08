@@ -35,6 +35,7 @@ import {
   surfaceChrome,
 } from '@inventory-platform/ui-kit';
 import { useNotify } from '@inventory-platform/session';
+import { HsnCheckHint } from '../ui/HsnCheckHint';
 
 const BILLING_MODE_OPTIONS: readonly SelectOptionDef[] = [
   { value: 'REGULAR', label: 'REGULAR' },
@@ -366,6 +367,7 @@ export function ImportPage() {
                     <TableHeaderCell>Barcode</TableHeaderCell>
                     <TableHeaderCell>Name</TableHeaderCell>
                     <TableHeaderCell>Company</TableHeaderCell>
+                    <TableHeaderCell>HSN</TableHeaderCell>
                     <TableHeaderCell className={productChrome.tableNum}>Count</TableHeaderCell>
                     <TableHeaderCell className={productChrome.tableNum}>MRP</TableHeaderCell>
                     <TableHeaderCell className={productChrome.tableNum}>Cost</TableHeaderCell>
@@ -400,6 +402,10 @@ export function ImportPage() {
                             field="companyName"
                             value={row.companyName}
                           />
+                        </TableCell>
+                        <TableCell>
+                          <EditableCell rowIdx={globalIdx} field="hsn" value={row.hsn} />
+                          <HsnCheckHint hsn={row.hsn} dense />
                         </TableCell>
                         <TableCell className={productChrome.tableNum}>
                           <EditableCell

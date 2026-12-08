@@ -2656,3 +2656,11 @@
 [data-theme] .historyHintCard {
   background: var(--sk-color-bg-subtle);
 }
+
+/* HSN check line under an HSN box. Zero intrinsic width, so it wraps or is cut at the cell or
+   field edge instead of widening a table column to fit a long official description. */
+.hsnCheckHint {
+  width: 0;
+  min-width: 100%;
+  margin-top: 0.15rem;
+}

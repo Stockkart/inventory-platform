@@ -124,6 +124,17 @@ Product Search and Scan & Sell call `POST /inventory/search` (`inventoryApi.sear
 - **HSN box.** The stock-in grid and the product detail form keep only digits, at most 8
   (`lib/hsnInput`). The API requires a 4, 6 or 8 digit HSN on every GST (non-BASIC) item and
   refuses to blank one, and its message is shown as is (inventory-api `feat/hsn-validation`).
+- **HSN must be in the GST HSN list.** A code with the right shape can still be one the GST
+  portal rejects (`30049009` failed Kuber's GSTR-1). The API refuses to save a lot whose HSN is
+  not an exact 4, 6 or 8 digit entry of the official list with a 400,
+  `HSN code <code> is not in the GST HSN list` (a bulk stock-in names the row), and that message
+  is shown like any other save error. To say so before saving, `HsnCheckHint` (`ui/`) sits under
+  every HSN box: the stock-in grid, the product detail form in Product Entry, the product edit
+  form (`InventoryAlertDetails`) and the HSN column of the Excel import preview. It reads `known` and `description` from the
+  same `GET /taxation/hsn-gst-rates` answer as `HsnGstRateSelect` (one cached request per code)
+  and shows "Not in GST HSN list" when `known` is false, the official description when it is
+  true, and nothing under four digits or while the answer is on its way. The list and the rule
+  live only in the API.
 - **Correcting a header.** `VendorInvoicesPage` → `AmendInvoiceHeaderForm` sends
   `PATCH /vendor-purchase-invoices/{id}` through `useAmendVendorPurchaseInvoiceMutation`. Header
   only (bill discount, round off, tax treatment), with a required reason. While the form is open

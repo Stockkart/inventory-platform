@@ -51,6 +51,7 @@ export type { SaleChargesFieldsProps } from './SaleChargesFields';
 export type { ChargeAmountFieldProps } from './ChargeAmountField';
 export { HsnGstRateSelect } from './HsnGstRateSelect';
 export type { HsnGstRateSelectProps } from './HsnGstRateSelect';
+export { HsnCheckHint } from './HsnCheckHint';
 export { VendorInvoiceExpandedBody } from './VendorInvoiceExpandedBody';
 export type { VendorInvoiceExpandedBodyProps } from './VendorInvoiceExpandedBody';
 export { AddToSellQuotationPicker } from './AddToSellQuotationPicker';

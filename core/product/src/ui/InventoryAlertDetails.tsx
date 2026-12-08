@@ -32,6 +32,7 @@ import {
 import { useInventoryVerticalFields } from '../vertical/useInventoryVerticalFields';
 import { DetailField, DetailValue, SectionHeader } from './productDetails/DetailPrimitives';
 import { VerticalFieldsSection } from './productDetails/VerticalFieldsSection';
+import { HsnCheckHint } from './HsnCheckHint';
 import {
   Alert,
   Box,
@@ -638,14 +639,18 @@ export function InventoryAlertDetails({
               </DetailField>
               <DetailField icon={Hash} label="HSN">
                 {showEditor('hsn') ? (
-                  <Input
-                    type="text"
-                    inputMode="numeric"
-                    title="4, 6 or 8 digits"
-                    value={String(editForm.hsn ?? '')}
-                    onChange={(e) => updateEditField('hsn', hsnInput(e.target.value))}
-                    placeholder="HSN"
-                  />
+                  <>
+                    <Input
+                      type="text"
+                      inputMode="numeric"
+                      title="4, 6 or 8 digits"
+                      aria-describedby="product-detail-hsn-check"
+                      value={String(editForm.hsn ?? '')}
+                      onChange={(e) => updateEditField('hsn', hsnInput(e.target.value))}
+                      placeholder="HSN"
+                    />
+                    <HsnCheckHint id="product-detail-hsn-check" hsn={String(editForm.hsn ?? '')} />
+                  </>
                 ) : (
                   <DetailValue>{item?.hsn ?? '—'}</DetailValue>
                 )}
