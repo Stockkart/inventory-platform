@@ -523,6 +523,7 @@ export function buildSampleItem(catalog: CardFieldCatalogResponse): InventoryIte
     priceToRetail: 110,
     costPrice: 95,
     effectiveCostPrice: 92.5,
+    deliveryCharge: 47.2,
     saleAdditionalDiscount: 5,
     purchaseAdditionalDiscount: 3,
     purchaseSchemeType: 'FIXED_UNITS',

@@ -28,6 +28,7 @@ Inventory pricing search and edit (PTR, MRP, PTS, GST, sale add. discount, rates
   writes pricing), both in `@inventory-platform/product`. Rule-rate terms follow the
   `rateRulesEdit` grant, hand-typed rates the `rates` field grant.
 - Opened without `?lot=` (an old link), the page explains where to open it from instead of saving.
+- **Delivery charge** is shown read-only: a column on the Pricing list and a disabled field on this page (only when the lot has one). It is the lot's share of the purchase bill's delivery charge with GST, worked out by the API at stock-in. Product cards can show it too, as the shop-internal card field "Delivery charge", which a shop turns on in its card layout settings.
 
 ## Owns
 
