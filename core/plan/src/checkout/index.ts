@@ -35,7 +35,10 @@ export {
 export {
   orderFullyCovered,
   payCaption,
+  payDisabled,
   pricedPayLabel,
+  TERMS_ACCEPTANCE_SENTENCE,
+  type PayDisabledInput,
   type PricedPayLabelInput,
 } from './payButton';
 export { confirmingMessage, orderStage, type OrderStage, type OrderState } from './orderState';

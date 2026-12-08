@@ -27,6 +27,7 @@ import {
   paidFromWallet,
   paymentResultPath,
   payCaption,
+  payDisabled,
   pricedPayLabel,
   quoteFailureMessage,
   readAddOnOnlyIntent,
@@ -44,6 +45,7 @@ import { AddOnPicker } from '../ui/AddOnPicker';
 import { formatRupees, planListPriceLabel } from '../ui/planPricing';
 import { PastPurchases } from '../ui/PastPurchases';
 import { QuoteSummary } from '../ui/QuoteSummary';
+import { TermsAgreement } from '../ui/TermsAgreement';
 import { VoucherField } from '../ui/VoucherField';
 import { useAuthStore } from '@inventory-platform/session';
 import {
@@ -73,6 +75,7 @@ export function PlanPaymentPage() {
   const intentQuantity = addOnIntent?.quantity ?? 0;
   const [error, setError] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
 
   const { data: plans = [] } = usePlansQuery();
   const { data: planById } = usePlanQuery(
@@ -231,7 +234,7 @@ export function PlanPaymentPage() {
   };
 
   const handlePay = async () => {
-    if (!user?.shopId) return;
+    if (!user?.shopId || !termsAccepted) return;
     let request: CreatePlanCheckoutRequest;
     if (quoteRequest) {
       request = quoteRequest;
@@ -253,7 +256,7 @@ export function PlanPaymentPage() {
     let orderId: string | null = null;
     try {
       const checkout = await createCheckoutMutation.mutateAsync({
-        request,
+        request: { ...request, acceptedTerms: true },
         idempotencyKey: idempotency.current.key,
       });
 
@@ -387,11 +390,19 @@ export function PlanPaymentPage() {
 
   const payAction = (
     <Stack gap="sm">
+      <TermsAgreement checked={termsAccepted} onChange={setTermsAccepted} disabled={paying} />
       <Button
         type="button"
         variant="solid"
         onClick={() => void handlePay()}
-        disabled={paying || (priced && (!quoteRequest || !quote || quoteQuery.isFetching))}
+        disabled={payDisabled({
+          paying,
+          priced,
+          hasRequest: quoteRequest != null,
+          hasQuote: quote != null,
+          quoteFetching: quoteQuery.isFetching,
+          termsAccepted,
+        })}
         loading={paying}
         fullWidth
       >
