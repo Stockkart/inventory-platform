@@ -359,23 +359,14 @@
   order: 1;
 }
 
+/* On BrandLogo. The rail's accent text colour reads on the light rail and the dark rail. */
 .sidebarLogo {
   height: 32px;
-  width: auto;
-  max-width: 140px;
-  object-fit: contain;
-  flex-shrink: 0;
-  /* Wordmark is dark for light UIs — invert for navy rail */
-  filter: brightness(0) invert(1);
-}
-
-/* The light-mode rail is light, so keep the wordmark dark there. */
-[data-theme='light'] .sidebarLogo {
-  filter: brightness(0);
+  color: var(--sk-sidebar-active-text);
 }
 
 .sidebarLogoCollapsed {
-  max-width: 36px;
+  width: 32px;
 }
 
 .sidebarToggle {

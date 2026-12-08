@@ -51,6 +51,8 @@ Domain widgets and pages stay in `core/*/ui` and `core/*/pages`.
 
 **Promo palette.** `--sk-color-promo` / `-promo-hover` / `-promo-text` are the brochure amber of the one headline promo (`Button variant="promo"`, the "Most popular" pills); `--sk-color-on-dark` is text on surfaces that stay dark in both themes (sale strip, My Plan hero). Same values in light and dark.
 
+**Logo.** `BrandLogo` (`variant="wordmark" | "mark"`) draws the StockKart logo in the theme accent (`--sk-color-accent-text`), so it follows the accent the user picks. The logo PNGs in `icons/brand/` are one flat colour used as a CSS mask; the consumer's class sets the height and may set `color` (the sidebar uses `--sk-sidebar-active-text`). The sale strip (`SaleBanner`) is filled with `--sk-color-brand-hover`, so it follows the accent too.
+
 **Categorical palette.** `--sk-color-category-1` … `-6` (light and dark values in `theme/tokens.css`) tell sibling groups apart, e.g. cafe menu sections. They are not status colours; use `--sk-color-success` / `-warning` / `-danger` / `-info` for state.
 
 ## Chrome map

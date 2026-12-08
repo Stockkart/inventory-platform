@@ -18,6 +18,7 @@ import {
   AppShell,
   Avatar,
   Box,
+  BrandLogo,
   Button,
   CenteredLoader,
   FormField,
@@ -722,13 +723,8 @@ export function DashboardLayout({
                     : `${shellChrome.sidebarBrandLink} ${shellChrome.sidebarBrandLinkCollapsed}`
                 }
               >
-                <img
-                  src={
-                    sidebarOpen
-                      ? '/assets/logo/STOCKKART-3x.png'
-                      : '/assets/logo/stockkart_icon.png'
-                  }
-                  alt="StockKart"
+                <BrandLogo
+                  variant={sidebarOpen ? 'wordmark' : 'mark'}
                   className={
                     sidebarOpen
                       ? shellChrome.sidebarLogo

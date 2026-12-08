@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { LayoutDashboard, Package, Search, Users } from 'lucide-react';
 import { Icon } from './Icon';
+import { BrandLogo } from './BrandLogo';
 import { Stack } from '../layout/Stack';
 import { Text } from '../layout/Text';
 
@@ -27,6 +28,16 @@ export const Sizes: StoryObj = {
         <Icon icon={Users} size="md" />
         <Icon icon={Package} size="md" />
       </Stack>
+    </Stack>
+  ),
+};
+
+/** The logo takes the theme accent: switch the accent in the toolbar to see it change. */
+export const StockKartLogo: StoryObj = {
+  render: () => (
+    <Stack direction="row" gap="lg" align="center">
+      <BrandLogo />
+      <BrandLogo variant="mark" />
     </Stack>
   ),
 };

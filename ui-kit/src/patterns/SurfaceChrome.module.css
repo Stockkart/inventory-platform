@@ -443,15 +443,10 @@
 
 .planBrandLogo {
   height: 36px;
-  width: auto;
-  max-width: 160px;
-  object-fit: contain;
-  flex-shrink: 0;
-  display: block;
 }
 
-[data-theme='dark'] .planBrandLogo {
-  filter: brightness(0) invert(1);
+.planFooterLogo {
+  height: 40px;
 }
 
 .planCardMin {

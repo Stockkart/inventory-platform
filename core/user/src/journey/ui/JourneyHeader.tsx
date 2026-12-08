@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
   Box,
+  BrandLogo,
   Button,
   Inline,
   Link as UiLink,
@@ -41,7 +42,7 @@ export function JourneyHeader() {
     >
       <Inline maxWidth="xl" mx="auto" justify="between" width="full" padding="sm" gap="md">
         <Link to="/">
-          <img src="/assets/logo/STOCKKART-3x.png" alt="StockKart" className={journeyChrome.logo} />
+          <BrandLogo className={journeyChrome.logo} />
         </Link>
 
         {!compact ? (
