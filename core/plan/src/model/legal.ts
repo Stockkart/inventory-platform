@@ -5,7 +5,7 @@
  * (service providers, sign-in limits, referral numbers) and bump LEGAL_LAST_UPDATED on any change.
  */
 
-export const LEGAL_LAST_UPDATED = '2 December 2026';
+export const LEGAL_LAST_UPDATED = '8 December 2026';
 export const LEGAL_CONTACT_EMAIL = 'stockkartofficial@gmail.com';
 export const LEGAL_CONTACT_PHONES = ['+91-9828606899', '+91-8800107393'] as const;
 
@@ -163,6 +163,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
         'Plans are sold for one year. Prices are shown in Indian rupees and are the full amount payable.',
         'Payments are collected through Razorpay. The payee name shown at checkout and on your receipt is the StockKart founder who operates the payment account.',
         'Plans do not renew automatically; you choose when to renew.',
+        'All payments are final and non-refundable. See the Refund and Cancellation Policy.',
         'You can upgrade to a higher plan during your term. The unused value of your current plan is credited against the new one. A lower plan can be chosen once the current plan ends.',
         'Add-ons end with your plan term, except OCR scan credits, which do not expire.',
         'Prices may change. A change does not affect a plan you have already paid for.',
@@ -173,7 +174,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
       items: [
         'Vouchers apply only to the plan or add-on they name, within their dates and limits, and have no cash value.',
         'Wallet credit can be used only on StockKart purchases. It cannot be withdrawn, exchanged for cash or transferred.',
-        'Referral rewards: when a shop you referred buys a plan, you earn 10% of that purchase as wallet credit. After a 15-day hold, it is added to your wallet within 24 hours. It is cancelled if the purchase is refunded. Rewards are limited to 20 per year. We may cancel rewards gained through fake accounts or abuse.',
+        'Referral rewards: when a shop you referred buys a plan, you earn 10% of that purchase as wallet credit, added to your wallet as soon as the payment succeeds. Rewards are limited to 20 per year. We may cancel rewards gained through fake accounts or abuse.',
       ],
     },
     {
@@ -274,11 +275,9 @@ export const REFUND_POLICY: LegalDocument = {
       title: 'Refunds and cancellation',
       items: [
         'Try first: every new shop gets a free trial before paying.',
-        'Plan refunds: you can request a full refund within 7 days of buying a plan. After that, plans are non-refundable.',
-        'Add-ons and OCR credits are non-refundable once used.',
-        'Wallet credit and voucher discounts are not refunded as cash. If an order is refunded, any wallet credit used on it is returned to your wallet.',
-        'Referral rewards earned from a refunded purchase are cancelled.',
-        'Timing: approved refunds go back to the original payment method within 5 to 7 working days through Razorpay.',
+        'All payments are final. Plans, add-ons and OCR credits are non-refundable, whether used or not.',
+        'Wallet credit and voucher discounts have no cash value and are never refunded.',
+        'Failed or double charges: if money leaves your account but the purchase fails, or you are charged twice for the same order, contact us and we will return the extra amount to the original payment method within 5 to 7 working days through Razorpay.',
         'Cancellation: plans do not renew automatically, so there is nothing to cancel. A plan ends at the end of its term.',
       ],
     },
