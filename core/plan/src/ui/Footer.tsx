@@ -1,10 +1,10 @@
-import { MarketingFooter, Link } from '@inventory-platform/ui-kit';
+import { BrandLogo, MarketingFooter, Link, surfaceChrome } from '@inventory-platform/ui-kit';
 import { LEGAL_LINKS } from '../model/legal';
 
 export function Footer() {
   return (
     <MarketingFooter
-      brand={<img src="/assets/logo/STOCKKART-3x.png" alt="StockKart" height={40} width={150} />}
+      brand={<BrandLogo className={surfaceChrome.planFooterLogo} />}
       tagline="Complete inventory management solution for modern businesses."
       copyright="© 2026 StockKart. All rights reserved."
       meta={

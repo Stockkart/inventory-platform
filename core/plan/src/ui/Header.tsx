@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router';
 import {
   Box,
+  BrandLogo,
   Button,
   Inline,
   Link,
@@ -32,11 +33,7 @@ export function Header({ banner }: HeaderProps = {}) {
         className={surfaceChrome.planHeaderInner}
       >
         <RouterLink to="/">
-          <img
-            src="/assets/logo/STOCKKART-3x.png"
-            alt="StockKart"
-            className={surfaceChrome.planBrandLogo}
-          />
+          <BrandLogo className={surfaceChrome.planBrandLogo} />
         </RouterLink>
 
         {!isMobile ? (

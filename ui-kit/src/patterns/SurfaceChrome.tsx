@@ -76,6 +76,7 @@ export const surfaceChrome = {
   planHeaderInner: styles.planHeaderInner,
   planPageMain: styles.planPageMain,
   planBrandLogo: styles.planBrandLogo,
+  planFooterLogo: styles.planFooterLogo,
   planCardMin: styles.planCardMin,
   planBadgeCenter: styles.planBadgeCenter,
   planBadgeRight: styles.planBadgeRight,

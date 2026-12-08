@@ -4,19 +4,13 @@
 }
 
 .strip {
-  /* Brand navy ticker with amber accents, matching the StockKart brochure. */
-  --sale-strip-bg: var(--sk-color-bg-sidebar);
-  --sale-strip-text: color-mix(
-    in srgb,
-    var(--sk-color-on-dark, #fff) 74%,
-    var(--sk-color-bg-sidebar)
-  );
-  --sale-strip-strong: var(--sk-color-on-dark, #fff);
-  --sale-strip-accent: color-mix(
-    in srgb,
-    var(--sk-color-warning) 72%,
-    var(--sk-color-on-dark, #fff)
-  );
+  /* Ticker in the theme accent (the darker brand fill, so the default navy look is unchanged),
+     with amber separators as in the StockKart brochure. The text and separator mixes keep 4.5:1
+     and 3:1 on every accent in both modes. */
+  --sale-strip-bg: var(--sk-color-brand-hover);
+  --sale-strip-text: color-mix(in srgb, var(--sk-color-on-dark) 85%, var(--sale-strip-bg));
+  --sale-strip-strong: var(--sk-color-on-dark);
+  --sale-strip-accent: color-mix(in srgb, var(--sk-color-warning) 50%, var(--sk-color-on-dark));
 
   position: relative;
   display: flex;

@@ -4,7 +4,7 @@ import { Box } from '../layout/Box';
 import { VisuallyHidden } from '../layout/VisuallyHidden';
 import styles from './SaleBanner.module.css';
 
-/** Kept on the strip as `data-sale-theme`; every theme currently uses the same navy strip. */
+/** Kept on the strip as `data-sale-theme`; every theme currently uses the same strip, in the user's accent colour. */
 export type SaleBannerTheme = 'default' | 'monsoon' | 'summer' | 'diwali' | 'newYear';
 
 export interface SaleBannerProps {

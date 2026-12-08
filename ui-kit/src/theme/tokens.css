@@ -31,7 +31,7 @@
      navy crown on it. */
   --sk-color-premium: #d9f24a;
   --sk-color-on-premium: #1e293b;
-  /* Text on surfaces that stay dark in both themes (navy sale strip, My Plan hero). */
+  /* Text on surfaces that stay dark in both themes (accent sale strip, My Plan hero). */
   --sk-color-on-dark: #ffffff;
   --sk-color-border-default: #e2e8f0;
   --sk-color-border-strong: #cbd5e1;
@@ -256,7 +256,7 @@
      navy crown on it. */
   --sk-color-premium: #d9f24a;
   --sk-color-on-premium: #1e293b;
-  /* Text on surfaces that stay dark in both themes (navy sale strip, My Plan hero). */
+  /* Text on surfaces that stay dark in both themes (accent sale strip, My Plan hero). */
   --sk-color-on-dark: #ffffff;
   /* Borders carry the separation between panels in dark mode; one step above raised. */
   --sk-color-border-default: #2e3135;
