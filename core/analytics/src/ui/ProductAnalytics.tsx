@@ -196,6 +196,11 @@ export function ProductAnalytics() {
                   hint="Bought this product"
                 />
                 <MetricCard
+                  label="Purchase Frequency"
+                  value={(data.summary.purchaseFrequency ?? 0).toFixed(2)}
+                  hint="Times bought per customer"
+                />
+                <MetricCard
                   label="Repeat Customers"
                   value={String(data.summary.repeatCustomers ?? 0)}
                   hint="Bought 2+ times"

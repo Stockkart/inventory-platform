@@ -393,6 +393,8 @@ export interface ProductAnalytics {
     repeatCustomers: number | null;
     walkInBills: number | null;
     averagePrice: number;
+    /** Average times a named customer bought it; only with a picked product. */
+    purchaseFrequency: number | null;
   };
   /** Top products plus an "Other" row; only without a picked product. */
   products: ProductSales[] | null;
