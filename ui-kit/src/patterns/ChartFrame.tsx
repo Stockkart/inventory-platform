@@ -43,6 +43,7 @@ export const chartChrome = {
   donutName: styles.donutName,
   donutAmount: styles.donutAmount,
   donutShare: styles.donutShare,
+  filterCardOpen: styles.filterCardOpen,
   pickerWrap: styles.pickerWrap,
   pickerList: styles.pickerList,
   pickerOption: styles.pickerOption,

@@ -17,6 +17,7 @@ import {
   TableRow,
   Text,
   chartChrome,
+  cn,
 } from '@inventory-platform/ui-kit';
 import {
   CartesianGrid,
@@ -110,7 +111,7 @@ export function ProductAnalytics() {
 
   return (
     <Stack gap="md">
-      <Box className={chartChrome.filterCard}>
+      <Box className={cn(chartChrome.filterCard, chartChrome.filterCardOpen)}>
         <Box className={chartChrome.filterBody}>
           <Box className={chartChrome.filterGrid}>
             <FormField label="Start Date" htmlFor="productStartDate">

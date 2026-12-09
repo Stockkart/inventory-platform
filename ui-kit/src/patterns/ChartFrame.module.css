@@ -64,6 +64,11 @@
   box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 3%, transparent);
 }
 
+.filterCardOpen {
+  /* lets the product search list float past the card edge */
+  overflow: visible;
+}
+
 .filterBody {
   display: flex;
   flex-direction: column;
