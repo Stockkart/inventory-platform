@@ -53,6 +53,16 @@ const formatInr = (value: number) =>
     maximumFractionDigits: 0,
   }).format(value);
 
+/** datetime-local wants the local wall-clock time; toISOString() would show UTC and shift the range. */
+function toLocalInput(iso: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
+    d.getHours(),
+  )}:${pad(d.getMinutes())}`;
+}
+
 function MetricCard({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
     <Box className={chartChrome.metricCard}>
@@ -107,9 +117,7 @@ export function ProductAnalytics() {
               <Input
                 id="productStartDate"
                 type="datetime-local"
-                value={
-                  filters.startDate ? new Date(filters.startDate).toISOString().slice(0, 16) : ''
-                }
+                value={toLocalInput(filters.startDate)}
                 onChange={(e) =>
                   setFilters((p) => ({
                     ...p,
@@ -122,7 +130,7 @@ export function ProductAnalytics() {
               <Input
                 id="productEndDate"
                 type="datetime-local"
-                value={filters.endDate ? new Date(filters.endDate).toISOString().slice(0, 16) : ''}
+                value={toLocalInput(filters.endDate)}
                 onChange={(e) => {
                   if (!e.target.value) {
                     setFilters((p) => ({ ...p, endDate: '' }));
