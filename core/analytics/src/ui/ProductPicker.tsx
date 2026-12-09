@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Box, Button, Inline, SearchInput, Text } from '@inventory-platform/ui-kit';
+import { Box, Button, SearchInput, Text, chartChrome } from '@inventory-platform/ui-kit';
 import { productApi } from '@inventory-platform/product/api';
 import type { ProductSuggestion } from '@inventory-platform/product/types';
 
@@ -31,8 +31,10 @@ export function ProductPicker({ selected, onSelect }: ProductPickerProps) {
 
   if (selected) {
     return (
-      <Inline gap="sm">
-        <Text weight="semibold">{selected.name}</Text>
+      <Box className={chartChrome.pickerChosen}>
+        <Text weight="semibold" className={chartChrome.pickerChosenName} title={selected.name}>
+          {selected.name}
+        </Text>
         <Button
           size="sm"
           variant="ghost"
@@ -43,23 +45,24 @@ export function ProductPicker({ selected, onSelect }: ProductPickerProps) {
         >
           Clear
         </Button>
-      </Inline>
+      </Box>
     );
   }
 
   return (
-    <Box>
+    <Box className={chartChrome.pickerWrap}>
       <SearchInput
         value={text}
         onChange={setText}
         placeholder="Search a product (all products if empty)"
       />
       {suggestions.length > 0 ? (
-        <Box border rounded="lg" role="listbox" aria-label="Product search results">
+        <Box className={chartChrome.pickerList} role="listbox" aria-label="Product search results">
           {suggestions.slice(0, 8).map((s) => (
             <Button
               key={s.id}
               variant="ghost"
+              className={chartChrome.pickerOption}
               role="option"
               aria-selected={false}
               onClick={() => {
