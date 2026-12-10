@@ -22,10 +22,16 @@ const SIGNED_IN = {
     ],
   },
 };
-const session = vi.hoisted(() => ({ state: {} as unknown }));
+const session = vi.hoisted(() => ({
+  state: {} as unknown,
+  /** Shop capabilities by shop id; empty until the shell has loaded them. */
+  capabilities: {} as Record<string, { sellSurface: string }>,
+}));
 vi.mock('@inventory-platform/session', () => ({
   useNotify: notify,
   useAuthStore: (select: (state: unknown) => unknown) => select(session.state),
+  useShopCapabilitiesStore: (select: (state: unknown) => unknown) =>
+    select({ byShopId: session.capabilities }),
 }));
 const printer = vi.hoisted(() => ({ open: vi.fn() }));
 vi.mock('../lib/printRestockOrder', () => ({ openRestockOrderPrintWindow: printer.open }));
@@ -154,6 +160,7 @@ async function row(name: string): Promise<HTMLElement> {
 
 beforeEach(() => {
   session.state = SIGNED_IN;
+  session.capabilities = {};
   window.localStorage.clear();
   notify.success.mockReset();
   notify.error.mockReset();
@@ -437,6 +444,24 @@ describe('RestockPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Print order for Karnataka Traders' }));
 
     expect(printer.open.mock.calls[0][0].shopName).toBe('City Care Pharmacy');
+  });
+
+  it('tells a menu-based shop that only items sold straight from stock are covered', async () => {
+    session.capabilities = { s1: { sellSurface: 'MENU_LIST' } };
+    mount();
+    await row('Paracetamol 500mg');
+
+    expect(screen.getByText(/Menu dishes and their ingredients are not covered/)).toBeTruthy();
+    expect(screen.queryByText(/what is in stock now\.$/)).toBeNull();
+  });
+
+  it('says nothing about dishes to a shop that sells products', async () => {
+    session.capabilities = { s1: { sellSurface: 'SKU_SCAN' } };
+    mount();
+    await row('Paracetamol 500mg');
+
+    expect(screen.queryByText(/Menu dishes/)).toBeNull();
+    expect(screen.getByText(/what is in stock now\.$/)).toBeTruthy();
   });
 
   it('lists new products plainly, with no vendor headings or order buttons', async () => {
