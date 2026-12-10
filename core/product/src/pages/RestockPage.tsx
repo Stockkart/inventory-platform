@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   Alert,
   Badge,
@@ -24,7 +24,7 @@ import {
   productChrome,
 } from '@inventory-platform/ui-kit';
 import { useAuthStore, useNotify } from '@inventory-platform/session';
-import { Copy, Printer } from 'lucide-react';
+import { ChevronDown, ChevronRight, Copy, Printer } from 'lucide-react';
 import {
   COVER_DAY_PRESETS,
   DEFAULT_COVER_DAYS,
@@ -34,14 +34,18 @@ import {
 } from '../model/purchaseSuggestions.types';
 import {
   ALL_VENDORS,
+  NO_VENDOR,
   buyQuantity,
   buyQuantityInBaseUnit,
+  calculation,
+  cover,
   expiringUnsold,
+  expiryLabel,
   formatQuantity,
   formatRupees,
   groupByVendor,
   inDisplayUnit,
-  lastsLabel,
+  isExpired,
   orderLines,
   orderText,
   orderValue,
@@ -49,7 +53,9 @@ import {
   parseCoverDays,
   sellsLabel,
   tabCount,
+  trend,
   visibleItems,
+  weekBars,
   type BuyTab,
   type VendorGroup,
 } from '../lib/purchaseSuggestions';
@@ -102,95 +108,309 @@ const EMPTY_COPY: Record<BuyTab, { title: string; description: string }> = {
 /** Stock running out within this many days is shown in red rather than amber. */
 const URGENT_DAYS = 3;
 
-function BuyRow({ item, lookbackDays }: { item: PurchaseSuggestionItem; lookbackDays: number }) {
+/** The period the list was worked out for. */
+interface Period {
+  coverDays: number;
+  safetyDays: number;
+  lookbackDays: number;
+}
+
+/** What opens under a row: the weekly sales, the sum behind the quantity, and the lots in stock. */
+function BuyDetail({
+  item,
+  period,
+  id,
+}: {
+  item: PurchaseSuggestionItem;
+  period: Period;
+  id: string;
+}) {
+  const bars = weekBars(item);
+  const sum = calculation(item, period.coverDays, period.safetyDays);
+  const unsold = expiringUnsold(item);
+  const wasOut = outOfStockNote(item, period.lookbackDays);
+
+  return (
+    <Box id={id} role="row" className={productChrome.buyDetail}>
+      <Box role="cell" className={productChrome.buyDetailGrid}>
+        <Stack gap="sm">
+          <Text as="h4" className={productChrome.buyDetailTitle}>
+            Sales in the last {bars.length} weeks
+          </Text>
+          {bars.some((bar) => bar.height > 0) ? (
+            <>
+              <Box
+                role="img"
+                aria-label={`Weekly sales, oldest first: ${bars.map((bar) => bar.sold).join(', ')}`}
+                className={productChrome.buyWeeks}
+              >
+                {bars.map((bar) => (
+                  <Box
+                    key={bar.label}
+                    className={productChrome.buyWeek}
+                    title={`${bar.label}: ${bar.sold}`}
+                  >
+                    <Box
+                      className={productChrome.buyWeekBar}
+                      style={
+                        {
+                          ['--buy-bar' as string]: `${Math.round(bar.height * 100)}%`,
+                        } as CSSProperties
+                      }
+                    />
+                  </Box>
+                ))}
+              </Box>
+              <Inline justify="between" width="full">
+                <Text as="span" variant="caption" color="secondary">
+                  {bars.length} weeks ago
+                </Text>
+                <Text as="span" variant="caption" color="secondary">
+                  This week
+                </Text>
+              </Inline>
+            </>
+          ) : (
+            <Text variant="caption" color="secondary">
+              No sales in this time.
+            </Text>
+          )}
+        </Stack>
+
+        <Stack gap="sm">
+          <Text as="h4" className={productChrome.buyDetailTitle}>
+            How this number is worked out
+          </Text>
+          {sum ? (
+            <Box as="ol" className={productChrome.buySteps}>
+              <Box as="li">
+                Sells <Text as="strong">{sum.rate}</Text>. Recent weeks count more
+                {wasOut ? ', and days it was out of stock are left out.' : '.'}
+              </Box>
+              <Box as="li">
+                {period.coverDays} days plus {period.safetyDays} extra is {sum.days} days. That
+                needs <Text as="strong">{sum.needed}</Text>.
+              </Box>
+              <Box as="li">
+                On the shelf and able to sell: <Text as="strong">{sum.usable}</Text>
+                {unsold > 0 ? ` (${inDisplayUnit(unsold, item)} more will expire first).` : '.'}
+              </Box>
+              <Box as="li">
+                To buy: <Text as="strong">{sum.shortfall}</Text>
+                {sum.packs ? (
+                  <>
+                    , which is <Text as="strong">{sum.packs}</Text> in whole packs.
+                  </>
+                ) : (
+                  '.'
+                )}
+              </Box>
+            </Box>
+          ) : (
+            <Text variant="caption" color="secondary">
+              Not enough sales yet for a number. A product needs two weeks since it was first
+              stocked, and at least a week on the shelf in the last {period.lookbackDays} days.
+            </Text>
+          )}
+        </Stack>
+
+        <Stack gap="sm">
+          <Text as="h4" className={productChrome.buyDetailTitle}>
+            Stock on the shelf
+          </Text>
+          {item.lots.length > 0 ? (
+            <Box as="ul" className={productChrome.buyLots}>
+              {item.lots.map((lot, index) => (
+                <Box
+                  as="li"
+                  key={`${lot.batchNo ?? 'lot'}-${index}`}
+                  className={productChrome.buyLot}
+                >
+                  <Text as="span">{lot.batchNo ? `Batch ${lot.batchNo}` : 'No batch number'}</Text>
+                  <Text as="span">{inDisplayUnit(lot.quantity, item)}</Text>
+                  <Text
+                    as="span"
+                    variant="caption"
+                    className={isExpired(lot) ? productChrome.buyWarning : undefined}
+                    color={isExpired(lot) ? undefined : 'secondary'}
+                  >
+                    {expiryLabel(lot)}
+                  </Text>
+                </Box>
+              ))}
+            </Box>
+          ) : (
+            <Text variant="caption" color="secondary">
+              Nothing in stock.
+            </Text>
+          )}
+        </Stack>
+      </Box>
+    </Box>
+  );
+}
+
+function BuyRow({ item, period }: { item: PurchaseSuggestionItem; period: Period }) {
+  const [open, setOpen] = useState(false);
+  const detailId = `restock-detail-${item.productId}`;
   const outOfStock = item.usableStock <= 0;
-  const wasOut = outOfStockNote(item, lookbackDays);
+  const wasOut = outOfStockNote(item, period.lookbackDays);
   const quantity = buyQuantity(item);
   const inBaseUnit = buyQuantityInBaseUnit(item);
   const unsold = expiringUnsold(item);
   const urgent = outOfStock || (item.daysLeft ?? 0) <= URGENT_DAYS;
+  const moving = trend(item);
+  const reach = cover(item, period.coverDays, period.safetyDays);
+  const name = item.name || 'Unnamed product';
 
   return (
-    <Box className={productChrome.buyRow} role="row">
-      <Box className={productChrome.buyProduct} role="cell">
-        <Text as="span" weight="semibold" className={productChrome.buyName}>
-          {item.name || 'Unnamed product'}
-        </Text>
-        {item.companyName ? (
-          <Text as="span" variant="caption" color="secondary">
-            {item.companyName}
-          </Text>
-        ) : null}
-      </Box>
-
-      <Box className={productChrome.buySells} role="cell">
-        <Text as="span" className={productChrome.buyLabel}>
-          Sells
-        </Text>
-        <Text as="span">{sellsLabel(item)}</Text>
-        <Text as="span" variant="caption" color="secondary">
-          {inDisplayUnit(item.soldLast30, item)} in 30 days
-        </Text>
-        {wasOut ? (
-          <Text as="span" variant="caption" className={productChrome.buyWarning}>
-            {wasOut}
-          </Text>
-        ) : null}
-      </Box>
-
-      <Box className={productChrome.buyStock} role="cell">
-        <Text as="span" className={productChrome.buyLabel}>
-          In stock
-        </Text>
-        <Text as="span">{inDisplayUnit(item.stock, item)}</Text>
-        {unsold > 0 ? (
-          <Text as="span" variant="caption" className={productChrome.buyWarning}>
-            {inDisplayUnit(unsold, item)} will expire unsold
-          </Text>
-        ) : null}
-      </Box>
-
-      <Box className={productChrome.buyLasts} role="cell">
-        <Text as="span" className={productChrome.buyLabel}>
-          Lasts
-        </Text>
-        <Badge variant={urgent ? 'danger' : 'warning'}>{lastsLabel(item)}</Badge>
-      </Box>
-
-      <Box className={productChrome.buyOrder} role="cell">
-        <Text as="span" className={productChrome.buyLabel}>
-          Buy
-        </Text>
-        {quantity ? (
-          <>
-            <Text as="span" weight="bold" className={productChrome.buyQuantity}>
-              {quantity}
+    <>
+      <Box className={cn(productChrome.buyRow, open && productChrome.buyRowOpen)} role="row">
+        <Box className={productChrome.buyProduct} role="cell">
+          <Button
+            type="button"
+            variant="ghost"
+            align="start"
+            className={productChrome.buyToggle}
+            aria-expanded={open}
+            aria-controls={detailId}
+            aria-label={`${name}: ${open ? 'hide' : 'show'} details`}
+            onClick={() => setOpen((was) => !was)}
+            leftIcon={<Icon icon={open ? ChevronDown : ChevronRight} size="sm" />}
+          >
+            <Text as="span" weight="semibold" className={productChrome.buyName}>
+              {name}
             </Text>
-            {inBaseUnit ? (
-              <Text as="span" variant="caption" color="secondary">
-                {inBaseUnit}
+          </Button>
+          {item.companyName ? (
+            <Text as="span" variant="caption" color="secondary" className={productChrome.buyMaker}>
+              {item.companyName}
+            </Text>
+          ) : null}
+        </Box>
+
+        <Box className={productChrome.buySells} role="cell">
+          <Text as="span" className={productChrome.buyLabel}>
+            Sells
+          </Text>
+          <Text as="span">
+            {sellsLabel(item)}
+            {moving ? (
+              <Text
+                as="span"
+                className={productChrome.buyTrend}
+                title="Compared with the 30 days before"
+                aria-label={`${moving.text} ${
+                  moving.direction === 'up' ? 'faster' : 'slower'
+                } than the 30 days before`}
+              >
+                {moving.direction === 'up' ? '▲' : '▼'} {moving.text}
               </Text>
             ) : null}
-          </>
-        ) : (
+          </Text>
           <Text as="span" variant="caption" color="secondary">
-            Not enough sales yet
+            {inDisplayUnit(item.soldLast30, item)} in 30 days
           </Text>
-        )}
-      </Box>
+          {wasOut ? (
+            <Text as="span" variant="caption" className={productChrome.buyWarning}>
+              {wasOut}
+            </Text>
+          ) : null}
+        </Box>
 
-      <Box className={productChrome.buyCost} role="cell">
-        <Text as="span" className={productChrome.buyLabel}>
-          Est. cost
-        </Text>
-        {item.estimatedCost != null ? (
-          <Text as="span">{formatRupees(item.estimatedCost)}</Text>
-        ) : (
-          <Text as="span" color="secondary" aria-label="Cost not known">
-            —
+        <Box className={productChrome.buyStock} role="cell">
+          <Text as="span" className={productChrome.buyLabel}>
+            In stock
           </Text>
-        )}
+          <Text as="span">{inDisplayUnit(item.stock, item)}</Text>
+          {unsold > 0 ? (
+            <Text as="span" variant="caption" className={productChrome.buyWarning}>
+              {inDisplayUnit(unsold, item)} will expire unsold
+            </Text>
+          ) : null}
+        </Box>
+
+        <Box className={productChrome.buyLasts} role="cell">
+          <Text as="span" className={productChrome.buyLabel}>
+            Lasts
+          </Text>
+          <Badge variant={urgent ? 'danger' : 'warning'}>{reach.label}</Badge>
+          {/* How far the stock reaches into the days the order must cover. The words say it too. */}
+          <Box
+            aria-hidden
+            className={cn(productChrome.buyReach, urgent && productChrome.buyReachUrgent)}
+            style={
+              { ['--buy-reach' as string]: `${Math.round(reach.fraction * 100)}%` } as CSSProperties
+            }
+          />
+        </Box>
+
+        <Box className={productChrome.buyOrder} role="cell">
+          <Text as="span" className={productChrome.buyLabel}>
+            Buy
+          </Text>
+          {quantity ? (
+            <>
+              <Text as="span" weight="bold" className={productChrome.buyQuantity}>
+                {quantity}
+              </Text>
+              {inBaseUnit ? (
+                <Text as="span" variant="caption" color="secondary">
+                  {inBaseUnit}
+                </Text>
+              ) : null}
+            </>
+          ) : (
+            <Text as="span" variant="caption" color="secondary">
+              Not enough sales yet
+            </Text>
+          )}
+        </Box>
+
+        <Box className={productChrome.buyCost} role="cell">
+          <Text as="span" className={productChrome.buyLabel}>
+            Est. cost
+          </Text>
+          {item.estimatedCost != null ? (
+            <Text as="span">{formatRupees(item.estimatedCost)}</Text>
+          ) : (
+            <Text as="span" color="secondary" aria-label="Cost not known">
+              —
+            </Text>
+          )}
+        </Box>
       </Box>
+      {open ? <BuyDetail item={item} period={period} id={detailId} /> : null}
+    </>
+  );
+}
+
+/** One number of the summary strip. */
+function Tile({
+  label,
+  value,
+  hint,
+  alert,
+}: {
+  label: string;
+  value: string;
+  hint: string;
+  alert?: boolean;
+}) {
+  return (
+    <Box role="listitem" className={productChrome.buyTile}>
+      <Text as="span" className={productChrome.buyTileLabel}>
+        {label}
+      </Text>
+      <Text
+        as="span"
+        className={cn(productChrome.buyTileValue, alert && productChrome.buyTileAlert)}
+      >
+        {value}
+      </Text>
+      <Text as="span" variant="caption" color="secondary">
+        {hint}
+      </Text>
     </Box>
   );
 }
@@ -339,7 +559,14 @@ export function RestockPage() {
   );
   /** New products have nothing to order, so they are one plain list; the rest go by vendor. */
   const groups = useMemo(() => (tab === 'tooNew' ? null : groupByVendor(rows)), [rows, tab]);
-  const total = useMemo(() => costSummary(orderValue(rows)), [rows]);
+  /** The whole buying list in four numbers, whatever tab, vendor or search is on. */
+  const summary = useMemo(() => {
+    const toBuy = visibleItems(data?.items ?? [], 'toBuy', '');
+    return {
+      value: orderValue(toBuy),
+      vendors: groupByVendor(toBuy).filter((group) => group.key !== NO_VENDOR).length,
+    };
+  }, [data]);
   const tabOptions = TABS.map(({ tab: value, label }) => ({
     value,
     label: data ? `${label} · ${formatQuantity(tabCount(data, value))}` : label,
@@ -437,18 +664,36 @@ export function RestockPage() {
             {data ? (
               <Text variant="caption" color="secondary">
                 Quantities cover {data.coverDays} days of sales plus {data.safetyDays} extra days as
-                a margin. Recent weeks count more than older ones, and days a product was out of
-                stock are left out.
-                {total && tab !== 'tooNew'
-                  ? ` This order: ${total.charAt(0).toLowerCase()}${total.slice(
-                      1,
-                    )}, at the last purchase price.`
-                  : ''}
+                a margin. Open a product to see how its number is worked out.
               </Text>
             ) : null}
           </Stack>
         </CardBody>
       </Card>
+
+      {data ? (
+        <Box className={productChrome.buyTiles} role="list" aria-label="Summary">
+          <Tile label="To buy" value={formatQuantity(data.counts.toBuy)} hint="products" />
+          <Tile
+            label="Out of stock"
+            value={formatQuantity(data.counts.outOfStock)}
+            hint="still selling"
+            alert={data.counts.outOfStock > 0}
+          />
+          <Tile
+            label="Order value"
+            value={
+              summary.value.estimatedCost == null ? '—' : formatRupees(summary.value.estimatedCost)
+            }
+            hint={
+              summary.value.uncosted > 0
+                ? `plus ${summary.value.uncosted} with no known cost`
+                : 'at the last purchase price'
+            }
+          />
+          <Tile label="Vendors" value={formatQuantity(summary.vendors)} hint="to order from" />
+        </Box>
+      ) : null}
 
       {isLoading ? (
         <CenteredLoader label="Working out what to buy…" />
@@ -500,13 +745,11 @@ export function RestockPage() {
                   <Box key={group.key} role="rowgroup" className={productChrome.buyGroup}>
                     <VendorHeading group={group} shopName={shopName} />
                     {group.items.map((item) => (
-                      <BuyRow key={item.productId} item={item} lookbackDays={data.lookbackDays} />
+                      <BuyRow key={item.productId} item={item} period={data} />
                     ))}
                   </Box>
                 ))
-              : rows.map((item) => (
-                  <BuyRow key={item.productId} item={item} lookbackDays={data.lookbackDays} />
-                ))}
+              : rows.map((item) => <BuyRow key={item.productId} item={item} period={data} />)}
           </Box>
           {hidden > 0 ? (
             <Text variant="caption" color="secondary" className={productChrome.buyFootnote}>

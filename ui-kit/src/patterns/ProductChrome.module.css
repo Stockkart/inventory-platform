@@ -1558,6 +1558,171 @@
   border-top: 1px solid var(--sk-color-border-default);
 }
 
+/* The whole buying list in four numbers, above the list. */
+.buyTiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.buyTile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-lg);
+  background: var(--sk-color-bg-elevated);
+}
+.buyTileLabel {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--sk-color-text-secondary);
+}
+.buyTileValue {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--sk-color-text-primary);
+}
+.buyTileAlert {
+  color: var(--sk-color-danger-text, var(--sk-color-danger));
+}
+
+/* The product name opens the row. It keeps the look of text; the arrow says it can be opened. */
+.buyProduct .buyToggle {
+  min-height: 0;
+  height: auto;
+  margin-left: -0.35rem;
+  padding: 0.1rem 0.35rem;
+  gap: 0.25rem;
+  line-height: 1.3;
+  text-align: left;
+  color: var(--sk-color-text-primary);
+}
+.buyMaker {
+  padding-left: 1.2rem;
+}
+.buyRowOpen {
+  border-bottom-color: transparent;
+  background: var(--sk-color-bg-subtle);
+}
+.buyTrend {
+  margin-left: 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--sk-color-text-secondary);
+  white-space: nowrap;
+}
+
+/* How far the stock reaches into the days the order must cover: a thin track with a filled part. */
+.buyReach {
+  position: relative;
+  width: 100%;
+  max-width: 7rem;
+  height: 4px;
+  margin-top: 0.3rem;
+  overflow: hidden;
+  border-radius: var(--sk-radius-full);
+  background: var(--sk-color-bg-muted);
+}
+.buyReach::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--buy-reach, 0%);
+  border-radius: inherit;
+  background: var(--sk-color-warning);
+}
+.buyReachUrgent::after {
+  background: var(--sk-color-danger);
+}
+
+/* What opens under a row. */
+.buyDetail {
+  padding: 0.25rem 1rem 1rem 2.2rem;
+  background: var(--sk-color-bg-subtle);
+  border-bottom: 1px solid var(--sk-color-border-default);
+}
+.buyDetailGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 1rem 2rem;
+}
+.buyDetailTitle {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--sk-color-text-secondary);
+}
+.buyWeeks {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 4rem;
+  border-bottom: 1px solid var(--sk-color-border-default);
+}
+.buyWeek {
+  flex: 1 1 0;
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+  min-width: 0;
+}
+.buyWeekBar {
+  width: 100%;
+  height: var(--buy-bar, 0%);
+  min-height: 1px;
+  border-radius: 2px 2px 0 0;
+  background: var(--sk-color-accent);
+}
+.buyWeek:hover .buyWeekBar {
+  background: var(--sk-color-accent-hover, var(--sk-color-accent));
+}
+.buySteps {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--sk-color-text-primary);
+}
+.buySteps strong {
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+}
+.buyLots {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.8125rem;
+}
+.buyLot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.buyLot > :last-child {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 900px) {
+  .buyTiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .buyDetailGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Phone: no header row; each product is a card with its name and the quantity to buy on top and
    the three facts underneath. */
 @media (max-width: 720px) {
@@ -1600,6 +1765,12 @@
   }
   .buyLabel {
     display: block;
+  }
+  .buyDetail {
+    padding: 0.25rem 0.9rem 1rem;
+  }
+  .buyReach {
+    max-width: none;
   }
 }
 

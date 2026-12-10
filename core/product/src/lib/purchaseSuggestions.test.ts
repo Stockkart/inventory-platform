@@ -5,10 +5,14 @@ import {
   NO_VENDOR,
   buyQuantity,
   buyQuantityInBaseUnit,
+  calculation,
+  cover,
   expiringUnsold,
+  expiryLabel,
   formatRupees,
   groupByVendor,
   inDisplayUnit,
+  isExpired,
   lastsLabel,
   orderLines,
   orderText,
@@ -16,7 +20,9 @@ import {
   outOfStockNote,
   parseCoverDays,
   sellsLabel,
+  trend,
   visibleItems,
+  weekBars,
 } from './purchaseSuggestions';
 
 function item(overrides: Partial<PurchaseSuggestionItem> = {}): PurchaseSuggestionItem {
@@ -44,6 +50,9 @@ function item(overrides: Partial<PurchaseSuggestionItem> = {}): PurchaseSuggesti
     vendorName: 'Karnataka Traders',
     unitCost: 15.84,
     estimatedCost: 3912.48,
+    trendPercent: null,
+    weeklySales: [],
+    lots: [],
     ...overrides,
   };
 }
@@ -80,6 +89,9 @@ describe('quantities are shown in the unit the shop counts the product in', () =
   it('drops the plural beside exactly one, and falls back to the unit code without a name', () => {
     expect(inDisplayUnit(1, item({ ...loose }))).toBe('1 piece');
     expect(sellsLabel(item({ ...loose, dailySale: 1 }))).toBe('1 piece a day');
+    // 1.02 a day prints as "1", so the unit is singular too
+    expect(sellsLabel(item({ ...loose, dailySale: 1.02 }))).toBe('1 piece a day');
+    expect(sellsLabel(item({ ...loose, dailySale: 1.06 }))).toBe('1.1 pieces a day');
     expect(inDisplayUnit(5, item({ ...loose, baseUnit: 'STRIP', baseUnitLabel: null }))).toBe(
       '5 strip',
     );
@@ -254,5 +266,94 @@ describe('formatRupees and outOfStockNote', () => {
     expect(outOfStockNote(item({ outOfStockDays: 14 }), 90)).toBe('Out of stock 14 of 90 days');
     expect(outOfStockNote(item({ outOfStockDays: 1 }), 90)).toBeNull();
     expect(outOfStockNote(item({ outOfStockDays: 0 }), 90)).toBeNull();
+  });
+});
+
+describe('trend', () => {
+  it('says how much faster or slower, and nothing for a change too small to matter', () => {
+    expect(trend(item({ trendPercent: 20 }))).toEqual({ direction: 'up', text: '20%' });
+    expect(trend(item({ trendPercent: -50 }))).toEqual({ direction: 'down', text: '50%' });
+    expect(trend(item({ trendPercent: 4 }))).toBeNull();
+    expect(trend(item({ trendPercent: -4 }))).toBeNull();
+    expect(trend(item({ trendPercent: null }))).toBeNull();
+  });
+});
+
+describe('cover', () => {
+  it('measures the stock against the period plus its margin', () => {
+    expect(cover(item({ daysLeft: 9 }), 30, 6)).toEqual({ fraction: 0.25, label: '9 days of 36' });
+  });
+
+  it('is empty when nothing can be sold and full when the stock outlasts the period', () => {
+    expect(cover(item({ usableStock: 0, daysLeft: 0 }), 30, 6)).toEqual({
+      fraction: 0,
+      label: 'Out of stock',
+    });
+    expect(cover(item({ daysLeft: 50 }), 7, 2).fraction).toBe(1);
+  });
+});
+
+describe('calculation', () => {
+  it('writes out the sum behind the quantity, in base units, then whole packs', () => {
+    // 101.94 tablets a day for 36 days is 3,670; 1,200 on the shelf; 2,470 to buy; 247 packs of 10
+    expect(calculation(item(), 30, 6)).toEqual({
+      rate: '101.9 tablets a day',
+      days: 36,
+      needed: '3,670 tablets',
+      usable: '1,200 tablets',
+      shortfall: '2,470 tablets',
+      packs: '247 packs',
+    });
+  });
+
+  it('has no pack step for a product without packs, and nothing at all without a quantity', () => {
+    const row = item({ ...loose, dailySale: 3, usableStock: 6, suggestedQuantity: 102 });
+    expect(calculation(row, 30, 6)).toMatchObject({
+      rate: '3 pieces a day',
+      needed: '108 pieces',
+      shortfall: '102 pieces',
+      packs: null,
+    });
+    expect(calculation(item({ status: 'TOO_NEW', suggestedQuantity: null }), 30, 6)).toBeNull();
+  });
+});
+
+describe('weekBars', () => {
+  it('scales each week against the best one and names it', () => {
+    const bars = weekBars(item({ weeklySales: [0, 100, 200] }));
+
+    expect(bars).toEqual([
+      { label: '2 weeks ago', sold: '0 packs', height: 0 },
+      { label: '1 week ago', sold: '10 packs', height: 0.5 },
+      { label: 'This week', sold: '20 packs', height: 1 },
+    ]);
+  });
+
+  it('is flat when nothing sold, and empty when there are no figures', () => {
+    expect(weekBars(item({ weeklySales: [0, 0] })).map((bar) => bar.height)).toEqual([0, 0]);
+    expect(weekBars(item())).toEqual([]);
+  });
+});
+
+describe('lot expiry', () => {
+  const now = new Date('2026-12-10T06:00:00Z');
+  const lot = (expiryDate: string | null) => ({
+    batchNo: 'B1',
+    quantity: 10,
+    expiryDate,
+    receivedAt: null,
+  });
+
+  it('says when a lot expires, expired, or never does', () => {
+    expect(expiryLabel(lot('2027-03-12T00:00:00Z'), now)).toBe('Expires 12 Mar 2027');
+    expect(expiryLabel(lot('2026-12-03T00:00:00Z'), now)).toBe('Expired 3 Dec 2026');
+    expect(expiryLabel(lot(null), now)).toBe('No expiry');
+    expect(expiryLabel(lot('not a date'), now)).toBe('No expiry');
+  });
+
+  it('knows an expired lot from a live one', () => {
+    expect(isExpired(lot('2026-12-03T00:00:00Z'), now)).toBe(true);
+    expect(isExpired(lot('2027-03-12T00:00:00Z'), now)).toBe(false);
+    expect(isExpired(lot(null), now)).toBe(false);
   });
 });

@@ -52,6 +52,25 @@ export interface PurchaseSuggestionItem {
   unitCost: number | null;
   /** `unitCost` times the packs (or units) to buy. */
   estimatedCost: number | null;
+  /**
+   * How much faster (positive) or slower the product sold in the last 30 days than in the 30
+   * before, in percent; null when there is too little to compare.
+   */
+  trendPercent: number | null;
+  /** Base units sold in each of the last 13 weeks, oldest first. */
+  weeklySales: number[];
+  /** The lots that hold stock, earliest expiry first. */
+  lots: PurchaseSuggestionLot[];
+}
+
+/** One lot of a product that holds stock. */
+export interface PurchaseSuggestionLot {
+  batchNo: string | null;
+  /** Base units on the shelf. */
+  quantity: number;
+  /** ISO date-time; null when the lot does not expire. */
+  expiryDate: string | null;
+  receivedAt: string | null;
 }
 
 export interface PurchaseSuggestionsResponse {

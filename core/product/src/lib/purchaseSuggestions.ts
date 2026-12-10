@@ -2,6 +2,7 @@ import {
   MAX_COVER_DAYS,
   MIN_COVER_DAYS,
   type PurchaseSuggestionItem,
+  type PurchaseSuggestionLot,
   type PurchaseSuggestionsResponse,
 } from '../model/purchaseSuggestions.types';
 
@@ -31,10 +32,14 @@ export function displayUnit(item: PurchaseSuggestionItem): { unit: string; size:
   return { unit: unitName(item.baseUnitLabel, item.baseUnit), size: 1 };
 }
 
-/** "247 packs", "1 pack": a plural unit name loses its "s" beside exactly one. */
+/**
+ * "247 packs", "1 pack": a plural unit name loses its "s" beside one. The test is on the number as
+ * printed, so 1.02 a day, shown as "1", reads "1 piece a day" and not "1 pieces a day".
+ */
 function withUnit(quantity: number, unit: string): string {
-  const name = quantity === 1 && /[^s]s$/.test(unit) ? unit.slice(0, -1) : unit;
-  return `${formatQuantity(quantity)} ${name}`.trim();
+  const shown = formatQuantity(quantity);
+  const name = shown === '1' && /[^s]s$/.test(unit) ? unit.slice(0, -1) : unit;
+  return `${shown} ${name}`.trim();
 }
 
 /** A base-unit quantity in the product's display unit, e.g. 1200 tablets in packs of 10 → "120 packs". */
@@ -255,4 +260,116 @@ export function parseCoverDays(text: string): number | null {
   if (!/^\d{1,3}$/.test(trimmed)) return null;
   const days = Number(trimmed);
   return days >= MIN_COVER_DAYS && days <= MAX_COVER_DAYS ? days : null;
+}
+
+/** Changes smaller than this are noise, not a trend worth an arrow. */
+const TREND_MIN_PERCENT = 5;
+
+/** "8%" faster or slower than the month before; null when there is no clear change. */
+export function trend(
+  item: PurchaseSuggestionItem,
+): { direction: 'up' | 'down'; text: string } | null {
+  const percent = item.trendPercent;
+  if (percent == null || Math.abs(percent) < TREND_MIN_PERCENT) return null;
+  return { direction: percent > 0 ? 'up' : 'down', text: `${Math.abs(percent)}%` };
+}
+
+/**
+ * How far the usable stock reaches into the days the order must cover (the period plus its
+ * margin), from 0 to 1, with the words to show beside it.
+ */
+export function cover(
+  item: PurchaseSuggestionItem,
+  coverDays: number,
+  safetyDays: number,
+): { fraction: number; label: string } {
+  const target = coverDays + safetyDays;
+  if (item.usableStock <= 0 || item.daysLeft == null || target <= 0) {
+    return { fraction: 0, label: lastsLabel(item) };
+  }
+  return {
+    fraction: Math.min(1, item.daysLeft / target),
+    label: `${lastsLabel(item)} of ${target}`,
+  };
+}
+
+/** The sum behind a row, in the unit the product is shown in. */
+export interface Calculation {
+  /** "10.2 packs a day". */
+  rate: string;
+  /** The period plus its margin, in days. */
+  days: number;
+  /** What those days need, e.g. "366 tablets". */
+  needed: string;
+  /** What is on the shelf and can sell, e.g. "120 tablets". */
+  usable: string;
+  /** The difference, e.g. "246 tablets". */
+  shortfall: string;
+  /** The order after rounding up to whole packs, e.g. "25 packs"; null without packs. */
+  packs: string | null;
+}
+
+/** How the quantity to buy was reached; null when the product has no quantity. */
+export function calculation(
+  item: PurchaseSuggestionItem,
+  coverDays: number,
+  safetyDays: number,
+): Calculation | null {
+  if (item.suggestedQuantity == null) return null;
+  const baseUnit = unitName(item.baseUnitLabel, item.baseUnit);
+  const perDay = `${withUnit(item.dailySale, baseUnit)} a day`;
+  const hasPacks = displayUnit(item).size > 1 && item.suggestedPacks != null;
+  return {
+    rate: perDay,
+    days: coverDays + safetyDays,
+    needed: withUnit(item.suggestedQuantity + item.usableStock, baseUnit),
+    usable: withUnit(item.usableStock, baseUnit),
+    shortfall: withUnit(item.suggestedQuantity, baseUnit),
+    packs: hasPacks ? buyQuantity(item) : null,
+  };
+}
+
+/** One bar of the weekly sales chart. */
+export interface WeekBar {
+  /** "This week", "1 week ago", "12 weeks ago". */
+  label: string;
+  /** Sold that week, in the unit the product is shown in, e.g. "32 packs". */
+  sold: string;
+  /** Height of the bar from 0 to 1, against the best week. */
+  height: number;
+}
+
+/** The last 13 weeks of sales as bars, oldest first. Empty when the product has no weekly figures. */
+export function weekBars(item: PurchaseSuggestionItem): WeekBar[] {
+  const weeks = item.weeklySales ?? [];
+  const best = Math.max(0, ...weeks);
+  return weeks.map((units, index) => {
+    const weeksAgo = weeks.length - 1 - index;
+    return {
+      label: weeksAgo === 0 ? 'This week' : weeksAgo === 1 ? '1 week ago' : `${weeksAgo} weeks ago`,
+      sold: inDisplayUnit(units, item),
+      height: best > 0 ? units / best : 0,
+    };
+  });
+}
+
+const EXPIRY = new Intl.DateTimeFormat('en-IN', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
+/** When a lot expires, in words: "Expires 12 Mar 2027", "Expired 3 Dec 2026", "No expiry". */
+export function expiryLabel(lot: PurchaseSuggestionLot, now: Date = new Date()): string {
+  if (!lot.expiryDate) return 'No expiry';
+  const date = new Date(lot.expiryDate);
+  if (Number.isNaN(date.getTime())) return 'No expiry';
+  return `${date.getTime() <= now.getTime() ? 'Expired' : 'Expires'} ${EXPIRY.format(date)}`;
+}
+
+/** True when the lot's expiry date has passed. */
+export function isExpired(lot: PurchaseSuggestionLot, now: Date = new Date()): boolean {
+  if (!lot.expiryDate) return false;
+  const time = new Date(lot.expiryDate).getTime();
+  return !Number.isNaN(time) && time <= now.getTime();
 }

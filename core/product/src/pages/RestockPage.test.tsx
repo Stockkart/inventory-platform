@@ -55,6 +55,9 @@ function item(overrides: Partial<PurchaseSuggestionItem>): PurchaseSuggestionIte
     vendorName: null,
     unitCost: null,
     estimatedCost: null,
+    trendPercent: null,
+    weeklySales: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    lots: [],
     ...overrides,
   };
 }
@@ -79,6 +82,12 @@ const PARACETAMOL = item({
   vendorName: 'Karnataka Traders',
   unitCost: 16,
   estimatedCost: 3952,
+  trendPercent: 8,
+  weeklySales: [700, 700, 650, 700, 720, 700, 690, 710, 700, 720, 730, 760, 800],
+  lots: [
+    { batchNo: 'B001', quantity: 200, expiryDate: '2030-03-12T00:00:00Z', receivedAt: null },
+    { batchNo: null, quantity: 1000, expiryDate: null, receivedAt: null },
+  ],
 });
 const AMOXICILLIN = item({
   productId: 'amox',
@@ -296,7 +305,70 @@ describe('RestockPage', () => {
       'No vendor1 product',
     ]);
     expect((await row('Paracetamol 500mg')).textContent).toContain('₹3,952');
-    expect(screen.getByText(/This order: about ₹10,432, plus 1 with no known cost/)).toBeTruthy();
+  });
+
+  it('sums the whole buying list up in four numbers', async () => {
+    mount();
+    await row('Paracetamol 500mg');
+
+    const tiles = within(screen.getByRole('list', { name: 'Summary' }))
+      .getAllByRole('listitem')
+      .map((tile) => tile.textContent);
+    expect(tiles).toEqual([
+      'To buy3products',
+      'Out of stock1still selling',
+      'Order value₹10,432plus 1 with no known cost',
+      'Vendors2to order from',
+    ]);
+  });
+
+  it('shows how far the stock reaches and whether the product is selling faster', async () => {
+    mount();
+
+    const paracetamol = await row('Paracetamol 500mg');
+    expect(paracetamol.textContent).toContain('11 days of 36');
+    expect(within(paracetamol).getByLabelText('8% faster than the 30 days before')).toBeTruthy();
+    // No arrow where there is nothing to compare.
+    expect((await row('Cough Syrup')).textContent).not.toMatch(/[▲▼]/);
+  });
+
+  it('opens a product to show its weekly sales, the sum behind the number and its lots', async () => {
+    mount();
+    await row('Paracetamol 500mg');
+    expect(screen.queryByText('How this number is worked out')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Paracetamol 500mg: show details' }));
+
+    expect(
+      screen.getByRole('img', { name: /^Weekly sales, oldest first: 70 packs, .* 80 packs$/ }),
+    ).toBeTruthy();
+    const steps = screen.getByText('How this number is worked out').parentElement as HTMLElement;
+    expect(steps.textContent).toContain('Sells 101.9 tablets a day');
+    expect(steps.textContent).toContain(
+      '30 days plus 6 extra is 36 days. That needs 3,670 tablets.',
+    );
+    expect(steps.textContent).toContain('On the shelf and able to sell: 1,200 tablets.');
+    expect(steps.textContent).toContain(
+      'To buy: 2,470 tablets, which is 247 packs in whole packs.',
+    );
+    const lots = screen.getByText('Stock on the shelf').parentElement as HTMLElement;
+    expect(lots.textContent).toContain('Batch B00120 packsExpires 12 Mar 2030');
+    expect(lots.textContent).toContain('No batch number100 packsNo expiry');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Paracetamol 500mg: hide details' }));
+    expect(screen.queryByText('How this number is worked out')).toBeNull();
+  });
+
+  it('explains why a new product has no number when it is opened', async () => {
+    mount();
+    await row('Paracetamol 500mg');
+    fireEvent.click(screen.getByRole('button', { name: /New products/ }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Electral Sachet: show details' }));
+
+    expect(screen.getByText(/Not enough sales yet for a number/)).toBeTruthy();
+    expect(screen.getByText('No sales in this time.')).toBeTruthy();
+    expect(screen.getByText('Nothing in stock.')).toBeTruthy();
   });
 
   it('says how long a product was out of stock', async () => {
@@ -316,7 +388,9 @@ describe('RestockPage', () => {
     expect(screen.getByText('Paracetamol 500mg')).toBeTruthy();
     expect(screen.queryByText('Amoxicillin 500mg')).toBeNull();
     expect(screen.queryByText('Cough Syrup')).toBeNull();
-    expect(screen.getByText(/This order: about ₹3,952, at the last purchase price/)).toBeTruthy();
+    expect(screen.getAllByRole('rowheader').map((cell) => cell.textContent)).toEqual([
+      'Karnataka Traders1 product · About ₹3,952',
+    ]);
   });
 
   it("prints a vendor's order with quantities and no prices", async () => {
