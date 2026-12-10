@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router';
 import { GoogleLogin, type CredentialResponse } from '@react-oauth/google';
 import { getDevice } from '@inventory-platform/device';
@@ -47,6 +47,8 @@ export function SignupForm() {
   const [otp, setOtp] = useState('');
   const [resendIn, setResendIn] = useState(0);
   const [sending, setSending] = useState(false);
+  // State flips after a re-render; this ref blocks a second click in the same tick.
+  const inFlight = useRef(false);
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -71,7 +73,16 @@ export function SignupForm() {
     };
   }, [clearError]);
 
+  const details = {
+    name: formData.name,
+    phone: formData.phone,
+    email: formData.email,
+    password: formData.password,
+    role: 'CASHIER',
+  };
+
   const handleSubmit = async () => {
+    if (inFlight.current) return;
     setLocalError(null);
     clearError();
 
@@ -97,19 +108,14 @@ export function SignupForm() {
       return;
     }
 
+    inFlight.current = true;
     try {
       await requestCode(details);
     } catch (err) {
       setLocalError(err instanceof Error ? err.message : 'Signup failed. Please try again.');
+    } finally {
+      inFlight.current = false;
     }
-  };
-
-  const details = {
-    name: formData.name,
-    phone: formData.phone,
-    email: formData.email,
-    password: formData.password,
-    role: 'CASHIER',
   };
 
   // Asks for a code; when the server says none is needed, signs up straight away.
@@ -131,28 +137,36 @@ export function SignupForm() {
   }
 
   const handleResend = async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setLocalError(null);
     clearError();
     try {
       await requestCode(details);
     } catch (err) {
       setLocalError(err instanceof Error ? err.message : 'Could not resend the code.');
+    } finally {
+      inFlight.current = false;
     }
   };
 
   const handleVerify = async () => {
+    if (inFlight.current) return;
     setLocalError(null);
     clearError();
     if (!/^\d{6}$/.test(otp)) {
       setLocalError('Enter the 6-digit code');
       return;
     }
+    inFlight.current = true;
     try {
       // The server checks this body against the one sent for the code, so it must not change.
       await signup({ ...details, otp });
       navigate('/shop-selection');
     } catch (err) {
       setLocalError(err instanceof Error ? err.message : 'Signup failed. Please try again.');
+    } finally {
+      inFlight.current = false;
     }
   };
 
@@ -228,7 +242,7 @@ export function SignupForm() {
                 variant="brand"
                 className={journeyChrome.authSubmit}
                 onClick={() => void handleVerify()}
-                disabled={busy}
+                disabled={busy || otp.length !== 6}
                 loading={isLoading}
                 fullWidth
               >

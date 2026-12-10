@@ -123,4 +123,66 @@ describe('SignupForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Verify' }));
     expect(await screen.findByText('Invalid OTP')).toBeTruthy();
   });
+
+  it('verifyDisabledUntilSixDigits', async () => {
+    await reachOtpStep();
+    const verify = () => screen.getByRole('button', { name: 'Verify' }) as HTMLButtonElement;
+    fireEvent.change(screen.getByLabelText(/Verification code/), { target: { value: '12345' } });
+    expect(verify().disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/Verification code/), { target: { value: '123456' } });
+    expect(verify().disabled).toBe(false);
+  });
+
+  it('doubleClickVerifySignsUpOnce', async () => {
+    await reachOtpStep();
+    mocks.signup.mockReturnValue(new Promise(() => undefined));
+    fireEvent.change(screen.getByLabelText(/Verification code/), { target: { value: '123456' } });
+    const verify = screen.getByRole('button', { name: 'Verify' });
+    fireEvent.click(verify);
+    fireEvent.click(verify);
+    expect(mocks.signup).toHaveBeenCalledTimes(1);
+  });
+
+  it('otpFieldKeepsSixDigitsAndForwardsAttributes', async () => {
+    await reachOtpStep();
+    const field = screen.getByLabelText(/Verification code/) as HTMLInputElement;
+    fireEvent.change(field, { target: { value: '1234567890' } });
+    expect(field.value).toBe('123456');
+    expect(field.getAttribute('inputmode')).toBe('numeric');
+    expect(field.getAttribute('maxlength')).toBe('6');
+    expect(field.getAttribute('autocomplete')).toBe('one-time-code');
+  });
+
+  it('resendSendsSameBodyAsStepOne', async () => {
+    vi.useFakeTimers();
+    mocks.requestSignupOtp.mockResolvedValue({ otpRequired: true, resendAfterSeconds: 2 });
+    fillDetails();
+    await act(() => Promise.resolve());
+    for (let i = 0; i < 2; i++) act(() => void vi.advanceTimersByTime(1000));
+    fireEvent.click(screen.getByRole('button', { name: /Resend/ }));
+    await act(() => Promise.resolve());
+    expect(mocks.requestSignupOtp).toHaveBeenCalledTimes(2);
+    expect(mocks.requestSignupOtp.mock.calls[1][0]).toEqual(
+      mocks.requestSignupOtp.mock.calls[0][0],
+    );
+  });
+
+  it('errorClearedWhenChangingEmail', async () => {
+    await reachOtpStep();
+    mocks.signup.mockRejectedValue(new Error('Invalid OTP'));
+    fireEvent.change(screen.getByLabelText(/Verification code/), { target: { value: '000000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Verify' }));
+    await screen.findByText('Invalid OTP');
+    fireEvent.click(screen.getByRole('button', { name: 'Change email' }));
+    expect(screen.queryByText('Invalid OTP')).toBeNull();
+  });
+
+  it('unmountStopsCountdownTimer', async () => {
+    vi.useFakeTimers();
+    mocks.requestSignupOtp.mockResolvedValue({ otpRequired: true, resendAfterSeconds: 60 });
+    fillDetails();
+    await act(() => Promise.resolve());
+    cleanup();
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });
