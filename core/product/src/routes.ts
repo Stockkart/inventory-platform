@@ -34,6 +34,11 @@ export const stockCorrectionsRoutes: RouteModule = {
   ],
 };
 
+export const restockRoutes: RouteModule = {
+  path: 'restock',
+  children: [{ path: '', file: 'routes/restock.tsx', lazy: () => import('./routes/restock') }],
+};
+
 export const vendorInvoicesRoutes: RouteModule = {
   path: 'vendor-invoices',
   children: [
@@ -118,6 +123,7 @@ export const productDashboardRoutes: RouteModule[] = [
   productSearchRoutes,
   barcodesRoutes,
   stockCorrectionsRoutes,
+  restockRoutes,
   vendorInvoicesRoutes,
   scanSellRoutes,
   estimatesRoutes,

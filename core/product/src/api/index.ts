@@ -3,6 +3,7 @@ export { barcodesApi } from './barcodes.api';
 export { barcodeLabelLayoutApi } from './barcodeLabelLayout.api';
 export { inventoryApi, resolveInventoryDocumentId } from './inventory.api';
 export { rateRulesApi } from './rateRules.api';
+export { purchaseSuggestionsApi } from './purchaseSuggestions.api';
 export { cartApi } from './cart.api';
 export { estimatesApi } from './estimates.api';
 export { checkoutApi } from './checkout.api';

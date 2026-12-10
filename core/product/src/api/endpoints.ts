@@ -11,6 +11,7 @@ export const INVENTORY_ENDPOINTS = {
   BY_IDS: '/inventory/by-ids',
   LOTS: '/inventory/lots',
   LOW_STOCK: '/inventory/low-stock',
+  PURCHASE_SUGGESTIONS: '/inventory/purchase-suggestions',
   PACKAGING_UNITS: '/inventory/packaging-units',
   BY_ID: (id: string) => `/inventory/${id}`,
 } as const;
