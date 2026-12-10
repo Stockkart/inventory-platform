@@ -287,6 +287,11 @@ export function SignupForm() {
             </Text>
           </Box>
 
+          <Alert variant="info" role="note">
+            StockKart is an inventory and billing app for shops. It is not a stock market or trading
+            app.
+          </Alert>
+
           {displayError ? <Alert variant="danger">{displayError}</Alert> : null}
 
           <Box className={journeyChrome.authForm}>

@@ -68,6 +68,12 @@ describe('SignupForm', () => {
     vi.useRealTimers();
   });
 
+  it('saysItIsNotAStockMarketApp', () => {
+    expect(screen.getByRole('note').textContent).toBe(
+      'StockKart is an inventory and billing app for shops. It is not a stock market or trading app.',
+    );
+  });
+
   it('submitsDetailsThenShowsOtpStep', async () => {
     await reachOtpStep();
     expect(mocks.requestSignupOtp).toHaveBeenCalledWith(DETAILS);
