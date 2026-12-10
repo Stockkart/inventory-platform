@@ -8,6 +8,7 @@ import type {
   ResetPasswordDto,
   ResetPasswordResponse,
   SignupDto,
+  SignupOtpResponse,
   AcceptInviteDto,
   AcceptInviteResponse,
   LogoutDto,
@@ -33,6 +34,15 @@ export const authApi = {
     if (response.success && response.data.accessToken) {
       apiClient.setToken(response.data.accessToken);
     }
+    return response.data;
+  },
+
+  /** Asks the server to email a sign-up code. Unlike `signup` it issues no token. */
+  requestSignupOtp: async (data: SignupDto): Promise<SignupOtpResponse> => {
+    const response = await apiClient.post<ApiResponse<SignupOtpResponse>>(
+      AUTH_ENDPOINTS.SIGNUP_OTP,
+      data,
+    );
     return response.data;
   },
 

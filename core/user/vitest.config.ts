@@ -9,6 +9,7 @@ const appDir = __dirname;
 
 const TEST_FILES = ['src/**/*.test.{ts,tsx}'];
 const UI_DIR = 'src/ui/**';
+const JOURNEY_DIR = 'src/journey/**';
 
 export default defineConfig({
   root: appDir,
@@ -31,7 +32,7 @@ export default defineConfig({
           name: 'node',
           environment: 'node',
           include: TEST_FILES,
-          exclude: [...configDefaults.exclude, UI_DIR],
+          exclude: [...configDefaults.exclude, UI_DIR, `${JOURNEY_DIR}/*.test.tsx`],
         },
       },
       {
@@ -39,7 +40,7 @@ export default defineConfig({
         test: {
           name: 'jsdom',
           environment: 'jsdom',
-          include: [`${UI_DIR}/*.test.{ts,tsx}`],
+          include: [`${UI_DIR}/*.test.{ts,tsx}`, `${JOURNEY_DIR}/*.test.tsx`],
         },
       },
     ],

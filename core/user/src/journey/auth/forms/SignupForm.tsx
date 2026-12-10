@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router';
 import { GoogleLogin, type CredentialResponse } from '@react-oauth/google';
 import { getDevice } from '@inventory-platform/device';
 import { useAuthStore } from '@inventory-platform/session';
+import { authApi } from '@inventory-platform/session/api';
 import {
   Alert,
   Box,
@@ -10,7 +11,9 @@ import {
   Checkbox,
   Divider,
   FormField,
+  Input,
   Link as UiLink,
+  LinkButton,
   PhoneInput,
   SocialAuthSlot,
   isIndianMobile,
@@ -19,6 +22,17 @@ import {
   journeyChrome,
 } from '@inventory-platform/ui-kit';
 import { rememberReferralCode } from '../../onboarding/referral';
+
+const DEFAULT_RESEND_SECONDS = 60;
+const NOT_TRADING_LABEL =
+  'I understand StockKart is an inventory and billing app for shops, not a stock market or trading app';
+const NOT_TRADING_ERROR = 'Please confirm StockKart is an inventory app, not a stock market app';
+
+/** `asha@example.com` -> `a***@example.com`. */
+function maskEmail(email: string) {
+  const at = email.indexOf('@');
+  return at < 1 ? email : `${email[0]}***${email.slice(at)}`;
+}
 
 export function SignupForm() {
   const navigate = useNavigate();
@@ -32,6 +46,19 @@ export function SignupForm() {
     confirmPassword: '',
   });
   const [localError, setLocalError] = useState<string | null>(null);
+  const [notTrading, setNotTrading] = useState(false);
+  const [step, setStep] = useState<'details' | 'otp'>('details');
+  const [otp, setOtp] = useState('');
+  const [resendIn, setResendIn] = useState(0);
+  const [sending, setSending] = useState(false);
+  // State flips after a re-render; this ref blocks a second click in the same tick.
+  const inFlight = useRef(false);
+
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const timer = setTimeout(() => setResendIn((s) => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendIn]);
 
   // A shared referral link (`/signup?ref=CODE`) is kept for the onboarding referral step.
   useEffect(() => {
@@ -50,9 +77,23 @@ export function SignupForm() {
     };
   }, [clearError]);
 
+  const details = {
+    name: formData.name,
+    phone: formData.phone,
+    email: formData.email,
+    password: formData.password,
+    role: 'CASHIER',
+  };
+
   const handleSubmit = async () => {
+    if (inFlight.current) return;
     setLocalError(null);
     clearError();
+
+    if (!notTrading) {
+      setLocalError(NOT_TRADING_ERROR);
+      return;
+    }
 
     if (
       !formData.name ||
@@ -76,18 +117,65 @@ export function SignupForm() {
       return;
     }
 
+    inFlight.current = true;
     try {
-      await signup({
-        name: formData.name,
-        phone,
-        email: formData.email,
-        password: formData.password,
-        role: 'CASHIER',
-      });
+      await requestCode(details);
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : 'Signup failed. Please try again.');
+    } finally {
+      inFlight.current = false;
+    }
+  };
+
+  // Asks for a code; when the server says none is needed, signs up straight away.
+  async function requestCode(body: typeof details) {
+    setSending(true);
+    try {
+      const res = await authApi.requestSignupOtp(body);
+      if (!res.otpRequired) {
+        await signup(body);
+        navigate('/shop-selection');
+        return;
+      }
+      setOtp('');
+      setResendIn(res.resendAfterSeconds ?? DEFAULT_RESEND_SECONDS);
+      setStep('otp');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  const handleResend = async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setLocalError(null);
+    clearError();
+    try {
+      await requestCode(details);
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : 'Could not resend the code.');
+    } finally {
+      inFlight.current = false;
+    }
+  };
+
+  const handleVerify = async () => {
+    if (inFlight.current) return;
+    setLocalError(null);
+    clearError();
+    if (!/^\d{6}$/.test(otp)) {
+      setLocalError('Enter the 6-digit code');
+      return;
+    }
+    inFlight.current = true;
+    try {
+      // The server checks this body against the one sent for the code, so it must not change.
+      await signup({ ...details, otp });
       navigate('/shop-selection');
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Signup failed. Please try again.';
-      setLocalError(errorMessage);
+      setLocalError(err instanceof Error ? err.message : 'Signup failed. Please try again.');
+    } finally {
+      inFlight.current = false;
     }
   };
 
@@ -124,6 +212,79 @@ export function SignupForm() {
   };
 
   const displayError = localError || error;
+  const busy = isLoading || sending;
+
+  if (step === 'otp') {
+    return (
+      <Box className={journeyChrome.authShell}>
+        <Box className={journeyChrome.authCard}>
+          <Box className={journeyChrome.authCardBody}>
+            <Box className={journeyChrome.authHeader}>
+              <Text as="h1" className={journeyChrome.authTitle}>
+                Verify your email
+              </Text>
+              <Text>
+                We sent a 6-digit code to {maskEmail(formData.email)}. It can take up to a minute.
+              </Text>
+            </Box>
+
+            {displayError ? <Alert variant="danger">{displayError}</Alert> : null}
+
+            <Box className={journeyChrome.authForm}>
+              <FormField label="Verification code" htmlFor="otp" required>
+                <Input
+                  id="otp"
+                  inputMode="numeric"
+                  maxLength={6}
+                  autoComplete="one-time-code"
+                  placeholder="6-digit code"
+                  value={otp}
+                  onChange={(e) => {
+                    setOtp(e.target.value.replace(/\D/g, '').slice(0, 6));
+                    clearErrors();
+                  }}
+                  disabled={busy}
+                />
+              </FormField>
+
+              <Button
+                variant="brand"
+                className={journeyChrome.authSubmit}
+                onClick={() => void handleVerify()}
+                disabled={busy || otp.length !== 6}
+                loading={isLoading}
+                fullWidth
+              >
+                Verify
+              </Button>
+
+              <Button
+                variant="ghost"
+                onClick={() => void handleResend()}
+                disabled={busy || resendIn > 0}
+                fullWidth
+              >
+                {resendIn > 0 ? `Resend code in ${resendIn}s` : 'Resend code'}
+              </Button>
+            </Box>
+
+            <Box className={journeyChrome.authFooter}>
+              Wrong email?{' '}
+              <LinkButton
+                onClick={() => {
+                  setStep('details');
+                  setLocalError(null);
+                  clearError();
+                }}
+              >
+                Change email
+              </LinkButton>
+            </Box>
+          </Box>
+        </Box>
+      </Box>
+    );
+  }
 
   return (
     <Box className={journeyChrome.authShell}>
@@ -208,6 +369,16 @@ export function SignupForm() {
             />
 
             <Checkbox
+              id="not-trading"
+              required
+              checked={notTrading}
+              onChange={(e) => setNotTrading(e.target.checked)}
+              disabled={isLoading}
+              className={cn(journeyChrome.authCheckbox, journeyChrome.authConsent)}
+              label={NOT_TRADING_LABEL}
+            />
+
+            <Checkbox
               required
               className={cn(journeyChrome.authCheckbox, journeyChrome.authConsent)}
               label={
@@ -228,11 +399,11 @@ export function SignupForm() {
               variant="brand"
               className={journeyChrome.authSubmit}
               onClick={() => void handleSubmit()}
-              disabled={isLoading}
-              loading={isLoading}
+              disabled={busy}
+              loading={busy}
               fullWidth
             >
-              {isLoading ? 'Creating account…' : 'Create Account'}
+              {busy ? 'Creating account…' : 'Create Account'}
             </Button>
 
             {/* Google refuses sign-in inside embedded windows, so the desktop app hides it (device.externalSignIn). */}
@@ -240,21 +411,27 @@ export function SignupForm() {
               <>
                 <Divider label="or" />
 
+                {/* Google signs up in one click, so it waits for the stock-market box too. */}
+                {!notTrading ? (
+                  <Text>Tick the stock market box above to sign up with Google.</Text>
+                ) : null}
                 <SocialAuthSlot>
-                  {({ buttonWidth }) => (
-                    <GoogleLogin
-                      onSuccess={handleGoogleSuccess}
-                      onError={handleGoogleError}
-                      useOneTap={false}
-                      auto_select={false}
-                      theme="outline"
-                      size="large"
-                      type="standard"
-                      shape="pill"
-                      ux_mode="popup"
-                      width={buttonWidth}
-                    />
-                  )}
+                  {({ buttonWidth }) =>
+                    notTrading ? (
+                      <GoogleLogin
+                        onSuccess={handleGoogleSuccess}
+                        onError={handleGoogleError}
+                        useOneTap={false}
+                        auto_select={false}
+                        theme="outline"
+                        size="large"
+                        type="standard"
+                        shape="pill"
+                        ux_mode="popup"
+                        width={buttonWidth}
+                      />
+                    ) : null
+                  }
                 </SocialAuthSlot>
               </>
             ) : null}

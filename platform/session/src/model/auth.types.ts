@@ -44,6 +44,15 @@ export interface SignupDto {
   phone?: string;
   shopId?: string;
   role?: string; // Default role if not provided
+  /** 6-digit email code; sent with the full form on the second sign-up step. */
+  otp?: string;
+}
+
+export interface SignupOtpResponse {
+  /** False when the server sent no code: sign up straight away. */
+  otpRequired: boolean;
+  expiresInSeconds?: number;
+  resendAfterSeconds?: number;
 }
 
 export interface AcceptInviteDto {
