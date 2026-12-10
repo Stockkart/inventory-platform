@@ -23,7 +23,7 @@ import {
   inputGroupClasses,
   productChrome,
 } from '@inventory-platform/ui-kit';
-import { useAuthStore, useNotify } from '@inventory-platform/session';
+import { useAuthStore, useNotify, useShopCapabilitiesStore } from '@inventory-platform/session';
 import { ChevronDown, ChevronRight, Copy, Printer } from 'lucide-react';
 import {
   COVER_DAY_PRESETS,
@@ -532,6 +532,14 @@ export function RestockPage() {
     sessionShopName ||
     (typeof window === 'undefined' ? null : window.localStorage.getItem('shopName'));
 
+  // A menu-based shop (a cafe) sells dishes, which use no tracked stock. Only what it sells
+  // straight from stock has sales to learn from, and the page says so.
+  const activeShopId = useAuthStore((state) => state.user?.shopId ?? null);
+  const menuShop = useShopCapabilitiesStore(
+    (state) =>
+      (activeShopId ? state.byShopId[activeShopId]?.sellSurface : undefined) === 'MENU_LIST',
+  );
+
   const { data, isLoading, isError, isPlaceholderData } = usePurchaseSuggestionsQuery(coverDays);
 
   /** Every vendor on the buying list, for the vendor filter; "No vendor" last. */
@@ -580,7 +588,13 @@ export function RestockPage() {
 
   return (
     <Stack gap="md" width="full" maxWidth="xl" mx="auto">
-      <PageHeader description="How much to order so you do not run out, worked out from the last 90 days of sales and what is in stock now." />
+      <PageHeader
+        description={
+          menuShop
+            ? 'How much to order of the items you sell straight from stock, such as bottled drinks and packaged snacks, worked out from the last 90 days of sales. Menu dishes and their ingredients are not covered.'
+            : 'How much to order so you do not run out, worked out from the last 90 days of sales and what is in stock now.'
+        }
+      />
 
       <Card>
         <CardBody>

@@ -20,8 +20,6 @@ const SKU_ONLY_PRODUCT_PATHS = new Set([
   '/dashboard/scan-sell',
   '/dashboard/product-search',
   '/dashboard/pricing',
-  // suggestions come from product sales; a menu-based shop sells dishes, not stocked products
-  '/dashboard/restock',
 ]);
 
 const CUSTOMER_RETURN_PATH = '/dashboard/refund';
