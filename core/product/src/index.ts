@@ -62,6 +62,7 @@ export {
   productSearchRoutes,
   barcodesRoutes,
   stockCorrectionsRoutes,
+  restockRoutes,
   vendorInvoicesRoutes,
   scanSellRoutes,
   estimatesRoutes,
@@ -81,6 +82,7 @@ export { BarcodesPage } from './pages/BarcodesPage';
 export { ImportPage } from './pages/ImportPage';
 export { ProductSearchPage } from './pages/ProductSearchPage';
 export { StockCorrectionsPage } from './pages/StockCorrectionsPage';
+export { RestockPage } from './pages/RestockPage';
 export { VendorInvoicesPage } from './pages/VendorInvoicesPage';
 export { ScanSellPage } from './pages/ScanSellPage';
 export { EstimatesPage } from './pages/EstimatesPage';

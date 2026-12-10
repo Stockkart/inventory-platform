@@ -19,6 +19,8 @@ export const productKeys = {
     [...base.all, 'purchase-tax-preview', request] as const,
   vendorPurchaseInvoices: () => [...base.all, 'vendor-purchase-invoices'] as const,
   hsnGstRates: (hsn: string) => [...base.all, 'hsn-gst-rates', hsn] as const,
+  purchaseSuggestions: (coverDays: number) =>
+    [...base.all, 'purchase-suggestions', coverDays] as const,
   invoiceAmendmentPreview: (id: string, payload: AmendVendorPurchaseInvoicePayload) =>
     [...base.all, 'invoice-amendment-preview', id, payload] as const,
   labelLayout: () => [...base.all, 'label-layout'] as const,

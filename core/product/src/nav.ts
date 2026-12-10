@@ -31,6 +31,7 @@ export const productNav: NavContribution = {
       label: 'Stock corrections',
       icon: 'wrench',
     },
+    { path: '/dashboard/restock', label: 'Restock', icon: 'shopping-cart' },
     { path: '/dashboard/estimates', label: 'Sell Estimate', icon: 'receipt' },
     { path: '/dashboard/scan-sell', label: 'Scan and Sell', icon: 'smartphone' },
     { path: '/dashboard/history', label: 'History', icon: 'scroll-text' },
