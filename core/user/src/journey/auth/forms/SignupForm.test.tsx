@@ -35,7 +35,7 @@ const DETAILS = {
   role: 'CASHIER',
 };
 
-function fillDetails() {
+function fillDetails(tickNotTrading = true) {
   fireEvent.change(screen.getByLabelText(/Full Name/), { target: { value: DETAILS.name } });
   fireEvent.change(screen.getByLabelText(/Phone/), { target: { value: DETAILS.phone } });
   fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: DETAILS.email } });
@@ -43,7 +43,7 @@ function fillDetails() {
   fireEvent.change(screen.getByLabelText(/Confirm Password/), {
     target: { value: DETAILS.password },
   });
-  fireEvent.click(screen.getByRole('checkbox'));
+  if (tickNotTrading) fireEvent.click(screen.getByLabelText(/not a stock market or trading app/));
   fireEvent.click(screen.getByRole('button', { name: 'Create Account' }));
 }
 
@@ -68,10 +68,20 @@ describe('SignupForm', () => {
     vi.useRealTimers();
   });
 
-  it('saysItIsNotAStockMarketApp', () => {
-    expect(screen.getByRole('note').textContent).toBe(
-      'StockKart is an inventory and billing app for shops. It is not a stock market or trading app.',
-    );
+  it('notTradingBoxStartsUnticked', () => {
+    const box = screen.getByLabelText(
+      'I understand StockKart is an inventory and billing app for shops, not a stock market or trading app',
+    ) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+  });
+
+  it('refusesSignupUntilNotTradingBoxTicked', () => {
+    fillDetails(false);
+    expect(
+      screen.getByText('Please confirm StockKart is an inventory app, not a stock market app'),
+    ).toBeTruthy();
+    expect(mocks.requestSignupOtp).not.toHaveBeenCalled();
+    expect(mocks.signup).not.toHaveBeenCalled();
   });
 
   it('submitsDetailsThenShowsOtpStep', async () => {

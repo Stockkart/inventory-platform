@@ -24,6 +24,9 @@ import {
 import { rememberReferralCode } from '../../onboarding/referral';
 
 const DEFAULT_RESEND_SECONDS = 60;
+const NOT_TRADING_LABEL =
+  'I understand StockKart is an inventory and billing app for shops, not a stock market or trading app';
+const NOT_TRADING_ERROR = 'Please confirm StockKart is an inventory app, not a stock market app';
 
 /** `asha@example.com` -> `a***@example.com`. */
 function maskEmail(email: string) {
@@ -43,6 +46,7 @@ export function SignupForm() {
     confirmPassword: '',
   });
   const [localError, setLocalError] = useState<string | null>(null);
+  const [notTrading, setNotTrading] = useState(false);
   const [step, setStep] = useState<'details' | 'otp'>('details');
   const [otp, setOtp] = useState('');
   const [resendIn, setResendIn] = useState(0);
@@ -85,6 +89,11 @@ export function SignupForm() {
     if (inFlight.current) return;
     setLocalError(null);
     clearError();
+
+    if (!notTrading) {
+      setLocalError(NOT_TRADING_ERROR);
+      return;
+    }
 
     if (
       !formData.name ||
@@ -287,11 +296,6 @@ export function SignupForm() {
             </Text>
           </Box>
 
-          <Alert variant="info" role="note">
-            StockKart is an inventory and billing app for shops. It is not a stock market or trading
-            app.
-          </Alert>
-
           {displayError ? <Alert variant="danger">{displayError}</Alert> : null}
 
           <Box className={journeyChrome.authForm}>
@@ -365,6 +369,16 @@ export function SignupForm() {
             />
 
             <Checkbox
+              id="not-trading"
+              required
+              checked={notTrading}
+              onChange={(e) => setNotTrading(e.target.checked)}
+              disabled={isLoading}
+              className={cn(journeyChrome.authCheckbox, journeyChrome.authConsent)}
+              label={NOT_TRADING_LABEL}
+            />
+
+            <Checkbox
               required
               className={cn(journeyChrome.authCheckbox, journeyChrome.authConsent)}
               label={
@@ -397,21 +411,27 @@ export function SignupForm() {
               <>
                 <Divider label="or" />
 
+                {/* Google signs up in one click, so it waits for the stock-market box too. */}
+                {!notTrading ? (
+                  <Text>Tick the stock market box above to sign up with Google.</Text>
+                ) : null}
                 <SocialAuthSlot>
-                  {({ buttonWidth }) => (
-                    <GoogleLogin
-                      onSuccess={handleGoogleSuccess}
-                      onError={handleGoogleError}
-                      useOneTap={false}
-                      auto_select={false}
-                      theme="outline"
-                      size="large"
-                      type="standard"
-                      shape="pill"
-                      ux_mode="popup"
-                      width={buttonWidth}
-                    />
-                  )}
+                  {({ buttonWidth }) =>
+                    notTrading ? (
+                      <GoogleLogin
+                        onSuccess={handleGoogleSuccess}
+                        onError={handleGoogleError}
+                        useOneTap={false}
+                        auto_select={false}
+                        theme="outline"
+                        size="large"
+                        type="standard"
+                        shape="pill"
+                        ux_mode="popup"
+                        width={buttonWidth}
+                      />
+                    ) : null
+                  }
                 </SocialAuthSlot>
               </>
             ) : null}
