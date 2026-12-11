@@ -113,6 +113,9 @@ function applyRefundFilters(rows: Refund[], applied: HistoryFilters): Refund[] {
     .filter((r) => isDateInRange(r.createdAt, applied.dateFrom, applied.dateTo))
     .filter((r) => matchesRegexField(applied.invoiceNo, r.invoiceNo))
     .filter((r) =>
+      matchesRegexField(applied.product, ...(r.refundedItems ?? []).map((item) => item.name)),
+    )
+    .filter((r) =>
       matchesRegexField(applied.customer, r.customerName, r.customerPhone, r.customerEmail),
     );
 }

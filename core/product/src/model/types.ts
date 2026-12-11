@@ -1373,6 +1373,8 @@ export interface SearchPurchasesParams {
    */
   customer?: string;
   invoiceNo?: string;
+  /** Part of a product's name: only sales with such a line. */
+  product?: string;
   /** Inclusive first sale date, yyyy-MM-dd. */
   from?: string;
   /** Inclusive last sale date, yyyy-MM-dd. */

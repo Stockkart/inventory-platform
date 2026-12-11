@@ -56,6 +56,7 @@ export function PurchaseList({ filters }: PurchaseListProps) {
           page,
           limit,
           invoiceNo: applied.invoiceNo || undefined,
+          product: applied.product.trim() || undefined,
           from: applied.dateFrom || undefined,
           to: applied.dateTo || undefined,
           customer: applied.customer || undefined,

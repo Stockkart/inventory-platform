@@ -126,6 +126,9 @@ function applyVendorReturnFilters(
   return rows
     .filter((r) => isDateInRange(r.createdAt, applied.dateFrom, applied.dateTo))
     .filter((r) => matchesRegexField(applied.invoiceNo, r.invoiceNo))
+    .filter((r) =>
+      matchesRegexField(applied.product, ...(r.lines ?? []).map((line) => line.productName)),
+    )
     .filter((r) => matchesRegexField(applied.vendor, r.vendorName));
 }
 

@@ -355,16 +355,23 @@ export const inventoryApi = {
     return response.data.data;
   },
 
+  /**
+   * @param query general search: invoice number, vendor name, or a line's name or barcode
+   * @param product part of a product's name: only bills with such a line (and matching `query`
+   *   too, when both are given)
+   */
   listVendorPurchaseInvoices: async (
     page = 0,
     size = 20,
     query?: string,
+    product?: string,
   ): Promise<VendorPurchaseInvoiceListResponse> => {
     const params: Record<string, string> = {
       page: String(page),
       size: String(size),
     };
     if (query && query.trim() !== '') params.q = query.trim();
+    if (product && product.trim() !== '') params.product = product.trim();
     const response = await apiClient.get<ApiResponse<VendorPurchaseInvoiceListResponse>>(
       VENDOR_PURCHASE_INVOICES_ENDPOINTS.BASE,
       params,
