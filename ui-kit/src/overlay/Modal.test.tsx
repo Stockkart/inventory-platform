@@ -107,4 +107,28 @@ describe('Modal', () => {
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('closes on a click outside unless told not to', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    const { rerender } = render(
+      <Modal open onClose={onClose}>
+        <Modal.Header title="Edit logo" />
+      </Modal>,
+    );
+    await user.click(screen.getByRole('dialog').parentElement as HTMLElement);
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <Modal open onClose={onClose} closeOnBackdrop={false}>
+        <Modal.Header title="Edit logo" />
+      </Modal>,
+    );
+    await user.click(screen.getByRole('dialog').parentElement as HTMLElement);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    // Esc and the close button still work.
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Close dialog' }));
+    expect(onClose).toHaveBeenCalledTimes(3);
+  });
 });

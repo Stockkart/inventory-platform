@@ -3071,6 +3071,149 @@
   padding-top: 0.85rem;
 }
 
+/* Profile → Invoice: logo, signature and watermark. Sits in the narrow controls column, so
+   every part stacks and wraps; nothing here needs a breakpoint to fit a phone. */
+.invoiceBrandingCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 0.85rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-elevated);
+}
+
+.invoiceBrandingHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.invoiceBrandingTitle {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--sk-color-text-primary);
+}
+
+.invoiceBrandingBlock {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--sk-color-border-default);
+}
+
+.invoiceBrandingBlockText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.invoiceBrandingBlockName {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--sk-color-text-primary);
+}
+
+.invoiceBrandingRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+/* Paper-light in both themes: a signature is usually dark ink on a see-through background,
+   which would vanish on a dark surface. */
+.invoiceBrandingThumb {
+  flex: 0 0 4.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 4.5rem;
+  height: 4.5rem;
+  padding: 0.3rem;
+  overflow: hidden;
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-md);
+  background: color-mix(in srgb, var(--sk-color-on-dark) 92%, var(--sk-color-shadow));
+  /* For the "could not be shown" icon: dark on the light box in both themes. */
+  color: color-mix(in srgb, var(--sk-color-shadow) 60%, var(--sk-color-on-dark));
+}
+
+.invoiceBrandingThumbImage {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.invoiceBrandingRowMain {
+  flex: 1 1 9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.invoiceBrandingActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.invoiceBrandingChoice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.invoiceBrandingChoiceLabel {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--sk-color-text-secondary);
+}
+
+/* Modifier for the ui-kit dropzone container. The class is doubled so these win over the
+   container's own rules whichever stylesheet loads first: a short, centred, flat upload area. */
+.invoiceBrandingDrop.invoiceBrandingDrop {
+  align-items: center;
+  justify-content: center;
+  height: auto;
+  min-height: 0;
+  padding: 0.85rem 0.75rem;
+  text-align: center;
+}
+
+.invoiceBrandingDrop.invoiceBrandingDrop:hover {
+  box-shadow: none;
+}
+
+.invoiceBrandingDropActive.invoiceBrandingDropActive {
+  border-color: var(--sk-color-brand);
+  background: color-mix(in srgb, var(--sk-color-brand) 5%, var(--sk-color-bg-elevated));
+}
+
+/* Covers one image block while its upload or removal runs. */
+.invoiceBrandingBusy {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: color-mix(in srgb, var(--sk-color-bg-elevated) 82%, transparent);
+}
+
 /* Profile → Rate rules: padded body, one bordered box per rule, dashed empty state, card footer. */
 .rateRulesBody {
   display: flex;

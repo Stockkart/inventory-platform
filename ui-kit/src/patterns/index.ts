@@ -68,6 +68,7 @@ export {
   fileDropzone,
   type FileDropzoneContainerProps,
 } from './FileDropzone';
+export { ImageCropper, type ImageCropperProps } from './ImageCropper';
 export {
   PackagingFactorField,
   resolvePackagingUqc,
