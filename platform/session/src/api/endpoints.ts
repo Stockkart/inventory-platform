@@ -6,6 +6,8 @@ export const AUTH_ENDPOINTS = {
   LOGOUT: '/auth/logout',
   REFRESH: '/auth/refresh',
   ME: '/auth/me',
+  /** `id` is a guide id (`a-z 0-9 . -`), so it needs no escaping. */
+  GUIDE_SEEN: (id: string) => `/auth/me/guides/${id}/seen`,
   ACCEPT_INVITE: '/auth/accept-invite',
   FORGOT_PASSWORD: '/auth/forgot-password',
   RESET_PASSWORD: '/auth/reset-password',

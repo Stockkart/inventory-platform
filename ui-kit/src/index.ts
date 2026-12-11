@@ -120,6 +120,9 @@ export {
   clampToViewport,
   type FloatingPanelProps,
   type FloatingPanelPosition,
+  GuidedTour,
+  type GuidedTourProps,
+  type GuidedTourStep,
 } from './overlay';
 
 // Data display — Layer 5

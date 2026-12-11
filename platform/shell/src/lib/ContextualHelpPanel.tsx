@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CircleHelp, ExternalLink, Play, X } from 'lucide-react';
+import { CircleHelp, Compass, ExternalLink, Play, X } from 'lucide-react';
 import {
   Alert,
   Box,
@@ -15,6 +15,7 @@ import {
 import { resourcesApi } from '../api/resources.api';
 import type { TutorialResourceResponse } from '@inventory-platform/shell/types';
 import { YouTubeHelpModal } from './YouTubeHelpModal';
+import { requestPageGuideStart, useActivePageGuide } from './pageGuides';
 
 type ContextualHelpPanelProps = {
   open: boolean;
@@ -33,6 +34,14 @@ export function ContextualHelpPanel({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedVideo, setSelectedVideo] = useState<TutorialResourceResponse | null>(null);
+  // The open page's tour, if it has one (see pageGuides.ts).
+  const pageGuide = useActivePageGuide();
+
+  const startPageGuide = () => {
+    onClose();
+    // After the panel has closed and handed the cursor back, so the tour starts from a settled page.
+    window.setTimeout(requestPageGuideStart, 0);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -95,6 +104,29 @@ export function ContextualHelpPanel({
           </Box>
 
           <Box className={shellChrome.helpPanelBody}>
+            {pageGuide ? (
+              <Box className={shellChrome.helpVideoCard}>
+                <Box minWidth="0" flex="1">
+                  <Text as="p" className={shellChrome.helpVideoTitle}>
+                    New to this page?
+                  </Text>
+                  <Text as="p" className={shellChrome.helpVideoDesc}>
+                    A short tour of this page, one step at a time.
+                  </Text>
+                </Box>
+                <Box className={shellChrome.helpVideoActions}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    leftIcon={<Compass size={15} aria-hidden />}
+                    onClick={startPageGuide}
+                  >
+                    Show me around
+                  </Button>
+                </Box>
+              </Box>
+            ) : null}
+
             {loading ? (
               <Inline gap="sm" align="center">
                 <Spinner size="sm" aria-hidden />

@@ -103,6 +103,7 @@ import { NavIcon } from './NavIcon';
 import { RouteChunkPreloader } from './RouteChunkPreloader';
 import { UpdateNotice } from './UpdateNotice';
 import { PageKeyStrip } from './PageKeyStrip';
+import { PageGuideHost } from './PageGuideHost';
 import { usePageShortcutList } from './pageShortcuts';
 
 /**
@@ -676,6 +677,7 @@ export function DashboardLayout({
         currentPath={currentPath}
         pageLabel={currentPageLabel}
       />
+      <PageGuideHost />
       <ToastProvider />
       <RouteChunkPreloader navPaths={preloadPaths} />
       {/* Keyed by shop: a switch saves the old shop's tape and loads the new one's. */}
