@@ -375,6 +375,8 @@ export function InvoiceSettingsSection() {
       // for leaving it. Collapsing the preview at the same moment would make one
       // keypress do two things.
       if (document.fullscreenElement) return;
+      // In an open dialog (editing a picture) Escape closes the dialog, nothing else.
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       event.preventDefault();
       togglePreviewExpanded();
     };

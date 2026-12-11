@@ -34,6 +34,7 @@
     "build-storybook": "storybook build -c ui-kit/.storybook -o ui-kit/storybook-static"
   },
   "dependencies": {
+    "cropperjs": "^1.7.0",
     "lucide-react": "^0.554.0"
   },
   "peerDependencies": {

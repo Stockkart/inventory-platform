@@ -15,6 +15,12 @@ const ModalContext = createContext<ModalContextValue | null>(null);
 export interface ModalProps {
   open: boolean;
   onClose?: () => void;
+  /**
+   * Whether a click outside the dialog closes it. Default: true. Turn it off where something is
+   * dragged inside the dialog (a drag that ends outside it counts as a click outside); Esc and
+   * the close button still close it.
+   */
+  closeOnBackdrop?: boolean;
   size?: ModalSize;
   children: ReactNode;
   className?: string;
@@ -29,7 +35,15 @@ function useModalContext() {
   return ctx;
 }
 
-export function Modal({ open, onClose, size = 'md', children, className, style }: ModalProps) {
+export function Modal({
+  open,
+  onClose,
+  closeOnBackdrop = true,
+  size = 'md',
+  children,
+  className,
+  style,
+}: ModalProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -60,7 +74,7 @@ export function Modal({ open, onClose, size = 'md', children, className, style }
       <div
         className={styles.backdrop}
         onClick={(event) => {
-          if (event.target === event.currentTarget) {
+          if (closeOnBackdrop && event.target === event.currentTarget) {
             onClose?.();
           }
         }}

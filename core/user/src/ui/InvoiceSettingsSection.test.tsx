@@ -25,6 +25,35 @@ const api = vi.hoisted(() => ({
 const notify = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('../api/shops.api', () => ({ shopsApi: api }));
 vi.mock('@inventory-platform/session', () => ({ useNotify: notify }));
+// The trimming step itself is tested in ui-kit; here it is two buttons around the picked file.
+vi.mock('@inventory-platform/ui-kit', async (original) => {
+  const kit = await original<typeof import('@inventory-platform/ui-kit')>();
+  return {
+    ...kit,
+    ImageCropper: ({
+      file,
+      label,
+      busy,
+      onConfirm,
+      onCancel,
+    }: {
+      file: File;
+      label: string;
+      busy?: boolean;
+      onConfirm: (file: File) => void;
+      onCancel: () => void;
+    }) => (
+      <kit.Box as="section" aria-label={`Trim the ${label}`}>
+        <kit.Button disabled={busy} onClick={() => onConfirm(file)}>
+          Use picture
+        </kit.Button>
+        <kit.Button disabled={busy} onClick={onCancel}>
+          Cancel
+        </kit.Button>
+      </kit.Box>
+    ),
+  };
+});
 
 // ---- Fixtures ---------------------------------------------------------------------------------
 
@@ -170,6 +199,12 @@ describe('<InvoiceSettingsSection> logo, signature and watermark', () => {
     const file = imageFile('logo.png', 'image/png');
     fireEvent.change(screen.getByLabelText('Logo image'), { target: { files: [file] } });
 
+    // Nothing is sent until the picture has been looked at, in a dialog over the page.
+    const dialog = within(screen.getByRole('dialog', { name: 'Edit logo' }));
+    expect(dialog.getByRole('region', { name: 'Trim the logo' })).toBeInTheDocument();
+    expect(api.uploadInvoiceBrandingImage).not.toHaveBeenCalled();
+    fireEvent.click(dialog.getByRole('button', { name: 'Use picture' }));
+
     await waitFor(() =>
       expect(api.uploadInvoiceBrandingImage).toHaveBeenCalledExactlyOnceWith('logo', file),
     );
@@ -184,6 +219,7 @@ describe('<InvoiceSettingsSection> logo, signature and watermark', () => {
     expect(logo.getByRole('button', { name: 'Left' })).toHaveAttribute('aria-pressed', 'true');
     expect(logo.getByRole('button', { name: 'Replace logo' })).toBeInTheDocument();
     expect(logo.queryByRole('button', { name: 'Upload logo' })).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
     // The other two are untouched.
     expect(screen.getByRole('button', { name: 'Upload signature' })).toBeInTheDocument();
 
@@ -203,10 +239,12 @@ describe('<InvoiceSettingsSection> logo, signature and watermark', () => {
     fireEvent.change(screen.getByLabelText('Logo image'), {
       target: { files: [imageFile('logo.jpg', 'image/jpeg')] },
     });
+    fireEvent.click(screen.getByRole('button', { name: 'Use picture' }));
 
     expect(await within(block('Logo')).findByText('Uploading…')).toBeInTheDocument();
     expect(block('Logo')).toHaveAttribute('aria-busy', 'true');
-    expect(screen.getByRole('button', { name: 'Upload logo' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Use picture' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Upload signature' })).toBeEnabled();
 
     finish(settings(WITH_LOGO));
@@ -223,6 +261,7 @@ describe('<InvoiceSettingsSection> logo, signature and watermark', () => {
 
     expect(notify.error).toHaveBeenCalledExactlyOnceWith('Image must be a PNG or JPEG');
     expect(api.uploadInvoiceBrandingImage).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('button', { name: 'Upload signature' })).toBeEnabled();
   });
 
@@ -234,6 +273,74 @@ describe('<InvoiceSettingsSection> logo, signature and watermark', () => {
     });
 
     expect(notify.error).toHaveBeenCalledExactlyOnceWith('Image must be at most 2 MB');
+    expect(api.uploadInvoiceBrandingImage).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('closes the dialog on Cancel, on the close button and on Esc, without calling the server', async () => {
+    await mount(NO_IMAGES);
+    const pick = () =>
+      fireEvent.change(screen.getByLabelText('Signature image'), {
+        target: { files: [imageFile('sign.png', 'image/png')] },
+      });
+
+    pick();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    pick();
+    fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    pick();
+    expect(screen.getByRole('dialog', { name: 'Edit signature' })).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    expect(screen.getByRole('button', { name: 'Upload signature' })).toBeEnabled();
+    expect(api.uploadInvoiceBrandingImage).not.toHaveBeenCalled();
+  });
+
+  it('does not close the dialog on a click outside it', async () => {
+    await mount(NO_IMAGES);
+    fireEvent.change(screen.getByLabelText('Logo image'), {
+      target: { files: [imageFile('logo.png', 'image/png')] },
+    });
+
+    fireEvent.click(screen.getByRole('dialog').parentElement as HTMLElement);
+
+    expect(screen.getByRole('dialog', { name: 'Edit logo' })).toBeInTheDocument();
+  });
+
+  it('Esc in the dialog closes it and leaves the preview as it was', async () => {
+    await mount(NO_IMAGES);
+    fireEvent.change(screen.getByLabelText('Logo image'), {
+      target: { files: [imageFile('logo.png', 'image/png')] },
+    });
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    // the page's own Esc shortcut (expand the preview) did not fire as well
+    expect(screen.getByRole('button', { name: /Expand/ })).toBeInTheDocument();
+  });
+
+  it('keeps the current picture on the page while a replacement is edited, and on Cancel', async () => {
+    await mount(WITH_LOGO);
+    const logo = within(block('Logo'));
+    await logo.findByRole('img', { name: 'Your logo' });
+
+    fireEvent.change(screen.getByLabelText('Logo image'), {
+      target: { files: [imageFile('new-logo.png', 'image/png')] },
+    });
+
+    expect(screen.getByRole('dialog', { name: 'Edit logo' })).toBeInTheDocument();
+    expect(logo.getByRole('img', { name: 'Your logo' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(logo.getByRole('button', { name: 'Replace logo' })).toBeEnabled();
     expect(api.uploadInvoiceBrandingImage).not.toHaveBeenCalled();
   });
 
@@ -318,6 +425,7 @@ describe('<InvoiceSettingsSection> logo, signature and watermark', () => {
     fireEvent.change(screen.getByLabelText('Signature image'), {
       target: { files: [imageFile('sign.png', 'image/png')] },
     });
+    fireEvent.click(screen.getByRole('button', { name: 'Use picture' }));
 
     await within(block('Signature')).findByRole('img', { name: 'Your signature' });
     expect(logo.getByRole('button', { name: 'Right' })).toHaveAttribute('aria-pressed', 'true');
@@ -387,13 +495,17 @@ describe('<InvoiceSettingsSection> logo, signature and watermark', () => {
     fireEvent.change(screen.getByLabelText('Logo image'), {
       target: { files: [imageFile('logo.png', 'image/png')] },
     });
+    fireEvent.click(screen.getByRole('button', { name: 'Use picture' }));
 
     await waitFor(() =>
       expect(notify.error).toHaveBeenCalledExactlyOnceWith('Image must be at most 2 MB'),
     );
-    // Back to the upload area, ready for another try.
-    expect(screen.getByRole('button', { name: 'Upload logo' })).toBeEnabled();
+    // The dialog stays open, ready for another try or a tighter trim.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Use picture' })).toBeEnabled());
+    expect(screen.getByRole('dialog', { name: 'Edit logo' })).toBeInTheDocument();
     expect(screen.queryByText('Uploading…')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('button', { name: 'Upload logo' })).toBeEnabled();
   });
 
   it("shows the server's message when a removal fails and keeps the image", async () => {
@@ -446,6 +558,7 @@ describe('<InvoiceSettingsSection> logo, signature and watermark', () => {
     fireEvent.change(screen.getByLabelText('Logo image'), {
       target: { files: [imageFile('new-logo.png', 'image/png')] },
     });
+    fireEvent.click(logo.getByRole('button', { name: 'Use picture' }));
 
     await waitFor(() =>
       expect(logo.getByRole('img', { name: 'Your logo' })).toHaveAttribute('src', 'blob:image-2'),

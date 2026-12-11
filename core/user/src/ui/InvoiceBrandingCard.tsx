@@ -6,7 +6,9 @@ import {
   Box,
   Button,
   FileDropzoneContainer,
+  ImageCropper,
   Input,
+  Modal,
   SegmentedControl,
   Spinner,
   Switch,
@@ -19,6 +21,7 @@ import {
 import { shopsApi } from '../api/shops.api';
 import {
   INVOICE_BRANDING_ACCEPT,
+  INVOICE_BRANDING_MAX_BYTES,
   invoiceBrandingFileProblem,
   type InvoiceBranding,
   type InvoiceBrandingImageInfo,
@@ -127,6 +130,8 @@ function InvoiceBrandingBlock({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<'upload' | 'remove' | null>(null);
+  // A picked file, open in the edit dialog; nothing is sent until "Use picture".
+  const [picked, setPicked] = useState<File | null>(null);
   const [confirmingRemove, setConfirmingRemove] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   // Counts uploads so a replacement saved within the same second still refetches the thumbnail.
@@ -139,18 +144,25 @@ function InvoiceBrandingBlock({
 
   const locked = disabled || !canEdit || busy !== null;
 
-  const upload = async (file: File) => {
+  /** A file was chosen or dropped: checked here, then opened in the edit dialog. */
+  const pick = (file: File) => {
     const problem = invoiceBrandingFileProblem(file);
     if (problem) {
       notifyError(problem);
       return;
     }
+    setPicked(file);
+  };
+
+  const upload = async (file: File) => {
     setBusy('upload');
     try {
       const settings = await shopsApi.uploadInvoiceBrandingImage(kind, file);
       setUploadCount((count) => count + 1);
+      setPicked(null);
       onImageChange(kind, settings);
     } catch (err) {
+      // the dialog stays open, so the upload can be tried again
       notifyError(err instanceof Error ? err.message : `Could not upload the ${lowerName}`);
     } finally {
       setBusy(null);
@@ -200,10 +212,32 @@ function InvoiceBrandingBlock({
             const file = e.target.files?.[0];
             // Cleared so choosing the same file again (after a refusal) still fires a change.
             e.target.value = '';
-            if (file) void upload(file);
+            if (file) pick(file);
           }}
         />
       ) : null}
+
+      {/* Not closed by a click outside: a corner dragged past the dialog's edge would count as one. */}
+      <Modal
+        open={picked !== null}
+        size="md"
+        closeOnBackdrop={false}
+        onClose={busy === 'upload' ? undefined : () => setPicked(null)}
+      >
+        <Modal.Header title={`Edit ${lowerName}`} />
+        <Modal.Body>
+          {picked ? (
+            <ImageCropper
+              file={picked}
+              label={lowerName}
+              maxBytes={INVOICE_BRANDING_MAX_BYTES}
+              busy={busy === 'upload'}
+              onConfirm={(file) => void upload(file)}
+              onCancel={() => setPicked(null)}
+            />
+          ) : null}
+        </Modal.Body>
+      </Modal>
 
       {image.present ? (
         <>
@@ -293,7 +327,7 @@ function InvoiceBrandingBlock({
             e.preventDefault();
             setDragOver(false);
             const file = e.dataTransfer.files[0];
-            if (file) void upload(file);
+            if (file) pick(file);
           }}
         >
           <Button
