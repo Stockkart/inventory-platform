@@ -8,7 +8,7 @@
    load order. */
 :where(.brandLogo) {
   height: 36px;
-  color: var(--sk-color-accent-text);
+  color: var(--sk-color-brand-logo);
 }
 
 .brandLogo {
