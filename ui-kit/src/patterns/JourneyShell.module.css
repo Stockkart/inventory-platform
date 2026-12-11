@@ -10,7 +10,7 @@
   -webkit-backdrop-filter: blur(16px);
 }
 
-/* On BrandLogo, which takes the theme accent colour. */
+/* On BrandLogo, which brings its own colour (accent in light mode, white in dark mode). */
 .logo {
   height: 44px;
 }

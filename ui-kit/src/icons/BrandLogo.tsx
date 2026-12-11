@@ -10,9 +10,9 @@ export interface BrandLogoProps {
 }
 
 /**
- * The StockKart logo, drawn in the current text colour. The colour defaults to the theme accent,
- * so the logo changes with the accent the user picks. The logo images are one flat colour, used
- * as a CSS mask.
+ * The StockKart logo, drawn in the current text colour. The colour defaults to
+ * `--sk-color-brand-logo`: the accent the user picks in light mode, always white in dark mode.
+ * The logo images are one flat colour, used as a CSS mask.
  */
 export function BrandLogo({ variant = 'wordmark', className }: BrandLogoProps) {
   return (
