@@ -23,10 +23,10 @@ type HistoryFiltersBarProps = {
 };
 
 const TAB_HINTS: Record<HistoryTab, string> = {
-  saleHistory: 'Narrow sale invoices by date, invoice number, or customer.',
-  purchaseHistory: 'Narrow purchase bills by date, invoice number, or vendor.',
-  customerReturnHistory: 'Narrow credit notes by date, invoice number, or customer.',
-  vendorReturnHistory: 'Narrow supplier returns by date, invoice number, or vendor.',
+  saleHistory: 'Narrow sale invoices by date, invoice number, product, or customer.',
+  purchaseHistory: 'Narrow purchase bills by date, invoice number, product, or vendor.',
+  customerReturnHistory: 'Narrow credit notes by date, invoice number, product, or customer.',
+  vendorReturnHistory: 'Narrow supplier returns by date, invoice number, product, or vendor.',
 };
 
 export function HistoryFiltersBar({
@@ -98,6 +98,17 @@ export function HistoryFiltersBar({
               value={filters.invoiceNo}
               onChange={(e) => set({ invoiceNo: e.target.value })}
               placeholder="e.g. INV-001"
+            />
+          </FormField>
+        </Box>
+        <Box className={productChrome.historyFilterField}>
+          <FormField label="Product" id="history-product">
+            <Input
+              id="history-product"
+              type="text"
+              value={filters.product}
+              onChange={(e) => set({ product: e.target.value })}
+              placeholder="Product name"
             />
           </FormField>
         </Box>

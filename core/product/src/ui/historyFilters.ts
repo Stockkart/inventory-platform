@@ -9,6 +9,8 @@ export type HistoryFilters = {
   dateFrom: string;
   dateTo: string;
   invoiceNo: string;
+  /** Part of a product's name: finds the bills and returns that contain it. All four tabs. */
+  product: string;
   customer: string;
   vendor: string;
 };
@@ -17,6 +19,7 @@ export const EMPTY_HISTORY_FILTERS: HistoryFilters = {
   dateFrom: '',
   dateTo: '',
   invoiceNo: '',
+  product: '',
   customer: '',
   vendor: '',
 };
@@ -30,7 +33,12 @@ export function showVendorFilter(tab: HistoryTab): boolean {
 }
 
 export function hasActiveHistoryFilters(filters: HistoryFilters, tab?: HistoryTab): boolean {
-  const base = !!(filters.dateFrom || filters.dateTo || filters.invoiceNo.trim());
+  const base = !!(
+    filters.dateFrom ||
+    filters.dateTo ||
+    filters.invoiceNo.trim() ||
+    filters.product.trim()
+  );
   if (!tab) {
     return base || !!filters.customer.trim() || !!filters.vendor.trim();
   }
@@ -58,6 +66,9 @@ export function isValidRegexPattern(pattern: string): boolean {
 export function validateHistoryFilters(filters: HistoryFilters, tab: HistoryTab): string | null {
   if (filters.invoiceNo.trim() && !isValidRegexPattern(filters.invoiceNo)) {
     return 'Invoice number search is not valid — try a simpler value like INV-001.';
+  }
+  if (filters.product.trim() && !isValidRegexPattern(filters.product)) {
+    return 'Product search is not valid — try part of the product name.';
   }
   if (
     showCustomerFilter(tab) &&

@@ -24,9 +24,8 @@ export const denseDataGrid = {
   select: styles.select,
   cellDash: styles.cellDash,
   footnote: styles.footnote,
-  /** Pinned first / last column cells: stay put while the sheet scrolls sideways. */
+  /** Pinned first column cells: stay put while the sheet scrolls sideways. */
   stickyLeft: styles.stickyLeft,
-  stickyRight: styles.stickyRight,
 } as const;
 
 export type DenseDataGridWrapProps = HTMLAttributes<HTMLDivElement> & {

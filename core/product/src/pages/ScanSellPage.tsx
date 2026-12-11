@@ -672,8 +672,9 @@ function marginBadgeVariant(marginPercent: number): BadgeVariant {
  * demoted to a caption. Purchase-side figures, so callers gate it on the same `~` toggle as the
  * bill-level Margins block — the point of that key is keeping cost off a customer-facing screen.
  *
- * `compact` drops the caption and the word "margin" for grid view, where a column header already
- * names the figure and cost/profit only wrap the cell into an unreadable stack.
+ * `compact` is for grid view, where a column header already names the figure: the percentage
+ * without the word "margin", and under it the profit alone (cost and profit together wrap the
+ * cell into an unreadable stack, and profit is the one read at the counter).
  */
 function CartLineMargin({
   figures,
@@ -685,15 +686,15 @@ function CartLineMargin({
   if (!figures) return null;
   const { marginPercent } = figures;
   if (compact) {
-    if (marginPercent == null && figures.costTotal == null) return null;
+    if (marginPercent == null && figures.profit == null) return null;
     return (
       <Stack gap="xs" align="start">
         {marginPercent != null ? (
           <Badge variant={marginBadgeVariant(marginPercent)}>{marginPercent.toFixed(1)}%</Badge>
         ) : null}
-        {figures.costTotal != null ? (
+        {figures.profit != null ? (
           <Text variant="caption" color="secondary">
-            Cost ₹{figures.costTotal.toFixed(2)}
+            Profit ₹{figures.profit.toFixed(2)}
           </Text>
         ) : null}
       </Stack>

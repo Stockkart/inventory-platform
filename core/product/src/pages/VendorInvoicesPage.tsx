@@ -208,7 +208,13 @@ export function VendorInvoicesPage({ embedded = false, filters }: VendorInvoices
     try {
       if (filtering && filters) {
         const q = buildVendorInvoiceSearchQuery(filters);
-        const res = await inventoryApi.listVendorPurchaseInvoices(0, FILTER_FETCH_SIZE, q);
+        // The product filter is applied by the server: a list row carries no lines to sift here.
+        const res = await inventoryApi.listVendorPurchaseInvoices(
+          0,
+          FILTER_FETCH_SIZE,
+          q,
+          filters.product,
+        );
         let rows = res.invoices ?? [];
         rows = rows.filter((inv) =>
           isDateInRange(inv.invoiceDate, filters.dateFrom, filters.dateTo),

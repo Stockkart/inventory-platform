@@ -3,8 +3,8 @@
  *
  * The cell is the field: inputs fill their cell with no border of their own, so the grid reads as
  * one sheet rather than rows of boxes. A hairline between cells, a tinted header, zebra rows, and
- * a ring only on the cell being edited. Pinned columns (row number, actions) stay put while the
- * sheet scrolls sideways.
+ * a ring only on the cell being edited. The row number column stays put while the sheet scrolls
+ * sideways.
  */
 
 .srOnly {
@@ -309,9 +309,8 @@
   width: 100%;
 }
 
-/* Pinned columns: the row number stays at the left and the actions at the right while the sheet
-   scrolls sideways, so a row is always identifiable and removable. The header cells keep their
-   top-stickiness and gain the side one. */
+/* Pinned column: the row number stays at the left while the sheet scrolls sideways, so a row is
+   always identifiable. Its header cell keeps its top-stickiness and gains the side one. */
 .stickyLeft {
   position: sticky;
   left: 0;
@@ -319,29 +318,18 @@
   box-shadow: 1px 0 0 var(--sk-color-border-default);
 }
 
-.stickyRight {
-  position: sticky;
-  right: 0;
-  z-index: 3;
-  box-shadow: -1px 0 0 var(--sk-color-border-default);
-}
-
-.table .th.stickyLeft,
-.table .th.stickyRight {
+.table .th.stickyLeft {
   z-index: 8;
 }
 
-.bulkRow .bulkTh.stickyLeft,
-.bulkRow .bulkTh.stickyRight {
+.bulkRow .bulkTh.stickyLeft {
   z-index: 7;
 }
 
-.tr:nth-child(even) .td.stickyLeft,
-.tr:nth-child(even) .td.stickyRight {
+.tr:nth-child(even) .td.stickyLeft {
   background: color-mix(in srgb, var(--sk-color-bg-muted) 55%, transparent);
 }
 
-.tr:hover .td.stickyLeft,
-.tr:hover .td.stickyRight {
+.tr:hover .td.stickyLeft {
   background: color-mix(in srgb, var(--sk-color-accent) 6%, var(--sk-color-bg-elevated));
 }

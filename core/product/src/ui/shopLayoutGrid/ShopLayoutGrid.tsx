@@ -90,15 +90,13 @@ export function ShopLayoutGrid<Row>({
   const widthOf = (key: string, saved: number) => draftWidths[key] ?? saved;
   const fixed = layout != null;
   const tableWidth = visible.reduce((sum, c) => sum + widthOf(c.key, c.widthPx), 0);
-  // A pinned column (not reorderable) at either edge stays in view while the sheet scrolls.
+  // The row number (first, not reorderable) stays in view while the sheet scrolls sideways.
+  // The actions column at the far end scrolls with the rest: held in place it covered the
+  // cells next to it on a narrow window.
   const stickyClass = (key: string): string | undefined => {
     if (!fixed) return undefined;
     const first = visible[0];
-    const last = visible[visible.length - 1];
     if (first && first.key === key && !first.reorderable) return denseDataGrid.stickyLeft;
-    if (last && last.key === key && !last.reorderable && visible.length > 1) {
-      return denseDataGrid.stickyRight;
-    }
     return undefined;
   };
 
