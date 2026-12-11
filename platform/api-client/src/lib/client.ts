@@ -264,8 +264,12 @@ class ApiClient {
     return r.data;
   }
 
-  async put<T>(endpoint: string, data?: unknown): Promise<T> {
-    const r = await this.axiosInstance.put<T>(endpoint, data);
+  async put<T>(endpoint: string, data?: unknown, options?: RequestOptions): Promise<T> {
+    const r = await this.axiosInstance.put<T>(endpoint, data, {
+      signal: options?.signal,
+      headers: options?.headers,
+      params: options?.params,
+    });
     return r.data;
   }
 

@@ -17,6 +17,7 @@ import type {
   InvoiceSettingsResponse,
   UpdateInvoiceSettingsDto,
   PreviewInvoiceSettingsDto,
+  InvoiceBrandingKind,
   InvoiceSeriesResponse,
   UpdateInvoiceSeriesDto,
 } from '@inventory-platform/user/types';
@@ -161,6 +162,34 @@ export const shopsApi = {
     }
     return html;
   },
+
+  /** Stores a bill image (PNG or JPEG) and answers with the settings as they now stand. */
+  uploadInvoiceBrandingImage: async (
+    kind: InvoiceBrandingKind,
+    file: File,
+  ): Promise<InvoiceSettingsResponse> => {
+    const form = new FormData();
+    form.append('file', file);
+    const response = await apiClient.put<ApiResponse<InvoiceSettingsResponse>>(
+      SHOP_ENDPOINTS.INVOICE_BRANDING_IMAGE(kind),
+      form,
+      { headers: { 'Content-Type': 'multipart/form-data' } },
+    );
+    return response.data;
+  },
+
+  deleteInvoiceBrandingImage: async (
+    kind: InvoiceBrandingKind,
+  ): Promise<InvoiceSettingsResponse> => {
+    const response = await apiClient.delete<ApiResponse<InvoiceSettingsResponse>>(
+      SHOP_ENDPOINTS.INVOICE_BRANDING_IMAGE(kind),
+    );
+    return response.data;
+  },
+
+  /** The stored image. It needs the session, so show it from an object URL, not a plain link. */
+  getInvoiceBrandingImage: (kind: InvoiceBrandingKind): Promise<Blob> =>
+    apiClient.getBlob(SHOP_ENDPOINTS.INVOICE_BRANDING_IMAGE(kind)),
 
   getInvoiceSeries: async (): Promise<InvoiceSeriesResponse> => {
     const response = await apiClient.get<ApiResponse<InvoiceSeriesResponse>>(

@@ -20,13 +20,18 @@ import {
 import { shopsApi } from '../api/shops.api';
 import {
   INVOICE_FIELD_TOGGLES,
+  invoiceBrandingChoices,
+  mergeBrandingAfterImageChange,
   type InvoiceBillingModePreview,
+  type InvoiceBranding,
+  type InvoiceBrandingKind,
   type InvoiceFieldVisibility,
   type InvoicePrinterType,
   type InvoiceSettingsResponse,
   type InvoiceShopValueKey,
   type ShopDetailResponse,
 } from '@inventory-platform/user/types';
+import { InvoiceBrandingCard } from './InvoiceBrandingCard';
 
 const PREVIEW_DEBOUNCE_MS = 400;
 
@@ -223,6 +228,8 @@ export function InvoiceSettingsSection() {
   const [footerNote, setFooterNote] = useState('');
   const [regularFields, setRegularFields] = useState<InvoiceFieldVisibility | null>(null);
   const [basicFields, setBasicFields] = useState<InvoiceFieldVisibility | null>(null);
+  /** Logo, signature and watermark. Null when the server does not offer them. */
+  const [branding, setBranding] = useState<InvoiceBranding | null>(null);
   const [editMode, setEditMode] = useState<InvoiceBillingModePreview>('REGULAR');
   const [shop, setShop] = useState<ShopDetailResponse | null>(null);
 
@@ -241,6 +248,18 @@ export function InvoiceSettingsSection() {
     setFooterNote(data.footerNote ?? '');
     setRegularFields(cloneFields(data.regularFields));
     setBasicFields(cloneFields(data.basicFields));
+    setBranding(data.branding ?? null);
+  };
+
+  /** Only an editor may send image choices; the server refuses them from anyone else. */
+  const brandingRequestPart = () =>
+    branding?.canEdit ? { branding: invoiceBrandingChoices(branding) } : {};
+
+  /** An upload or removal is already saved; unsaved edits elsewhere in the form stay as typed. */
+  const handleBrandingImageChange = (kind: InvoiceBrandingKind, data: InvoiceSettingsResponse) => {
+    const saved = data.branding;
+    if (!saved) return;
+    setBranding((prev) => (prev ? mergeBrandingAfterImageChange(prev, saved, kind) : saved));
   };
 
   useEffect(() => {
@@ -281,6 +300,7 @@ export function InvoiceSettingsSection() {
         footerNote,
         regularFields,
         basicFields,
+        ...brandingRequestPart(),
         previewBillingMode: editMode,
         previewPrinterType: defaultPrinterType,
       });
@@ -300,7 +320,8 @@ export function InvoiceSettingsSection() {
       void refreshPreview();
     }, PREVIEW_DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
-  }, [defaultPrinterType, footerNote, regularFields, basicFields, editMode]);
+    // `branding` is a new object after every upload and removal, so those refresh the preview too.
+  }, [defaultPrinterType, footerNote, regularFields, basicFields, branding, editMode]);
 
   const clearHint = () => {
     if (hintTimer.current) clearTimeout(hintTimer.current);
@@ -390,9 +411,16 @@ export function InvoiceSettingsSection() {
       const doc = frame.contentDocument;
       if (!doc?.documentElement) return;
       if (defaultPrinterType === 'DOT_MATRIX') fitDotMatrixPreview(doc);
+      // Measured from the body, not the document: the document is never shorter than the
+      // frame, so sizing the frame from it made the frame 8px taller on every resize, and
+      // the resize observer below then ran without end.
+      const body = doc.body;
+      const bodyStyle = body ? doc.defaultView?.getComputedStyle(body) : null;
+      const bodyMargins =
+        (parseFloat(bodyStyle?.marginTop ?? '') || 0) +
+        (parseFloat(bodyStyle?.marginBottom ?? '') || 0);
       const height = Math.max(
-        doc.documentElement.scrollHeight,
-        doc.body?.scrollHeight ?? 0,
+        body ? Math.ceil(body.scrollHeight + bodyMargins) : doc.documentElement.scrollHeight,
         defaultPrinterType === 'THERMAL_3INCH' ? 320 : 480,
       );
       frame.style.height = `${height + 8}px`;
@@ -428,6 +456,7 @@ export function InvoiceSettingsSection() {
         footerNote,
         regularFields,
         basicFields,
+        ...brandingRequestPart(),
       });
       applySettings(updated);
       const printer =
@@ -543,6 +572,15 @@ export function InvoiceSettingsSection() {
               })}
             </Box>
           </Box>
+
+          {branding ? (
+            <InvoiceBrandingCard
+              branding={branding}
+              disabled={saving}
+              onChange={setBranding}
+              onImageChange={handleBrandingImageChange}
+            />
+          ) : null}
 
           <Box className={surfaceChrome.invoiceSettingsBlock}>
             <Text as="p" className={surfaceChrome.profileSectionLabel}>

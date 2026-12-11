@@ -51,12 +51,64 @@ export interface InvoiceFieldVisibility {
   showSignatures: boolean;
 }
 
+/** The three images a shop can print on its bills. Also the `{kind}` path segment. */
+export type InvoiceBrandingKind = 'logo' | 'signature' | 'watermark';
+
+export type InvoiceLogoPosition = 'LEFT' | 'CENTER' | 'RIGHT';
+export type InvoiceBrandingSize = 'SMALL' | 'MEDIUM' | 'LARGE';
+export type InvoiceWatermarkPlacement = 'CENTER' | 'DIAGONAL';
+export type InvoiceWatermarkFade = 'LIGHT' | 'MEDIUM' | 'STRONG';
+
+/** What the shop chooses for each image; saved with the rest of the invoice settings. */
+export interface InvoiceLogoChoices {
+  enabled: boolean;
+  position: InvoiceLogoPosition;
+  size: InvoiceBrandingSize;
+}
+
+export interface InvoiceSignatureChoices {
+  enabled: boolean;
+  size: InvoiceBrandingSize;
+}
+
+export interface InvoiceWatermarkChoices {
+  enabled: boolean;
+  placement: InvoiceWatermarkPlacement;
+  fade: InvoiceWatermarkFade;
+}
+
+/** Facts about the stored image; all null until one is uploaded. */
+export interface InvoiceBrandingImageInfo {
+  present: boolean;
+  width: number | null;
+  height: number | null;
+  bytes: number | null;
+  updatedAt: string | null;
+}
+
+export interface InvoiceBranding {
+  /** False for members who may view the settings but not change the images. */
+  canEdit: boolean;
+  logo: InvoiceBrandingImageInfo & InvoiceLogoChoices;
+  signature: InvoiceBrandingImageInfo & InvoiceSignatureChoices;
+  watermark: InvoiceBrandingImageInfo & InvoiceWatermarkChoices;
+}
+
+/** The `branding` part of a save or preview request. */
+export interface InvoiceBrandingChoicesDto {
+  logo?: InvoiceLogoChoices;
+  signature?: InvoiceSignatureChoices;
+  watermark?: InvoiceWatermarkChoices;
+}
+
 export interface InvoiceSettingsResponse {
   shopId: string;
   defaultPrinterType: InvoicePrinterType;
   footerNote: string;
   regularFields: InvoiceFieldVisibility;
   basicFields: InvoiceFieldVisibility;
+  /** Absent on a server that does not have bill images yet. */
+  branding?: InvoiceBranding;
 }
 
 export interface UpdateInvoiceSettingsDto {
@@ -64,6 +116,8 @@ export interface UpdateInvoiceSettingsDto {
   footerNote?: string;
   regularFields?: InvoiceFieldVisibility;
   basicFields?: InvoiceFieldVisibility;
+  /** Send only when `branding.canEdit` is true; the server answers 403 otherwise. */
+  branding?: InvoiceBrandingChoicesDto;
 }
 
 export interface PreviewInvoiceSettingsDto extends UpdateInvoiceSettingsDto {
