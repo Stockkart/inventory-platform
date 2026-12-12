@@ -38,6 +38,12 @@ import {
 } from '@inventory-platform/hr/types';
 import { useHrAccess } from '../access/useHrAccess';
 import { useAttendanceRequestsQuery, useDecideAttendanceRequestMutation } from '../queries/hooks';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  HR_ATTENDANCE_REQUESTS_GUIDE_ID,
+  HR_ATTENDANCE_REQUESTS_GUIDE_STEPS,
+  HR_ATTENDANCE_REQUESTS_MARKS,
+} from '../lib/pageGuides';
 
 type StatusFilter = AttendanceRequestStatus | 'ALL';
 
@@ -82,6 +88,16 @@ export function AttendanceRequestsPage() {
     canMark,
   );
 
+  usePageGuide(
+    canMark
+      ? {
+          id: HR_ATTENDANCE_REQUESTS_GUIDE_ID,
+          ready: !list.isLoading,
+          steps: HR_ATTENDANCE_REQUESTS_GUIDE_STEPS,
+        }
+      : null,
+  );
+
   if (!canMark) {
     return (
       <Stack gap="md">
@@ -99,7 +115,7 @@ export function AttendanceRequestsPage() {
   return (
     <Stack gap="md">
       <PageHeader description="Staff who could not check in with the Stockkart Team app ask you to mark the day here." />
-      <Box className={hrChrome.hrPageToolbar}>
+      <Box className={hrChrome.hrPageToolbar} data-guide={HR_ATTENDANCE_REQUESTS_MARKS.status}>
         <SegmentedControl<StatusFilter>
           aria-label="Show requests"
           options={STATUS_FILTERS.map((f) =>
@@ -115,7 +131,7 @@ export function AttendanceRequestsPage() {
 
       {list.error ? <Alert variant="danger">{list.error.message}</Alert> : null}
 
-      <Card>
+      <Card data-guide={HR_ATTENDANCE_REQUESTS_MARKS.list}>
         <CardBody>
           <Table aria-label="Attendance requests">
             <TableHead>
@@ -137,7 +153,7 @@ export function AttendanceRequestsPage() {
                   message={status === 'PENDING' ? 'No requests waiting' : 'No requests'}
                 />
               ) : (
-                rows.map((r) => (
+                rows.map((r, i) => (
                   <TableRow key={r.id}>
                     <TableCell>
                       <Stack gap="xs">
@@ -187,7 +203,10 @@ export function AttendanceRequestsPage() {
                     </TableCell>
                     <TableCell>
                       {r.status === 'PENDING' ? (
-                        <Inline gap="xs">
+                        <Inline
+                          gap="xs"
+                          data-guide={i === 0 ? HR_ATTENDANCE_REQUESTS_MARKS.decide : undefined}
+                        >
                           <Button
                             type="button"
                             size="sm"

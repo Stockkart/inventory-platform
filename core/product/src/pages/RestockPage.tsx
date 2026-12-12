@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { usePageGuide } from '@inventory-platform/routing';
+import { RESTOCK_GUIDE_ID, RESTOCK_GUIDE_STEPS, RESTOCK_MARKS } from '../lib/pageGuides';
 import {
   Alert,
   Badge,
@@ -461,7 +463,12 @@ function VendorHeading({ group, shopName }: { group: VendorGroup; shopName?: str
         </Text>
       </Box>
       {lines.length > 0 ? (
-        <Inline gap="xs" role="cell" className={productChrome.buyVendorActions}>
+        <Inline
+          gap="xs"
+          role="cell"
+          className={productChrome.buyVendorActions}
+          data-guide={RESTOCK_MARKS.send}
+        >
           <Button
             type="button"
             size="sm"
@@ -541,6 +548,7 @@ export function RestockPage() {
   );
 
   const { data, isLoading, isError, isPlaceholderData } = usePurchaseSuggestionsQuery(coverDays);
+  usePageGuide({ id: RESTOCK_GUIDE_ID, steps: RESTOCK_GUIDE_STEPS, ready: !isLoading });
 
   /** Every vendor on the buying list, for the vendor filter; "No vendor" last. */
   const vendorOptions = useMemo(
@@ -600,7 +608,7 @@ export function RestockPage() {
         <CardBody>
           <Stack gap="md">
             <Box className={productChrome.buyToolbar}>
-              <Stack gap="xs">
+              <Stack gap="xs" data-guide={RESTOCK_MARKS.period}>
                 <Text as="span" variant="caption" weight="semibold" color="secondary">
                   Stock should last
                 </Text>
@@ -646,7 +654,7 @@ export function RestockPage() {
               />
             </Box>
 
-            <Inline gap="sm" align="center" flexWrap>
+            <Inline gap="sm" align="center" flexWrap data-guide={RESTOCK_MARKS.show}>
               <SegmentedControl
                 aria-label="Which products to show"
                 value={tab}
@@ -686,7 +694,12 @@ export function RestockPage() {
       </Card>
 
       {data ? (
-        <Box className={productChrome.buyTiles} role="list" aria-label="Summary">
+        <Box
+          className={productChrome.buyTiles}
+          role="list"
+          aria-label="Summary"
+          data-guide={RESTOCK_MARKS.tiles}
+        >
           <Tile label="To buy" value={formatQuantity(data.counts.toBuy)} hint="products" />
           <Tile
             label="Out of stock"
@@ -731,6 +744,7 @@ export function RestockPage() {
           <Box
             role="table"
             aria-label="Products to buy"
+            data-guide={RESTOCK_MARKS.list}
             aria-busy={isPlaceholderData}
             className={cn(productChrome.buyList, isPlaceholderData && productChrome.buyListStale)}
           >

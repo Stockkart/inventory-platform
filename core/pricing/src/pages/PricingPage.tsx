@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { usePageGuide } from '@inventory-platform/routing';
+import { PRICING_GUIDE_ID, PRICING_GUIDE_STEPS, PRICING_MARKS } from '../lib/pricingGuide';
 import { useNavigate } from 'react-router';
 import { inventoryApi, resolveInventoryDocumentId } from '@inventory-platform/product/api';
 import { canEditAnyPriceField, priceEditPath } from '@inventory-platform/product';
@@ -93,11 +95,13 @@ export function PricingPage() {
   const itemsWithPricing = inventory.filter((i) => i.pricingId);
   const itemsWithoutPricing = inventory.filter((i) => !i.pricingId);
 
+  usePageGuide({ id: PRICING_GUIDE_ID, steps: PRICING_GUIDE_STEPS, ready: !isLoading });
+
   return (
     <Stack gap="md">
       <PageHeader description="Search inventory and update pricing (table shows effective selling price)" />
 
-      <Inline gap="sm" flexWrap align="stretch" width="full">
+      <Inline gap="sm" flexWrap align="stretch" width="full" data-guide={PRICING_MARKS.search}>
         <Box flex="1" className={surfaceChrome.minW280}>
           <SearchInput
             value={searchInput}
@@ -130,7 +134,7 @@ export function PricingPage() {
         ) : null}
       </Inline>
 
-      <Card>
+      <Card data-guide={PRICING_MARKS.table}>
         <CardBody>
           <Table>
             <TableHead>
@@ -187,6 +191,7 @@ export function PricingPage() {
                           type="button"
                           size="sm"
                           variant="outline"
+                          data-guide={PRICING_MARKS.edit}
                           onClick={() =>
                             navigate(
                               priceEditPath(

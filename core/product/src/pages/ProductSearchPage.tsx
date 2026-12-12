@@ -1,4 +1,10 @@
 import { useState, useEffect, useMemo } from 'react';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  PRODUCT_SEARCH_GUIDE_ID,
+  PRODUCT_SEARCH_GUIDE_STEPS,
+  PRODUCT_SEARCH_MARKS,
+} from '../lib/pageGuides';
 import { useQueryClient } from '@tanstack/react-query';
 import { cartApi } from '../api/cart.api';
 import { estimatesApi } from '../api/estimates.api';
@@ -402,11 +408,17 @@ export function ProductSearchPage() {
     }
   };
 
+  usePageGuide({
+    id: PRODUCT_SEARCH_GUIDE_ID,
+    steps: PRODUCT_SEARCH_GUIDE_STEPS,
+    ready: !search.fieldsLoading && !search.isLoading,
+  });
+
   return (
     <Stack gap="md">
       <PageHeader description="Search by name, company, barcode, HSN or batch, narrow down with the filters, then press Search" />
 
-      <Box className={surfaceChrome.searchFilterBar}>
+      <Box className={surfaceChrome.searchFilterBar} data-guide={PRODUCT_SEARCH_MARKS.search}>
         <Box className={surfaceChrome.searchFilterGrow}>
           <SearchInput
             grow
@@ -431,25 +443,27 @@ export function ProductSearchPage() {
         />
       </Box>
 
-      <SearchFilterStrip
-        fields={search.fields}
-        state={search.state}
-        facets={search.facets}
-        onChange={search.applyPanel}
-        pinned={search.pinned}
-        onPin={search.pin}
-        onUnpin={search.unpin}
-        disabled={search.fieldsLoading}
-        end={
-          <SortSelect
-            fields={search.fields}
-            value={search.state.sort}
-            defaultSort={search.defaultSort}
-            onChange={search.changeSort}
-            disabled={search.fieldsLoading}
-          />
-        }
-      />
+      <Box data-guide={PRODUCT_SEARCH_MARKS.filters}>
+        <SearchFilterStrip
+          fields={search.fields}
+          state={search.state}
+          facets={search.facets}
+          onChange={search.applyPanel}
+          pinned={search.pinned}
+          onPin={search.pin}
+          onUnpin={search.unpin}
+          disabled={search.fieldsLoading}
+          end={
+            <SortSelect
+              fields={search.fields}
+              value={search.state.sort}
+              defaultSort={search.defaultSort}
+              onChange={search.changeSort}
+              disabled={search.fieldsLoading}
+            />
+          }
+        />
+      </Box>
 
       <ActiveFilterChips
         filters={search.state.filters}
@@ -474,7 +488,7 @@ export function ProductSearchPage() {
         </Alert>
       ) : null}
 
-      <Card>
+      <Card data-guide={PRODUCT_SEARCH_MARKS.results}>
         <CardBody>
           <Stack gap="md">
             <Text variant="caption" color="secondary" aria-live="polite">

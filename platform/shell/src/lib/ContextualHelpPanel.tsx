@@ -15,7 +15,7 @@ import {
 import { resourcesApi } from '../api/resources.api';
 import type { TutorialResourceResponse } from '@inventory-platform/shell/types';
 import { YouTubeHelpModal } from './YouTubeHelpModal';
-import { requestPageGuideStart, useActivePageGuide } from './pageGuides';
+import { requestPageGuideStart, useActivePageGuide } from '@inventory-platform/routing';
 
 type ContextualHelpPanelProps = {
   open: boolean;

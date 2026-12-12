@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import {
   Box,
@@ -18,7 +18,12 @@ import {
   hasActiveHistoryFilters,
 } from '../ui';
 import type { HistoryFilters, HistoryTab } from '../ui';
-import { isCustomerReturnEnabled, isVendorReturnEnabled } from '@inventory-platform/routing';
+import {
+  isCustomerReturnEnabled,
+  isVendorReturnEnabled,
+  usePageGuide,
+} from '@inventory-platform/routing';
+import { HISTORY_GUIDE_ID, HISTORY_MARKS, historyGuideSteps } from '../lib/pageGuides';
 import { useAuthStore, useShopCapabilitiesStore } from '@inventory-platform/session';
 import { VendorInvoicesPage } from './VendorInvoicesPage';
 
@@ -105,6 +110,26 @@ export function HistoryPage() {
     return `Read-only timelines: invoices and past returns — use ${joined} under Products & Sales to record new returns`;
   }, [customerReturnEnabled, showReturnHints, vendorReturnEnabled]);
 
+  // Tour (spec guided-tour): its steps switch tabs to show each record, then it puts the user back
+  // on the tab they were on.
+  const tabBeforeTour = useRef<HistoryTab | null>(null);
+  usePageGuide({
+    id: HISTORY_GUIDE_ID,
+    ready: shopCapabilities !== undefined,
+    steps: historyGuideSteps({
+      showTab: (tab) => {
+        if (tabBeforeTour.current === null) tabBeforeTour.current = activeTab;
+        setActiveTab(tab);
+      },
+      customerReturns: customerReturnEnabled,
+      supplierReturns: vendorReturnEnabled,
+    }),
+    onClose: () => {
+      if (tabBeforeTour.current !== null) setActiveTab(tabBeforeTour.current);
+      tabBeforeTour.current = null;
+    },
+  });
+
   const tabs: Array<{ id: HistoryTab; label: string }> = [
     { id: 'saleHistory', label: 'Sale history' },
     { id: 'purchaseHistory', label: 'Purchase history' },
@@ -129,6 +154,7 @@ export function HistoryPage() {
         aria-label="History sections"
         overflow="auto"
         className={accountingChrome.navTabBar}
+        data-guide={HISTORY_MARKS.tabs}
       >
         <Inline gap="none">
           {tabs.map((tab) => {
@@ -153,27 +179,39 @@ export function HistoryPage() {
 
       <PageHeader description={subtitle} />
 
-      <HistoryFiltersBar
-        filters={draftFilters}
-        onChange={setDraftFilters}
-        onApply={() => setAppliedFilters({ ...draftFilters })}
-        onClear={() => {
-          setDraftFilters(EMPTY_HISTORY_FILTERS);
-          setAppliedFilters(EMPTY_HISTORY_FILTERS);
-        }}
-        activeTab={activeTab}
-        hasAppliedFilters={hasActiveHistoryFilters(appliedFilters, activeTab)}
-      />
+      <Box data-guide={HISTORY_MARKS.filters}>
+        <HistoryFiltersBar
+          filters={draftFilters}
+          onChange={setDraftFilters}
+          onApply={() => setAppliedFilters({ ...draftFilters })}
+          onClear={() => {
+            setDraftFilters(EMPTY_HISTORY_FILTERS);
+            setAppliedFilters(EMPTY_HISTORY_FILTERS);
+          }}
+          activeTab={activeTab}
+          hasAppliedFilters={hasActiveHistoryFilters(appliedFilters, activeTab)}
+        />
+      </Box>
 
-      {activeTab === 'saleHistory' ? <PurchaseList filters={appliedFilters} /> : null}
+      {activeTab === 'saleHistory' ? (
+        <Box data-guide={HISTORY_MARKS.sales}>
+          <PurchaseList filters={appliedFilters} />
+        </Box>
+      ) : null}
       {activeTab === 'purchaseHistory' ? (
-        <VendorInvoicesPage embedded filters={appliedFilters} />
+        <Box data-guide={HISTORY_MARKS.purchases}>
+          <VendorInvoicesPage embedded filters={appliedFilters} />
+        </Box>
       ) : null}
       {customerReturnEnabled && activeTab === 'customerReturnHistory' ? (
-        <RefundHistoryList filters={appliedFilters} />
+        <Box data-guide={HISTORY_MARKS.customerReturns}>
+          <RefundHistoryList filters={appliedFilters} />
+        </Box>
       ) : null}
       {vendorReturnEnabled && activeTab === 'vendorReturnHistory' ? (
-        <VendorReturnHistoryList filters={appliedFilters} />
+        <Box data-guide={HISTORY_MARKS.supplierReturns}>
+          <VendorReturnHistoryList filters={appliedFilters} />
+        </Box>
       ) : null}
     </Stack>
   );

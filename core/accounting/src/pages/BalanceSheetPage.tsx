@@ -27,6 +27,12 @@ import type {
 } from '@inventory-platform/accounting/types';
 import { AccountingTabs } from '../ui/AccountingTabs';
 import { formatDateShort, formatMoney, todayLocalDate } from '../model/format';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  ACCOUNTING_BALANCE_SHEET_GUIDE_ID,
+  ACCOUNTING_BALANCE_SHEET_GUIDE_STEPS,
+  ACCOUNTING_BALANCE_SHEET_MARKS,
+} from '../lib/pageGuides';
 
 export function BalanceSheetPage() {
   const navigate = useNavigate();
@@ -62,13 +68,22 @@ export function BalanceSheetPage() {
 
   const showImbalance = !!data && Math.abs(data.imbalance) > 0.01;
 
+  usePageGuide({
+    id: ACCOUNTING_BALANCE_SHEET_GUIDE_ID,
+    ready: !(loading && !data),
+    steps: ACCOUNTING_BALANCE_SHEET_GUIDE_STEPS,
+  });
+
   return (
     <Stack gap="md">
       <AccountingTabs />
 
       <PageHeader description="Assets, liabilities, and equity as of the selected date." />
 
-      <Box className={accountingChrome.partiesFilterBar}>
+      <Box
+        className={accountingChrome.partiesFilterBar}
+        data-guide={ACCOUNTING_BALANCE_SHEET_MARKS.asOf}
+      >
         <Box className={accountingChrome.partiesFilterDates}>
           <Box className={accountingChrome.partiesFilterField}>
             <Text as="span" className={accountingChrome.partiesFilterLabel}>
@@ -113,7 +128,10 @@ export function BalanceSheetPage() {
         </Card>
       ) : (
         <Stack gap="md">
-          <Box className={accountingChrome.pnlKpiGrid}>
+          <Box
+            className={accountingChrome.pnlKpiGrid}
+            data-guide={ACCOUNTING_BALANCE_SHEET_MARKS.totals}
+          >
             <Box className={accountingChrome.overviewKpiCard}>
               <Text as="span" className={accountingChrome.overviewKpiLabel}>
                 Total assets
@@ -163,9 +181,24 @@ export function BalanceSheetPage() {
             )}
           </Box>
 
-          <BsSection title="Assets" rows={data.assets} total={data.totalAssets} />
-          <BsSection title="Liabilities" rows={data.liabilities} total={data.totalLiabilities} />
-          <BsSection title="Equity" rows={data.equity} total={data.totalEquity} />
+          <BsSection
+            guide={ACCOUNTING_BALANCE_SHEET_MARKS.assets}
+            title="Assets"
+            rows={data.assets}
+            total={data.totalAssets}
+          />
+          <BsSection
+            guide={ACCOUNTING_BALANCE_SHEET_MARKS.liabilities}
+            title="Liabilities"
+            rows={data.liabilities}
+            total={data.totalLiabilities}
+          />
+          <BsSection
+            guide={ACCOUNTING_BALANCE_SHEET_MARKS.equity}
+            title="Equity"
+            rows={data.equity}
+            total={data.totalEquity}
+          />
 
           <Text variant="caption" color="secondary">
             As of {formatDateShort(data.asOf)} ·{' '}
@@ -186,10 +219,13 @@ export function BalanceSheetPage() {
 }
 
 function BsSection({
+  guide,
   title,
   rows,
   total,
 }: {
+  /** `data-guide` mark of the section (page tour). */
+  guide?: string;
   title: string;
   rows: FinancialReportLineDto[];
   total: number;
@@ -197,7 +233,7 @@ function BsSection({
   const navigate = useNavigate();
 
   return (
-    <Card>
+    <Card data-guide={guide}>
       <CardBody>
         <Stack gap="sm">
           <Text as="h3" className={accountingChrome.overviewSectionTitle}>

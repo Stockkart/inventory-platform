@@ -33,6 +33,12 @@ import type {
   NormalBalance,
 } from '@inventory-platform/accounting/types';
 import { AccountingTabs } from '../ui/AccountingTabs';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  ACCOUNTING_CHART_GUIDE_ID,
+  ACCOUNTING_CHART_GUIDE_STEPS,
+  ACCOUNTING_CHART_MARKS,
+} from '../lib/pageGuides';
 
 const TYPE_ORDER: AccountType[] = ['ASSET', 'LIABILITY', 'EQUITY', 'REVENUE', 'EXPENSE'];
 
@@ -146,6 +152,14 @@ export function ChartOfAccountsPage() {
     }
   }
 
+  // Never starts by itself over a half-filled New account form.
+  usePageGuide({
+    id: ACCOUNTING_CHART_GUIDE_ID,
+    ready: !loading,
+    steps: ACCOUNTING_CHART_GUIDE_STEPS,
+    canAutoStart: () => !showCreate,
+  });
+
   const visibleGroups = TYPE_ORDER.filter((type) => grouped[type].length > 0);
 
   return (
@@ -159,13 +173,14 @@ export function ChartOfAccountsPage() {
             type="button"
             variant={showCreate ? 'outline' : 'solid'}
             onClick={() => setShowCreate((s) => !s)}
+            data-guide={ACCOUNTING_CHART_MARKS.newAccount}
           >
             {showCreate ? 'Cancel' : 'New account'}
           </Button>
         }
       />
 
-      <Box className={accountingChrome.partiesFilterBar}>
+      <Box className={accountingChrome.partiesFilterBar} data-guide={ACCOUNTING_CHART_MARKS.search}>
         <Box className={accountingChrome.partiesFilterSearch}>
           <SearchInput
             value={searchInput}
@@ -181,7 +196,7 @@ export function ChartOfAccountsPage() {
         </Box>
       </Box>
 
-      <Box className={accountingChrome.pnlKpiGrid}>
+      <Box className={accountingChrome.pnlKpiGrid} data-guide={ACCOUNTING_CHART_MARKS.counts}>
         <Box className={accountingChrome.overviewKpiCard}>
           <Text as="span" className={accountingChrome.overviewKpiLabel}>
             Accounts
@@ -278,7 +293,7 @@ export function ChartOfAccountsPage() {
         </Card>
       ) : null}
 
-      <Card>
+      <Card data-guide={ACCOUNTING_CHART_MARKS.accounts}>
         <CardBody>
           <Table className={cn(accountingChrome.tbTable, accountingChrome.coaTable)}>
             <TableHead>

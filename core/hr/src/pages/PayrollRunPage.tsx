@@ -53,6 +53,12 @@ import { SalaryRegisterMenu } from '../ui/SalaryRegisterMenu';
 import { UndoPaymentModal } from '../ui/UndoPaymentModal';
 import { UnmarkedDaysModal } from '../ui/UnmarkedDaysModal';
 import { PayrollCycleStatus } from '../ui/PayrollCycleStatus';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  HR_PAYROLL_RUN_GUIDE_ID,
+  HR_PAYROLL_RUN_GUIDE_STEPS,
+  HR_PAYROLL_RUN_MARKS,
+} from '../lib/pageGuides';
 
 /** `HR_UNMARKED_DAYS` is the only 422 finalise answers (error bodies carry no code, B3). */
 const UNMARKED_STATUS = 422;
@@ -92,6 +98,18 @@ export function PayrollRunPage() {
   const download = useHrDownload();
 
   const back = <HrBackLink to={PAYROLL_LIST_PATH} label="All payroll months" />;
+
+  // Not while a person's line is open.
+  usePageGuide(
+    canView
+      ? {
+          id: HR_PAYROLL_RUN_GUIDE_ID,
+          ready: !run.isLoading && !runs.isLoading && !settings.isLoading && !!run.data,
+          steps: HR_PAYROLL_RUN_GUIDE_STEPS,
+          canAutoStart: () => lineId === null,
+        }
+      : null,
+  );
 
   if (!canView) {
     return (
@@ -195,7 +213,7 @@ export function PayrollRunPage() {
   return (
     <Stack gap="md">
       {back}
-      <Inline gap="sm" flexWrap justify="between">
+      <Inline gap="sm" flexWrap justify="between" data-guide={HR_PAYROLL_RUN_MARKS.title}>
         <Inline gap="sm" flexWrap>
           <Text variant="heading3" as="h2">
             Payroll for {formatSalaryPeriod(r)}
@@ -241,7 +259,13 @@ export function PayrollRunPage() {
         <Box className={hrChrome.hrPageToolbar}>
           {isDraft ? (
             <>
-              <Button type="button" variant="outline" loading={recalc.isPending} onClick={doRecalc}>
+              <Button
+                type="button"
+                variant="outline"
+                loading={recalc.isPending}
+                onClick={doRecalc}
+                data-guide={HR_PAYROLL_RUN_MARKS.recalculate}
+              >
                 Recalculate
               </Button>
               {finaliseBlocker ? (
@@ -251,6 +275,7 @@ export function PayrollRunPage() {
                   type="button"
                   variant="solid"
                   loading={checking || finalise.isPending}
+                  data-guide={HR_PAYROLL_RUN_MARKS.finalise}
                   onClick={() => void checkThenConfirm()}
                 >
                   Submit and finalise
@@ -260,7 +285,12 @@ export function PayrollRunPage() {
           ) : null}
           {canPay ? (
             pendingCount > 0 ? (
-              <Button type="button" variant="solid" onClick={() => setPayTarget({ kind: 'all' })}>
+              <Button
+                type="button"
+                variant="solid"
+                onClick={() => setPayTarget({ kind: 'all' })}
+                data-guide={HR_PAYROLL_RUN_MARKS.pay}
+              >
                 Pay everyone
               </Button>
             ) : (
@@ -268,7 +298,12 @@ export function PayrollRunPage() {
             )
           ) : null}
           {canRun && isFinalised ? (
-            <Button type="button" variant="outline" onClick={() => setEmailOpen(true)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setEmailOpen(true)}
+              data-guide={HR_PAYROLL_RUN_MARKS.email}
+            >
               Email payslips
             </Button>
           ) : null}
@@ -286,7 +321,12 @@ export function PayrollRunPage() {
                 Undo the salary payments of {month} before reopening it.
               </Text>
             ) : (
-              <Button type="button" variant="outline" onClick={() => setReopenOpen(true)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setReopenOpen(true)}
+                data-guide={HR_PAYROLL_RUN_MARKS.reopen}
+              >
                 Reopen
               </Button>
             )
@@ -294,16 +334,18 @@ export function PayrollRunPage() {
         </Box>
       ) : null}
 
-      <StatsRow>
-        <StatBlock label="Employees" value={String(totals?.employeeCount ?? lines.length)} />
-        <StatBlock label="Gross pay" value={formatInr(totals?.gross)} />
-        <StatBlock label="Deductions" value={formatInr(totals?.deductions)} />
-        <StatBlock label="Advance recovered" value={formatInr(totals?.advanceRecovered)} />
-        <StatBlock label="Rounding" value={formatInr(totals?.rounding)} />
-        <StatBlock label="Net pay" value={formatInr(totals?.net)} />
-      </StatsRow>
+      <Box data-guide={HR_PAYROLL_RUN_MARKS.totals}>
+        <StatsRow>
+          <StatBlock label="Employees" value={String(totals?.employeeCount ?? lines.length)} />
+          <StatBlock label="Gross pay" value={formatInr(totals?.gross)} />
+          <StatBlock label="Deductions" value={formatInr(totals?.deductions)} />
+          <StatBlock label="Advance recovered" value={formatInr(totals?.advanceRecovered)} />
+          <StatBlock label="Rounding" value={formatInr(totals?.rounding)} />
+          <StatBlock label="Net pay" value={formatInr(totals?.net)} />
+        </StatsRow>
+      </Box>
 
-      <Card>
+      <Card data-guide={HR_PAYROLL_RUN_MARKS.lines}>
         <CardBody>
           <PayrollLinesTable
             period={r.period}

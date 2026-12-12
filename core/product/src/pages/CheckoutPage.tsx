@@ -41,9 +41,10 @@ import {
   validatePaymentSplit,
 } from '../ui';
 import { schemeLabel } from '../lib/billedLineLabels';
-import { useResolvedSellPath } from '@inventory-platform/routing';
+import { usePageGuide, useResolvedSellPath } from '@inventory-platform/routing';
 import { useAuthStore, useNotify, useShopCapabilitiesStore } from '@inventory-platform/session';
 import { usePageShortcuts, type PageShortcut } from '@inventory-platform/shell';
+import { CHECKOUT_GUIDE_ID, CHECKOUT_GUIDE_STEPS, CHECKOUT_MARKS } from '../lib/pageGuides';
 
 export function meta() {
   return [
@@ -238,6 +239,15 @@ export function CheckoutPage() {
     [isCompleted, isProcessingPayment, isUpdating, grandTotalNum],
   );
   usePageShortcuts(checkoutShortcuts);
+
+  // Tour (spec guided-tour): replay only, from "Help for this page". A bill is always in progress
+  // here, often with the customer waiting, so it never starts by itself.
+  usePageGuide({
+    id: CHECKOUT_GUIDE_ID,
+    steps: CHECKOUT_GUIDE_STEPS,
+    ready: !isLoading && checkoutData !== null,
+    canAutoStart: () => false,
+  });
 
   // Arrival: the first tender when none is chosen yet, else the Complete button.
   useEffect(() => {
@@ -469,7 +479,7 @@ export function CheckoutPage() {
       {error ? <Alert variant="danger">{error}</Alert> : null}
 
       <Stack gap="lg">
-        <Card>
+        <Card data-guide={CHECKOUT_MARKS.details}>
           <CardBody>
             <Stack gap="md">
               <Inline justify="between" align="start" width="full">
@@ -541,7 +551,7 @@ export function CheckoutPage() {
           </CardBody>
         </Card>
 
-        <Card>
+        <Card data-guide={CHECKOUT_MARKS.items}>
           <CardBody>
             <Stack gap="md">
               <Text variant="heading3" weight="semibold">
@@ -606,7 +616,7 @@ export function CheckoutPage() {
           </CardBody>
         </Card>
 
-        <Card>
+        <Card data-guide={CHECKOUT_MARKS.summary}>
           <CardBody>
             <Stack gap="md">
               <Text variant="heading3" weight="semibold">
@@ -727,7 +737,7 @@ export function CheckoutPage() {
                   Payment
                 </Text>
 
-                <Box data-payment-split="">
+                <Box data-payment-split="" data-guide={CHECKOUT_MARKS.payment}>
                   <PaymentMethodSplit
                     context="sale"
                     title="How was this bill settled?"
@@ -761,6 +771,7 @@ export function CheckoutPage() {
                   variant="solid"
                   fullWidth
                   data-checkout-complete=""
+                  data-guide={CHECKOUT_MARKS.complete}
                   onClick={handlePayment}
                   disabled={isProcessingPayment || isUpdating || !canSubmitPayment}
                   loading={isProcessingPayment}
@@ -783,6 +794,7 @@ export function CheckoutPage() {
           <Button
             variant="outline"
             data-checkout-back=""
+            data-guide={CHECKOUT_MARKS.back}
             onClick={handleGoBack}
             disabled={isUpdating}
             loading={isUpdating}

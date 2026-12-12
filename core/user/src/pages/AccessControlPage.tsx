@@ -37,6 +37,12 @@ import {
   cn,
   surfaceChrome,
 } from '@inventory-platform/ui-kit';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  ACCESS_CONTROL_GUIDE_ID,
+  ACCESS_CONTROL_GUIDE_STEPS,
+  ACCESS_CONTROL_MARKS,
+} from '../lib/pageGuides';
 
 const MODULE_COLUMNS: {
   key: keyof MemberModulePermissions;
@@ -161,6 +167,12 @@ export function AccessControlPage() {
     editMode === 'PERMISSION_BASED'
       ? MODULE_COLUMNS.filter((col) => col.key !== 'productSearchEdit')
       : MODULE_COLUMNS;
+
+  usePageGuide({
+    id: ACCESS_CONTROL_GUIDE_ID,
+    ready: !loading && shopAccess?.canManageAccess === true,
+    steps: ACCESS_CONTROL_GUIDE_STEPS,
+  });
 
   if (!shopId) {
     return (
@@ -300,7 +312,7 @@ export function AccessControlPage() {
     <Stack gap="md" width="full" maxWidth="xl" mx="auto">
       <PageHeader description="Decide who can open each module, and which product fields they can edit. Owners always keep full access." />
 
-      <Box className={surfaceChrome.accessPolicyBar}>
+      <Box className={surfaceChrome.accessPolicyBar} data-guide={ACCESS_CONTROL_MARKS.policy}>
         <Box className={surfaceChrome.accessPolicyCopy}>
           <Text as="h3" className={surfaceChrome.inviteSectionTitle}>
             Product search editing
@@ -338,7 +350,7 @@ export function AccessControlPage() {
       </Box>
 
       {editMode === 'PERMISSION_BASED' ? (
-        <Card>
+        <Card data-guide={ACCESS_CONTROL_MARKS.fields}>
           <CardBody>
             <Stack gap="md">
               <Box>
@@ -481,7 +493,7 @@ export function AccessControlPage() {
         </Card>
       ) : null}
 
-      <Card>
+      <Card data-guide={ACCESS_CONTROL_MARKS.modules}>
         <CardBody>
           <Stack gap="md">
             <Box>

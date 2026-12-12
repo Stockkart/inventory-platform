@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { usePageGuide } from '@inventory-platform/routing';
+import { PROFILE_GUIDE_ID, PROFILE_MARKS, profileGuideSteps } from '../lib/pageGuides';
 import { useSearchParams } from 'react-router';
 import { Store } from 'lucide-react';
 import {
@@ -210,6 +212,26 @@ export function ProfilePage() {
     }
   };
 
+  // Tour (spec guided-tour): one step per tab, each opened in turn, then back to the tab the user
+  // was on. Switching straight with setActiveTab keeps an edit in progress; the tour never starts
+  // by itself during one.
+  const tabBeforeTour = useRef<ProfileTabKey | null>(null);
+  usePageGuide({
+    id: PROFILE_GUIDE_ID,
+    ready: !loading && shop !== null,
+    steps: profileGuideSteps({
+      showTab: (tab) => {
+        if (tabBeforeTour.current === null) tabBeforeTour.current = activeTab;
+        setActiveTab(tab);
+      },
+    }),
+    canAutoStart: () => !editing,
+    onClose: () => {
+      if (tabBeforeTour.current !== null) setActiveTab(tabBeforeTour.current);
+      tabBeforeTour.current = null;
+    },
+  });
+
   if (loading) {
     return (
       <Stack gap="md" className={surfaceChrome.profileShellWide}>
@@ -248,7 +270,9 @@ export function ProfilePage() {
   return (
     <Stack gap="md" className={surfaceChrome.profileShellWide}>
       <PageHeader description="View and edit your active shop information" />
-      <ProfileTabs activeTab={activeTab} onTabChange={handleTabChange} />
+      <Box data-guide={PROFILE_MARKS.tabs}>
+        <ProfileTabs activeTab={activeTab} onTabChange={handleTabChange} />
+      </Box>
 
       {activeTab === 'shop' ? (
         !editing ? (
@@ -272,7 +296,7 @@ export function ProfilePage() {
               </Button>
             </Box>
 
-            <Box className={surfaceChrome.profileBody}>
+            <Box className={surfaceChrome.profileBody} data-guide={PROFILE_MARKS.details}>
               <Box className={surfaceChrome.profileSection}>
                 <Text as="p" className={surfaceChrome.profileSectionLabel}>
                   Shop
@@ -359,10 +383,20 @@ export function ProfilePage() {
         )
       ) : null}
 
-      {activeTab === 'numbering' ? <InvoiceSeriesSection /> : null}
-      {activeTab === 'invoice' ? <InvoiceSettingsSection /> : null}
+      {activeTab === 'numbering' ? (
+        <Box data-guide={PROFILE_MARKS.numbering}>
+          <InvoiceSeriesSection />
+        </Box>
+      ) : null}
+      {activeTab === 'invoice' ? (
+        <Box data-guide={PROFILE_MARKS.invoice}>
+          <InvoiceSettingsSection />
+        </Box>
+      ) : null}
       {activeExtension ? (
-        <ProfileTabPanel extension={activeExtension} onHidden={showShopTab} />
+        <Box data-guide={PROFILE_MARKS.panel} data-profile-tab={activeExtension.id}>
+          <ProfileTabPanel extension={activeExtension} onHidden={showShopTab} />
+        </Box>
       ) : null}
     </Stack>
   );
