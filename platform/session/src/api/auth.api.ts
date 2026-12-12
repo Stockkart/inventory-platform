@@ -71,6 +71,17 @@ export const authApi = {
     return response.data;
   },
 
+  /**
+   * Remembers on the account that the user finished or dismissed a page tour or checklist.
+   * Returns the account's full list after the change.
+   */
+  markGuideSeen: async (id: string): Promise<string[]> => {
+    const response = await apiClient.put<ApiResponse<{ seenGuides: string[] }>>(
+      AUTH_ENDPOINTS.GUIDE_SEEN(id),
+    );
+    return response.data.seenGuides;
+  },
+
   refreshToken: async (): Promise<AuthResponse> => {
     const response = await apiClient.post<ApiResponse<AuthResponse>>(AUTH_ENDPOINTS.REFRESH);
     if (response.success && response.data.accessToken) {

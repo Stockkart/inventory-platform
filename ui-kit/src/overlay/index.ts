@@ -17,3 +17,4 @@ export {
   type FloatingPanelProps,
   type FloatingPanelPosition,
 } from './FloatingPanel';
+export { GuidedTour, placeTourNote, type GuidedTourProps, type GuidedTourStep } from './GuidedTour';

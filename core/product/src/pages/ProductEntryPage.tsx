@@ -12,6 +12,11 @@ import { barcodesApi } from '../api/barcodes.api';
 import { stockEntryEstimatesApi } from '../api/stockEntryEstimates.api';
 import { mapLastInventoryToRegistrationPatch } from '../lib/registrationPrefill';
 import {
+  PRODUCT_ENTRY_GUIDE_ID,
+  PRODUCT_ENTRY_GUIDE_STEPS,
+  PRODUCT_ENTRY_MARKS,
+} from '../lib/pageGuides';
+import {
   clearProductEntryDraft,
   readProductEntryDraft,
   saveProductEntryDraft,
@@ -109,7 +114,7 @@ import {
   useShopCapabilitiesStore,
   shopSchemaCacheKey,
 } from '@inventory-platform/session';
-import { usePageShortcuts, type PageShortcut } from '@inventory-platform/shell';
+import { usePageGuide, usePageShortcuts, type PageShortcut } from '@inventory-platform/shell';
 import type { VerticalSchemaFieldDef } from '@inventory-platform/schema/types';
 import {
   VerticalRegistrationGridCell,
@@ -4391,6 +4396,19 @@ export function ProductEntryPage() {
   );
   usePageShortcuts(pageShortcuts);
 
+  // First-visit tour (spec guided-tour). Product Entry only; the entry-estimate workspace shares
+  // this page but not its buttons.
+  usePageGuide(
+    estimateWorkspace
+      ? null
+      : {
+          id: PRODUCT_ENTRY_GUIDE_ID,
+          steps: PRODUCT_ENTRY_GUIDE_STEPS,
+          ready: registrationSchemaReady,
+          returnFocusTo: () => document.getElementById('vendorSearch'),
+        },
+  );
+
   // Arrival: start at the first field instead of nowhere (R4.1).
   useEffect(() => {
     const el = document.getElementById('vendorSearch') as HTMLInputElement | null;
@@ -4418,7 +4436,10 @@ export function ProductEntryPage() {
             {success ? <Alert variant="success">{success}</Alert> : null}
 
             <Stack gap="md">
-              <Box className={uploadLayoutStyles.uploadSection}>
+              <Box
+                className={uploadLayoutStyles.uploadSection}
+                data-guide={PRODUCT_ENTRY_MARKS.upload}
+              >
                 <Box className={uploadLayoutStyles.uploadHeader}>
                   <Text variant="heading4" weight="semibold">
                     Upload invoice image
@@ -4582,7 +4603,7 @@ export function ProductEntryPage() {
                 </Box>
 
                 {/* Vendor Section — optional on no-tax estimates; required when tax is enabled / Register */}
-                <Box className={vendorStyles.vendorSection}>
+                <Box className={vendorStyles.vendorSection} data-guide={PRODUCT_ENTRY_MARKS.vendor}>
                   <Text variant="heading4">
                     {estimateWorkspace && !estimateHasTaxableFields
                       ? 'Vendor Information'
@@ -4998,6 +5019,7 @@ export function ProductEntryPage() {
                   align="center"
                   width="full"
                   className={pageStyles.productsHeader}
+                  data-guide={PRODUCT_ENTRY_MARKS.products}
                 >
                   <Text variant="heading3">Products</Text>
                   <Inline gap="md" align="center">
@@ -5017,14 +5039,16 @@ export function ProductEntryPage() {
                       </Button>
                     ) : null}
                     {products.length > 0 ? (
-                      <ViewModeToggle
-                        value={productViewMode}
-                        aria-label="Product view mode"
-                        onChange={(mode) => {
-                          setProductViewMode(mode);
-                          localStorage.setItem('product-registration-view-mode', mode);
-                        }}
-                      />
+                      <Box data-guide={PRODUCT_ENTRY_MARKS.view}>
+                        <ViewModeToggle
+                          value={productViewMode}
+                          aria-label="Product view mode"
+                          onChange={(mode) => {
+                            setProductViewMode(mode);
+                            localStorage.setItem('product-registration-view-mode', mode);
+                          }}
+                        />
+                      </Box>
                     ) : null}
                     <Button
                       type="button"
@@ -5278,7 +5302,12 @@ export function ProductEntryPage() {
                       ) : null}
                     </Stack>
                   ) : null}
-                  <Inline gap="md" justify="end" className={pageStyles.actionsDivider}>
+                  <Inline
+                    gap="md"
+                    justify="end"
+                    className={pageStyles.actionsDivider}
+                    data-guide={PRODUCT_ENTRY_MARKS.register}
+                  >
                     <Button
                       type="button"
                       variant="outline"

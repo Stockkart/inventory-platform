@@ -21,6 +21,11 @@ export interface User {
   createdAt?: string;
   /** All shops the user can access (multi-shop support) */
   shops?: ShopMembership[];
+  /**
+   * Ids of the page tours and checklists this user has finished or dismissed (e.g. `scan-sell`).
+   * Absent when the server is older than the feature: nothing then starts by itself.
+   */
+  seenGuides?: string[];
 }
 
 export interface Shop {

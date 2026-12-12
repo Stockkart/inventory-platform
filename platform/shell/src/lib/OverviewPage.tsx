@@ -30,6 +30,7 @@ import { useResolvedSellPath } from '@inventory-platform/routing';
 import { useAuthStore, useNotify, useShopCapabilitiesStore } from '@inventory-platform/session';
 import type { DashboardData } from '@inventory-platform/shell/types';
 import { dashboardApi } from '../api/dashboard.api';
+import { GetStartedCard } from './GetStartedCard';
 
 export function meta() {
   return [
@@ -169,23 +170,38 @@ export function OverviewPage() {
     void fetchDashboardData();
   }, [notifyError]);
 
+  // The owner's checklist sits above the numbers and stays mounted while they load, so it is
+  // asked for once and still shows when the numbers fail.
+  const getStarted = <GetStartedCard sellPath={sellPath} />;
+
   if (loading) {
-    return <CenteredLoader label="Loading dashboard…" size="lg" fill />;
+    return (
+      <Stack gap="lg">
+        {getStarted}
+        <CenteredLoader label="Loading dashboard…" size="lg" fill />
+      </Stack>
+    );
   }
 
   if (error) {
     return (
-      <Alert variant="danger" role="alert">
-        {error}
-      </Alert>
+      <Stack gap="lg">
+        {getStarted}
+        <Alert variant="danger" role="alert">
+          {error}
+        </Alert>
+      </Stack>
     );
   }
 
   if (!dashboardData) {
     return (
-      <Alert variant="warning" role="status">
-        No dashboard data available.
-      </Alert>
+      <Stack gap="lg">
+        {getStarted}
+        <Alert variant="warning" role="status">
+          No dashboard data available.
+        </Alert>
+      </Stack>
     );
   }
 
@@ -193,6 +209,7 @@ export function OverviewPage() {
 
   return (
     <Stack gap="lg">
+      {getStarted}
       <Text color="secondary" variant="body">
         Today&apos;s snapshot across products, sales, and inventory.
       </Text>

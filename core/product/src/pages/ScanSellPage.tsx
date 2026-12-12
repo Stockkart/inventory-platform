@@ -202,7 +202,8 @@ import {
   isScanSellHidePurchaseKey,
   shouldSkipScanSellHidePurchaseKey,
 } from '@inventory-platform/routing';
-import { usePageShortcuts, type PageShortcut } from '@inventory-platform/shell';
+import { usePageGuide, usePageShortcuts, type PageShortcut } from '@inventory-platform/shell';
+import { SCAN_SELL_GUIDE_ID, SCAN_SELL_GUIDE_STEPS, SCAN_SELL_MARKS } from '../lib/pageGuides';
 import {
   formatInventoryExpiryDate,
   hasInventoryExpiryDate,
@@ -835,6 +836,7 @@ function ProductSearchBlock({
       width="full"
       className={cn(searchRowStyle, rowClassName)}
       ref={searchWrapperRef}
+      data-guide={SCAN_SELL_MARKS.search}
       // The dashboard's Enter-moves-to-next-field navigator must leave the scan box alone: Enter
       // here means "search / add", and the next field would be a cart line's price.
       {...{ [KEYBOARD_NAV_ATTR]: KEYBOARD_NAV_SKIP }}
@@ -989,6 +991,7 @@ function CustomerSectionBlock({
     <Box
       className={cn(customerBlockStyle, idPrefix === 'cafe' && customerBlockCafeStyle)}
       data-scan-sell-customer=""
+      data-guide={SCAN_SELL_MARKS.customer}
     >
       <Button
         type="button"
@@ -3703,6 +3706,21 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
   );
   usePageShortcuts(pageShortcuts);
 
+  // First-visit tour (spec guided-tour). Not for the cafe screen or the estimate workspace, whose
+  // layouts differ. It never starts by itself over a bill in progress or a half-typed search, and
+  // it hands the cursor back to the scan box, so the next barcode scan lands there.
+  usePageGuide(
+    isCafeSell || isEstimateMode
+      ? null
+      : {
+          id: SCAN_SELL_GUIDE_ID,
+          steps: SCAN_SELL_GUIDE_STEPS,
+          ready: !isLoadingCart,
+          canAutoStart: () => cartItems.length === 0 && searchQuery.trim() === '',
+          returnFocusTo: () => scanInputRef.current,
+        },
+  );
+
   // Opening the page, or coming back to it (from Checkout), puts the cursor in the scan box.
   useEffect(() => {
     if (isLoadingCart) return;
@@ -3973,7 +3991,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                       }
                     />
 
-                    <Box className={cartSectionBodyStyle}>
+                    <Box className={cartSectionBodyStyle} data-guide={SCAN_SELL_MARKS.bill}>
                       {cartItems.length > 0 ? (
                         <Inline gap="sm" align="center" mb="md" flexShrink={0}>
                           <ViewModeToggle
@@ -4800,7 +4818,12 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                         )}
                       </Stack>
                     )}
-                  <Inline gap="sm" width="full" className={cartActionsStyle}>
+                  <Inline
+                    gap="sm"
+                    width="full"
+                    className={cartActionsStyle}
+                    data-guide={SCAN_SELL_MARKS.payment}
+                  >
                     <Button
                       type="button"
                       variant="outline"

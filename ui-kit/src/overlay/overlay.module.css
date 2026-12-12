@@ -337,3 +337,101 @@
 [data-theme] .drawer {
   background: var(--sk-color-bg-elevated);
 }
+
+/* ---- GuidedTour ---------------------------------------------------------------------------- */
+
+.tourRoot {
+  position: fixed;
+  inset: 0;
+  z-index: var(--sk-z-modal);
+}
+
+/* Takes every click, so the page under the tour cannot be used until the tour is closed. */
+.tourBlocker {
+  position: absolute;
+  inset: 0;
+}
+
+/* The lit-up part: a clear box whose very large shadow dims everything around it. */
+.tourSpotlight {
+  position: absolute;
+  border-radius: var(--sk-radius-md);
+  box-shadow: 0 0 0 2px var(--sk-color-accent), 0 0 0 200vmax var(--sk-color-overlay);
+  pointer-events: none;
+  transition: top 0.18s ease-out, left 0.18s ease-out, width 0.18s ease-out, height 0.18s ease-out;
+}
+
+.tourNote {
+  position: absolute;
+  width: min(340px, calc(100vw - 2 * var(--sk-space-sm)));
+  padding: var(--sk-space-md);
+  background: var(--sk-color-bg-elevated);
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-lg);
+  box-shadow: var(--sk-shadow-lg);
+  color: var(--sk-color-text-primary);
+}
+
+/* Narrow screens: a sheet across the bottom, or the top when the lit-up part is low on the page. */
+.tourNoteSheet {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  border-left: 0;
+  border-right: 0;
+  border-bottom: 0;
+  border-radius: var(--sk-radius-lg) var(--sk-radius-lg) 0 0;
+  padding-bottom: calc(var(--sk-space-md) + env(safe-area-inset-bottom, 0px));
+}
+
+.tourNoteSheetTop {
+  top: 0;
+  bottom: auto;
+  border-top: 0;
+  border-bottom: 1px solid var(--sk-color-border-default);
+  border-radius: 0 0 var(--sk-radius-lg) var(--sk-radius-lg);
+  padding-bottom: var(--sk-space-md);
+  padding-top: calc(var(--sk-space-md) + env(safe-area-inset-top, 0px));
+}
+
+.tourCount {
+  margin: 0 0 var(--sk-space-xs);
+  font-size: var(--sk-text-caption);
+  color: var(--sk-color-text-muted);
+}
+
+.tourTitle {
+  margin: 0 0 var(--sk-space-xs);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--sk-color-text-primary);
+}
+
+.tourBody {
+  margin: 0;
+  font-size: var(--sk-text-body);
+  line-height: 1.45;
+  color: var(--sk-color-text-secondary);
+}
+
+.tourActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sk-space-sm);
+  margin-top: var(--sk-space-md);
+}
+
+.tourActionsEnd {
+  display: flex;
+  align-items: center;
+  gap: var(--sk-space-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tourSpotlight {
+    transition: none;
+  }
+}

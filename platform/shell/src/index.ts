@@ -69,3 +69,13 @@ export {
   type ResolvedShortcut,
 } from './lib/pageShortcuts';
 export { PageKeyStrip } from './lib/PageKeyStrip';
+export {
+  usePageGuide,
+  useActivePageGuide,
+  requestPageGuideStart,
+  guideTarget,
+  PAGE_KEYS_GUIDE,
+  type PageGuide,
+  type PageGuideStep,
+} from './lib/pageGuides';
+export { PageGuideHost } from './lib/PageGuideHost';

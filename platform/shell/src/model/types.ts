@@ -49,6 +49,14 @@ export interface SalesTrend {
   bestDayDate: string;
 }
 
+/** The four rows of the owner's "Get started" card (spec guided-tour R5). */
+export interface GettingStartedStatus {
+  hasProduct: boolean;
+  hasSale: boolean;
+  invoiceSetUp: boolean;
+  hasStaff: boolean;
+}
+
 export interface DashboardData {
   keyMetrics: DashboardKeyMetrics;
   lowStockItems: LowStockItem[];
