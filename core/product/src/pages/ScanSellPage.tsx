@@ -204,6 +204,8 @@ import {
 } from '@inventory-platform/routing';
 import { usePageGuide, usePageShortcuts, type PageShortcut } from '@inventory-platform/shell';
 import {
+  CAFE_ESTIMATE_GUIDE_ID,
+  CAFE_ESTIMATE_MARKS,
   CAFE_SELL_GUIDE_ID,
   CAFE_SELL_MARKS,
   ESTIMATE_WORKSPACE_GUIDE_ID,
@@ -212,6 +214,7 @@ import {
   SCAN_SELL_GUIDE_ID,
   SCAN_SELL_GUIDE_STEPS,
   SCAN_SELL_MARKS,
+  cafeEstimateGuideSteps,
   cafeSellGuideSteps,
 } from '../lib/pageGuides';
 import {
@@ -3565,6 +3568,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                 variant="solid"
                 className={cafeCheckoutPayBtnStyle}
                 onClick={() => void handleLockEstimate()}
+                data-guide={CAFE_ESTIMATE_MARKS.lock}
                 disabled={
                   !activePurchaseId ||
                   (cartItems.length === 0 && menuCartLines.length === 0) ||
@@ -3588,6 +3592,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                 isLoadingCart
               }
               onClick={() => setPrintEstimateOpen(true)}
+              data-guide={CAFE_ESTIMATE_MARKS.print}
             >
               Print
             </Button>
@@ -3597,6 +3602,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                 variant="solid"
                 className={cafeCheckoutPayBtnStyle}
                 onClick={() => void handleConvertEstimate()}
+                data-guide={CAFE_ESTIMATE_MARKS.convert}
                 disabled={
                   (cartItems.length === 0 && menuCartLines.length === 0) ||
                   isConvertingEstimate ||
@@ -3722,46 +3728,44 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
   );
   usePageShortcuts(pageShortcuts);
 
-  // First-visit tour (spec guided-tour). Scan & Sell and the cafe layout each have their own; the
-  // estimate workspace has none. Neither starts by itself over an order in progress or a
-  // half-typed search, and both hand the cursor back to the search box. The cafe tour shows the
-  // menu or the order side first (they take turns on a phone) and puts the side back after.
+  // First-visit tours (spec guided-tour): Scan & Sell, the cafe layout, and the estimate
+  // workspace in either layout each have their own. None starts by itself over an order in
+  // progress or a half-typed search, and all hand the cursor back to the search box. The cafe
+  // tours show the menu or the order side first (they take turns on a phone) and put it back.
+  const showCafePane = (pane: 'menu' | 'order') => {
+    if (paneBeforeTour.current === null) paneBeforeTour.current = cafePane;
+    setCafePane(pane);
+  };
+  const cafeTour = {
+    ready: layoutKnown && !isLoadingCart && !isLoadingCatalog && sellCatalog !== null,
+    canAutoStart: () => cafeOrderItemCount === 0 && searchQuery.trim() === '',
+    returnFocusTo: () => scanInputRef.current,
+    onClose: () => {
+      if (paneBeforeTour.current !== null) setCafePane(paneBeforeTour.current);
+      paneBeforeTour.current = null;
+    },
+  };
+  const medicalTour = {
+    ready: layoutKnown && !isLoadingCart,
+    canAutoStart: () => cartItems.length === 0 && searchQuery.trim() === '',
+    returnFocusTo: () => scanInputRef.current,
+  };
   usePageGuide(
-    isEstimateMode
-      ? // The estimate tour is for the medical layout; a cafe estimate has none.
-        isCafeSell
-        ? null
-        : {
-            id: ESTIMATE_WORKSPACE_GUIDE_ID,
-            steps: ESTIMATE_WORKSPACE_GUIDE_STEPS,
-            ready: layoutKnown && !isLoadingCart,
-            canAutoStart: () => cartItems.length === 0 && searchQuery.trim() === '',
-            returnFocusTo: () => scanInputRef.current,
+    isCafeSell
+      ? isEstimateMode
+        ? {
+            id: CAFE_ESTIMATE_GUIDE_ID,
+            steps: cafeEstimateGuideSteps({ showPane: showCafePane }),
+            ...cafeTour,
           }
-      : isCafeSell
-      ? {
-          id: CAFE_SELL_GUIDE_ID,
-          steps: cafeSellGuideSteps({
-            showPane: (pane) => {
-              if (paneBeforeTour.current === null) paneBeforeTour.current = cafePane;
-              setCafePane(pane);
-            },
-          }),
-          ready: layoutKnown && !isLoadingCart && !isLoadingCatalog && sellCatalog !== null,
-          canAutoStart: () => cafeOrderItemCount === 0 && searchQuery.trim() === '',
-          returnFocusTo: () => scanInputRef.current,
-          onClose: () => {
-            if (paneBeforeTour.current !== null) setCafePane(paneBeforeTour.current);
-            paneBeforeTour.current = null;
-          },
-        }
-      : {
-          id: SCAN_SELL_GUIDE_ID,
-          steps: SCAN_SELL_GUIDE_STEPS,
-          ready: layoutKnown && !isLoadingCart,
-          canAutoStart: () => cartItems.length === 0 && searchQuery.trim() === '',
-          returnFocusTo: () => scanInputRef.current,
-        },
+        : {
+            id: CAFE_SELL_GUIDE_ID,
+            steps: cafeSellGuideSteps({ showPane: showCafePane }),
+            ...cafeTour,
+          }
+      : isEstimateMode
+      ? { id: ESTIMATE_WORKSPACE_GUIDE_ID, steps: ESTIMATE_WORKSPACE_GUIDE_STEPS, ...medicalTour }
+      : { id: SCAN_SELL_GUIDE_ID, steps: SCAN_SELL_GUIDE_STEPS, ...medicalTour },
   );
 
   // Opening the page, or coming back to it (from Checkout), puts the cursor in the scan box.

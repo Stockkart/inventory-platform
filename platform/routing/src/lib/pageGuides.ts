@@ -25,6 +25,11 @@ export interface PageGuideStep {
    * waits a moment for the part and leaves the step out when it does not appear.
    */
   prepare?: PageGuideStepAction;
+  /**
+   * The part is on the page only sometimes (a list with items only mid-task). With `prepare`, the
+   * tour waits just a moment for it instead of 1.5 s, so a missing part causes no pause.
+   */
+  optional?: boolean;
 }
 
 export interface PageGuide {

@@ -19,3 +19,4 @@ export * from './guides/cafeSell';
 export * from './guides/import';
 export * from './guides/estimateWorkspace';
 export * from './guides/vendorInvoices';
+export * from './guides/cafeEstimate';

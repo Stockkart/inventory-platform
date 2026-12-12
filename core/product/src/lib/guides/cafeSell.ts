@@ -1,7 +1,9 @@
 /**
  * Cafe Sell tour (spec guided-tour, wave 5): the same page as Scan & Sell, in its cafe layout,
  * with its own tour. Open orders, search and customer are the parts Scan & Sell already marks.
- * On a phone the menu and the order take turns, so each step shows its side first.
+ * On a phone the menu and the order take turns, so each step shows its side first. The kitchen
+ * tickets list exists only once a KOT has been printed for the order (a replay mid-order), so
+ * that step is `optional`: a first visit does not pause on it.
  */
 import { guideTarget, type PageGuideStep } from '@inventory-platform/routing';
 import { SCAN_SELL_MARKS } from './scanSell';
@@ -15,6 +17,12 @@ export const CAFE_SELL_MARKS = {
   kot: 'cafe-sell.kot',
   checkout: 'cafe-sell.checkout',
 } as const;
+
+/**
+ * The list of kitchen tickets under Print KOT (the cafe plugin's ticket strip, a list), inside
+ * the KOT mark the page puts around the plugin's sell actions.
+ */
+export const CAFE_SELL_TICKETS_TARGET = `${guideTarget(CAFE_SELL_MARKS.kot)} ul`;
 
 /** Marks of the Scan & Sell layout that the cafe layout shares. */
 export const CAFE_SELL_SHARED_MARKS = [
@@ -60,7 +68,7 @@ export function cafeSellGuideSteps(page: {
     {
       target: guideTarget(CAFE_SELL_MARKS.order),
       title: 'Current order',
-      body: 'Everything on this order. Change quantities here; Sent shows what the kitchen already has.',
+      body: 'Change quantities here; Sent shows what the kitchen already has. Removing a sent item prints no cancellation slip, so tell the kitchen.',
       prepare: order,
     },
     {
@@ -68,6 +76,13 @@ export function cafeSellGuideSteps(page: {
       title: 'Print KOT',
       body: 'Sends the new items to the kitchen as a ticket (KOT). Items sent before are not printed again.',
       prepare: order,
+    },
+    {
+      target: CAFE_SELL_TICKETS_TARGET,
+      title: 'Kitchen tickets',
+      body: 'Each ticket sent for this order and whether it printed. Retry a failed one; Reprint marks the copy REPRINT.',
+      prepare: order,
+      optional: true,
     },
     {
       target: guideTarget(CAFE_SELL_MARKS.checkout),
