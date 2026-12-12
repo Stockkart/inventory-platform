@@ -153,6 +153,15 @@ checkTours([
     files: ['../pages/JoinRequestsPage.tsx'],
   },
   {
+    name: 'Access control',
+    id: g.ACCESS_CONTROL_GUIDE_ID,
+    idName: 'ACCESS_CONTROL_GUIDE_ID',
+    marks: g.ACCESS_CONTROL_MARKS,
+    marksName: 'ACCESS_CONTROL_MARKS',
+    steps: g.ACCESS_CONTROL_GUIDE_STEPS,
+    files: ['../pages/AccessControlPage.tsx'],
+  },
+  {
     name: 'WhatsApp Marketing',
     id: g.WHATSAPP_GUIDE_ID,
     idName: 'WHATSAPP_GUIDE_ID',

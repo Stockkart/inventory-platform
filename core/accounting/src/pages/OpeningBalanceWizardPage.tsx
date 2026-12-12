@@ -17,6 +17,12 @@ import { AccountingTabs } from '../ui/AccountingTabs';
 import { JournalEntryEditor } from '../ui/JournalEntryEditor';
 import { emptyLine } from '../model/journalEntryFormUtils';
 import { todayLocalDate, formatDateShort } from '../model/format';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  ACCOUNTING_OPENING_GUIDE_ID,
+  ACCOUNTING_OPENING_GUIDE_STEPS,
+  ACCOUNTING_OPENING_MARKS,
+} from '../lib/pageGuides';
 
 export function OpeningBalanceWizardPage() {
   const navigate = useNavigate();
@@ -57,6 +63,18 @@ export function OpeningBalanceWizardPage() {
 
   const locked = Boolean(existing?.id);
 
+  // Never starts by itself once the form is touched (compared with its starting values).
+  usePageGuide({
+    id: ACCOUNTING_OPENING_GUIDE_ID,
+    ready: !accountsLoading,
+    steps: ACCOUNTING_OPENING_GUIDE_STEPS,
+    canAutoStart: () =>
+      txnDate === todayLocalDate() &&
+      narration === 'Opening balances' &&
+      lines.length === 2 &&
+      lines.every((l) => !l.accountCode && !l.debit && !l.credit && !l.memo && !l.partyRefId),
+  });
+
   return (
     <Stack gap="md">
       <AccountingTabs />
@@ -64,7 +82,7 @@ export function OpeningBalanceWizardPage() {
       <PageHeader description="One-time entry to bring forward balances when you start using accounting." />
 
       {existing?.id ? (
-        <Card>
+        <Card data-guide={ACCOUNTING_OPENING_MARKS.posted}>
           <CardBody>
             <Stack gap="sm" align="start">
               <Badge variant="info">Already posted</Badge>
@@ -93,6 +111,7 @@ export function OpeningBalanceWizardPage() {
             accountsLoading={accountsLoading}
             txnDate={txnDate}
             onTxnDateChange={setTxnDate}
+            guideMarks={ACCOUNTING_OPENING_MARKS}
             narration={narration}
             onNarrationChange={setNarration}
             lines={lines}

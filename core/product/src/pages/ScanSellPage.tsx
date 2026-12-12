@@ -206,6 +206,9 @@ import { usePageGuide, usePageShortcuts, type PageShortcut } from '@inventory-pl
 import {
   CAFE_SELL_GUIDE_ID,
   CAFE_SELL_MARKS,
+  ESTIMATE_WORKSPACE_GUIDE_ID,
+  ESTIMATE_WORKSPACE_GUIDE_STEPS,
+  ESTIMATE_WORKSPACE_MARKS,
   SCAN_SELL_GUIDE_ID,
   SCAN_SELL_GUIDE_STEPS,
   SCAN_SELL_MARKS,
@@ -3725,7 +3728,16 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
   // menu or the order side first (they take turns on a phone) and puts the side back after.
   usePageGuide(
     isEstimateMode
-      ? null
+      ? // The estimate tour is for the medical layout; a cafe estimate has none.
+        isCafeSell
+        ? null
+        : {
+            id: ESTIMATE_WORKSPACE_GUIDE_ID,
+            steps: ESTIMATE_WORKSPACE_GUIDE_STEPS,
+            ready: layoutKnown && !isLoadingCart,
+            canAutoStart: () => cartItems.length === 0 && searchQuery.trim() === '',
+            returnFocusTo: () => scanInputRef.current,
+          }
       : isCafeSell
       ? {
           id: CAFE_SELL_GUIDE_ID,
@@ -3785,6 +3797,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
               variant="outline"
               size="sm"
               onClick={() => navigate(ESTIMATES_LIST_PATH)}
+              data-guide={ESTIMATE_WORKSPACE_MARKS.all}
             >
               All estimates
             </Button>
@@ -3793,7 +3806,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
       />
 
       {isEstimateMode && cartData?.estimateNo ? (
-        <Inline gap="sm" align="center" flexWrap>
+        <Inline gap="sm" align="center" flexWrap data-guide={ESTIMATE_WORKSPACE_MARKS.status}>
           <Badge variant="info">{cartData.estimateNo}</Badge>
           {cartData.estimateState === 'CONVERTED' ? (
             <Badge variant="neutral">Converted — reprint only</Badge>
@@ -4890,6 +4903,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                             variant="solid"
                             className={productChrome.flexGrow2}
                             onClick={() => void handleLockEstimate()}
+                            data-guide={ESTIMATE_WORKSPACE_MARKS.lock}
                             disabled={
                               !activePurchaseId ||
                               (cartItems.length === 0 && menuCartLines.length === 0) ||
@@ -4913,6 +4927,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                             isLoadingCart
                           }
                           onClick={() => setPrintEstimateOpen(true)}
+                          data-guide={ESTIMATE_WORKSPACE_MARKS.print}
                         >
                           Print estimate
                         </Button>
@@ -4922,6 +4937,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                             variant="solid"
                             className={productChrome.flexGrow2}
                             onClick={() => void handleConvertEstimate()}
+                            data-guide={ESTIMATE_WORKSPACE_MARKS.convert}
                             disabled={
                               (cartItems.length === 0 && menuCartLines.length === 0) ||
                               isConvertingEstimate ||

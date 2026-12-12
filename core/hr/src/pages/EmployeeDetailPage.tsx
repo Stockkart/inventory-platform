@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import {
   Alert,
   Badge,
+  Box,
   CenteredLoader,
   Inline,
   Stack,
@@ -20,6 +21,13 @@ import { EmployeeProfileTab } from '../ui/EmployeeProfileTab';
 import { EmployeeSalaryTab } from '../ui/EmployeeSalaryTab';
 import { EMPLOYEES_PATH } from '../ui/EmployeeNameLink';
 import { HrBackLink } from '../ui/HrBackLink';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  HR_EMPLOYEE_GUIDE_ID,
+  HR_EMPLOYEE_MARKS,
+  hrEmployeeGuideSteps,
+  type HrEmployeeTab,
+} from '../lib/pageGuides';
 
 export function EmployeeDetailPage() {
   const { employeeId } = useParams();
@@ -29,6 +37,27 @@ export function EmployeeDetailPage() {
   const [tab, setTab] = useState('profile');
 
   const back = <HrBackLink to={EMPLOYEES_PATH} label="All employees" />;
+
+  // Tour (spec guided-tour): opens each tab in turn, then puts back the one the user was on.
+  const tabBeforeTour = useRef<string | null>(null);
+  usePageGuide(
+    canView
+      ? {
+          id: HR_EMPLOYEE_GUIDE_ID,
+          ready: !employee.isLoading && !!employee.data,
+          steps: hrEmployeeGuideSteps({
+            showTab: (next: HrEmployeeTab) => {
+              if (tabBeforeTour.current === null) tabBeforeTour.current = tab;
+              setTab(next);
+            },
+          }),
+          onClose: () => {
+            if (tabBeforeTour.current !== null) setTab(tabBeforeTour.current);
+            tabBeforeTour.current = null;
+          },
+        }
+      : null,
+  );
 
   if (!canView) {
     return (
@@ -75,11 +104,12 @@ export function EmployeeDetailPage() {
       ? [{ value: 'payslips', label: 'Payslips', panel: <EmployeePayslipsTab employee={e} /> }]
       : []),
   ];
+  const shownTab = items.some((i) => i.value === tab) ? tab : 'profile';
 
   return (
     <Stack gap="md">
       {back}
-      <Inline gap="sm" flexWrap justify="between">
+      <Inline gap="sm" flexWrap justify="between" data-guide={HR_EMPLOYEE_MARKS.header}>
         <Inline gap="sm" flexWrap>
           <Text variant="heading3" as="h2">
             {e.name}
@@ -90,11 +120,9 @@ export function EmployeeDetailPage() {
           </Badge>
         </Inline>
       </Inline>
-      <Tabs
-        value={items.some((i) => i.value === tab) ? tab : 'profile'}
-        onChange={setTab}
-        items={items}
-      />
+      <Box data-guide={HR_EMPLOYEE_MARKS.tabs} data-employee-tab={shownTab}>
+        <Tabs value={shownTab} onChange={setTab} items={items} />
+      </Box>
     </Stack>
   );
 }

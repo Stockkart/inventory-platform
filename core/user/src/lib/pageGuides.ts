@@ -11,3 +11,4 @@ export * from './guides/invitations';
 export * from './guides/myInvitations';
 export * from './guides/joinRequests';
 export * from './guides/whatsappMarketing';
+export * from './guides/accessControl';

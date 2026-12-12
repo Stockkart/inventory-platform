@@ -19,6 +19,7 @@ const accounting = await load('accounting/src/lib/pageGuides.ts');
 const mis = await load('mis/src/lib/pageGuides.ts');
 const analytics = await load('analytics/src/lib/analyticsGuide.ts');
 const taxes = await load('taxation/src/lib/taxesGuide.ts');
+const priceEdit = await load('pricing/src/lib/priceEditGuide.ts');
 const reminders = await load('reminders/src/lib/pageGuides.ts');
 
 /** The API's rule for an id saved on the account (GuideSeenService.GUIDE_ID). */
@@ -35,6 +36,11 @@ interface Tour {
   steps: PageGuideStep[];
   /** The page that declares the tour, then any of its parts that carry marks. */
   pages: string[];
+  /**
+   * A shared form the page hands its marks to (`guideMarks={X_MARKS}`); it puts each one on its
+   * part as `data-guide={guideMarks?.key}`.
+   */
+  editor?: string;
 }
 
 function tour(
@@ -44,6 +50,7 @@ function tour(
   marksName: string,
   steps: PageGuideStep[] | { fn: string; arg: unknown },
   pages: string[],
+  editor?: string,
 ): Tour {
   return {
     name,
@@ -53,6 +60,7 @@ function tour(
     marksName,
     steps: Array.isArray(steps) ? steps : (mod[steps.fn] as StepsFn)(steps.arg),
     pages,
+    editor,
   };
 }
 
@@ -111,6 +119,66 @@ const TOURS: Tour[] = [
     [acc('ChartOfAccountsPage.tsx')],
   ),
   tour(
+    'Profit & Loss',
+    accounting,
+    'ACCOUNTING_PNL_GUIDE_ID',
+    'ACCOUNTING_PNL_MARKS',
+    accounting.ACCOUNTING_PNL_GUIDE_STEPS as PageGuideStep[],
+    [acc('ProfitAndLossPage.tsx')],
+  ),
+  tour(
+    'Balance Sheet',
+    accounting,
+    'ACCOUNTING_BALANCE_SHEET_GUIDE_ID',
+    'ACCOUNTING_BALANCE_SHEET_MARKS',
+    accounting.ACCOUNTING_BALANCE_SHEET_GUIDE_STEPS as PageGuideStep[],
+    [acc('BalanceSheetPage.tsx')],
+  ),
+  tour(
+    'Opening balances',
+    accounting,
+    'ACCOUNTING_OPENING_GUIDE_ID',
+    'ACCOUNTING_OPENING_MARKS',
+    accounting.ACCOUNTING_OPENING_GUIDE_STEPS as PageGuideStep[],
+    [acc('OpeningBalanceWizardPage.tsx')],
+    'accounting/src/ui/JournalEntryEditor.tsx',
+  ),
+  tour(
+    'Manual journal entry',
+    accounting,
+    'ACCOUNTING_JOURNAL_NEW_GUIDE_ID',
+    'ACCOUNTING_JOURNAL_NEW_MARKS',
+    accounting.ACCOUNTING_JOURNAL_NEW_GUIDE_STEPS as PageGuideStep[],
+    [acc('ManualJournalEntryPage.tsx')],
+    'accounting/src/ui/JournalEntryEditor.tsx',
+  ),
+  tour(
+    'Journal entry',
+    accounting,
+    'ACCOUNTING_JOURNAL_ENTRY_GUIDE_ID',
+    'ACCOUNTING_JOURNAL_ENTRY_MARKS',
+    accounting.ACCOUNTING_JOURNAL_ENTRY_GUIDE_STEPS as PageGuideStep[],
+    [acc('JournalEntryDetailPage.tsx')],
+  ),
+  ...(['VENDOR', 'CUSTOMER'] as const).map((partyType) =>
+    tour(
+      `${partyType === 'VENDOR' ? 'Vendor' : 'Customer'} statement`,
+      accounting,
+      'ACCOUNTING_STATEMENT_GUIDE_ID',
+      'ACCOUNTING_STATEMENT_MARKS',
+      { fn: 'accountingStatementGuideSteps', arg: partyType },
+      [acc('PartyStatementPage.tsx')],
+    ),
+  ),
+  tour(
+    'Price edit',
+    priceEdit,
+    'PRICE_EDIT_GUIDE_ID',
+    'PRICE_EDIT_MARKS',
+    priceEdit.PRICE_EDIT_GUIDE_STEPS as PageGuideStep[],
+    ['pricing/src/pages/PriceEditPage.tsx'],
+  ),
+  tour(
     'Vendor Money',
     mis,
     'MIS_VENDOR_MONEY_GUIDE_ID',
@@ -166,7 +234,7 @@ const TOURS: Tour[] = [
   ),
 ];
 
-describe.each(TOURS)('$name tour', ({ id, idName, marks, marksName, steps, pages }) => {
+describe.each(TOURS)('$name tour', ({ id, idName, marks, marksName, steps, pages, editor }) => {
   const host = read(pages[0]);
   const sources = pages.map(read).join('\n');
 
@@ -179,9 +247,21 @@ describe.each(TOURS)('$name tour', ({ id, idName, marks, marksName, steps, pages
   it('every mark is put on the page exactly once', () => {
     expect(Object.keys(marks).length).toBeGreaterThan(0);
     for (const key of Object.keys(marks)) {
-      // `data-guide={X.key}`, or only on the first row: `data-guide={index === 0 ? X.key : …}`.
-      const use = new RegExp(`data-guide=\\{[^{}]*\\b${marksName}\\.${key}\\b[^{}]*\\}`, 'g');
-      expect(sources.match(use)?.length ?? 0, `${marksName}.${key}`).toBe(1);
+      // `data-guide={X.key}`, only on the first row (`index === 0 ? X.key : …`), or handed to a
+      // section that puts it on itself (`guide={X.key}`).
+      const use = new RegExp(
+        `(?:data-guide|guide)=\\{[^{}]*\\b${marksName}\\.${key}\\b[^{}]*\\}`,
+        'g',
+      );
+      const direct = sources.match(use)?.length ?? 0;
+      if (direct === 0 && editor) {
+        expect(host, `${marksName} handed to the form`).toContain(`guideMarks={${marksName}}`);
+        expect(read(editor), `${marksName}.${key} in the form`).toContain(
+          `data-guide={guideMarks?.${key}}`,
+        );
+      } else {
+        expect(direct, `${marksName}.${key}`).toBe(1);
+      }
     }
   });
 

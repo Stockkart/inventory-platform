@@ -32,6 +32,12 @@ import {
   formatMoney,
   formatPartyLabel,
 } from '../model/format';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  ACCOUNTING_JOURNAL_ENTRY_GUIDE_ID,
+  ACCOUNTING_JOURNAL_ENTRY_GUIDE_STEPS,
+  ACCOUNTING_JOURNAL_ENTRY_MARKS,
+} from '../lib/pageGuides';
 
 function statusVariant(
   status: 'POSTED' | 'REVERSED' | 'VOID',
@@ -97,6 +103,12 @@ export function JournalEntryDetailPage() {
     reverseMutation.mutate({ id: entry.id, body: reason ? { reason } : {} });
   }
 
+  usePageGuide({
+    id: ACCOUNTING_JOURNAL_ENTRY_GUIDE_ID,
+    ready: !isLoading && !!entry,
+    steps: ACCOUNTING_JOURNAL_ENTRY_GUIDE_STEPS,
+  });
+
   return (
     <Stack gap="md">
       <AccountingTabs />
@@ -116,6 +128,7 @@ export function JournalEntryDetailPage() {
             variant="solid"
             size="sm"
             onClick={openReverseModal}
+            data-guide={ACCOUNTING_JOURNAL_ENTRY_MARKS.reverse}
             disabled={reverseMutation.isPending}
           >
             Reverse entry
@@ -211,7 +224,11 @@ export function JournalEntryDetailPage() {
             </Stack>
           ) : (
             <Stack gap="lg">
-              <Stack gap="sm" className={accountingChrome.detailHeader}>
+              <Stack
+                gap="sm"
+                className={accountingChrome.detailHeader}
+                data-guide={ACCOUNTING_JOURNAL_ENTRY_MARKS.header}
+              >
                 <Inline justify="between" align="start" gap="md">
                   <Stack gap="xs">
                     <Text as="h2" className={accountingChrome.detailEntryNo}>
@@ -231,7 +248,10 @@ export function JournalEntryDetailPage() {
                   </Inline>
                 </Inline>
 
-                <Box className={accountingChrome.detailMetaGrid}>
+                <Box
+                  className={accountingChrome.detailMetaGrid}
+                  data-guide={ACCOUNTING_JOURNAL_ENTRY_MARKS.details}
+                >
                   <MetaItem label="Date" value={formatDateShort(entry.txnDate)} />
                   <MetaItem label="Posted" value={formatDateTime(entry.postedAt)} />
                   {entry.reversesEntryId ? (
@@ -273,7 +293,7 @@ export function JournalEntryDetailPage() {
                 </Box>
               </Stack>
 
-              <Stack gap="sm">
+              <Stack gap="sm" data-guide={ACCOUNTING_JOURNAL_ENTRY_MARKS.lines}>
                 <Text as="h3" className={accountingChrome.detailSectionTitle}>
                   Lines
                 </Text>

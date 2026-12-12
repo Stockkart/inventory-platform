@@ -12,3 +12,6 @@ export * from './guides/payroll';
 export * from './guides/advances';
 export * from './guides/myHr';
 export * from './guides/settings';
+export * from './guides/attendanceMonth';
+export * from './guides/employeeDetail';
+export * from './guides/payrollRun';

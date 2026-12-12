@@ -28,6 +28,12 @@ import type { PartyStatementResponse } from '@inventory-platform/accounting/type
 import { AccountingTabs } from '../ui/AccountingTabs';
 import type { SubsidiaryPartyType } from './PartiesPage';
 import { formatDateShort, formatJournalSource, formatMoney, formatTurnover } from '../model/format';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  ACCOUNTING_STATEMENT_GUIDE_ID,
+  ACCOUNTING_STATEMENT_MARKS,
+  accountingStatementGuideSteps,
+} from '../lib/pageGuides';
 
 export interface PartyStatementPageProps {
   partyType: SubsidiaryPartyType;
@@ -81,6 +87,16 @@ export function PartyStatementPage({ partyType }: PartyStatementPageProps) {
     void reload();
   }, [reload]);
 
+  usePageGuide(
+    partyRefId
+      ? {
+          id: ACCOUNTING_STATEMENT_GUIDE_ID,
+          ready: !loading && data !== null,
+          steps: accountingStatementGuideSteps(partyType),
+        }
+      : null,
+  );
+
   if (!partyRefId) {
     return (
       <Stack gap="md">
@@ -127,7 +143,10 @@ export function PartyStatementPage({ partyType }: PartyStatementPageProps) {
         </Text>
       </Stack>
 
-      <Box className={accountingChrome.partiesFilterBar}>
+      <Box
+        className={accountingChrome.partiesFilterBar}
+        data-guide={ACCOUNTING_STATEMENT_MARKS.dates}
+      >
         <Box className={accountingChrome.partiesFilterDates}>
           <Box className={accountingChrome.partiesFilterField}>
             <Text as="span" className={accountingChrome.partiesFilterLabel}>
@@ -172,7 +191,10 @@ export function PartyStatementPage({ partyType }: PartyStatementPageProps) {
         </Box>
       </Box>
 
-      <Box className={accountingChrome.partiesKpiGrid}>
+      <Box
+        className={accountingChrome.partiesKpiGrid}
+        data-guide={ACCOUNTING_STATEMENT_MARKS.balances}
+      >
         <Box className={accountingChrome.overviewKpiCard}>
           <Text as="span" className={accountingChrome.overviewKpiLabel}>
             Opening
@@ -209,7 +231,7 @@ export function PartyStatementPage({ partyType }: PartyStatementPageProps) {
         </Box>
       </Box>
 
-      <Card>
+      <Card data-guide={ACCOUNTING_STATEMENT_MARKS.entries}>
         <CardBody>
           <Table className={accountingChrome.partiesTable}>
             <TableHead>
