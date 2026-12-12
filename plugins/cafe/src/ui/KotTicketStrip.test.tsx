@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { PrintState } from '../lib/printQueue';
 import type { CafeKot } from '../types/kot';
+import { KotTicketStrip } from './KotTicketStrip';
 
 /**
  * One row per ticket, its action at the end. What a cook pays for when this breaks: a ticket
@@ -53,7 +54,6 @@ async function renderStrip(
   earlier: CafeKot[] = [],
   onRetry = vi.fn(),
 ) {
-  const { KotTicketStrip } = await import('./KotTicketStrip');
   const client = new QueryClient({ defaultOptions: { mutations: { retry: 0 } } });
   render(
     <QueryClientProvider client={client}>
