@@ -53,3 +53,17 @@ export {
   isScanSellHidePurchaseKey,
   shouldSkipScanSellHidePurchaseKey,
 } from './lib/scan-sell-hotkeys';
+export {
+  usePageGuide,
+  useActivePageGuide,
+  requestPageGuideStart,
+  onPageGuideStartRequest,
+  resetPageGuidesForTests,
+  guideTarget,
+  PAGE_KEYS_GUIDE,
+  SHELL_GUIDE_MARKS,
+  type PageGuide,
+  type PageGuideStep,
+  type PageGuideStepAction,
+  type ActivePageGuide,
+} from './lib/pageGuides';

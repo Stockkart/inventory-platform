@@ -69,6 +69,7 @@ export {
   type ResolvedShortcut,
 } from './lib/pageShortcuts';
 export { PageKeyStrip } from './lib/PageKeyStrip';
+// Page tours live in routing so every core module can declare one; re-exported for older imports.
 export {
   usePageGuide,
   useActivePageGuide,
@@ -77,5 +78,5 @@ export {
   PAGE_KEYS_GUIDE,
   type PageGuide,
   type PageGuideStep,
-} from './lib/pageGuides';
+} from '@inventory-platform/routing';
 export { PageGuideHost } from './lib/PageGuideHost';

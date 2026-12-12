@@ -4762,7 +4762,10 @@ export function ProductEntryPage() {
                     </Box>
                   ) : null}
 
-                  <Box className={vendorStyles.vendorSection}>
+                  <Box
+                    className={vendorStyles.vendorSection}
+                    data-guide={PRODUCT_ENTRY_MARKS.invoice}
+                  >
                     <Text variant="heading4">Vendor purchase invoice (optional)</Text>
                     <Text className={`${pageStyles.helperText} ${pageStyles.helperTextSpaced}`}>
                       Add the supplier&apos;s invoice number and amounts to keep a history of what
@@ -5273,7 +5276,11 @@ export function ProductEntryPage() {
               {products.length > 0 && (
                 <>
                   {!estimateWorkspace ? (
-                    <Stack gap="sm" className={pageStyles.actionsDividerLg}>
+                    <Stack
+                      gap="sm"
+                      className={pageStyles.actionsDividerLg}
+                      data-guide={PRODUCT_ENTRY_MARKS.payment}
+                    >
                       <PaymentMethodSplit
                         context="purchase"
                         title="Payment to vendor"

@@ -9,7 +9,7 @@ import {
   useActivePageGuide,
   usePageGuide,
   type PageGuide,
-} from './pageGuides';
+} from '@inventory-platform/routing';
 
 afterEach(() => {
   cleanup();

@@ -19,6 +19,12 @@ export interface GuidedTourStep {
   title: string;
   /** One or two short sentences. */
   body: ReactNode;
+  /**
+   * Runs just before the step shows, to bring its part on screen: switch a tab, open a folded
+   * section. It must only change what is shown, never data. The tour waits up to
+   * `STEP_PREPARE_WAIT_MS` for the part to appear and leaves the step out when it does not.
+   */
+  prepare?: () => void;
 }
 
 export interface GuidedTourProps {
@@ -41,6 +47,11 @@ const NOTE_GAP = 12;
 const VIEWPORT_MARGIN = 8;
 /** At this width and narrower the note is a sheet across the screen instead of a floating box. */
 const SHEET_MAX_WIDTH = 600;
+/** Space kept above a part scrolled to the top of the screen (the dashboard header is 64 px). */
+const SCROLL_ROOM_TOP = 80;
+/** How long a step that `prepare`s its part waits for it to appear. */
+export const STEP_PREPARE_WAIT_MS = 1500;
+const STEP_PREPARE_POLL_MS = 50;
 
 interface Box {
   top: number;
@@ -82,15 +93,20 @@ function measure(el: HTMLElement): Layout {
   };
 }
 
+/** The least height a lit-up part keeps when it is cut short to make room for the note. */
+const MIN_TRIMMED_SPOT = 96;
+
 /**
- * Where the floating note goes: below the lit-up part, else above it, else beside it, else pinned
- * to the bottom corner. Exported for tests.
+ * Where the floating note goes: below the lit-up part, else above it, else beside it. A part too
+ * big for any of those (a long list) is lit only from its top, as far as leaves room for the note
+ * under it; `spot` in the answer is the lit-up box to draw. Last resort: pinned to the bottom
+ * corner. Exported for tests.
  */
 export function placeTourNote(
   spot: Box,
   note: { width: number; height: number },
   viewport: { width: number; height: number },
-): { top: number; left: number } {
+): { top: number; left: number; spot: Box } {
   const clampX = (x: number) =>
     Math.max(VIEWPORT_MARGIN, Math.min(x, viewport.width - note.width - VIEWPORT_MARGIN));
   const clampY = (y: number) =>
@@ -98,23 +114,29 @@ export function placeTourNote(
 
   const below = spot.top + spot.height + NOTE_GAP;
   if (below + note.height <= viewport.height - VIEWPORT_MARGIN) {
-    return { top: below, left: clampX(spot.left) };
+    return { top: below, left: clampX(spot.left), spot };
   }
   const above = spot.top - NOTE_GAP - note.height;
   if (above >= VIEWPORT_MARGIN) {
-    return { top: above, left: clampX(spot.left) };
+    return { top: above, left: clampX(spot.left), spot };
   }
   const right = spot.left + spot.width + NOTE_GAP;
   if (right + note.width <= viewport.width - VIEWPORT_MARGIN) {
-    return { top: clampY(spot.top), left: right };
+    return { top: clampY(spot.top), left: right, spot };
   }
   const left = spot.left - NOTE_GAP - note.width;
   if (left >= VIEWPORT_MARGIN) {
-    return { top: clampY(spot.top), left };
+    return { top: clampY(spot.top), left, spot };
+  }
+  const room = viewport.height - VIEWPORT_MARGIN - note.height - NOTE_GAP - spot.top;
+  if (room >= MIN_TRIMMED_SPOT) {
+    const trimmed = { ...spot, height: Math.min(spot.height, room) };
+    return { top: trimmed.top + trimmed.height + NOTE_GAP, left: clampX(spot.left), spot: trimmed };
   }
   return {
     top: clampY(viewport.height),
     left: clampX(viewport.width),
+    spot,
   };
 }
 
@@ -144,6 +166,12 @@ export function GuidedTour({
   const [position, setPosition] = useState(0);
   const [layout, setLayout] = useState<Layout | null>(null);
   const [noteStyle, setNoteStyle] = useState<CSSProperties | null>(null);
+  /** The lit-up box as drawn: the part, or its top when the part is cut short for the note. */
+  const [drawnSpot, setDrawnSpot] = useState<Box | null>(null);
+  /** The tour has its steps and still has to show the first one. */
+  const [pendingStart, setPendingStart] = useState(false);
+  /** Bumped to cancel a step that is still waiting for its part to appear. */
+  const attemptRef = useRef(0);
 
   // Latest props for handlers and effects that must not re-run when a parent re-renders.
   const latest = useRef({ steps, onFinish, onSkip, onUnavailable, returnFocusTo });
@@ -157,41 +185,95 @@ export function GuidedTour({
       setOrder(null);
       setLayout(null);
       setNoteStyle(null);
+      setDrawnSpot(null);
       return;
     }
+    // A step that prepares its part (opens a tab) cannot be checked yet; it is tried when reached.
     const available = latest.current.steps
-      .map((step, index) => (resolveTarget(step.target) ? index : -1))
+      .map((step, index) => (step.prepare || resolveTarget(step.target) ? index : -1))
       .filter((index) => index >= 0);
     if (available.length === 0) {
       setOrder(null);
       latest.current.onUnavailable?.();
       return;
     }
-    setPosition(0);
     setOrder(available);
+    setPosition(-1);
+    setPendingStart(true);
   }, [open]);
 
-  const active = open && order !== null;
+  const active = open && order !== null && position >= 0;
   const step = active ? steps[order[position]] : undefined;
   const isLast = active && position === order.length - 1;
 
-  /** Move to the nearest step in that direction that is still on the page. */
+  /**
+   * Show the nearest step from `from` in that direction whose part is on the page, preparing it
+   * first when it says how. A step whose part does not appear is dropped from the tour (and from
+   * the count). Nothing left ahead finishes the tour; nothing left behind keeps the current step.
+   */
+  const goTo = useCallback((list: number[], from: number, direction: 1 | -1) => {
+    const attempt = ++attemptRef.current;
+    const drop = (index: number): number[] => {
+      const shorter = list.filter((_, i) => i !== index);
+      setOrder(shorter);
+      // the step on show keeps showing when one before it is dropped
+      setPosition((current) => (current > index ? current - 1 : current));
+      return shorter;
+    };
+    let next = from;
+    while (next >= 0 && next < list.length) {
+      const candidate = latest.current.steps[list[next]];
+      if (!candidate) break;
+      if (candidate.prepare) {
+        candidate.prepare();
+        const index = next;
+        const startedAt = Date.now();
+        const wait = () => {
+          if (attempt !== attemptRef.current) return;
+          if (resolveTarget(candidate.target)) {
+            setPosition(index);
+            return;
+          }
+          if (Date.now() - startedAt < STEP_PREPARE_WAIT_MS) {
+            window.setTimeout(wait, STEP_PREPARE_POLL_MS);
+            return;
+          }
+          const shorter = drop(index);
+          goToRef.current(shorter, direction === 1 ? index : index - 1, direction);
+        };
+        wait();
+        return;
+      }
+      if (resolveTarget(candidate.target)) {
+        setPosition(next);
+        return;
+      }
+      next += direction;
+    }
+    if (direction === 1) latest.current.onFinish();
+  }, []);
+  const goToRef = useRef(goTo);
+  useEffect(() => {
+    goToRef.current = goTo;
+  }, [goTo]);
+
+  useEffect(() => {
+    if (!pendingStart || !order) return;
+    setPendingStart(false);
+    goTo(order, 0, 1);
+  }, [pendingStart, order, goTo]);
+
+  // A closed tour cancels a step still waiting for its part.
+  useEffect(() => {
+    if (!open) attemptRef.current += 1;
+  }, [open]);
+
   const move = useCallback(
     (direction: 1 | -1) => {
       if (!order) return;
-      let next = position + direction;
-      while (next >= 0 && next < order.length) {
-        const candidate = latest.current.steps[order[next]];
-        if (candidate && resolveTarget(candidate.target)) {
-          setPosition(next);
-          return;
-        }
-        next += direction;
-      }
-      // Nothing left ahead: the tour is over. Nothing left behind: stay.
-      if (direction === 1) latest.current.onFinish();
+      goTo(order, position + direction, direction);
     },
-    [order, position],
+    [goTo, order, position],
   );
 
   const next = useCallback(() => {
@@ -215,10 +297,14 @@ export function GuidedTour({
       rect.left < 0 ||
       rect.right > window.innerWidth;
     if (offScreen && typeof el.scrollIntoView === 'function') {
+      // Room above the part for a sticky page header, so a long list is not scrolled under it.
+      const before = el.style.scrollMarginTop;
+      el.style.scrollMarginTop = `${SCROLL_ROOM_TOP}px`;
       el.scrollIntoView({
         block: rect.height > window.innerHeight * 0.6 ? 'start' : 'center',
         inline: 'nearest',
       });
+      el.style.scrollMarginTop = before;
     }
     setLayout(measure(el));
 
@@ -256,13 +342,18 @@ export function GuidedTour({
   useLayoutEffect(() => {
     if (!active || !layout || sheet) {
       setNoteStyle(null);
+      setDrawnSpot(null);
       return;
     }
     const rect = noteRef.current?.getBoundingClientRect();
     if (!rect) return;
-    setNoteStyle(
-      placeTourNote(layout.spot, { width: rect.width, height: rect.height }, layout.viewport),
+    const placed = placeTourNote(
+      layout.spot,
+      { width: rect.width, height: rect.height },
+      layout.viewport,
     );
+    setNoteStyle({ top: placed.top, left: placed.left });
+    setDrawnSpot(placed.spot);
   }, [active, layout, sheet, position]);
 
   // The cursor: on the main button for each step, back to the page when the tour closes.
@@ -344,7 +435,8 @@ export function GuidedTour({
 
   if (!active || !step || !order || typeof document === 'undefined') return null;
 
-  const spot = layout?.spot;
+  // A sheet sits over the screen edge, so the whole part stays lit; a floating note may have cut it.
+  const spot = sheet || !drawnSpot ? layout?.spot : drawnSpot;
 
   return createPortal(
     <div className={styles.tourRoot} data-guided-tour="">

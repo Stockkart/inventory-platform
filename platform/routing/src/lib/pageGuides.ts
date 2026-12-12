@@ -1,12 +1,17 @@
 /**
  * Page guides: a page declares its tour (steps that point at parts of the page) while it is open;
  * the shell starts it by itself on a user's first visit (`PageGuideHost`) and offers it again
- * under "Help for this page" (`ContextualHelpPanel`). Modelled on `pageShortcuts.ts`.
+ * under "Help for this page" (`ContextualHelpPanel`). Modelled on the shell's `pageShortcuts.ts`.
+ * It lives here, not in the shell, because every core module may depend on routing and only a few
+ * on the shell.
  *
  * A step points at an element marked `data-guide="<name>"`; `guideTarget(name)` gives its
  * selector. A step whose element is not on the page is left out by the tour itself.
  */
 import { useEffect, useRef, useSyncExternalStore } from 'react';
+
+/** Brings a step's part on screen (switch a tab, open a folded section). Never changes data. */
+export type PageGuideStepAction = () => void;
 
 export interface PageGuideStep {
   /** CSS selector of the part the step points at; use `guideTarget('scan-sell.search')`. */
@@ -14,6 +19,12 @@ export interface PageGuideStep {
   title: string;
   /** One or two short sentences. */
   body: string;
+  /**
+   * Runs just before the step shows, when its part is behind a tab or a fold. Only ever switch
+   * what is shown: no saving, no request that changes anything, no form or dialog. The tour
+   * waits a moment for the part and leaves the step out when it does not appear.
+   */
+  prepare?: PageGuideStepAction;
 }
 
 export interface PageGuide {
@@ -32,6 +43,11 @@ export interface PageGuide {
   canAutoStart?: () => boolean;
   /** Where the cursor goes when the tour closes. Default: where it was before. */
   returnFocusTo?: () => HTMLElement | null;
+  /**
+   * Runs when the tour closes (finished, skipped or left), so a page whose steps switched tabs can
+   * put the user back where they started.
+   */
+  onClose?: () => void;
 }
 
 /** The open page's guide as the shell sees it; the functions always read the page's latest state. */
@@ -41,10 +57,21 @@ export interface ActivePageGuide {
   steps: () => PageGuideStep[];
   canAutoStart: () => boolean;
   returnFocusTo: () => HTMLElement | null;
+  onClose: () => void;
 }
 
 /** `data-guide` name of the key strip at the bottom of the dashboard (`PageKeyStrip`). */
 export const PAGE_KEYS_GUIDE = 'page-keys';
+
+/** Parts of the dashboard frame every page has, for tours that explain them (`DashboardLayout`). */
+export const SHELL_GUIDE_MARKS = {
+  /** The sidebar menu of every page. Hidden on phones until opened, so the step drops out there. */
+  menu: 'shell.menu',
+  /** "Search pages" above the menu. */
+  pageSearch: 'shell.page-search',
+  /** The header buttons: help, notifications, calculator, keyboard shortcuts, full screen. */
+  tools: 'shell.tools',
+} as const;
 
 /** Selector of the element marked `data-guide="<name>"`. */
 export function guideTarget(name: string): string {
@@ -102,6 +129,7 @@ export function usePageGuide(guide: PageGuide | null): void {
       steps: () => latest.current?.steps ?? [],
       canAutoStart: () => latest.current?.canAutoStart?.() ?? true,
       returnFocusTo: () => latest.current?.returnFocusTo?.() ?? null,
+      onClose: () => latest.current?.onClose?.(),
     };
     registrations.add(entry);
     recompute();

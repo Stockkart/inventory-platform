@@ -36,7 +36,12 @@ import {
   cn,
   surfaceChrome,
 } from '@inventory-platform/ui-kit';
-import { useCapabilityFeatureGuard } from '@inventory-platform/routing';
+import { useCapabilityFeatureGuard, usePageGuide } from '@inventory-platform/routing';
+import {
+  VENDOR_RETURN_GUIDE_ID,
+  VENDOR_RETURN_MARKS,
+  vendorReturnGuideSteps,
+} from '../lib/pageGuides';
 import { ChevronRight, Minus, Plus } from 'lucide-react';
 import {
   PaymentMethodSplit,
@@ -611,13 +616,29 @@ export function VendorReturnPage() {
     setActiveTab(tab);
   };
 
+  // Tour (spec guided-tour): it opens Return history for its last step, then comes back here.
+  usePageGuide(
+    guardLoading || !enabled
+      ? null
+      : {
+          id: VENDOR_RETURN_GUIDE_ID,
+          ready: !searchLoading,
+          steps: vendorReturnGuideSteps({ showTab: handleTabChange }),
+          onClose: () => handleTabChange('process'),
+        },
+  );
+
   if (guardLoading || !enabled) {
     return null;
   }
 
   return (
     <Stack gap="md" maxWidth="xl" mx="auto">
-      <Inline gap="none" className={productChrome.processTabBar}>
+      <Inline
+        gap="none"
+        className={productChrome.processTabBar}
+        data-guide={VENDOR_RETURN_MARKS.tabs}
+      >
         <Button
           type="button"
           size="sm"
@@ -651,7 +672,7 @@ export function VendorReturnPage() {
       <PageHeader description="Find a supplier purchase invoice, then enter how many selling units you are sending back—the same counting unit as stock on the shelf (like “Return to customer”). Debit notes feed GSTR‑2 CDNR / CDNUR when applicable." />
 
       {activeTab === 'history' ? (
-        <Card>
+        <Card data-guide={VENDOR_RETURN_MARKS.history}>
           <CardBody>
             <VendorReturnHistoryList refreshTrigger={historyRefreshTrigger} />
           </CardBody>
@@ -662,7 +683,7 @@ export function VendorReturnPage() {
         <Card>
           <CardBody>
             <Stack gap="lg">
-              <Stack gap="sm">
+              <Stack gap="sm" data-guide={VENDOR_RETURN_MARKS.search}>
                 <Text variant="heading3" weight="semibold">
                   Search purchase invoice
                 </Text>
@@ -727,7 +748,7 @@ export function VendorReturnPage() {
                 </Alert>
               ) : null}
 
-              <Stack gap="md">
+              <Stack gap="md" data-guide={VENDOR_RETURN_MARKS.invoices}>
                 <Text variant="heading3" weight="semibold">
                   {hasActiveSearch ? 'Matching invoices' : 'Recent purchase invoices'}
                 </Text>
@@ -862,7 +883,7 @@ export function VendorReturnPage() {
                                           (ex-GST), with CGST/SGST added on top.
                                         </Text>
                                       )}
-                                      <Box overflow="auto">
+                                      <Box overflow="auto" data-guide={VENDOR_RETURN_MARKS.items}>
                                         <Table>
                                           <TableHead>
                                             <TableRow>
@@ -1059,7 +1080,11 @@ export function VendorReturnPage() {
                                   />
 
                                   {returnDebitNoteEstimate.linesWithQty > 0 ? (
-                                    <Stack gap="sm" className={productChrome.paymentSectionTop}>
+                                    <Stack
+                                      gap="sm"
+                                      className={productChrome.paymentSectionTop}
+                                      data-guide={VENDOR_RETURN_MARKS.refund}
+                                    >
                                       <PaymentMethodSplit
                                         context="purchase"
                                         title="How are you receiving the refund?"
@@ -1095,6 +1120,7 @@ export function VendorReturnPage() {
                                     variant="solid"
                                     fullWidth
                                     disabled={!canRecordReturn || stockLines.length === 0}
+                                    data-guide={VENDOR_RETURN_MARKS.submit}
                                     onClick={() => void submitReturn()}
                                   >
                                     {returnRecording ? 'Recording…' : 'Record return to supplier'}

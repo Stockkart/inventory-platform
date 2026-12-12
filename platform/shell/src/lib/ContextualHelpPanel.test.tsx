@@ -8,7 +8,7 @@ import {
   onPageGuideStartRequest,
   resetPageGuidesForTests,
   usePageGuide,
-} from './pageGuides';
+} from '@inventory-platform/routing';
 
 vi.mock('../api/resources.api', () => ({
   resourcesApi: { listForRoute: vi.fn(async () => []) },

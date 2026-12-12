@@ -1,4 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  ENTRY_ESTIMATES_GUIDE_ID,
+  ENTRY_ESTIMATES_GUIDE_STEPS,
+  ENTRY_ESTIMATES_MARKS,
+} from '../lib/pageGuides';
 import { useNavigate, useSearchParams } from 'react-router';
 import {
   Alert,
@@ -56,6 +62,11 @@ function StockEntryEstimatesListPage() {
   const [filter, setFilter] = useState<FilterTab>('OPEN');
   const [estimates, setEstimates] = useState<StockEntryEstimateSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  usePageGuide({
+    id: ENTRY_ESTIMATES_GUIDE_ID,
+    steps: ENTRY_ESTIMATES_GUIDE_STEPS,
+    ready: !loading,
+  });
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [lockTarget, setLockTarget] = useState<StockEntryEstimateSummary | null>(null);
@@ -149,7 +160,12 @@ function StockEntryEstimatesListPage() {
         title="Entry Estimate"
         description="Draft stock-in. Lock to add estimate-only stock, or fill HSN / CGST / SGST on a draft and convert it to a vendor bill."
         actions={
-          <Button type="button" variant="solid" onClick={handleNew}>
+          <Button
+            type="button"
+            variant="solid"
+            onClick={handleNew}
+            data-guide={ENTRY_ESTIMATES_MARKS.create}
+          >
             New entry estimate
           </Button>
         }
@@ -162,6 +178,7 @@ function StockEntryEstimatesListPage() {
         aria-label="Entry estimate filters"
         overflow="auto"
         className={accountingChrome.navTabBar}
+        data-guide={ENTRY_ESTIMATES_MARKS.status}
       >
         <Inline gap="none">
           {tabs.map((tab) => {
@@ -202,7 +219,7 @@ function StockEntryEstimatesListPage() {
           }
         />
       ) : (
-        <Stack gap="md">
+        <Stack gap="md" data-guide={ENTRY_ESTIMATES_MARKS.list}>
           {estimates.map((estimate) => {
             const busy = busyId === estimate.id;
             const actions = estimate.awaitingConversion ? (
