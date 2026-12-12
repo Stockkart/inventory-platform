@@ -43,6 +43,12 @@ import { AttendanceDayDrawer } from '../ui/AttendanceDayDrawer';
 import { EmployeeNameLink } from '../ui/EmployeeNameLink';
 import { RegisterFilterBar } from '../ui/RegisterFilterBar';
 import { AttendanceLegend, AttendanceMark } from '../ui/AttendanceMark';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  HR_ATTENDANCE_MONTH_GUIDE_ID,
+  HR_ATTENDANCE_MONTH_GUIDE_STEPS,
+  HR_ATTENDANCE_MONTH_MARKS,
+} from '../lib/pageGuides';
 
 const WEEKDAY_LETTER = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
@@ -113,6 +119,18 @@ export function AttendanceMonthPage() {
     [allRows, filters],
   );
 
+  // Not while a day is open in the drawer.
+  usePageGuide(
+    canView
+      ? {
+          id: HR_ATTENDANCE_MONTH_GUIDE_ID,
+          ready: !month.isLoading,
+          steps: HR_ATTENDANCE_MONTH_GUIDE_STEPS,
+          canAutoStart: () => open === null,
+        }
+      : null,
+  );
+
   if (!canView) {
     return (
       <Stack gap="md">
@@ -130,12 +148,15 @@ export function AttendanceMonthPage() {
       <PageHeader description="Everyone's attendance for the month, with totals." />
 
       <Box className={hrChrome.hrPageToolbar}>
-        <MonthPicker value={period} onChange={setPeriod} max={thisMonth} label="Month" />
+        <Box data-guide={HR_ATTENDANCE_MONTH_MARKS.month}>
+          <MonthPicker value={period} onChange={setPeriod} max={thisMonth} label="Month" />
+        </Box>
         <Box className={hrChrome.hrPageToolbarEnd}>
           <Button
             type="button"
             variant="outline"
             onClick={() => navigate('/dashboard/hr/attendance')}
+            data-guide={HR_ATTENDANCE_MONTH_MARKS.daily}
           >
             Daily register
           </Button>
@@ -144,6 +165,7 @@ export function AttendanceMonthPage() {
             type="button"
             variant="outline"
             loading={download.pending != null}
+            data-guide={HR_ATTENDANCE_MONTH_MARKS.download}
             onClick={() =>
               void download.run('month-export', async () =>
                 deliverHrFile(await attendanceApi.monthExport(period), 'xlsx'),
@@ -156,11 +178,13 @@ export function AttendanceMonthPage() {
       </Box>
 
       {total > 0 ? (
-        <RegisterFilterBar
-          filters={filters}
-          onChange={setFilters}
-          shown={{ matched: rows.length, total }}
-        />
+        <Box data-guide={HR_ATTENDANCE_MONTH_MARKS.filters}>
+          <RegisterFilterBar
+            filters={filters}
+            onChange={setFilters}
+            shown={{ matched: rows.length, total }}
+          />
+        </Box>
       ) : null}
 
       {data?.locked ? (
@@ -189,7 +213,7 @@ export function AttendanceMonthPage() {
           }
         />
       ) : rows.length > 0 ? (
-        <Stack gap="sm">
+        <Stack gap="sm" data-guide={HR_ATTENDANCE_MONTH_MARKS.register}>
           <DenseTable className={hrChrome.hrRegisterScroll}>
             <DenseTableSurface aria-label={`Attendance register, ${formatMonth(period)}`}>
               <TableHead>
@@ -219,6 +243,9 @@ export function AttendanceMonthPage() {
                       key={c.key}
                       scope="col"
                       className={hrChrome.hrRegisterTotalCell}
+                      data-guide={
+                        c.key === 'present' ? HR_ATTENDANCE_MONTH_MARKS.totals : undefined
+                      }
                     >
                       {c.label}
                     </DenseTableHeaderCell>
@@ -283,7 +310,9 @@ export function AttendanceMonthPage() {
               </TableBody>
             </DenseTableSurface>
           </DenseTable>
-          <AttendanceLegend />
+          <Box data-guide={HR_ATTENDANCE_MONTH_MARKS.legend}>
+            <AttendanceLegend />
+          </Box>
         </Stack>
       ) : null}
 

@@ -143,6 +143,25 @@ const TOURS: Tour[] = [
     shared: [...guides.CAFE_SELL_SHARED_MARKS],
   },
   {
+    name: 'Estimate workspace',
+    id: guides.ESTIMATE_WORKSPACE_GUIDE_ID,
+    idName: 'ESTIMATE_WORKSPACE_GUIDE_ID',
+    marks: guides.ESTIMATE_WORKSPACE_MARKS,
+    marksName: 'ESTIMATE_WORKSPACE_MARKS',
+    steps: guides.ESTIMATE_WORKSPACE_GUIDE_STEPS,
+    page: '../pages/ScanSellPage.tsx',
+    shared: [...guides.ESTIMATE_WORKSPACE_SHARED_MARKS],
+  },
+  {
+    name: 'Vendor invoices',
+    id: guides.VENDOR_INVOICES_GUIDE_ID,
+    idName: 'VENDOR_INVOICES_GUIDE_ID',
+    marks: guides.VENDOR_INVOICES_MARKS,
+    marksName: 'VENDOR_INVOICES_MARKS',
+    steps: guides.VENDOR_INVOICES_GUIDE_STEPS,
+    page: '../pages/VendorInvoicesPage.tsx',
+  },
+  {
     name: 'Import',
     id: guides.IMPORT_GUIDE_ID,
     idName: 'IMPORT_GUIDE_ID',
@@ -176,8 +195,9 @@ describe.each(TOURS)('$name tour', ({ id, idName, marks, marksName, steps, page,
 
   it('every mark is put on the page exactly once', () => {
     for (const key of Object.keys(marks)) {
-      const uses = source.split(`data-guide={${marksName}.${key}}`).length - 1;
-      expect(uses, `${marksName}.${key}`).toBe(1);
+      // `data-guide={X.key}`, or on the first row only (`i === 0 ? X.key : undefined`).
+      const use = new RegExp(`data-guide=\\{[^{}]*\\b${marksName}\\.${key}\\b[^{}]*\\}`, 'g');
+      expect(source.match(use)?.length ?? 0, `${marksName}.${key}`).toBe(1);
     }
   });
 

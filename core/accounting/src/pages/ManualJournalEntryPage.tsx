@@ -9,6 +9,12 @@ import { JournalEntryEditor } from '../ui/JournalEntryEditor';
 import { emptyLine } from '../model/journalEntryFormUtils';
 import { getTemplate, type JournalTemplateId } from '../model/journalTemplates';
 import { todayLocalDate } from '../model/format';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  ACCOUNTING_JOURNAL_NEW_GUIDE_ID,
+  ACCOUNTING_JOURNAL_NEW_GUIDE_STEPS,
+  ACCOUNTING_JOURNAL_NEW_MARKS,
+} from '../lib/pageGuides';
 
 function parseTemplateParam(raw: string | null): JournalTemplateId | undefined {
   if (!raw) return undefined;
@@ -74,6 +80,19 @@ export function ManualJournalEntryPage() {
     };
   }, [notifyError]);
 
+  // Never starts by itself once the form is touched. Every edit makes a new lines array, so
+  // the same array means nothing was changed.
+  usePageGuide({
+    id: ACCOUNTING_JOURNAL_NEW_GUIDE_ID,
+    ready: !accountsLoading,
+    steps: ACCOUNTING_JOURNAL_NEW_GUIDE_STEPS,
+    canAutoStart: () =>
+      lines === initialLines &&
+      narration === (templateId ? getTemplate(templateId).narration : '') &&
+      txnDate === todayLocalDate() &&
+      !submitting,
+  });
+
   return (
     <Stack gap="md">
       <Stack gap="md">
@@ -98,6 +117,7 @@ export function ManualJournalEntryPage() {
             accountsLoading={accountsLoading}
             txnDate={txnDate}
             onTxnDateChange={setTxnDate}
+            guideMarks={ACCOUNTING_JOURNAL_NEW_MARKS}
             narration={narration}
             onNarrationChange={setNarration}
             lines={lines}

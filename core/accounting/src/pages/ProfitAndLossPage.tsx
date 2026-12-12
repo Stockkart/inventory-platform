@@ -24,6 +24,12 @@ import { useNotify } from '@inventory-platform/session';
 import type { ProfitAndLossResponse } from '@inventory-platform/accounting/types';
 import { AccountingTabs } from '../ui/AccountingTabs';
 import { formatDateShort, formatMoney, todayLocalDate } from '../model/format';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  ACCOUNTING_PNL_GUIDE_ID,
+  ACCOUNTING_PNL_GUIDE_STEPS,
+  ACCOUNTING_PNL_MARKS,
+} from '../lib/pageGuides';
 
 function monthStart(d = new Date()): string {
   const y = d.getFullYear();
@@ -68,13 +74,19 @@ export function ProfitAndLossPage() {
 
   const netProfit = data?.netProfit ?? 0;
 
+  usePageGuide({
+    id: ACCOUNTING_PNL_GUIDE_ID,
+    ready: !(loading && !data),
+    steps: ACCOUNTING_PNL_GUIDE_STEPS,
+  });
+
   return (
     <Stack gap="md">
       <AccountingTabs />
 
       <PageHeader description="Revenue and expenses for the selected period." />
 
-      <Box className={accountingChrome.partiesFilterBar}>
+      <Box className={accountingChrome.partiesFilterBar} data-guide={ACCOUNTING_PNL_MARKS.dates}>
         <Box className={accountingChrome.partiesFilterDates}>
           <Box className={accountingChrome.partiesFilterField}>
             <Text as="span" className={accountingChrome.partiesFilterLabel}>
@@ -132,7 +144,7 @@ export function ProfitAndLossPage() {
         </Card>
       ) : (
         <Stack gap="md">
-          <Box className={accountingChrome.pnlKpiGrid}>
+          <Box className={accountingChrome.pnlKpiGrid} data-guide={ACCOUNTING_PNL_MARKS.totals}>
             <Box className={accountingChrome.overviewKpiCard}>
               <Text as="span" className={accountingChrome.overviewKpiLabel}>
                 Total revenue
@@ -168,11 +180,13 @@ export function ProfitAndLossPage() {
           </Box>
 
           <ReportSection
+            guide={ACCOUNTING_PNL_MARKS.revenue}
             title="Revenue"
             rows={data.revenueLines}
             emptyLabel="No revenue in this period."
           />
           <ReportSection
+            guide={ACCOUNTING_PNL_MARKS.expenses}
             title="Expenses"
             rows={data.expenseLines}
             emptyLabel="No expenses in this period."
@@ -197,10 +211,13 @@ export function ProfitAndLossPage() {
 }
 
 function ReportSection({
+  guide,
   title,
   rows,
   emptyLabel,
 }: {
+  /** `data-guide` mark of the section (page tour). */
+  guide?: string;
   title: string;
   rows: ProfitAndLossResponse['revenueLines'];
   emptyLabel: string;
@@ -209,7 +226,7 @@ function ReportSection({
   const total = rows.reduce((s, r) => s + r.amount, 0);
 
   return (
-    <Card>
+    <Card data-guide={guide}>
       <CardBody>
         <Stack gap="sm">
           <Text as="h3" className={accountingChrome.overviewSectionTitle}>

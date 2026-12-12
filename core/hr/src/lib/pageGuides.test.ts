@@ -46,14 +46,14 @@ function checkTours(tours: Tour[]) {
       const targets = steps.map((s) => s.target);
       for (const target of targets) {
         expect(
-          own.some((m) => target === m || target.startsWith(`${m} `)),
+          own.some((m) => target === m || target.startsWith(`${m} `) || target.startsWith(`${m}[`)),
           target,
         ).toBe(true);
       }
       expect(new Set(targets).size).toBe(targets.length);
       for (const mark of own) {
         expect(
-          targets.some((t) => t === mark || t.startsWith(`${mark} `)),
+          targets.some((t) => t === mark || t.startsWith(`${mark} `) || t.startsWith(`${mark}[`)),
           mark,
         ).toBe(true);
       }
@@ -162,6 +162,33 @@ checkTours([
     files: ['../pages/MyHrPage.tsx'],
   },
   {
+    name: 'Attendance month register',
+    id: g.HR_ATTENDANCE_MONTH_GUIDE_ID,
+    idName: 'HR_ATTENDANCE_MONTH_GUIDE_ID',
+    marks: g.HR_ATTENDANCE_MONTH_MARKS,
+    marksName: 'HR_ATTENDANCE_MONTH_MARKS',
+    steps: g.HR_ATTENDANCE_MONTH_GUIDE_STEPS,
+    files: ['../pages/AttendanceMonthPage.tsx'],
+  },
+  {
+    name: 'Employee',
+    id: g.HR_EMPLOYEE_GUIDE_ID,
+    idName: 'HR_EMPLOYEE_GUIDE_ID',
+    marks: g.HR_EMPLOYEE_MARKS,
+    marksName: 'HR_EMPLOYEE_MARKS',
+    steps: g.hrEmployeeGuideSteps({ showTab: noop }),
+    files: ['../pages/EmployeeDetailPage.tsx'],
+  },
+  {
+    name: 'Payroll month',
+    id: g.HR_PAYROLL_RUN_GUIDE_ID,
+    idName: 'HR_PAYROLL_RUN_GUIDE_ID',
+    marks: g.HR_PAYROLL_RUN_MARKS,
+    marksName: 'HR_PAYROLL_RUN_MARKS',
+    steps: g.HR_PAYROLL_RUN_GUIDE_STEPS,
+    files: ['../pages/PayrollRunPage.tsx'],
+  },
+  {
     name: 'HR settings',
     id: g.HR_SETTINGS_GUIDE_ID,
     idName: 'HR_SETTINGS_GUIDE_ID',
@@ -192,6 +219,24 @@ describe('tabbed HR tours open each tab before showing it', () => {
     let opens = 0;
     for (const step of g.hrEmployeesGuideSteps({ showList: () => opens++ })) step.prepare?.();
     expect(opens).toBe(4);
+  });
+});
+
+describe('Employee tour', () => {
+  it('opens every tab the page can show, in order, and points at its panel', () => {
+    expect(opened(g.hrEmployeeGuideSteps)).toEqual([
+      'profile',
+      'salary',
+      'attendance',
+      'leave',
+      'advances',
+      'payslips',
+    ]);
+    const page = src('../pages/EmployeeDetailPage.tsx');
+    for (const tab of ['profile', 'salary', 'attendance', 'leave', 'advances', 'payslips']) {
+      expect(page).toContain(`value: '${tab}'`);
+    }
+    expect(page).toContain('data-employee-tab={shownTab}');
   });
 });
 

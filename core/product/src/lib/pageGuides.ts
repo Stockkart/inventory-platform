@@ -17,3 +17,5 @@ export * from './guides/entryEstimates';
 export * from './guides/barcodes';
 export * from './guides/cafeSell';
 export * from './guides/import';
+export * from './guides/estimateWorkspace';
+export * from './guides/vendorInvoices';
