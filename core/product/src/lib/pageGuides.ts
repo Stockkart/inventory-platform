@@ -15,3 +15,5 @@ export * from './guides/stockCorrections';
 export * from './guides/sellEstimates';
 export * from './guides/entryEstimates';
 export * from './guides/barcodes';
+export * from './guides/cafeSell';
+export * from './guides/import';

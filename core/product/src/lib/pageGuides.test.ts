@@ -133,6 +133,25 @@ const TOURS: Tour[] = [
     page: '../pages/StockEntryEstimatesPage.tsx',
   },
   {
+    name: 'Cafe Sell',
+    id: guides.CAFE_SELL_GUIDE_ID,
+    idName: 'CAFE_SELL_GUIDE_ID',
+    marks: guides.CAFE_SELL_MARKS,
+    marksName: 'CAFE_SELL_MARKS',
+    steps: guides.cafeSellGuideSteps({ showPane: noop }),
+    page: '../pages/ScanSellPage.tsx',
+    shared: [...guides.CAFE_SELL_SHARED_MARKS],
+  },
+  {
+    name: 'Import',
+    id: guides.IMPORT_GUIDE_ID,
+    idName: 'IMPORT_GUIDE_ID',
+    marks: guides.IMPORT_MARKS,
+    marksName: 'IMPORT_MARKS',
+    steps: guides.IMPORT_GUIDE_STEPS,
+    page: '../pages/ImportPage.tsx',
+  },
+  {
     name: 'Barcodes',
     id: guides.BARCODES_GUIDE_ID,
     idName: 'BARCODES_GUIDE_ID',
@@ -186,6 +205,36 @@ describe.each(TOURS)('$name tour', ({ id, idName, marks, marksName, steps, page,
 
   it('every mark name belongs to this tour', () => {
     for (const mark of Object.values(marks)) expect(mark.startsWith(`${id}.`), mark).toBe(true);
+  });
+});
+
+describe('Cafe Sell tour', () => {
+  const page = src('../pages/ScanSellPage.tsx');
+
+  it('is its own tour on the cafe layout; Scan & Sell keeps its tour', () => {
+    expect(guides.CAFE_SELL_GUIDE_ID).not.toBe(guides.SCAN_SELL_GUIDE_ID);
+    expect(page).toContain('id: CAFE_SELL_GUIDE_ID');
+    expect(page).toContain('id: SCAN_SELL_GUIDE_ID');
+    expect(page).toMatch(/isCafeSell\s*\?\s*\{\s*id: CAFE_SELL_GUIDE_ID/);
+  });
+
+  it('waits for the shop layout before either tour can start', () => {
+    expect(page).toContain('ready: layoutKnown && !isLoadingCart && !isLoadingCatalog');
+    expect(page).toContain('ready: layoutKnown && !isLoadingCart,');
+  });
+
+  it('shows the menu side for menu steps and the order side for order steps', () => {
+    const shown: string[] = [];
+    const steps = guides.cafeSellGuideSteps({ showPane: (pane) => shown.push(pane) });
+    for (const step of steps) step.prepare?.();
+    expect(shown).toEqual(['menu', 'menu', 'order', 'order', 'order', 'order']);
+  });
+
+  it('does not talk about barcodes or changing prices, which the cafe layout does not have', () => {
+    for (const step of guides.cafeSellGuideSteps({ showPane: noop })) {
+      expect(step.body.toLowerCase()).not.toContain('barcode');
+      expect(step.body.toLowerCase()).not.toContain('price');
+    }
   });
 });
 
