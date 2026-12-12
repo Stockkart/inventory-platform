@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { SHOP_USERS_MARKS } from '../lib/pageGuides';
 import { isWorkerRole } from '@inventory-platform/access';
 import { invitationsApi } from '../api/invitations.api';
 import type { ShopUser, UserRole } from '@inventory-platform/user/types';
@@ -139,7 +140,11 @@ export function ShopUsersList({ shopId }: ShopUsersListProps) {
   return (
     <Stack gap="lg" width="full">
       <Stack gap="sm" width="full">
-        <Text as="h3" className={surfaceChrome.inviteSectionTitle}>
+        <Text
+          as="h3"
+          className={surfaceChrome.inviteSectionTitle}
+          data-guide={SHOP_USERS_MARKS.team}
+        >
           Team
           {` · ${rows.length} total · ${ownerCount} owner${
             ownerCount === 1 ? '' : 's'
@@ -148,7 +153,7 @@ export function ShopUsersList({ shopId }: ShopUsersListProps) {
 
         <Card>
           <CardBody>
-            <Table aria-label="Team">
+            <Table aria-label="Team" data-guide={SHOP_USERS_MARKS.roles}>
               <TableHead>
                 <TableRow>
                   <TableHeaderCell>User</TableHeaderCell>
@@ -194,7 +199,7 @@ export function ShopUsersList({ shopId }: ShopUsersListProps) {
       </Stack>
 
       {workers.length > 0 ? (
-        <Stack gap="sm" width="full">
+        <Stack gap="sm" width="full" data-guide={SHOP_USERS_MARKS.workers}>
           <Text as="h3" className={surfaceChrome.inviteSectionTitle}>
             Workers
             {` · ${workers.length}`}

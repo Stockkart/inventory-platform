@@ -232,3 +232,20 @@ describe('Pricing tour (core/pricing)', () => {
     }
   });
 });
+
+// core/credit has no test runner of its own: check its tour from its files.
+describe('Credit balances tour (core/credit)', () => {
+  const guide = src('../../../credit/src/lib/creditGuide.ts');
+  const page = src('../../../credit/src/pages/CreditPage.tsx');
+  const keys = [...guide.matchAll(/^ {2}(\w+): 'credit\.[a-z-]+',$/gm)].map((m) => m[1]);
+
+  it('has marks, each on the page once and each with a step', () => {
+    expect(keys.length).toBeGreaterThan(0);
+    expect(page).toContain('usePageGuide(');
+    expect(page).toContain('id: CREDIT_GUIDE_ID');
+    for (const key of keys) {
+      expect(page.split(`data-guide={CREDIT_MARKS.${key}}`).length - 1, key).toBe(1);
+      expect(guide.split(`guideTarget(CREDIT_MARKS.${key})`).length - 1, key).toBe(1);
+    }
+  });
+});

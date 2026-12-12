@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { usePageGuide } from '@inventory-platform/routing';
+import { SHOPS_GUIDE_ID, SHOPS_GUIDE_STEPS, SHOPS_MARKS } from '../lib/pageGuides';
 import { useNavigate } from 'react-router';
 import {
   Alert,
@@ -101,6 +103,8 @@ export function ShopsPage() {
     navigate('/onboarding', { state: { addShop: true } });
   };
 
+  usePageGuide({ id: SHOPS_GUIDE_ID, steps: SHOPS_GUIDE_STEPS, ready: !loading });
+
   if (loading) {
     return (
       <Stack gap="md" width="full" maxWidth="lg" mx="auto">
@@ -115,7 +119,13 @@ export function ShopsPage() {
 
       {error ? <Alert variant="danger">{error}</Alert> : null}
 
-      <Box display="grid" gap="md" width="full" className={surfaceChrome.autoGrid280}>
+      <Box
+        display="grid"
+        gap="md"
+        width="full"
+        className={surfaceChrome.autoGrid280}
+        data-guide={SHOPS_MARKS.list}
+      >
         {shops.map((s) => {
           const isActive = s.shopId === activeShopId;
           const isSwitching = switchingId === s.shopId;
@@ -166,6 +176,7 @@ export function ShopsPage() {
           type="button"
           variant="ghost"
           onClick={handleAddShop}
+          data-guide={SHOPS_MARKS.add}
           className={surfaceChrome.shopTileAdd}
         >
           <Box as="span" className={surfaceChrome.shopTileAddIcon} aria-hidden>

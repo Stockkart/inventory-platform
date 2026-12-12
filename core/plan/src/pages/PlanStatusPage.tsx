@@ -1,4 +1,10 @@
 import { useCallback } from 'react';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  PLAN_STATUS_GUIDE_ID,
+  PLAN_STATUS_GUIDE_STEPS,
+  PLAN_STATUS_MARKS,
+} from '../lib/pageGuides';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Check, Lock } from 'lucide-react';
 import {
@@ -51,6 +57,12 @@ export function PlanStatusPage() {
     },
     [navigate],
   );
+
+  usePageGuide({
+    id: PLAN_STATUS_GUIDE_ID,
+    steps: PLAN_STATUS_GUIDE_STEPS,
+    ready: Boolean(status) && Boolean(entitlements),
+  });
 
   if (statusLoading) {
     return (
@@ -137,7 +149,7 @@ export function PlanStatusPage() {
 
       <CampaignBanner className={surfaceChrome.planCampaignStrip} />
 
-      <Box className={surfaceChrome.planStatusSummary}>
+      <Box className={surfaceChrome.planStatusSummary} data-guide={PLAN_STATUS_MARKS.current}>
         <Box className={surfaceChrome.planStatusSummaryMain}>
           <Text as="p" className={surfaceChrome.planStatusEyebrow}>
             Current plan
@@ -182,7 +194,7 @@ export function PlanStatusPage() {
             This month&apos;s usage
           </Text>
         </Box>
-        <Box className={surfaceChrome.planUsageGrid}>
+        <Box className={surfaceChrome.planUsageGrid} data-guide={PLAN_STATUS_MARKS.usage}>
           {usageItems.map((item) => (
             <Box
               key={item.label}
@@ -225,7 +237,7 @@ export function PlanStatusPage() {
               What your plan includes
             </Text>
           </Box>
-          <Box className={surfaceChrome.planFeaturePanel}>
+          <Box className={surfaceChrome.planFeaturePanel} data-guide={PLAN_STATUS_MARKS.features}>
             {features.included.map((feature) => (
               <Box key={feature} className={surfaceChrome.planFeatureItem}>
                 <Box as="span" className={surfaceChrome.planFeatureIcon}>
@@ -262,7 +274,9 @@ export function PlanStatusPage() {
       ) : null}
 
       {canBuyAddOnsAlone(status) ? (
-        <AddOnTopUpSection status={status} onBuy={handleBuyAddOn} />
+        <Box data-guide={PLAN_STATUS_MARKS.addons}>
+          <AddOnTopUpSection status={status} onBuy={handleBuyAddOn} />
+        </Box>
       ) : null}
 
       <Stack gap="sm">
@@ -274,14 +288,16 @@ export function PlanStatusPage() {
             Select a plan to continue to payment.
           </Text>
         </Box>
-        <PlanGrid
-          plans={plans}
-          currentPlanId={status.trial ? null : status.planId}
-          onSelectPlan={handleSelectPlan}
-          ctaLabel={status.planExpired || status.trialExpired ? 'Select plan' : 'Upgrade'}
-          showTrialBadge={status.trialAvailable === true}
-          planOptions={status.planOptions}
-        />
+        <Box data-guide={PLAN_STATUS_MARKS.plans}>
+          <PlanGrid
+            plans={plans}
+            currentPlanId={status.trial ? null : status.planId}
+            onSelectPlan={handleSelectPlan}
+            ctaLabel={status.planExpired || status.trialExpired ? 'Select plan' : 'Upgrade'}
+            showTrialBadge={status.trialAvailable === true}
+            planOptions={status.planOptions}
+          />
+        </Box>
       </Stack>
 
       {statusError ? (

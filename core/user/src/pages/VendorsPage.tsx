@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { VENDORS_GUIDE_ID, VENDORS_GUIDE_STEPS, VENDORS_MARKS } from '../lib/pageGuides';
+import { usePageGuide } from '@inventory-platform/routing';
 import { useNavigate } from 'react-router';
 import {
   Alert,
@@ -216,12 +218,20 @@ export function VendorsPage() {
     });
   };
 
+  // Tour (spec guided-tour): never over an open form.
+  usePageGuide({
+    id: VENDORS_GUIDE_ID,
+    steps: VENDORS_GUIDE_STEPS,
+    ready: !loading,
+    canAutoStart: () => !createModalOpen && !editModal,
+  });
+
   return (
     <Stack gap="md">
       <PageHeader description="Manage your vendor contacts" />
 
       <Inline gap="sm" flexWrap align="stretch" width="full">
-        <Box flex="1" className={surfaceChrome.minW280}>
+        <Box flex="1" className={surfaceChrome.minW280} data-guide={VENDORS_MARKS.search}>
           <SearchInput
             value={searchInput}
             onChange={setSearchInput}
@@ -238,6 +248,7 @@ export function VendorsPage() {
           type="button"
           variant="solid"
           onClick={handleOpenCreate}
+          data-guide={VENDORS_MARKS.create}
           className={surfaceChrome.flexShrink0}
         >
           New vendor
@@ -253,7 +264,7 @@ export function VendorsPage() {
         </Text>
       </Inline>
 
-      <Card>
+      <Card data-guide={VENDORS_MARKS.table}>
         <CardBody>
           <Table className={surfaceChrome.customersTable}>
             <TableHead>

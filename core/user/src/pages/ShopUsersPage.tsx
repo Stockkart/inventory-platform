@@ -1,10 +1,17 @@
 import { Alert, PageHeader, Stack } from '@inventory-platform/ui-kit';
+import { usePageGuide } from '@inventory-platform/routing';
+import { SHOP_USERS_GUIDE_ID, SHOP_USERS_GUIDE_STEPS } from '../lib/pageGuides';
 import { useAuthStore } from '@inventory-platform/session';
 import { ShopUsersList } from '../ui';
 
 export function ShopUsersPage() {
   const { user } = useAuthStore();
   const shopId = user?.shopId;
+  usePageGuide(
+    shopId && user?.role !== 'CASHIER'
+      ? { id: SHOP_USERS_GUIDE_ID, steps: SHOP_USERS_GUIDE_STEPS }
+      : null,
+  );
 
   if (!shopId) {
     return (

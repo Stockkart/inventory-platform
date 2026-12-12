@@ -1,3 +1,5 @@
+import { usePageGuide } from '@inventory-platform/routing';
+import { REFERRALS_GUIDE_ID, REFERRALS_GUIDE_STEPS, REFERRALS_MARKS } from '../lib/pageGuides';
 import {
   Alert,
   Badge,
@@ -66,6 +68,12 @@ export function ReferralsPage() {
   const rewardsQuery = useReferralRewardsQuery();
   const walletQuery = useWalletQuery();
 
+  usePageGuide({
+    id: REFERRALS_GUIDE_ID,
+    steps: REFERRALS_GUIDE_STEPS,
+    ready: !summaryQuery.isLoading && !rewardsQuery.isLoading && !walletQuery.isLoading,
+  });
+
   if (summaryQuery.isLoading) {
     return <CenteredLoader label="Loading…" />;
   }
@@ -94,7 +102,7 @@ export function ReferralsPage() {
 
       {referredBy ? <Alert variant="info">{referredBy}</Alert> : null}
 
-      <Card>
+      <Card data-guide={REFERRALS_MARKS.code}>
         <CardBody>
           <Stack gap="md">
             <Text variant="heading3" weight="semibold">
@@ -126,7 +134,7 @@ export function ReferralsPage() {
             ) : (
               <Text color="secondary">Your code is being generated. Check back shortly.</Text>
             )}
-            <Inline gap="lg">
+            <Inline gap="lg" data-guide={REFERRALS_MARKS.figures}>
               {summary ? (
                 <>
                   <Figure label="Shops referred" value={String(summary.resolvedReferrals)} />
@@ -143,7 +151,7 @@ export function ReferralsPage() {
         </CardBody>
       </Card>
 
-      <Card>
+      <Card data-guide={REFERRALS_MARKS.rewards}>
         <CardBody>
           <Stack gap="md">
             <Text variant="heading3" weight="semibold">
@@ -198,7 +206,7 @@ export function ReferralsPage() {
         </CardBody>
       </Card>
 
-      <Card>
+      <Card data-guide={REFERRALS_MARKS.wallet}>
         <CardBody>
           <Stack gap="md">
             <Text variant="heading3" weight="semibold">

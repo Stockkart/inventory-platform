@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { CUSTOMERS_GUIDE_ID, CUSTOMERS_GUIDE_STEPS, CUSTOMERS_MARKS } from '../lib/pageGuides';
 import { useNavigate } from 'react-router';
 import {
   Alert,
@@ -23,7 +24,7 @@ import {
   Text,
   surfaceChrome,
 } from '@inventory-platform/ui-kit';
-import { useResolvedSellPath } from '@inventory-platform/routing';
+import { usePageGuide, useResolvedSellPath } from '@inventory-platform/routing';
 import { useAuthStore, useShopCapabilitiesStore } from '@inventory-platform/session';
 import {
   customersApi,
@@ -214,12 +215,20 @@ export function CustomersPage() {
     });
   };
 
+  // Tour (spec guided-tour): never over an open form.
+  usePageGuide({
+    id: CUSTOMERS_GUIDE_ID,
+    steps: CUSTOMERS_GUIDE_STEPS,
+    ready: !loading,
+    canAutoStart: () => !createModalOpen && !editModal,
+  });
+
   return (
     <Stack gap="md">
       <PageHeader description="Manage your customer contacts" />
 
       <Inline gap="sm" flexWrap align="stretch" width="full">
-        <Box flex="1" className={surfaceChrome.minW280}>
+        <Box flex="1" className={surfaceChrome.minW280} data-guide={CUSTOMERS_MARKS.search}>
           <SearchInput
             value={searchInput}
             onChange={setSearchInput}
@@ -236,6 +245,7 @@ export function CustomersPage() {
           type="button"
           variant="solid"
           onClick={handleOpenCreate}
+          data-guide={CUSTOMERS_MARKS.create}
           className={surfaceChrome.flexShrink0}
         >
           New customer
@@ -251,7 +261,7 @@ export function CustomersPage() {
         </Text>
       </Inline>
 
-      <Card>
+      <Card data-guide={CUSTOMERS_MARKS.table}>
         <CardBody>
           <Table>
             <TableHead>

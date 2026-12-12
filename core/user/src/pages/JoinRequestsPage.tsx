@@ -1,4 +1,10 @@
-import { Alert, PageHeader, Stack } from '@inventory-platform/ui-kit';
+import { Alert, Box, PageHeader, Stack } from '@inventory-platform/ui-kit';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  JOIN_REQUESTS_GUIDE_ID,
+  JOIN_REQUESTS_GUIDE_STEPS,
+  JOIN_REQUESTS_MARKS,
+} from '../lib/pageGuides';
 import { useAuthStore } from '@inventory-platform/session';
 import { JoinRequestList } from '../ui';
 
@@ -13,6 +19,11 @@ export function JoinRequestsPage() {
   const { user } = useAuthStore();
 
   const shopId = user?.shopId;
+  usePageGuide(
+    shopId && user?.role !== 'CASHIER'
+      ? { id: JOIN_REQUESTS_GUIDE_ID, steps: JOIN_REQUESTS_GUIDE_STEPS }
+      : null,
+  );
 
   if (!shopId) {
     return (
@@ -33,7 +44,9 @@ export function JoinRequestsPage() {
   return (
     <Stack gap="md" width="full" maxWidth="xl" mx="auto">
       <PageHeader description="Review and manage requests from users who want to join your shop." />
-      <JoinRequestList shopId={shopId} />
+      <Box data-guide={JOIN_REQUESTS_MARKS.list}>
+        <JoinRequestList shopId={shopId} />
+      </Box>
     </Stack>
   );
 }
