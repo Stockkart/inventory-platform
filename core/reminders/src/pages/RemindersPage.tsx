@@ -39,6 +39,8 @@ import {
   useSnoozeReminderMutation,
   useUpdateReminderMutation,
 } from '../queries/hooks';
+import { usePageGuide } from '@inventory-platform/routing';
+import { REMINDERS_GUIDE_ID, REMINDERS_GUIDE_STEPS, REMINDERS_MARKS } from '../lib/pageGuides';
 
 const SNOOZE_OPTIONS = [1, 2, 3, 5, 7, 14, 30];
 const REMINDER_FORM_ID = 'reminders-page-form';
@@ -210,6 +212,14 @@ export function RemindersPage() {
     return `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`;
   };
 
+  // Not when opened from a notification: that view shows one reminder and none of these parts.
+  usePageGuide({
+    id: REMINDERS_GUIDE_ID,
+    ready: !isLoading,
+    steps: REMINDERS_GUIDE_STEPS,
+    canAutoStart: () => !fromNotification,
+  });
+
   return (
     <Stack gap="md" width="full" maxWidth="xl" mx="auto">
       <PageHeader
@@ -222,6 +232,7 @@ export function RemindersPage() {
           !fromNotification ? (
             <Button
               variant="solid"
+              data-guide={REMINDERS_MARKS.create}
               onClick={() => {
                 setShowCreateForm(true);
                 setEditingReminder(null);
@@ -234,7 +245,7 @@ export function RemindersPage() {
       />
 
       {!fromNotification && expiryBuckets ? (
-        <Box className={accountingChrome.kpiGrid4}>
+        <Box className={accountingChrome.kpiGrid4} data-guide={REMINDERS_MARKS.expiry}>
           <Box className={accountingChrome.overviewKpiCard}>
             <Text as="span" className={accountingChrome.overviewKpiLabel}>
               Expired
@@ -306,7 +317,7 @@ export function RemindersPage() {
       />
 
       {!fromNotification ? (
-        <Box className={surfaceChrome.reminderFilterBar}>
+        <Box className={surfaceChrome.reminderFilterBar} data-guide={REMINDERS_MARKS.filters}>
           <Box className={surfaceChrome.reminderFilterGroup}>
             <Text as="span" className={surfaceChrome.reminderFilterLabel}>
               Status
@@ -379,7 +390,7 @@ export function RemindersPage() {
           }
         />
       ) : (
-        <Stack gap="md">
+        <Stack gap="md" data-guide={REMINDERS_MARKS.list}>
           {filteredReminders.map((reminder) => {
             const daysLeft = getDaysUntilReminder(reminder.reminderAt);
             const priority = getPriority(daysLeft);

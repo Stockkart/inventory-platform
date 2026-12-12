@@ -36,6 +36,12 @@ import {
   useLowStockAlertsQuery,
   useUpdateThresholdMutation,
 } from '../queries/hooks';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  INVENTORY_ALERT_GUIDE_ID,
+  INVENTORY_ALERT_GUIDE_STEPS,
+  INVENTORY_ALERT_MARKS,
+} from '../lib/pageGuides';
 
 function fillPercent(current: number, threshold: number) {
   if (threshold <= 0) return 0;
@@ -112,9 +118,19 @@ export function InventoryAlertPage() {
     : `${alerts.length} item${alerts.length === 1 ? '' : 's'} need attention` +
       (alerts.length > 0 ? ` · ${criticalCount} critical · ${lowCount} low` : '');
 
+  // Not when opened from a notification: that opens the product's details by itself.
+  usePageGuide({
+    id: INVENTORY_ALERT_GUIDE_ID,
+    ready: !isLoading,
+    steps: INVENTORY_ALERT_GUIDE_STEPS,
+    canAutoStart: () => !inventoryIdFromNotification,
+  });
+
   return (
     <Stack gap="md" width="full" maxWidth="xl" mx="auto">
-      <PageHeader description={`Monitor products with low stock levels. ${attentionCopy}`} />
+      <Box data-guide={INVENTORY_ALERT_MARKS.summary}>
+        <PageHeader description={`Monitor products with low stock levels. ${attentionCopy}`} />
+      </Box>
 
       {isLoading ? (
         <CenteredLoader label="Loading low stock alerts…" />
@@ -124,7 +140,7 @@ export function InventoryAlertPage() {
           description="All tracked products are above their thresholds."
         />
       ) : (
-        <Card>
+        <Card data-guide={INVENTORY_ALERT_MARKS.list}>
           <CardBody>
             <Table>
               <TableHead>
@@ -138,7 +154,7 @@ export function InventoryAlertPage() {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {alerts.map((alert: LowStockAlertRow) => {
+                {alerts.map((alert: LowStockAlertRow, index) => {
                   const fillPct = fillPercent(alert.current, alert.threshold);
                   return (
                     <TableRow key={alert.id}>
@@ -183,7 +199,11 @@ export function InventoryAlertPage() {
                         </Box>
                       </TableCell>
                       <TableCell className={surfaceChrome.stockAlertActionsCell}>
-                        <Inline gap="xs" justify="end">
+                        <Inline
+                          gap="xs"
+                          justify="end"
+                          data-guide={index === 0 ? INVENTORY_ALERT_MARKS.rowActions : undefined}
+                        >
                           <Button
                             type="button"
                             size="sm"

@@ -19,6 +19,7 @@ import { gstr3bApi } from '../api/gstr3b.api';
 import { useGstr3bReportQuery } from '../queries/hooks';
 import { formatCurrency, getDefaultPeriod, GstrReportHeader, GstrSummaryGrid } from '../ui';
 import { numColStyle } from '../ui/tabNav';
+import { TAXES_MARKS } from '../lib/taxesGuide';
 
 function SectionTitle({ children }: { children: string }) {
   return (
@@ -61,7 +62,7 @@ export function Gstr3bTab() {
   const interState = data?.interStateSupplies ?? [];
 
   return (
-    <Stack gap="md">
+    <Stack gap="md" data-guide={TAXES_MARKS.gstr3b}>
       <GstrReportHeader
         description="Monthly summary — outward supplies, ITC, and tax payment for GSTR-3B."
         periodId="gstr3b-period"

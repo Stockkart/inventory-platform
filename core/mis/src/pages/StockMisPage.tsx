@@ -28,6 +28,8 @@ import { openOrDownloadPdf, triggerBlobDownload } from '../api/download';
 import { formatMoney } from '../model/format';
 import { MIS_DEFAULT_PAGE_SIZE, MIS_PAGE_SIZE_OPTIONS, misTotalPages } from '../model/paging';
 import { MisExportButtons } from '../ui/MisExportButtons';
+import { usePageGuide } from '@inventory-platform/routing';
+import { MIS_STOCK_GUIDE_ID, MIS_STOCK_GUIDE_STEPS, MIS_STOCK_MARKS } from '../lib/pageGuides';
 
 function rupee(value: number | undefined | null): string {
   return `₹${formatMoney(value)}`;
@@ -116,6 +118,8 @@ export function StockMisPage() {
   const totalItems = data?.totalItems ?? 0;
   const totalPages = misTotalPages(totalItems, pageSize);
 
+  usePageGuide({ id: MIS_STOCK_GUIDE_ID, ready: !loading, steps: MIS_STOCK_GUIDE_STEPS });
+
   return (
     <Stack gap="md">
       <PageHeader title="Stock" description="On-hand lots, valuation, low stock, and dead stock." />
@@ -123,7 +127,7 @@ export function StockMisPage() {
       <Card>
         <CardBody>
           <Stack gap="md">
-            <Box className={accountingChrome.misFilterRow}>
+            <Box className={accountingChrome.misFilterRow} data-guide={MIS_STOCK_MARKS.search}>
               <Box className={accountingChrome.partiesFilterField}>
                 <Text as="span" className={accountingChrome.partiesFilterLabel}>
                   Search
@@ -151,7 +155,10 @@ export function StockMisPage() {
               >
                 Search
               </Button>
-              <Box className={accountingChrome.misFilterActions}>
+              <Box
+                className={accountingChrome.misFilterActions}
+                data-guide={MIS_STOCK_MARKS.export}
+              >
                 <MisExportButtons
                   downloading={downloading}
                   disabled={loading}
@@ -161,7 +168,7 @@ export function StockMisPage() {
               </Box>
             </Box>
 
-            <Box className={accountingChrome.misFilterRow}>
+            <Box className={accountingChrome.misFilterRow} data-guide={MIS_STOCK_MARKS.flags}>
               <Checkbox
                 label="Low stock only"
                 checked={lowStockOnly}
@@ -197,7 +204,7 @@ export function StockMisPage() {
         </Card>
       ) : (
         <Stack gap="md">
-          <Box className={accountingChrome.kpiGrid4}>
+          <Box className={accountingChrome.kpiGrid4} data-guide={MIS_STOCK_MARKS.totals}>
             <Box
               className={cn(
                 accountingChrome.overviewKpiCard,
@@ -252,7 +259,7 @@ export function StockMisPage() {
             </Box>
           </Box>
 
-          <Card>
+          <Card data-guide={MIS_STOCK_MARKS.lots}>
             <CardBody>
               <Stack gap="md">
                 <Text as="h2" className={accountingChrome.overviewSectionTitle}>

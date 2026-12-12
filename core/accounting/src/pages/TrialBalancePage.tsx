@@ -30,6 +30,12 @@ import type {
 } from '@inventory-platform/accounting/types';
 import { AccountingTabs } from '../ui/AccountingTabs';
 import { formatMoney, formatTurnover, todayLocalDate } from '../model/format';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  ACCOUNTING_TRIAL_BALANCE_GUIDE_ID,
+  ACCOUNTING_TRIAL_BALANCE_GUIDE_STEPS,
+  ACCOUNTING_TRIAL_BALANCE_MARKS,
+} from '../lib/pageGuides';
 
 const GROUP_ORDER: AccountType[] = ['ASSET', 'LIABILITY', 'EQUITY', 'REVENUE', 'EXPENSE'];
 
@@ -95,6 +101,12 @@ export function TrialBalancePage() {
   const isBalanced = !!data && Math.abs(data.totalDebit - data.totalCredit) < 0.005;
   const totalDebit = data?.totalDebit ?? 0;
   const totalCredit = data?.totalCredit ?? 0;
+  usePageGuide({
+    id: ACCOUNTING_TRIAL_BALANCE_GUIDE_ID,
+    ready: !loading,
+    steps: ACCOUNTING_TRIAL_BALANCE_GUIDE_STEPS,
+  });
+
   const groups = GROUP_ORDER.flatMap((type) => {
     const rows = grouped[type];
     if (rows.length === 0) return [];
@@ -107,7 +119,10 @@ export function TrialBalancePage() {
 
       <PageHeader description="Closing balances as of a date. Debits must equal credits." />
 
-      <Box className={accountingChrome.partiesFilterBar}>
+      <Box
+        className={accountingChrome.partiesFilterBar}
+        data-guide={ACCOUNTING_TRIAL_BALANCE_MARKS.asOf}
+      >
         <Box className={accountingChrome.partiesFilterField}>
           <Text as="span" className={accountingChrome.partiesFilterLabel}>
             As of
@@ -123,7 +138,10 @@ export function TrialBalancePage() {
       </Box>
 
       {!loading && data && data.rows.length > 0 ? (
-        <Box className={accountingChrome.partiesKpiGrid}>
+        <Box
+          className={accountingChrome.partiesKpiGrid}
+          data-guide={ACCOUNTING_TRIAL_BALANCE_MARKS.totals}
+        >
           <Box className={accountingChrome.overviewKpiCard}>
             <Text as="span" className={accountingChrome.overviewKpiLabel}>
               Total debit
@@ -143,7 +161,7 @@ export function TrialBalancePage() {
         </Box>
       ) : null}
 
-      <Card>
+      <Card data-guide={ACCOUNTING_TRIAL_BALANCE_MARKS.accounts}>
         <CardBody>
           {loading ? (
             <Table>
@@ -202,7 +220,10 @@ export function TrialBalancePage() {
                 </TableBody>
               </Table>
 
-              <Box className={accountingChrome.tbStatus}>
+              <Box
+                className={accountingChrome.tbStatus}
+                data-guide={ACCOUNTING_TRIAL_BALANCE_MARKS.status}
+              >
                 <Badge variant={isBalanced ? 'success' : 'warning'}>
                   {isBalanced ? 'Balanced' : 'Out of balance'}
                 </Badge>

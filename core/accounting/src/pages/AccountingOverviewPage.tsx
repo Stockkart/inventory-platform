@@ -36,6 +36,8 @@ import {
   formatMoney,
 } from '../model/format';
 import { quickActionCardStyle } from '../ui/accountingStyles';
+import { usePageGuide } from '@inventory-platform/routing';
+import { ACCOUNTING_GUIDE_ID, ACCOUNTING_GUIDE_STEPS, ACCOUNTING_MARKS } from '../lib/pageGuides';
 
 const CODES = ACCOUNT_CODES;
 
@@ -130,6 +132,8 @@ export function AccountingOverviewPage() {
   const creditors = useMemo(() => pickBalance(tb, CODES.SUNDRY_CREDITORS), [tb]);
   const inventory = useMemo(() => pickBalance(tb, CODES.INVENTORY), [tb]);
 
+  usePageGuide({ id: ACCOUNTING_GUIDE_ID, ready: !loading, steps: ACCOUNTING_GUIDE_STEPS });
+
   const quickActions = [
     ...JOURNAL_TEMPLATES.filter((t) => t.id !== 'BLANK').map((t) => ({
       key: t.id,
@@ -160,18 +164,27 @@ export function AccountingOverviewPage() {
   return (
     <Stack gap="md">
       <Stack gap="md">
-        <AccountingTabs />
+        <Box data-guide={ACCOUNTING_MARKS.sections}>
+          <AccountingTabs />
+        </Box>
         <PageHeader
           description="Browse journals, ledgers, and the trial balance. Post manual entries when you need a one-off adjustment."
           actions={
             <Inline gap="sm">
-              <Button type="button" variant="outline" onClick={handleRebuild} disabled={reposting}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleRebuild}
+                disabled={reposting}
+                data-guide={ACCOUNTING_MARKS.rebuild}
+              >
                 {reposting ? 'Rebuilding…' : 'Rebuild books'}
               </Button>
               <Button
                 type="button"
                 variant="solid"
                 onClick={() => navigate('/dashboard/accounting/journal/new')}
+                data-guide={ACCOUNTING_MARKS.manualEntry}
               >
                 Manual entry
               </Button>
@@ -180,7 +193,7 @@ export function AccountingOverviewPage() {
         />
       </Stack>
 
-      <Box className={accountingChrome.overviewKpiGrid}>
+      <Box className={accountingChrome.overviewKpiGrid} data-guide={ACCOUNTING_MARKS.balances}>
         <KpiCard label="Cash in hand" value={cash} loading={loading} />
         <KpiCard label="Bank" value={bank} loading={loading} />
         <KpiCard label="Inventory (cost)" value={inventory} loading={loading} />
@@ -188,7 +201,7 @@ export function AccountingOverviewPage() {
         <KpiCard label="Payable" value={creditors} tone="warning" loading={loading} />
       </Box>
 
-      <Card>
+      <Card data-guide={ACCOUNTING_MARKS.templates}>
         <CardBody>
           <Stack gap="md">
             <Text as="h3" className={accountingChrome.overviewSectionTitle}>
@@ -218,7 +231,7 @@ export function AccountingOverviewPage() {
         </CardBody>
       </Card>
 
-      <Card>
+      <Card data-guide={ACCOUNTING_MARKS.recent}>
         <CardBody>
           <Stack gap="md">
             <Inline align="center" justify="between" flexWrap>

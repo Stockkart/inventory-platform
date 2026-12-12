@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import {
   Box,
@@ -36,6 +36,12 @@ import { MisExportButtons } from '../ui/MisExportButtons';
 import { CustomerMisTabs, parseCustomerMisTab, type CustomerMisTabId } from '../ui/CustomerMisTabs';
 import { CustomerMoneyMisPanel } from '../ui/CustomerMoneyMisPanel';
 import { SalesMisPanel } from '../ui/SalesMisPanel';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  MIS_CUSTOMER_MONEY_GUIDE_ID,
+  MIS_CUSTOMER_MONEY_MARKS,
+  misCustomerMoneyGuideSteps,
+} from '../lib/pageGuides';
 
 const TXN_TYPE_OPTIONS: ReadonlyArray<{ value: MisCustomerTxnType; label: string }> =
   FILTERABLE_MIS_CUSTOMER_TXN_TYPES.map((value) => ({
@@ -205,13 +211,30 @@ export function CustomerMoneyMisPage() {
 
   const loading = tab === 'sales' ? salesLoading : moneyLoading;
 
+  // Tour (spec guided-tour): opens each tab in turn, then puts back the one the user was on.
+  const tabBeforeTour = useRef<CustomerMisTabId | null>(null);
+  usePageGuide({
+    id: MIS_CUSTOMER_MONEY_GUIDE_ID,
+    ready: tab === 'sales' ? !salesLoading && salesData !== null : !moneyLoading,
+    steps: misCustomerMoneyGuideSteps({
+      showTab: (next) => {
+        if (tabBeforeTour.current === null) tabBeforeTour.current = tab;
+        setTab(next);
+      },
+    }),
+    onClose: () => {
+      if (tabBeforeTour.current !== null) setTab(tabBeforeTour.current);
+      tabBeforeTour.current = null;
+    },
+  });
+
   return (
     <Stack gap="md">
       <PageHeader
         title="Customer MIS"
         description="Customer ledger and daily sales for the selected period."
         actions={
-          <Inline gap="sm" flexWrap>
+          <Inline gap="sm" flexWrap data-guide={MIS_CUSTOMER_MONEY_MARKS.period}>
             {(
               [
                 ['today', 'Today'],
@@ -235,12 +258,17 @@ export function CustomerMoneyMisPage() {
         }
       />
 
-      <CustomerMisTabs activeTab={tab} onTabChange={setTab} />
+      <Box data-guide={MIS_CUSTOMER_MONEY_MARKS.tabs}>
+        <CustomerMisTabs activeTab={tab} onTabChange={setTab} />
+      </Box>
 
       <Card>
         <CardBody>
           <Stack gap="md">
-            <Box className={accountingChrome.misFilterRow}>
+            <Box
+              className={accountingChrome.misFilterRow}
+              data-guide={MIS_CUSTOMER_MONEY_MARKS.filters}
+            >
               <Box className={accountingChrome.partiesFilterField}>
                 <Text as="span" className={accountingChrome.partiesFilterLabel}>
                   From date
@@ -317,7 +345,10 @@ export function CustomerMoneyMisPage() {
               >
                 Search
               </Button>
-              <Box className={accountingChrome.misFilterActions}>
+              <Box
+                className={accountingChrome.misFilterActions}
+                data-guide={MIS_CUSTOMER_MONEY_MARKS.export}
+              >
                 <MisExportButtons
                   downloading={downloading}
                   disabled={loading}
@@ -328,7 +359,7 @@ export function CustomerMoneyMisPage() {
             </Box>
 
             {tab === 'money' ? (
-              <Inline gap="md" flexWrap>
+              <Inline gap="md" flexWrap data-guide={MIS_CUSTOMER_MONEY_MARKS.types}>
                 {TXN_TYPE_OPTIONS.map((opt) => (
                   <Checkbox
                     key={opt.value}
@@ -345,23 +376,27 @@ export function CustomerMoneyMisPage() {
       </Card>
 
       {tab === 'sales' ? (
-        <SalesMisPanel
-          data={salesData}
-          loading={salesLoading}
-          page={salesPage}
-          pageSize={pageSize}
-          onPageChange={setSalesPage}
-          onPageSizeChange={handlePageSizeChange}
-        />
+        <Box data-guide={MIS_CUSTOMER_MONEY_MARKS.sales}>
+          <SalesMisPanel
+            data={salesData}
+            loading={salesLoading}
+            page={salesPage}
+            pageSize={pageSize}
+            onPageChange={setSalesPage}
+            onPageSizeChange={handlePageSizeChange}
+          />
+        </Box>
       ) : (
-        <CustomerMoneyMisPanel
-          data={moneyData}
-          loading={moneyLoading}
-          page={moneyPage}
-          pageSize={pageSize}
-          onPageChange={setMoneyPage}
-          onPageSizeChange={handlePageSizeChange}
-        />
+        <Box data-guide={MIS_CUSTOMER_MONEY_MARKS.money}>
+          <CustomerMoneyMisPanel
+            data={moneyData}
+            loading={moneyLoading}
+            page={moneyPage}
+            pageSize={pageSize}
+            onPageChange={setMoneyPage}
+            onPageSizeChange={handlePageSizeChange}
+          />
+        </Box>
       )}
     </Stack>
   );

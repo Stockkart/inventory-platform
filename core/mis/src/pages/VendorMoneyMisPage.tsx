@@ -42,6 +42,12 @@ import { formatDateShort, formatMoney, todayLocalDate } from '../model/format';
 import { MIS_DEFAULT_PAGE_SIZE, MIS_PAGE_SIZE_OPTIONS, misTotalPages } from '../model/paging';
 import { shortenTxnId } from '../model/txnId';
 import { MisExportButtons } from '../ui/MisExportButtons';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  MIS_VENDOR_MONEY_GUIDE_ID,
+  MIS_VENDOR_MONEY_GUIDE_STEPS,
+  MIS_VENDOR_MONEY_MARKS,
+} from '../lib/pageGuides';
 
 type PeriodPreset = 'today' | 'week' | 'month' | 'custom';
 
@@ -197,13 +203,19 @@ export function VendorMoneyMisPage() {
   const totalItems = data?.totalItems ?? 0;
   const totalPages = misTotalPages(totalItems, pageSize);
 
+  usePageGuide({
+    id: MIS_VENDOR_MONEY_GUIDE_ID,
+    ready: !loading,
+    steps: MIS_VENDOR_MONEY_GUIDE_STEPS,
+  });
+
   return (
     <Stack gap="md">
       <PageHeader
         title="Vendor Money"
         description="Vendor purchases, payments, returns, and credit — cash / online / credit split."
         actions={
-          <Inline gap="sm" flexWrap>
+          <Inline gap="sm" flexWrap data-guide={MIS_VENDOR_MONEY_MARKS.period}>
             {(
               [
                 ['today', 'Today'],
@@ -230,7 +242,10 @@ export function VendorMoneyMisPage() {
       <Card>
         <CardBody>
           <Stack gap="md">
-            <Box className={accountingChrome.misFilterRow}>
+            <Box
+              className={accountingChrome.misFilterRow}
+              data-guide={MIS_VENDOR_MONEY_MARKS.filters}
+            >
               <Box className={accountingChrome.partiesFilterField}>
                 <Text as="span" className={accountingChrome.partiesFilterLabel}>
                   From date
@@ -303,7 +318,10 @@ export function VendorMoneyMisPage() {
               >
                 Search
               </Button>
-              <Box className={accountingChrome.misFilterActions}>
+              <Box
+                className={accountingChrome.misFilterActions}
+                data-guide={MIS_VENDOR_MONEY_MARKS.export}
+              >
                 <MisExportButtons
                   downloading={downloading}
                   disabled={loading}
@@ -313,7 +331,7 @@ export function VendorMoneyMisPage() {
               </Box>
             </Box>
 
-            <Inline gap="md" flexWrap>
+            <Inline gap="md" flexWrap data-guide={MIS_VENDOR_MONEY_MARKS.types}>
               {TXN_TYPE_OPTIONS.map((opt) => (
                 <Checkbox
                   key={opt.value}
@@ -346,7 +364,7 @@ export function VendorMoneyMisPage() {
         </Card>
       ) : (
         <Stack gap="md">
-          <Box className={accountingChrome.kpiGrid4}>
+          <Box className={accountingChrome.kpiGrid4} data-guide={MIS_VENDOR_MONEY_MARKS.totals}>
             <Box
               className={cn(
                 accountingChrome.overviewKpiCard,
@@ -401,7 +419,7 @@ export function VendorMoneyMisPage() {
             </Box>
           </Box>
 
-          <Card>
+          <Card data-guide={MIS_VENDOR_MONEY_MARKS.list}>
             <CardBody>
               <Stack gap="md">
                 <Text as="h2" className={accountingChrome.overviewSectionTitle}>

@@ -26,6 +26,12 @@ import { useNotify } from '@inventory-platform/session';
 import type { PartySummariesResponse } from '@inventory-platform/accounting/types';
 import { AccountingTabs } from '../ui/AccountingTabs';
 import { formatDateShort, formatMoney, formatTurnover } from '../model/format';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  ACCOUNTING_PARTIES_GUIDE_ID,
+  ACCOUNTING_PARTIES_MARKS,
+  accountingPartiesGuideSteps,
+} from '../lib/pageGuides';
 
 /** Subsidiary ledgers exist for vendors and customers; SHOP entries don't get a per-party view. */
 export type SubsidiaryPartyType = 'VENDOR' | 'CUSTOMER';
@@ -117,12 +123,21 @@ export function PartiesPage({ partyType }: PartiesPageProps) {
 
   const totalBalance = data?.totalBalance ?? 0;
 
+  usePageGuide({
+    id: ACCOUNTING_PARTIES_GUIDE_ID,
+    ready: !loading && data !== null,
+    steps: accountingPartiesGuideSteps(partyType),
+  });
+
   return (
     <Stack gap="md">
       <AccountingTabs />
       <PageHeader description={copy.subtitle} />
 
-      <Box className={accountingChrome.partiesFilterBar}>
+      <Box
+        className={accountingChrome.partiesFilterBar}
+        data-guide={ACCOUNTING_PARTIES_MARKS.filters}
+      >
         <Box className={accountingChrome.partiesFilterSearch}>
           <SearchInput
             value={searchInput}
@@ -173,7 +188,7 @@ export function PartiesPage({ partyType }: PartiesPageProps) {
         </Box>
       </Box>
 
-      <Box className={accountingChrome.partiesKpiGrid}>
+      <Box className={accountingChrome.partiesKpiGrid} data-guide={ACCOUNTING_PARTIES_MARKS.totals}>
         <Box className={accountingChrome.overviewKpiCard}>
           <Text as="span" className={accountingChrome.overviewKpiLabel}>
             {copy.netLabel}
@@ -207,7 +222,7 @@ export function PartiesPage({ partyType }: PartiesPageProps) {
         </Box>
       </Box>
 
-      <Card>
+      <Card data-guide={ACCOUNTING_PARTIES_MARKS.list}>
         <CardBody>
           <Table className={accountingChrome.partiesTable}>
             <TableHead>

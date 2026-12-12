@@ -44,6 +44,12 @@ import {
   acctItemStyle,
   ledgerLayoutStyle,
 } from '../ui/accountingStyles';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  ACCOUNTING_LEDGER_GUIDE_ID,
+  ACCOUNTING_LEDGER_GUIDE_STEPS,
+  ACCOUNTING_LEDGER_MARKS,
+} from '../lib/pageGuides';
 
 const TYPE_ORDER: AccountType[] = ['ASSET', 'LIABILITY', 'EQUITY', 'REVENUE', 'EXPENSE'];
 
@@ -174,6 +180,15 @@ export function LedgerPage() {
   const selectedBalance = selected ? balances.get(selected.id) : undefined;
   const closing = selectedBalance ? netBalance(selectedBalance) : 0;
 
+  // Ready once the account list is in and, when there are accounts, the chosen one has loaded
+  // (the bare /ledger address first moves on to an account).
+  usePageGuide({
+    id: ACCOUNTING_LEDGER_GUIDE_ID,
+    ready:
+      !accountsLoading && (accounts.length === 0 || (!!accountId && !loading && data !== null)),
+    steps: ACCOUNTING_LEDGER_GUIDE_STEPS,
+  });
+
   return (
     <Stack gap="md">
       <AccountingTabs />
@@ -181,7 +196,10 @@ export function LedgerPage() {
       <PageHeader description="Pick an account to see its running balance and every posting that touched it." />
 
       <Box className={ledgerLayoutStyle(compactLayout)}>
-        <Card className={accountingChrome.sidebarScrollCard}>
+        <Card
+          className={accountingChrome.sidebarScrollCard}
+          data-guide={ACCOUNTING_LEDGER_MARKS.accounts}
+        >
           <CardBody>
             <Stack gap="md">
               <SearchInput
@@ -292,7 +310,10 @@ export function LedgerPage() {
                         </Badge>
                       </Inline>
                     </Stack>
-                    <Box className={accountingChrome.ledgerClosing}>
+                    <Box
+                      className={accountingChrome.ledgerClosing}
+                      data-guide={ACCOUNTING_LEDGER_MARKS.closing}
+                    >
                       <Text as="span" className={accountingChrome.ledgerClosingLabel}>
                         Closing
                       </Text>
@@ -308,7 +329,7 @@ export function LedgerPage() {
                     </Box>
                   </Inline>
 
-                  <Inline gap="sm" align="end" flexWrap>
+                  <Inline gap="sm" align="end" flexWrap data-guide={ACCOUNTING_LEDGER_MARKS.dates}>
                     <Inline gap="sm" align="center">
                       <Text variant="label" color="secondary">
                         From
@@ -357,7 +378,7 @@ export function LedgerPage() {
           </Card>
 
           {selected ? (
-            <Card>
+            <Card data-guide={ACCOUNTING_LEDGER_MARKS.postings}>
               <CardBody>
                 <Table className={accountingChrome.ledgerTable}>
                   <TableHead>
