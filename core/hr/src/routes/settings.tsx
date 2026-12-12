@@ -1,4 +1,9 @@
-export { HrSettingsSection as default } from '../ui/HrSettingsSection';
+import { HrSettingsSection } from '../ui/HrSettingsSection';
+
+/** HR → Settings: the HR settings section with its page tour (Profile → HR shows it without). */
+export default function HrSettingsRoute() {
+  return <HrSettingsSection guide />;
+}
 
 export function meta() {
   return [

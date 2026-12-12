@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { usePageGuide } from '@inventory-platform/routing';
+import { CREDIT_GUIDE_ID, CREDIT_GUIDE_STEPS, CREDIT_MARKS } from '../lib/creditGuide';
 import type { CreateCreditEntryDto } from '@inventory-platform/credit/types';
 import {
   Box,
@@ -93,6 +95,12 @@ export function CreditPage() {
     }
   }
 
+  usePageGuide({
+    id: CREDIT_GUIDE_ID,
+    steps: CREDIT_GUIDE_STEPS,
+    ready: !isLoading && (accounts.length === 0 || selected != null),
+  });
+
   return (
     <Stack gap="md">
       <PageHeader description="Track amounts due and settlements with customers and vendors" />
@@ -105,7 +113,7 @@ export function CreditPage() {
         </Card>
       ) : (
         <Box display="grid" style={creditGridStyle}>
-          <Card>
+          <Card data-guide={CREDIT_MARKS.parties}>
             <CardBody className={surfaceChrome.creditSidebarBody}>
               <CreditPartiesSidebar
                 allAccounts={accounts}
@@ -127,7 +135,7 @@ export function CreditPage() {
           <Card>
             <CardBody>
               {!accounts.length ? (
-                <Stack gap="md">
+                <Stack gap="md" data-guide={CREDIT_MARKS.start}>
                   <Text variant="title" weight="semibold">
                     Get started
                   </Text>
@@ -141,16 +149,20 @@ export function CreditPage() {
                   <Text variant="title" weight="semibold">
                     Record activity
                   </Text>
-                  <CreditPartyActions
-                    account={selected}
-                    submitting={submitting}
-                    onSubmitCharge={(b) => submit('charge', b)}
-                    onSubmitSettlement={(b) => submit('settlement', b)}
-                  />
+                  <Box data-guide={CREDIT_MARKS.record}>
+                    <CreditPartyActions
+                      account={selected}
+                      submitting={submitting}
+                      onSubmitCharge={(b) => submit('charge', b)}
+                      onSubmitSettlement={(b) => submit('settlement', b)}
+                    />
+                  </Box>
                   <Text variant="heading3" weight="semibold">
                     Ledger timeline
                   </Text>
-                  <CreditEntriesTimeline entries={entries} partyType={selected.partyType} />
+                  <Box data-guide={CREDIT_MARKS.ledger}>
+                    <CreditEntriesTimeline entries={entries} partyType={selected.partyType} />
+                  </Box>
                 </Stack>
               ) : (
                 <Text color="secondary">

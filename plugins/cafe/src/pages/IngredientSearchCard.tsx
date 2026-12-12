@@ -39,6 +39,8 @@ export interface IngredientSearchCardProps {
   isAddingToCart: boolean;
   onViewDetails: (item: InventoryItem) => void;
   onAddToCart: (item: InventoryItem) => void;
+  /** `data-guide` mark for the buttons (page tour; the first card only). */
+  guideMark?: string;
 }
 
 export function IngredientSearchCard({
@@ -49,6 +51,7 @@ export function IngredientSearchCard({
   isAddingToCart,
   onViewDetails,
   onAddToCart,
+  guideMark,
 }: IngredientSearchCardProps) {
   const ingredientType = getExtensionFieldString(item, 'ingredientType');
   const stock = stockQty(item);
@@ -88,7 +91,7 @@ export function IngredientSearchCard({
         <Box className={productChrome.searchResultGrow} aria-hidden />
       </CardBody>
 
-      <CardFooter className={productChrome.searchResultFooter}>
+      <CardFooter className={productChrome.searchResultFooter} data-guide={guideMark}>
         <Button
           type="button"
           variant="outline"

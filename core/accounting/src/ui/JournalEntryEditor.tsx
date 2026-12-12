@@ -27,6 +27,11 @@ import { needsPartyOnLine } from '../model/accountingConstants';
 import { formatMoney } from '../model/format';
 import { templateChipStyle } from './accountingStyles';
 
+/** `data-guide` marks for the editor's parts, given by the page whose tour points at them. */
+export type JournalEntryEditorGuideMarks = Partial<
+  Record<'templates' | 'meta' | 'lines' | 'balance' | 'actions', string>
+>;
+
 export type JournalEntryEditorProps = {
   accounts: AccountResponse[];
   accountsLoading?: boolean;
@@ -48,6 +53,7 @@ export type JournalEntryEditorProps = {
   onCancel?: () => void;
   disabled?: boolean;
   onValidationError?: (message: string) => void;
+  guideMarks?: JournalEntryEditorGuideMarks;
 };
 
 function linesFromTemplate(id: JournalTemplateId): DraftLine[] {
@@ -77,6 +83,7 @@ export function JournalEntryEditor({
   onCancel,
   disabled,
   onValidationError,
+  guideMarks,
 }: JournalEntryEditorProps) {
   const [activeTemplate, setActiveTemplate] = useState<JournalTemplateId | null>(
     initialTemplateId ?? null,
@@ -137,7 +144,7 @@ export function JournalEntryEditor({
   return (
     <Stack gap="md">
       {showTemplates ? (
-        <Box className={accountingChrome.partiesFilterBar}>
+        <Box className={accountingChrome.partiesFilterBar} data-guide={guideMarks?.templates}>
           {JOURNAL_TEMPLATES.filter((t) => t.id !== 'BLANK').map((t) => (
             <Button
               key={t.id}
@@ -165,7 +172,7 @@ export function JournalEntryEditor({
         </Box>
       ) : null}
 
-      <Box className={accountingChrome.journalMetaBar}>
+      <Box className={accountingChrome.journalMetaBar} data-guide={guideMarks?.meta}>
         <Box className={accountingChrome.partiesFilterField}>
           <Text as="span" className={accountingChrome.partiesFilterLabel}>
             Date
@@ -195,7 +202,7 @@ export function JournalEntryEditor({
         </Box>
       </Box>
 
-      <Stack gap="sm">
+      <Stack gap="sm" data-guide={guideMarks?.lines}>
         <Box className={accountingChrome.journalHeaderLineGrid}>
           <Text as="span" className={accountingChrome.journalColLabel}>
             Account
@@ -303,7 +310,7 @@ export function JournalEntryEditor({
       </Stack>
 
       <Box className={accountingChrome.journalBalanceBar}>
-        <Box className={accountingChrome.journalBalanceMeta}>
+        <Box className={accountingChrome.journalBalanceMeta} data-guide={guideMarks?.balance}>
           <Badge variant={balanced ? 'success' : 'warning'}>
             {balanced ? 'Balanced' : 'Out of balance'}
           </Badge>
@@ -312,7 +319,7 @@ export function JournalEntryEditor({
             {!balanced ? ` · Diff ₹${formatMoney(difference)}` : ''}
           </Text>
         </Box>
-        <Box className={accountingChrome.journalActions}>
+        <Box className={accountingChrome.journalActions} data-guide={guideMarks?.actions}>
           {onCancel ? (
             <Button type="button" variant="ghost" onClick={onCancel} disabled={submitting}>
               Cancel

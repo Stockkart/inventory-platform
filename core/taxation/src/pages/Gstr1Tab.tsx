@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Alert,
+  Box,
   Card,
   CardBody,
   CenteredLoader,
@@ -28,6 +29,7 @@ import {
   HsnIssuesAlert,
 } from '../ui';
 import { numColStyle } from '../ui/tabNav';
+import { TAXES_MARKS } from '../lib/taxesGuide';
 
 const TABS = [
   { id: 'b2b', label: 'B2B', title: 'B2B / SEZ / Deemed Export' },
@@ -126,31 +128,33 @@ export function Gstr1Tab() {
 
   return (
     <Stack gap="md">
-      <GstrReportHeader
-        description="Outward supplies for the period — download Excel or GST offline JSON for filing."
-        periodId="gstr1-period"
-        period={period}
-        onPeriodChange={setPeriod}
-        periodDisabled={isLoading}
-        downloads={[
-          {
-            label: 'Offline JSON',
-            loadingLabel: 'Preparing JSON…',
-            onClick: handleDownloadOfflineJson,
-            disabled: isLoading || isDownloading || isDownloadingOfflineJson,
-            loading: isDownloadingOfflineJson,
-            variant: 'outline',
-            title: 'GST utility / portal layout (gstin, fp, b2b, b2cs, hsn, doc_issue)',
-          },
-          {
-            label: 'Download Excel',
-            loadingLabel: 'Downloading…',
-            onClick: handleDownload,
-            disabled: isLoading || isDownloading || isDownloadingOfflineJson,
-            loading: isDownloading,
-          },
-        ]}
-      />
+      <Box data-guide={TAXES_MARKS.gstr1Month}>
+        <GstrReportHeader
+          description="Outward supplies for the period — download Excel or GST offline JSON for filing."
+          periodId="gstr1-period"
+          period={period}
+          onPeriodChange={setPeriod}
+          periodDisabled={isLoading}
+          downloads={[
+            {
+              label: 'Offline JSON',
+              loadingLabel: 'Preparing JSON…',
+              onClick: handleDownloadOfflineJson,
+              disabled: isLoading || isDownloading || isDownloadingOfflineJson,
+              loading: isDownloadingOfflineJson,
+              variant: 'outline',
+              title: 'GST utility / portal layout (gstin, fp, b2b, b2cs, hsn, doc_issue)',
+            },
+            {
+              label: 'Download Excel',
+              loadingLabel: 'Downloading…',
+              onClick: handleDownload,
+              disabled: isLoading || isDownloading || isDownloadingOfflineJson,
+              loading: isDownloading,
+            },
+          ]}
+        />
+      </Box>
 
       {error ? <Alert variant="danger">{error}</Alert> : null}
 
@@ -158,10 +162,16 @@ export function Gstr1Tab() {
         <CenteredLoader label="Loading GSTR-1 report…" />
       ) : data ? (
         <>
-          <HsnIssuesAlert issues={data.hsnIssues} />
-          <GstrSubTabs tabs={TABS} activeTab={activeTab} onTabChange={setActiveTab} />
+          {data.hsnIssues && data.hsnIssues.length > 0 ? (
+            <Box data-guide={TAXES_MARKS.hsn}>
+              <HsnIssuesAlert issues={data.hsnIssues} />
+            </Box>
+          ) : null}
+          <Box data-guide={TAXES_MARKS.gstr1Sections}>
+            <GstrSubTabs tabs={TABS} activeTab={activeTab} onTabChange={setActiveTab} />
+          </Box>
 
-          <Card>
+          <Card data-guide={TAXES_MARKS.gstr1Section}>
             <CardBody>
               {activeTab === 'b2b' && (
                 <Stack gap="md">

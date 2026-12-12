@@ -1,4 +1,10 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  STOCK_CORRECTIONS_GUIDE_ID,
+  STOCK_CORRECTIONS_MARKS,
+  stockCorrectionsGuideSteps,
+} from '../lib/pageGuides';
 import { inventoryApi, resolveInventoryDocumentId } from '../api/inventory.api';
 import { useAuthStore, useShopAccessStore } from '@inventory-platform/session';
 import type {
@@ -854,6 +860,14 @@ export function StockCorrectionsPage() {
     }
   };
 
+  // Tour (spec guided-tour): it opens History for its last step, then comes back to the workbench.
+  usePageGuide({
+    id: STOCK_CORRECTIONS_GUIDE_ID,
+    ready: !pendingLoading,
+    steps: stockCorrectionsGuideSteps({ showTab: setActiveTab }),
+    onClose: () => setActiveTab('workbench'),
+  });
+
   return (
     <Stack gap="md" maxWidth="xl" mx="auto">
       <PageHeader description="Add lots to a count list, print it for a physical count, enter counted qty from the paper, then send to pending for approval." />
@@ -861,7 +875,11 @@ export function StockCorrectionsPage() {
       {error ? <Alert variant="danger">{error}</Alert> : null}
       {success ? <Alert variant="success">{success}</Alert> : null}
 
-      <Inline gap="none" className={productChrome.processTabBar}>
+      <Inline
+        gap="none"
+        className={productChrome.processTabBar}
+        data-guide={STOCK_CORRECTIONS_MARKS.tabs}
+      >
         <Button
           type="button"
           size="sm"
@@ -903,7 +921,11 @@ export function StockCorrectionsPage() {
           <Card>
             <CardBody>
               <Stack gap="md">
-                <Inline gap="none" className={productChrome.processTabBar}>
+                <Inline
+                  gap="none"
+                  className={productChrome.processTabBar}
+                  data-guide={STOCK_CORRECTIONS_MARKS.source}
+                >
                   <Button
                     type="button"
                     size="sm"
@@ -933,7 +955,11 @@ export function StockCorrectionsPage() {
                     By invoice
                   </Button>
                 </Inline>
-                <Box width="full" className={productChrome.searchGrow}>
+                <Box
+                  width="full"
+                  className={productChrome.searchGrow}
+                  data-guide={STOCK_CORRECTIONS_MARKS.search}
+                >
                   <SearchInput
                     value={query}
                     onChange={setQuery}
@@ -1208,7 +1234,7 @@ export function StockCorrectionsPage() {
             </CardBody>
           </Card>
 
-          <Card>
+          <Card data-guide={STOCK_CORRECTIONS_MARKS.countList}>
             <CardBody>
               <Stack gap="md">
                 <Inline align="center" justify="between">
@@ -1382,6 +1408,7 @@ export function StockCorrectionsPage() {
                         type="button"
                         loading={submitting}
                         disabled={submitting || correctionRows.length === 0}
+                        data-guide={STOCK_CORRECTIONS_MARKS.send}
                         onClick={submitCorrection}
                       >
                         {submitting ? 'Submitting...' : 'Send to pending'}
@@ -1393,7 +1420,7 @@ export function StockCorrectionsPage() {
             </CardBody>
           </Card>
 
-          <Card>
+          <Card data-guide={STOCK_CORRECTIONS_MARKS.pending}>
             <CardBody>
               <Stack gap="md">
                 <Inline align="center" justify="between">
@@ -1554,7 +1581,7 @@ export function StockCorrectionsPage() {
       ) : null}
 
       {activeTab === 'history' ? (
-        <Card>
+        <Card data-guide={STOCK_CORRECTIONS_MARKS.history}>
           <CardBody>
             <Stack gap="md">
               <Stack gap="xs">

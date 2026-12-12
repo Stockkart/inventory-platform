@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import {
   Alert,
@@ -58,6 +58,12 @@ import { AppHealthBanner } from '../ui/AppHealthBanner';
 import { HrGetStartedCard } from '../ui/HrGetStartedCard';
 import { TeamLoginPicker } from '../ui/TeamLoginPicker';
 import { JoinRequestsTab } from '../ui/JoinRequestsTab';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  HR_EMPLOYEES_GUIDE_ID,
+  HR_EMPLOYEES_MARKS,
+  hrEmployeesGuideSteps,
+} from '../lib/pageGuides';
 
 type StatusFilter = EmployeeStatus | 'ALL';
 /** "App paired" filter (R8.12); `true` / `false` go to the server as `?paired=`. */
@@ -210,6 +216,36 @@ export function EmployeesPage() {
     });
   };
 
+  // Tour (spec guided-tour): the list steps open the Employees tab; closing puts back Join
+  // requests if the user started there.
+  const tabBeforeTour = useRef<string | null>(null);
+  // The open tab as of the last render (the tour reads its steps once). Setting the same tab
+  // again is a navigation, after which scroll restoration undoes the tour's scroll.
+  const tabNow = useRef(tab);
+  useEffect(() => {
+    tabNow.current = tab;
+  });
+  usePageGuide(
+    canView
+      ? {
+          id: HR_EMPLOYEES_GUIDE_ID,
+          ready: !list.isLoading && !setup.isLoading,
+          steps: hrEmployeesGuideSteps({
+            showList: () => {
+              if (tabBeforeTour.current === null) tabBeforeTour.current = tabNow.current;
+              if (tabNow.current !== 'employees') setTab('employees');
+            },
+          }),
+          onClose: () => {
+            if (tabBeforeTour.current !== null && tabBeforeTour.current !== tabNow.current) {
+              setTab(tabBeforeTour.current);
+            }
+            tabBeforeTour.current = null;
+          },
+        }
+      : null,
+  );
+
   if (!canView) {
     return (
       <Stack gap="md">
@@ -236,7 +272,7 @@ export function EmployeesPage() {
 
   const employeesPanel = (
     <Stack gap="md">
-      <Inline gap="sm" flexWrap align="stretch" width="full">
+      <Inline gap="sm" flexWrap align="stretch" width="full" data-guide={HR_EMPLOYEES_MARKS.search}>
         <Box flex="1" className={surfaceChrome.minW280}>
           <SearchInput
             value={searchInput}
@@ -254,69 +290,71 @@ export function EmployeesPage() {
         </Box>
       </Inline>
 
-      <FilterStrip aria-label="Employee filters">
-        <FilterDropdown
-          label="Status"
-          value={STATUS_OPTIONS.find((o) => o.value === status)?.label}
-          open={statusOpen}
-          onOpenChange={setStatusOpen}
-        >
-          <ChoiceList
-            aria-label="Status"
-            options={STATUS_OPTIONS}
-            value={status}
-            onChange={(v) => {
-              setStatus(v as StatusFilter);
-              setPage(0);
-              setStatusOpen(false);
-            }}
-          />
-        </FilterDropdown>
-        <FilterDropdown
-          label="Designation"
-          value={designation || undefined}
-          open={designationOpen}
-          onOpenChange={setDesignationOpen}
-          onRemove={
-            designation
-              ? () => {
-                  setDesignation(ANY_DESIGNATION);
-                  setPage(0);
-                }
-              : undefined
-          }
-        >
-          <ChoiceList
-            aria-label="Designation"
-            options={designationOptions}
-            value={designation}
-            onChange={(v) => {
-              setDesignation(v);
-              setPage(0);
-              setDesignationOpen(false);
-            }}
-          />
-        </FilterDropdown>
-        <FilterDropdown
-          label="App paired"
-          value={
-            paired === 'ALL' ? undefined : PAIRED_OPTIONS.find((o) => o.value === paired)?.label
-          }
-          open={pairedOpen}
-          onOpenChange={setPairedOpen}
-          onRemove={paired !== 'ALL' ? () => setPaired('ALL') : undefined}
-        >
-          <ChoiceList
-            aria-label="App paired"
-            options={PAIRED_OPTIONS}
-            value={paired}
-            onChange={(v) => {
-              setPaired(v as PairedFilter);
-              setPairedOpen(false);
-            }}
-          />
-        </FilterDropdown>
-      </FilterStrip>
+      <Box data-guide={HR_EMPLOYEES_MARKS.filters}>
+        <FilterStrip aria-label="Employee filters">
+          <FilterDropdown
+            label="Status"
+            value={STATUS_OPTIONS.find((o) => o.value === status)?.label}
+            open={statusOpen}
+            onOpenChange={setStatusOpen}
+          >
+            <ChoiceList
+              aria-label="Status"
+              options={STATUS_OPTIONS}
+              value={status}
+              onChange={(v) => {
+                setStatus(v as StatusFilter);
+                setPage(0);
+                setStatusOpen(false);
+              }}
+            />
+          </FilterDropdown>
+          <FilterDropdown
+            label="Designation"
+            value={designation || undefined}
+            open={designationOpen}
+            onOpenChange={setDesignationOpen}
+            onRemove={
+              designation
+                ? () => {
+                    setDesignation(ANY_DESIGNATION);
+                    setPage(0);
+                  }
+                : undefined
+            }
+          >
+            <ChoiceList
+              aria-label="Designation"
+              options={designationOptions}
+              value={designation}
+              onChange={(v) => {
+                setDesignation(v);
+                setPage(0);
+                setDesignationOpen(false);
+              }}
+            />
+          </FilterDropdown>
+          <FilterDropdown
+            label="App paired"
+            value={
+              paired === 'ALL' ? undefined : PAIRED_OPTIONS.find((o) => o.value === paired)?.label
+            }
+            open={pairedOpen}
+            onOpenChange={setPairedOpen}
+            onRemove={paired !== 'ALL' ? () => setPaired('ALL') : undefined}
+          >
+            <ChoiceList
+              aria-label="App paired"
+              options={PAIRED_OPTIONS}
+              value={paired}
+              onChange={(v) => {
+                setPaired(v as PairedFilter);
+                setPairedOpen(false);
+              }}
+            />
+          </FilterDropdown>
+        </FilterStrip>
+      </Box>
 
       {list.error ? <Alert variant="danger">{list.error.message}</Alert> : null}
 
@@ -327,7 +365,7 @@ export function EmployeesPage() {
         {query ? ` matching “${query}”` : null}
       </Text>
 
-      <Card>
+      <Card data-guide={HR_EMPLOYEES_MARKS.list}>
         <CardBody>
           <Table aria-label="Employees">
             <TableHead>
@@ -394,7 +432,12 @@ export function EmployeesPage() {
         actions={
           <>
             {canEdit ? (
-              <Button type="button" variant="solid" onClick={openCreate}>
+              <Button
+                type="button"
+                variant="solid"
+                onClick={openCreate}
+                data-guide={HR_EMPLOYEES_MARKS.add}
+              >
                 Add employee
               </Button>
             ) : null}
@@ -405,22 +448,26 @@ export function EmployeesPage() {
       <AppHealthBanner />
 
       {showGuide && setup.data ? (
-        <HrGetStartedCard status={setup.data} onAddEmployee={canEdit ? openCreate : undefined} />
+        <Box data-guide={HR_EMPLOYEES_MARKS.getStarted}>
+          <HrGetStartedCard status={setup.data} onAddEmployee={canEdit ? openCreate : undefined} />
+        </Box>
       ) : null}
 
       {canEdit ? (
-        <Tabs
-          value={tab}
-          onChange={setTab}
-          items={[
-            { value: 'employees', label: 'Employees', panel: employeesPanel },
-            {
-              value: JOIN_REQUESTS_TAB,
-              label: joinRequestsTabLabel(pendingPage.data?.pendingCount),
-              panel: <JoinRequestsTab />,
-            },
-          ]}
-        />
+        <Box data-guide={HR_EMPLOYEES_MARKS.tabs}>
+          <Tabs
+            value={tab}
+            onChange={setTab}
+            items={[
+              { value: 'employees', label: 'Employees', panel: employeesPanel },
+              {
+                value: JOIN_REQUESTS_TAB,
+                label: joinRequestsTabLabel(pendingPage.data?.pendingCount),
+                panel: <JoinRequestsTab />,
+              },
+            ]}
+          />
+        </Box>
       ) : (
         employeesPanel
       )}

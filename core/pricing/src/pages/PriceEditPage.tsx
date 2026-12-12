@@ -39,6 +39,12 @@ import {
   surfaceChrome,
 } from '@inventory-platform/ui-kit';
 import { usePricingQuery, useUpdatePricingMutation } from '../queries/hooks';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  PRICE_EDIT_GUIDE_ID,
+  PRICE_EDIT_GUIDE_STEPS,
+  PRICE_EDIT_MARKS,
+} from '../lib/priceEditGuide';
 
 export function meta() {
   return [
@@ -220,6 +226,12 @@ export function PriceEditPage() {
 
   const goBack = () => navigate(-1);
 
+  usePageGuide({
+    id: PRICE_EDIT_GUIDE_ID,
+    ready: Boolean(lot && draft && pricing) && !(lotQuery.error ?? pricingQuery.error),
+    steps: PRICE_EDIT_GUIDE_STEPS,
+  });
+
   if (!lotId || !pricingId) {
     return (
       <PageShell>
@@ -321,7 +333,7 @@ export function PriceEditPage() {
 
             <Divider />
 
-            <Box className={surfaceChrome.priceEditSection}>
+            <Box className={surfaceChrome.priceEditSection} data-guide={PRICE_EDIT_MARKS.prices}>
               <Text as="h3" className={surfaceChrome.priceEditSectionTitle}>
                 Prices and tax
               </Text>
@@ -365,7 +377,7 @@ export function PriceEditPage() {
 
             <Divider />
 
-            <Box className={surfaceChrome.priceEditSection}>
+            <Box className={surfaceChrome.priceEditSection} data-guide={PRICE_EDIT_MARKS.rates}>
               <Box className={surfaceChrome.priceEditSectionHead}>
                 <Text as="h3" className={surfaceChrome.priceEditSectionTitle}>
                   Custom rates
@@ -457,7 +469,7 @@ export function PriceEditPage() {
 
             <Divider />
 
-            <Box className={surfaceChrome.priceEditSection}>
+            <Box className={surfaceChrome.priceEditSection} data-guide={PRICE_EDIT_MARKS.default}>
               <Text as="h3" className={surfaceChrome.priceEditSectionTitle}>
                 Default rate
               </Text>
@@ -478,7 +490,7 @@ export function PriceEditPage() {
           </Stack>
         </CardBody>
         <CardFooter>
-          <Inline gap="sm" align="center">
+          <Inline gap="sm" align="center" data-guide={PRICE_EDIT_MARKS.save}>
             <Button
               type="button"
               variant="solid"

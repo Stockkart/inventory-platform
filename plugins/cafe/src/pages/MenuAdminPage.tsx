@@ -33,6 +33,8 @@ import { StationSelect, stationsInMenu } from '../ui/StationSelect';
 import { LinkedStockRow } from '../ui/LinkedStockRow';
 import { StockItemPicker } from '../ui/StockItemPicker';
 import { useSellDirectLotsQuery } from '../queries/sellDirectLots';
+import { usePageGuide } from '@inventory-platform/routing';
+import { CAFE_MENU_GUIDE_ID, CAFE_MENU_MARKS, cafeMenuGuideSteps } from '../lib/pageGuides';
 
 export function meta() {
   return [{ title: 'Menu - StockKart' }, { name: 'description', content: 'Manage your cafe menu' }];
@@ -436,6 +438,32 @@ export function MenuAdminPage() {
     }
   };
 
+  // Tour (spec guided-tour). The steps on a dish point at the first section's first dish (and
+  // unfold that section first). It never starts by itself over unsaved edits or the stock picker.
+  const firstSection = displaySections[0];
+  const firstDishId = firstSection?.items.find((i) => i.sellMode !== 'direct')?.id;
+  const firstSectionId = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    firstSectionId.current = firstSection?.id;
+  });
+  usePageGuide({
+    id: CAFE_MENU_GUIDE_ID,
+    ready: !isLoading,
+    steps: cafeMenuGuideSteps({
+      openFirstSection: () => {
+        const id = firstSectionId.current;
+        if (!id) return;
+        setCollapsedSections((prev) => {
+          if (!prev.has(id)) return prev;
+          const next = new Set(prev);
+          next.delete(id);
+          return next;
+        });
+      },
+    }),
+    canAutoStart: () => !isDirty && pickerSectionId === null,
+  });
+
   if (isLoading) {
     return (
       <Stack gap="md" className={productChrome.menuAdminShell}>
@@ -449,7 +477,7 @@ export function MenuAdminPage() {
       <PageHeader
         description="Organize sellable items into sections. Prices set here appear on Sell."
         actions={
-          <Inline gap="sm" flexWrap>
+          <Inline gap="sm" flexWrap data-guide={CAFE_MENU_MARKS.save}>
             {isDirty ? <Badge variant="warning">Unsaved changes</Badge> : null}
             <Button
               type="button"
@@ -471,7 +499,7 @@ export function MenuAdminPage() {
         }
       />
 
-      <Box className={productChrome.menuAdminStats}>
+      <Box className={productChrome.menuAdminStats} data-guide={CAFE_MENU_MARKS.stats}>
         <Box as="span" className={productChrome.menuAdminStat}>
           <Box as="span" className={productChrome.menuAdminStatValue}>
             {sections.length}
@@ -496,7 +524,7 @@ export function MenuAdminPage() {
       {error ? <Alert variant="danger">{error}</Alert> : null}
       {savedMessage ? <Alert variant="success">{savedMessage}</Alert> : null}
 
-      <Box className={surfaceChrome.searchFilterBar}>
+      <Box className={surfaceChrome.searchFilterBar} data-guide={CAFE_MENU_MARKS.search}>
         <Box className={surfaceChrome.searchFilterGrow}>
           <SearchInput
             grow
@@ -546,14 +574,17 @@ export function MenuAdminPage() {
           }
         />
       ) : (
-        <Box className={productChrome.menuAdminSections}>
-          {displaySections.map((section) => {
+        <Box className={productChrome.menuAdminSections} data-guide={CAFE_MENU_MARKS.sections}>
+          {displaySections.map((section, si) => {
             const isCollapsed = !hasActiveSearch && collapsedSections.has(section.id);
             const namedItems = section.items.filter((i) => i.name.trim());
             const sectionTitle = section.title.trim() || 'section';
             return (
               <Box key={section.id} className={productChrome.menuAdminSection}>
-                <Box className={productChrome.menuAdminSectionHeader}>
+                <Box
+                  className={productChrome.menuAdminSectionHeader}
+                  data-guide={si === 0 ? CAFE_MENU_MARKS.section : undefined}
+                >
                   <IconButton
                     size="sm"
                     label={isCollapsed ? 'Expand section' : 'Collapse section'}
@@ -608,6 +639,9 @@ export function MenuAdminPage() {
                               productChrome.menuAdminItem,
                               !isAvailable && productChrome.menuAdminItemUnavailable,
                             )}
+                            data-guide={
+                              si === 0 && item.id === firstDishId ? CAFE_MENU_MARKS.item : undefined
+                            }
                           >
                             <Inline gap="sm" align="start" width="full">
                               <Input
@@ -739,7 +773,14 @@ export function MenuAdminPage() {
                               />
                             </Box>
 
-                            <Box className={productChrome.menuAdminItemMeta}>
+                            <Box
+                              className={productChrome.menuAdminItemMeta}
+                              data-guide={
+                                si === 0 && item.id === firstDishId
+                                  ? CAFE_MENU_MARKS.available
+                                  : undefined
+                              }
+                            >
                               <Text as="span" className={productChrome.menuAdminItemMetaLabel}>
                                 {isAvailable ? 'Available' : 'Hidden'}
                               </Text>
@@ -779,6 +820,7 @@ export function MenuAdminPage() {
                       size="sm"
                       className={productChrome.menuAdminAddItem}
                       onClick={() => addItem(section.id)}
+                      data-guide={si === 0 ? CAFE_MENU_MARKS.add : undefined}
                     >
                       + Add item to {sectionTitle}
                     </Button>

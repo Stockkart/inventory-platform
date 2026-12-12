@@ -32,7 +32,12 @@ import {
   productChrome,
   surfaceChrome,
 } from '@inventory-platform/ui-kit';
-import { isVendorReturnEnabled } from '@inventory-platform/routing';
+import { isVendorReturnEnabled, usePageGuide } from '@inventory-platform/routing';
+import {
+  VENDOR_INVOICES_GUIDE_ID,
+  VENDOR_INVOICES_GUIDE_STEPS,
+  VENDOR_INVOICES_MARKS,
+} from '../lib/pageGuides';
 import {
   HistoryListSummary,
   hasActiveHistoryFilters,
@@ -538,9 +543,16 @@ export function VendorInvoicesPage({ embedded = false, filters }: VendorInvoices
     </Stack>
   );
 
+  // Its own page only: inside History, the History tour covers it.
+  usePageGuide(
+    embedded
+      ? null
+      : { id: VENDOR_INVOICES_GUIDE_ID, ready: !loading, steps: VENDOR_INVOICES_GUIDE_STEPS },
+  );
+
   const renderStandaloneTable = () => (
     <Stack gap="md">
-      <Table>
+      <Table data-guide={VENDOR_INVOICES_MARKS.list}>
         <TableHead>
           <TableRow>
             <TableHeaderCell>Invoice</TableHeaderCell>
@@ -552,7 +564,7 @@ export function VendorInvoicesPage({ embedded = false, filters }: VendorInvoices
           </TableRow>
         </TableHead>
         <TableBody>
-          {invoices.map((inv) => {
+          {invoices.map((inv, i) => {
             const isOpen = expandedId === inv.id;
             const detail = detailsById[inv.id];
             const rowBusy = fetchingId === inv.id;
@@ -581,7 +593,10 @@ export function VendorInvoicesPage({ embedded = false, filters }: VendorInvoices
                   <TableCell className={surfaceChrome.numericCell}>
                     <Text weight="semibold">{formatMoney(inv.invoiceTotal)}</Text>
                   </TableCell>
-                  <TableCell className={productChrome.tableCellRight}>
+                  <TableCell
+                    className={productChrome.tableCellRight}
+                    data-guide={i === 0 ? VENDOR_INVOICES_MARKS.view : undefined}
+                  >
                     <Button
                       type="button"
                       size="sm"
@@ -664,7 +679,11 @@ export function VendorInvoicesPage({ embedded = false, filters }: VendorInvoices
       <Card>
         <CardBody>
           <Stack gap="md">
-            <Stack gap="sm" className={productChrome.filterToolbarBottom}>
+            <Stack
+              gap="sm"
+              className={productChrome.filterToolbarBottom}
+              data-guide={VENDOR_INVOICES_MARKS.search}
+            >
               <Inline gap="sm" flexWrap>
                 <Box width="full" className={productChrome.searchGrow}>
                   <SearchInput
@@ -681,7 +700,12 @@ export function VendorInvoicesPage({ embedded = false, filters }: VendorInvoices
                   </Button>
                 ) : null}
               </Inline>
-              <Text variant="caption" color="secondary" className={productChrome.helperLine}>
+              <Text
+                variant="caption"
+                color="secondary"
+                className={productChrome.helperLine}
+                data-guide={VENDOR_INVOICES_MARKS.tips}
+              >
                 Same pattern is tried against invoice number, vendor name, and each line&apos;s
                 product name and barcode (case-insensitive). Examples:{' '}
                 <Text as="span" className={productChrome.monoHint}>

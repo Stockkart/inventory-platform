@@ -203,7 +203,20 @@ import {
   shouldSkipScanSellHidePurchaseKey,
 } from '@inventory-platform/routing';
 import { usePageGuide, usePageShortcuts, type PageShortcut } from '@inventory-platform/shell';
-import { SCAN_SELL_GUIDE_ID, SCAN_SELL_GUIDE_STEPS, SCAN_SELL_MARKS } from '../lib/pageGuides';
+import {
+  CAFE_ESTIMATE_GUIDE_ID,
+  CAFE_ESTIMATE_MARKS,
+  CAFE_SELL_GUIDE_ID,
+  CAFE_SELL_MARKS,
+  ESTIMATE_WORKSPACE_GUIDE_ID,
+  ESTIMATE_WORKSPACE_GUIDE_STEPS,
+  ESTIMATE_WORKSPACE_MARKS,
+  SCAN_SELL_GUIDE_ID,
+  SCAN_SELL_GUIDE_STEPS,
+  SCAN_SELL_MARKS,
+  cafeEstimateGuideSteps,
+  cafeSellGuideSteps,
+} from '../lib/pageGuides';
 import {
   formatInventoryExpiryDate,
   hasInventoryExpiryDate,
@@ -1121,6 +1134,10 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
   const [customerSectionOpen, setCustomerSectionOpen] = useState(false);
   /** Cafe, narrow screens only: which of the two panes is showing. */
   const [cafePane, setCafePane] = useState<'menu' | 'order'>('menu');
+  // Which layout this shop sells in (medical or cafe) is known once the shop schema has answered;
+  // until then no tour starts, so a cafe never gets the Scan & Sell tour for a moment.
+  const [layoutKnown, setLayoutKnown] = useState(false);
+  const paneBeforeTour = useRef<'menu' | 'order' | null>(null);
   const [additionalDiscountOverrides, setAdditionalDiscountOverrides] = useState<
     Record<string, number | null>
   >({});
@@ -1175,11 +1192,13 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
     if (!activeShopId) {
       return;
     }
-    void fetchShopSchema('regular').then((schema) => {
-      if (schema?.verticalId && schema.shopId === activeShopId) {
-        setCartBusinessType(schema.verticalId);
-      }
-    });
+    void fetchShopSchema('regular')
+      .then((schema) => {
+        if (schema?.verticalId && schema.shopId === activeShopId) {
+          setCartBusinessType(schema.verticalId);
+        }
+      })
+      .finally(() => setLayoutKnown(true));
   }, [activeShopId, fetchShopSchema]);
 
   useEffect(() => {
@@ -3503,7 +3522,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
    * pinned to the bottom of the screen on a narrow one, where the order may be on the other tab.
    */
   const renderCafeCheckoutBar = () => (
-    <Box className={cafeCheckoutBarStyle}>
+    <Box className={cafeCheckoutBarStyle} data-guide={CAFE_SELL_MARKS.checkout}>
       <Stack gap="xs" className={cafeCheckoutTotalsStyle}>
         {isLoadingCart ? (
           <Text color="secondary">Loading…</Text>
@@ -3549,6 +3568,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                 variant="solid"
                 className={cafeCheckoutPayBtnStyle}
                 onClick={() => void handleLockEstimate()}
+                data-guide={CAFE_ESTIMATE_MARKS.lock}
                 disabled={
                   !activePurchaseId ||
                   (cartItems.length === 0 && menuCartLines.length === 0) ||
@@ -3572,6 +3592,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                 isLoadingCart
               }
               onClick={() => setPrintEstimateOpen(true)}
+              data-guide={CAFE_ESTIMATE_MARKS.print}
             >
               Print
             </Button>
@@ -3581,6 +3602,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                 variant="solid"
                 className={cafeCheckoutPayBtnStyle}
                 onClick={() => void handleConvertEstimate()}
+                data-guide={CAFE_ESTIMATE_MARKS.convert}
                 disabled={
                   (cartItems.length === 0 && menuCartLines.length === 0) ||
                   isConvertingEstimate ||
@@ -3706,19 +3728,44 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
   );
   usePageShortcuts(pageShortcuts);
 
-  // First-visit tour (spec guided-tour). Not for the cafe screen or the estimate workspace, whose
-  // layouts differ. It never starts by itself over a bill in progress or a half-typed search, and
-  // it hands the cursor back to the scan box, so the next barcode scan lands there.
+  // First-visit tours (spec guided-tour): Scan & Sell, the cafe layout, and the estimate
+  // workspace in either layout each have their own. None starts by itself over an order in
+  // progress or a half-typed search, and all hand the cursor back to the search box. The cafe
+  // tours show the menu or the order side first (they take turns on a phone) and put it back.
+  const showCafePane = (pane: 'menu' | 'order') => {
+    if (paneBeforeTour.current === null) paneBeforeTour.current = cafePane;
+    setCafePane(pane);
+  };
+  const cafeTour = {
+    ready: layoutKnown && !isLoadingCart && !isLoadingCatalog && sellCatalog !== null,
+    canAutoStart: () => cafeOrderItemCount === 0 && searchQuery.trim() === '',
+    returnFocusTo: () => scanInputRef.current,
+    onClose: () => {
+      if (paneBeforeTour.current !== null) setCafePane(paneBeforeTour.current);
+      paneBeforeTour.current = null;
+    },
+  };
+  const medicalTour = {
+    ready: layoutKnown && !isLoadingCart,
+    canAutoStart: () => cartItems.length === 0 && searchQuery.trim() === '',
+    returnFocusTo: () => scanInputRef.current,
+  };
   usePageGuide(
-    isCafeSell || isEstimateMode
-      ? null
-      : {
-          id: SCAN_SELL_GUIDE_ID,
-          steps: SCAN_SELL_GUIDE_STEPS,
-          ready: !isLoadingCart,
-          canAutoStart: () => cartItems.length === 0 && searchQuery.trim() === '',
-          returnFocusTo: () => scanInputRef.current,
-        },
+    isCafeSell
+      ? isEstimateMode
+        ? {
+            id: CAFE_ESTIMATE_GUIDE_ID,
+            steps: cafeEstimateGuideSteps({ showPane: showCafePane }),
+            ...cafeTour,
+          }
+        : {
+            id: CAFE_SELL_GUIDE_ID,
+            steps: cafeSellGuideSteps({ showPane: showCafePane }),
+            ...cafeTour,
+          }
+      : isEstimateMode
+      ? { id: ESTIMATE_WORKSPACE_GUIDE_ID, steps: ESTIMATE_WORKSPACE_GUIDE_STEPS, ...medicalTour }
+      : { id: SCAN_SELL_GUIDE_ID, steps: SCAN_SELL_GUIDE_STEPS, ...medicalTour },
   );
 
   // Opening the page, or coming back to it (from Checkout), puts the cursor in the scan box.
@@ -3754,6 +3801,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
               variant="outline"
               size="sm"
               onClick={() => navigate(ESTIMATES_LIST_PATH)}
+              data-guide={ESTIMATE_WORKSPACE_MARKS.all}
             >
               All estimates
             </Button>
@@ -3762,7 +3810,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
       />
 
       {isEstimateMode && cartData?.estimateNo ? (
-        <Inline gap="sm" align="center" flexWrap>
+        <Inline gap="sm" align="center" flexWrap data-guide={ESTIMATE_WORKSPACE_MARKS.status}>
           <Badge variant="info">{cartData.estimateNo}</Badge>
           {cartData.estimateState === 'CONVERTED' ? (
             <Badge variant="neutral">Converted — reprint only</Badge>
@@ -3782,21 +3830,23 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
       ) : (
         <>
           {!isEstimateMode ? (
-            <ScanSellQuotationStack
-              quotations={quotations}
-              activePurchaseId={activePurchaseId}
-              disabled={isUpdatingCart || isLoadingCart}
-              onSelect={handleSelectQuotation}
-              onNew={handleNewQuotation}
-              onCancel={handleCancelQuotation}
-            />
+            <Box data-guide={SCAN_SELL_MARKS.bills}>
+              <ScanSellQuotationStack
+                quotations={quotations}
+                activePurchaseId={activePurchaseId}
+                disabled={isUpdatingCart || isLoadingCart}
+                onSelect={handleSelectQuotation}
+                onNew={handleNewQuotation}
+                onCancel={handleCancelQuotation}
+              />
+            </Box>
           ) : null}
 
           {isCafeSell ? (
             <>
               {/* `data-pane` only matters on a narrow screen, where menu and order take turns. */}
               <Box className={cafeSellWorkspaceStyle} data-pane={cafePane}>
-                <Box className={cafePaneBarStyle}>
+                <Box className={cafePaneBarStyle} data-guide={CAFE_SELL_MARKS.panes}>
                   <SegmentedControl
                     aria-label="Show the menu or the order"
                     value={cafePane}
@@ -3845,7 +3895,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                         isUpdatingCart
                       }
                     />
-                    <Box className={cafeCatalogHostStyle}>
+                    <Box className={cafeCatalogHostStyle} data-guide={CAFE_SELL_MARKS.menu}>
                       <CafeSellCatalogPanel
                         catalog={sellCatalog}
                         loading={isLoadingCatalog}
@@ -3872,7 +3922,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                     disabled={isUpdatingCart || isLoadingCart}
                   />
 
-                  <Card className={cafeOrderPanelStyle}>
+                  <Card className={cafeOrderPanelStyle} data-guide={CAFE_SELL_MARKS.order}>
                     <CardBody className={cafeOrderPanelBodyStyle}>
                       <Inline
                         justify="between"
@@ -3898,10 +3948,12 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                         order it punches rather than in the checkout bar, which has no room
                         for the ticket strip. Estimates are not orders, so they get none. */}
                   {!isEstimateMode ? (
-                    <VerticalSellActions
-                      purchaseId={activePurchaseId ?? cartData?.purchaseId ?? null}
-                      disabled={isUpdatingCart || isLoadingCart}
-                    />
+                    <Box data-guide={CAFE_SELL_MARKS.kot}>
+                      <VerticalSellActions
+                        purchaseId={activePurchaseId ?? cartData?.purchaseId ?? null}
+                        disabled={isUpdatingCart || isLoadingCart}
+                      />
+                    </Box>
                   ) : null}
 
                   {/* Same figures as the Margins block below, in the cafe layout —
@@ -3993,7 +4045,13 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
 
                     <Box className={cartSectionBodyStyle} data-guide={SCAN_SELL_MARKS.bill}>
                       {cartItems.length > 0 ? (
-                        <Inline gap="sm" align="center" mb="md" flexShrink={0}>
+                        <Inline
+                          gap="sm"
+                          align="center"
+                          mb="md"
+                          flexShrink={0}
+                          data-guide={SCAN_SELL_MARKS.view}
+                        >
                           <ViewModeToggle
                             value={cartViewMode}
                             aria-label="Cart view mode"
@@ -4712,7 +4770,11 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                     disabled={isUpdatingCart || isLoadingCart}
                   />
 
-                  <Stack gap="xs" className={productChrome.sectionDivider}>
+                  <Stack
+                    gap="xs"
+                    className={productChrome.sectionDivider}
+                    data-guide={SCAN_SELL_MARKS.totals}
+                  >
                     {isLoadingCart ? (
                       <CenteredLoader label="Loading..." />
                     ) : (
@@ -4790,7 +4852,11 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                       cartData.revenueAfterTax != null ||
                       cartData.totalProfit != null ||
                       cartData.marginPercent != null) && (
-                      <Stack gap="xs" className={productChrome.sectionDivider}>
+                      <Stack
+                        gap="xs"
+                        className={productChrome.sectionDivider}
+                        data-guide={SCAN_SELL_MARKS.margins}
+                      >
                         <Text as="p" className={productChrome.billingAnalyticsLabel}>
                           Margins
                         </Text>
@@ -4841,6 +4907,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                             variant="solid"
                             className={productChrome.flexGrow2}
                             onClick={() => void handleLockEstimate()}
+                            data-guide={ESTIMATE_WORKSPACE_MARKS.lock}
                             disabled={
                               !activePurchaseId ||
                               (cartItems.length === 0 && menuCartLines.length === 0) ||
@@ -4864,6 +4931,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                             isLoadingCart
                           }
                           onClick={() => setPrintEstimateOpen(true)}
+                          data-guide={ESTIMATE_WORKSPACE_MARKS.print}
                         >
                           Print estimate
                         </Button>
@@ -4873,6 +4941,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                             variant="solid"
                             className={productChrome.flexGrow2}
                             onClick={() => void handleConvertEstimate()}
+                            data-guide={ESTIMATE_WORKSPACE_MARKS.convert}
                             disabled={
                               (cartItems.length === 0 && menuCartLines.length === 0) ||
                               isConvertingEstimate ||

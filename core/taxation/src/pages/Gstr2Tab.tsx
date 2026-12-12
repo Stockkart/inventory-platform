@@ -29,6 +29,7 @@ import {
 import type { GstrSummaryItem } from '../ui';
 import type { Gstr2Summary } from '../model/types';
 import { numColStyle } from '../ui/tabNav';
+import { TAXES_MARKS } from '../lib/taxesGuide';
 
 const TABS = [
   { id: 'b2b', label: 'B2B', title: 'B2B inward – registered suppliers' },
@@ -116,7 +117,7 @@ export function Gstr2Tab() {
   const hsnData = data?.hsnsum?.lines ?? [];
 
   return (
-    <Stack gap="md">
+    <Stack gap="md" data-guide={TAXES_MARKS.gstr2}>
       <GstrReportHeader
         description="Inward supplies for the period — download Excel for your GSTR-2 working papers."
         periodId="gstr2-period"

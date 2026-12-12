@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { CafeKot } from '../types/kot';
+import { CafeKotBar } from './CafeKotBar';
 
 /**
  * These tests drive the rendered bar, not an extracted helper.
@@ -73,7 +74,6 @@ function kot(overrides: Partial<CafeKot> = {}): CafeKot {
 }
 
 async function renderBar(props: { purchaseId?: string | null; disabled?: boolean } = {}) {
-  const { CafeKotBar } = await import('./CafeKotBar');
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: 0 } },
   });
