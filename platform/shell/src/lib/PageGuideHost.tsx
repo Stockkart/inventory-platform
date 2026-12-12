@@ -6,7 +6,7 @@ import {
   useActivePageGuide,
   type ActivePageGuide,
   type PageGuideStep,
-} from './pageGuides';
+} from '@inventory-platform/routing';
 
 /** Time the page gets to settle (lists load, the cursor lands) before a tour starts by itself. */
 export const PAGE_GUIDE_AUTO_START_DELAY_MS = 700;
@@ -22,6 +22,7 @@ interface RunningGuide {
   id: string;
   steps: PageGuideStep[];
   returnFocusTo: () => HTMLElement | null;
+  onClose: () => void;
 }
 
 /**
@@ -61,7 +62,12 @@ export function PageGuideHost() {
   const start = useCallback((entry: ActivePageGuide) => {
     const steps = entry.steps();
     if (steps.length === 0) return;
-    setRunning({ id: entry.id, steps, returnFocusTo: entry.returnFocusTo });
+    setRunning({
+      id: entry.id,
+      steps,
+      returnFocusTo: entry.returnFocusTo,
+      onClose: entry.onClose,
+    });
   }, []);
 
   // By itself, on the first visit.
@@ -108,6 +114,7 @@ export function PageGuideHost() {
   const close = useCallback((markSeen: boolean) => {
     const current = runningRef.current;
     setRunning(null);
+    current?.onClose();
     if (current && markSeen) void useAuthStore.getState().markGuideSeen(current.id);
   }, []);
 

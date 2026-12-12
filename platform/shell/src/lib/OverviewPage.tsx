@@ -31,6 +31,8 @@ import { useAuthStore, useNotify, useShopCapabilitiesStore } from '@inventory-pl
 import type { DashboardData } from '@inventory-platform/shell/types';
 import { dashboardApi } from '../api/dashboard.api';
 import { GetStartedCard } from './GetStartedCard';
+import { usePageGuide } from '@inventory-platform/routing';
+import { OVERVIEW_GUIDE_ID, OVERVIEW_GUIDE_STEPS, OVERVIEW_MARKS } from './overviewGuide';
 
 export function meta() {
   return [
@@ -170,6 +172,12 @@ export function OverviewPage() {
     void fetchDashboardData();
   }, [notifyError]);
 
+  usePageGuide({
+    id: OVERVIEW_GUIDE_ID,
+    steps: OVERVIEW_GUIDE_STEPS,
+    ready: !loading && !error && dashboardData !== null,
+  });
+
   // The owner's checklist sits above the numbers and stays mounted while they load, so it is
   // asked for once and still shows when the numbers fail.
   const getStarted = <GetStartedCard sellPath={sellPath} />;
@@ -214,7 +222,12 @@ export function OverviewPage() {
         Today&apos;s snapshot across products, sales, and inventory.
       </Text>
 
-      <Box display="grid" gap="md" className={shellChrome.autoGridSm}>
+      <Box
+        display="grid"
+        gap="md"
+        className={shellChrome.autoGridSm}
+        data-guide={OVERVIEW_MARKS.metrics}
+      >
         <MetricCard
           icon={Package}
           label="Total Products"
@@ -240,7 +253,7 @@ export function OverviewPage() {
       </Box>
 
       <Box display="grid" gap="md" className={shellChrome.autoGridMd}>
-        <Card>
+        <Card data-guide={OVERVIEW_MARKS.actions}>
           <CardHeader>
             <Text variant="heading4" weight="semibold">
               Quick Actions
@@ -284,7 +297,7 @@ export function OverviewPage() {
           </CardBody>
         </Card>
 
-        <Card>
+        <Card data-guide={OVERVIEW_MARKS.insights}>
           <CardHeader>
             <Text variant="heading4" weight="semibold">
               Product Insights
@@ -313,7 +326,7 @@ export function OverviewPage() {
         </Card>
       </Box>
 
-      <Card>
+      <Card data-guide={OVERVIEW_MARKS.revenue}>
         <CardHeader>
           <Text variant="heading4" weight="semibold">
             Revenue Breakdown

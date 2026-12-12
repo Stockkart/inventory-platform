@@ -104,6 +104,7 @@ import { RouteChunkPreloader } from './RouteChunkPreloader';
 import { UpdateNotice } from './UpdateNotice';
 import { PageKeyStrip } from './PageKeyStrip';
 import { PageGuideHost } from './PageGuideHost';
+import { SHELL_GUIDE_MARKS } from '@inventory-platform/routing';
 import { usePageShortcutList } from './pageShortcuts';
 
 /**
@@ -750,7 +751,10 @@ export function DashboardLayout({
             </Inline>
 
             {/* Sidebar search: typing filters the menu below in place. */}
-            <Box className={shellChrome.sidebarSearchWrap}>
+            <Box
+              className={shellChrome.sidebarSearchWrap}
+              data-guide={SHELL_GUIDE_MARKS.pageSearch}
+            >
               {sidebarOpen ? (
                 <Box className={shellChrome.sidebarSearch}>
                   <Search size={15} className={shellChrome.sidebarSearchIcon} aria-hidden />
@@ -805,7 +809,7 @@ export function DashboardLayout({
               )}
             </Box>
 
-            <Box as="nav" className={shellChrome.sidebarNav}>
+            <Box as="nav" className={shellChrome.sidebarNav} data-guide={SHELL_GUIDE_MARKS.menu}>
               {sidebarOpen && navQuery.trim() && navSearchGroups.length === 0 ? (
                 <Text variant="micro" className={shellChrome.sidebarSearchEmpty}>
                   No pages match
@@ -1033,7 +1037,7 @@ export function DashboardLayout({
               </Text>
 
               <Inline align="center" gap="none" className={shellChrome.headerActions}>
-                <Inline gap="xs" align="center">
+                <Inline gap="xs" align="center" data-guide={SHELL_GUIDE_MARKS.tools}>
                   <IconButton
                     label="Help for this page"
                     size="sm"

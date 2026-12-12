@@ -40,7 +40,12 @@ import {
   surfaceChrome,
 } from '@inventory-platform/ui-kit';
 import { ChevronRight, Minus, Plus } from 'lucide-react';
-import { useCapabilityFeatureGuard } from '@inventory-platform/routing';
+import { useCapabilityFeatureGuard, usePageGuide } from '@inventory-platform/routing';
+import {
+  CUSTOMER_RETURN_GUIDE_ID,
+  CUSTOMER_RETURN_MARKS,
+  customerReturnGuideSteps,
+} from '../lib/pageGuides';
 import {
   PaymentMethodSplit,
   PrintCreditNoteModal,
@@ -476,6 +481,18 @@ export function RefundPage() {
   const refundPaymentValidation = validatePaymentSplit(paymentMethod, paymentSplit, returnTotalNum);
   const canProcessReturn = returnTotalNum > 0 && refundPaymentValidation.ok && !isLoading;
 
+  // Tour (spec guided-tour): it opens Return History for its last step, then comes back here.
+  usePageGuide(
+    guardLoading || !enabled
+      ? null
+      : {
+          id: CUSTOMER_RETURN_GUIDE_ID,
+          ready: !isLoading,
+          steps: customerReturnGuideSteps({ showTab: setActiveTab }),
+          onClose: () => setActiveTab('process'),
+        },
+  );
+
   if (guardLoading || !enabled) {
     return null;
   }
@@ -487,7 +504,11 @@ export function RefundPage() {
 
   return (
     <Stack gap="md">
-      <Inline gap="none" className={productChrome.processTabBar}>
+      <Inline
+        gap="none"
+        className={productChrome.processTabBar}
+        data-guide={CUSTOMER_RETURN_MARKS.tabs}
+      >
         {processTabs.map((tab) => {
           const active = activeTab === tab.id;
           return (
@@ -516,7 +537,7 @@ export function RefundPage() {
         <Card>
           <CardBody>
             <Stack gap="lg">
-              <Stack gap="md">
+              <Stack gap="md" data-guide={CUSTOMER_RETURN_MARKS.search}>
                 <Text variant="heading3" weight="semibold">
                   Search purchase
                 </Text>
@@ -576,7 +597,7 @@ export function RefundPage() {
                 </Stack>
               </Stack>
 
-              <Stack gap="md">
+              <Stack gap="md" data-guide={CUSTOMER_RETURN_MARKS.sales}>
                 <Text variant="heading3" weight="semibold">
                   {hasActiveSearch ? 'Matching sales' : 'Recent sales'}
                 </Text>
@@ -700,7 +721,7 @@ export function RefundPage() {
                                     </Text>
                                   </Stack>
 
-                                  <Box overflow="auto">
+                                  <Box overflow="auto" data-guide={CUSTOMER_RETURN_MARKS.items}>
                                     <Table>
                                       <TableHead>
                                         <TableRow>
@@ -840,7 +861,11 @@ export function RefundPage() {
                                   ) : null}
 
                                   {estimatedRefund.linesWithQty > 0 ? (
-                                    <Stack gap="sm" className={productChrome.paymentSectionTop}>
+                                    <Stack
+                                      gap="sm"
+                                      className={productChrome.paymentSectionTop}
+                                      data-guide={CUSTOMER_RETURN_MARKS.refund}
+                                    >
                                       <PaymentMethodSplit
                                         context="sale"
                                         title="How are you refunding?"
@@ -876,6 +901,7 @@ export function RefundPage() {
                                     variant="solid"
                                     fullWidth
                                     disabled={!canProcessReturn}
+                                    data-guide={CUSTOMER_RETURN_MARKS.submit}
                                     onClick={() => void handleProcessRefund()}
                                   >
                                     {isLoading ? 'Processing…' : 'Process return'}
@@ -904,7 +930,7 @@ export function RefundPage() {
       ) : null}
 
       {activeTab === 'history' ? (
-        <Card>
+        <Card data-guide={CUSTOMER_RETURN_MARKS.history}>
           <CardBody>
             <RefundHistoryList refreshTrigger={refundHistoryRefreshTrigger} />
           </CardBody>

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GuidedTour, placeTourNote, type GuidedTourStep } from './GuidedTour';
+import { GuidedTour, STEP_PREPARE_WAIT_MS, placeTourNote, type GuidedTourStep } from './GuidedTour';
 
 const STEPS: GuidedTourStep[] = [
   { target: '[data-guide="one"]', title: 'First part', body: 'This is the first part.' },
@@ -306,30 +306,156 @@ describe('GuidedTour', () => {
   });
 });
 
+/** A page with two tabs; the tour's second step lives on the second tab. */
+function TabbedPage({ onFinish = () => undefined }: { onFinish?: () => void }) {
+  const [tab, setTab] = useState<'sales' | 'returns'>('sales');
+  const [open, setOpen] = useState(true);
+  const steps: GuidedTourStep[] = [
+    {
+      target: '[data-guide="sales"]',
+      title: 'Sales',
+      body: 'The sales list.',
+      prepare: () => setTab('sales'),
+    },
+    {
+      target: '[data-guide="returns"]',
+      title: 'Returns',
+      body: 'The returns list.',
+      prepare: () => setTab('returns'),
+    },
+    {
+      target: '[data-guide="nowhere"]',
+      title: 'Never appears',
+      body: 'Its part never shows.',
+      prepare: () => setTab('sales'),
+    },
+    { target: '[data-guide="tabs"]', title: 'Tabs', body: 'Switch lists here.' },
+  ];
+  return (
+    <>
+      <div data-guide="tabs">
+        <button type="button" onClick={() => setTab('sales')}>
+          Sales tab
+        </button>
+      </div>
+      {tab === 'sales' ? (
+        <div data-guide="sales">sales</div>
+      ) : (
+        <div data-guide="returns">returns</div>
+      )}
+      <p>Showing {tab}</p>
+      <GuidedTour
+        open={open}
+        steps={steps}
+        onFinish={() => {
+          onFinish();
+          setOpen(false);
+        }}
+        onSkip={() => setOpen(false)}
+      />
+    </>
+  );
+}
+
+describe('GuidedTour: steps that bring their part on screen', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('counts a prepared step before it is tried, switches the tab, then shows it', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(<TabbedPage />);
+    expect(screen.getByText('1 of 4')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Returns' })).toBeInTheDocument();
+    expect(screen.getByText('Showing returns')).toBeInTheDocument();
+    expect(screen.getByText('2 of 4')).toBeInTheDocument();
+  });
+
+  it('a step whose part never appears is dropped after the wait, and the count shrinks', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(<TabbedPage />);
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await screen.findByRole('dialog', { name: 'Returns' });
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    // still waiting: the previous step stays on show
+    expect(screen.getByRole('dialog', { name: 'Returns' })).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(STEP_PREPARE_WAIT_MS + 100);
+    });
+
+    expect(screen.getByRole('dialog', { name: 'Tabs' })).toBeInTheDocument();
+    expect(screen.getByText('3 of 3')).toBeInTheDocument();
+  });
+
+  it('Back onto a step on another tab switches back to that tab', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(<TabbedPage />);
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await screen.findByRole('dialog', { name: 'Returns' });
+
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Sales' })).toBeInTheDocument();
+    expect(screen.getByText('Showing sales')).toBeInTheDocument();
+  });
+
+  it('closing while a step waits for its part cancels the wait', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const onFinish = vi.fn();
+    render(<TabbedPage onFinish={onFinish} />);
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await screen.findByRole('dialog', { name: 'Returns' });
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+
+    await user.keyboard('{Escape}');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(STEP_PREPARE_WAIT_MS + 100);
+    });
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onFinish).not.toHaveBeenCalled();
+  });
+});
+
 describe('placeTourNote', () => {
   const viewport = { width: 1000, height: 700 };
   const note = { width: 340, height: 160 };
 
   it('goes below the part when there is room', () => {
-    expect(placeTourNote({ top: 100, left: 50, width: 200, height: 40 }, note, viewport)).toEqual({
+    expect(
+      placeTourNote({ top: 100, left: 50, width: 200, height: 40 }, note, viewport),
+    ).toMatchObject({
       top: 152,
       left: 50,
     });
   });
 
   it('goes above when there is no room below', () => {
-    expect(placeTourNote({ top: 600, left: 50, width: 200, height: 60 }, note, viewport)).toEqual({
+    expect(
+      placeTourNote({ top: 600, left: 50, width: 200, height: 60 }, note, viewport),
+    ).toMatchObject({
       top: 428,
       left: 50,
     });
   });
 
   it('goes beside a part as tall as the screen', () => {
-    expect(placeTourNote({ top: 4, left: 4, width: 300, height: 692 }, note, viewport)).toEqual({
+    expect(
+      placeTourNote({ top: 4, left: 4, width: 300, height: 692 }, note, viewport),
+    ).toMatchObject({
       top: 8,
       left: 316,
     });
-    expect(placeTourNote({ top: 4, left: 700, width: 296, height: 692 }, note, viewport)).toEqual({
+    expect(
+      placeTourNote({ top: 4, left: 700, width: 296, height: 692 }, note, viewport),
+    ).toMatchObject({
       top: 8,
       left: 348,
     });
@@ -340,9 +466,26 @@ describe('placeTourNote', () => {
     expect(placed.left).toBe(1000 - 340 - 8);
   });
 
-  it('is pinned inside the bottom corner when the part fills the screen', () => {
-    expect(placeTourNote({ top: 4, left: 4, width: 992, height: 692 }, note, viewport)).toEqual({
-      top: 700 - 160 - 8,
+  it('lights only the top of a part that fills the screen, with the note under it', () => {
+    const tall = { top: 4, left: 4, width: 992, height: 692 };
+    const placed = placeTourNote(tall, note, viewport);
+
+    expect(placed.spot).toEqual({ ...tall, height: 700 - 8 - 160 - 12 - 4 });
+    expect(placed.top).toBe(placed.spot.top + placed.spot.height + 12);
+    expect(placed.top + note.height).toBeLessThanOrEqual(700 - 8);
+    // the note keeps its 8 px margin from the screen edge
+    expect(placed.left).toBe(8);
+  });
+
+  it('keeps the part whole when it fits beside or around the note', () => {
+    const part = { top: 100, left: 50, width: 200, height: 40 };
+    expect(placeTourNote(part, note, viewport).spot).toBe(part);
+  });
+
+  it('is pinned inside the bottom corner when even a cut-short part leaves no room', () => {
+    const low = { top: 600, left: 4, width: 992, height: 96 };
+    expect(placeTourNote(low, { width: 340, height: 600 }, viewport)).toMatchObject({
+      top: 700 - 600 - 8,
       left: 1000 - 340 - 8,
     });
   });

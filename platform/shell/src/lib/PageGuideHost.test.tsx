@@ -15,7 +15,7 @@ import {
   resetPageGuidesForTests,
   usePageGuide,
   type PageGuide,
-} from './pageGuides';
+} from '@inventory-platform/routing';
 
 vi.mock('@inventory-platform/api-client', () => ({
   apiClient: {
@@ -265,6 +265,18 @@ describe('PageGuideHost: closing', () => {
 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(markGuideSeen).not.toHaveBeenCalled();
+  });
+
+  it('tells the page when the tour closes, so it can put its tabs back', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const onClose = vi.fn();
+    signIn([]);
+    renderPage({ onClose });
+    await settle();
+
+    await user.keyboard('{Escape}');
+
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('leaving the page closes the tour without saving anything', async () => {

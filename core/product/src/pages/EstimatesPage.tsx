@@ -1,4 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  SELL_ESTIMATES_GUIDE_ID,
+  SELL_ESTIMATES_GUIDE_STEPS,
+  SELL_ESTIMATES_MARKS,
+} from '../lib/pageGuides';
 import { useNavigate, useSearchParams } from 'react-router';
 import {
   Alert,
@@ -48,6 +54,11 @@ function EstimatesListPage() {
   const [filter, setFilter] = useState<FilterTab>('OPEN');
   const [estimates, setEstimates] = useState<EstimateSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  usePageGuide({
+    id: SELL_ESTIMATES_GUIDE_ID,
+    steps: SELL_ESTIMATES_GUIDE_STEPS,
+    ready: !loading,
+  });
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState('');
@@ -170,7 +181,12 @@ function EstimatesListPage() {
         title="Sell Estimate"
         description="Build quotes, lock to print, then convert REGULAR estimates to invoices."
         actions={
-          <Button type="button" variant="solid" onClick={handleNew}>
+          <Button
+            type="button"
+            variant="solid"
+            onClick={handleNew}
+            data-guide={SELL_ESTIMATES_MARKS.create}
+          >
             New estimate
           </Button>
         }
@@ -183,6 +199,7 @@ function EstimatesListPage() {
         aria-label="Estimate filters"
         overflow="auto"
         className={accountingChrome.navTabBar}
+        data-guide={SELL_ESTIMATES_MARKS.status}
       >
         <Inline gap="none">
           {tabs.map((tab) => {
@@ -203,7 +220,12 @@ function EstimatesListPage() {
         </Inline>
       </Box>
 
-      <Box flex="1" className={surfaceChrome.minW280} width="full">
+      <Box
+        flex="1"
+        className={surfaceChrome.minW280}
+        width="full"
+        data-guide={SELL_ESTIMATES_MARKS.search}
+      >
         <SearchInput
           value={searchInput}
           onChange={setSearchInput}
@@ -241,7 +263,7 @@ function EstimatesListPage() {
           }
         />
       ) : (
-        <Stack gap="lg">
+        <Stack gap="lg" data-guide={SELL_ESTIMATES_MARKS.list}>
           {estimates.map((estimate) => (
             <EstimateListCard
               key={estimate.purchaseId}

@@ -3782,14 +3782,16 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
       ) : (
         <>
           {!isEstimateMode ? (
-            <ScanSellQuotationStack
-              quotations={quotations}
-              activePurchaseId={activePurchaseId}
-              disabled={isUpdatingCart || isLoadingCart}
-              onSelect={handleSelectQuotation}
-              onNew={handleNewQuotation}
-              onCancel={handleCancelQuotation}
-            />
+            <Box data-guide={SCAN_SELL_MARKS.bills}>
+              <ScanSellQuotationStack
+                quotations={quotations}
+                activePurchaseId={activePurchaseId}
+                disabled={isUpdatingCart || isLoadingCart}
+                onSelect={handleSelectQuotation}
+                onNew={handleNewQuotation}
+                onCancel={handleCancelQuotation}
+              />
+            </Box>
           ) : null}
 
           {isCafeSell ? (
@@ -3993,7 +3995,13 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
 
                     <Box className={cartSectionBodyStyle} data-guide={SCAN_SELL_MARKS.bill}>
                       {cartItems.length > 0 ? (
-                        <Inline gap="sm" align="center" mb="md" flexShrink={0}>
+                        <Inline
+                          gap="sm"
+                          align="center"
+                          mb="md"
+                          flexShrink={0}
+                          data-guide={SCAN_SELL_MARKS.view}
+                        >
                           <ViewModeToggle
                             value={cartViewMode}
                             aria-label="Cart view mode"
@@ -4712,7 +4720,11 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                     disabled={isUpdatingCart || isLoadingCart}
                   />
 
-                  <Stack gap="xs" className={productChrome.sectionDivider}>
+                  <Stack
+                    gap="xs"
+                    className={productChrome.sectionDivider}
+                    data-guide={SCAN_SELL_MARKS.totals}
+                  >
                     {isLoadingCart ? (
                       <CenteredLoader label="Loading..." />
                     ) : (
@@ -4790,7 +4802,11 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                       cartData.revenueAfterTax != null ||
                       cartData.totalProfit != null ||
                       cartData.marginPercent != null) && (
-                      <Stack gap="xs" className={productChrome.sectionDivider}>
+                      <Stack
+                        gap="xs"
+                        className={productChrome.sectionDivider}
+                        data-guide={SCAN_SELL_MARKS.margins}
+                      >
                         <Text as="p" className={productChrome.billingAnalyticsLabel}>
                           Margins
                         </Text>

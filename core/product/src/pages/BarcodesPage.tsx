@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { usePageGuide } from '@inventory-platform/routing';
+import { BARCODES_GUIDE_ID, BARCODES_GUIDE_STEPS, BARCODES_MARKS } from '../lib/pageGuides';
 import {
   Alert,
   Badge,
@@ -54,6 +56,9 @@ export function BarcodesPage() {
   const [generateCount, setGenerateCount] = useState('10');
   const [batchId, setBatchId] = useState('');
   const [isLoadingPool, setIsLoadingPool] = useState(false);
+  // The first pool load has not run yet on the first render; wait for it before a tour starts.
+  const [poolLoadedOnce, setPoolLoadedOnce] = useState(false);
+  usePageGuide({ id: BARCODES_GUIDE_ID, steps: BARCODES_GUIDE_STEPS, ready: poolLoadedOnce });
   const [isGenerating, setIsGenerating] = useState(false);
   const [selectedCodes, setSelectedCodes] = useState<Set<string>>(new Set());
   const [printCodes, setPrintCodes] = useState<string[] | null>(null);
@@ -80,6 +85,7 @@ export function BarcodesPage() {
       notifyError(message);
     } finally {
       setIsLoadingPool(false);
+      setPoolLoadedOnce(true);
     }
   }, [notifyError, poolQuery, poolStatus]);
 
@@ -196,7 +202,7 @@ export function BarcodesPage() {
       {error ? <Alert variant="danger">{error}</Alert> : null}
 
       <Stack gap="md">
-        <Card>
+        <Card data-guide={BARCODES_MARKS.create}>
           <CardBody>
             <Stack gap="md">
               <Stack gap="xs">
@@ -255,7 +261,7 @@ export function BarcodesPage() {
           <CardBody>
             <Stack gap="md">
               <Inline gap="sm" align="end" justify="between" flexWrap>
-                <Inline gap="sm" align="end" flexWrap flex="1">
+                <Inline gap="sm" align="end" flexWrap flex="1" data-guide={BARCODES_MARKS.find}>
                   <Box style={{ minWidth: 140 }}>
                     <FormField label="Status" htmlFor="pool-status">
                       <Select
@@ -297,6 +303,7 @@ export function BarcodesPage() {
                   type="button"
                   variant="outline"
                   disabled={selectedCodes.size === 0}
+                  data-guide={BARCODES_MARKS.print}
                   leftIcon={<Icon icon={Printer} size="sm" />}
                   onClick={handlePrintSelected}
                 >
@@ -304,7 +311,7 @@ export function BarcodesPage() {
                 </Button>
               </Inline>
 
-              <Box overflow="auto">
+              <Box overflow="auto" data-guide={BARCODES_MARKS.table}>
                 <Table>
                   <TableHead>
                     <TableRow>
