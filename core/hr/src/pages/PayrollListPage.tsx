@@ -40,6 +40,8 @@ import {
 } from '../queries/hooks';
 import { PayrollStatusBadge, payrollRunPath } from '../ui/PayrollStatusBadge';
 import { PayrollCycleStatus } from '../ui/PayrollCycleStatus';
+import { usePageGuide } from '@inventory-platform/routing';
+import { HR_PAYROLL_GUIDE_ID, HR_PAYROLL_GUIDE_STEPS, HR_PAYROLL_MARKS } from '../lib/pageGuides';
 
 /**
  * Payroll months (R8.1, R8.16): pick a month and start (or open) its payroll; one run per month.
@@ -61,6 +63,16 @@ export function PayrollListPage() {
     settings.data?.currentSalaryPeriod ?? salaryPeriodOf(settings.data?.payCycleStartDay);
   const period = picked ?? currentPeriod;
   const setPeriod = (value: string) => setPicked(value);
+
+  usePageGuide(
+    canView
+      ? {
+          id: HR_PAYROLL_GUIDE_ID,
+          ready: !runs.isLoading && !settings.isLoading,
+          steps: HR_PAYROLL_GUIDE_STEPS,
+        }
+      : null,
+  );
 
   if (!canView) {
     return (
@@ -91,13 +103,14 @@ export function PayrollListPage() {
     <Stack gap="md">
       <PageHeader description="Work out pay from attendance, check it, then finalise each month." />
       <Box className={hrChrome.hrPageToolbar}>
-        <Stack gap="xs">
+        <Stack gap="xs" data-guide={HR_PAYROLL_MARKS.month}>
           <MonthPicker label="Month" value={period} onChange={setPeriod} max={currentPeriod} />
           <Text variant="caption" color="secondary">
             Salary period {formatDateRange(range.from, range.to)}
           </Text>
         </Stack>
-        <Box className={hrChrome.hrPageToolbarEnd}>
+        {/* Empty (and so left out of the tour) when there is nothing to start or open. */}
+        <Box className={hrChrome.hrPageToolbarEnd} data-guide={HR_PAYROLL_MARKS.action}>
           {existing ? (
             <Button
               type="button"
@@ -126,7 +139,7 @@ export function PayrollListPage() {
 
       {runs.error ? <Alert variant="danger">{runs.error.message}</Alert> : null}
 
-      <Card>
+      <Card data-guide={HR_PAYROLL_MARKS.months}>
         <CardBody>
           <Table aria-label="Payroll months">
             <TableHead>

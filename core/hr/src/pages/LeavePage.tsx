@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
   Alert,
@@ -40,6 +40,8 @@ import { LeaveBalancesTable } from '../ui/LeaveBalancesTable';
 import { LeaveDecisionModal } from '../ui/LeaveDecisionModal';
 import { LeaveRequestsTable } from '../ui/LeaveRequestsTable';
 import { RecordLeaveModal } from '../ui/RecordLeaveModal';
+import { usePageGuide } from '@inventory-platform/routing';
+import { HR_LEAVE_GUIDE_ID, HR_LEAVE_MARKS, hrLeaveGuideSteps } from '../lib/pageGuides';
 
 type StatusFilter = LeaveRequestStatus | 'ALL';
 
@@ -83,7 +85,7 @@ function RequestsTab() {
 
   return (
     <Stack gap="md">
-      <Box className={hrChrome.hrPageToolbar}>
+      <Box className={hrChrome.hrPageToolbar} data-guide={HR_LEAVE_MARKS.status}>
         <SegmentedControl<StatusFilter>
           aria-label="Show requests"
           options={STATUS_FILTERS}
@@ -95,7 +97,12 @@ function RequestsTab() {
         />
         {canMark ? (
           <Box className={hrChrome.hrPageToolbarEnd}>
-            <Button type="button" variant="solid" onClick={() => setRecordOpen(true)}>
+            <Button
+              type="button"
+              variant="solid"
+              onClick={() => setRecordOpen(true)}
+              data-guide={HR_LEAVE_MARKS.record}
+            >
               Record leave
             </Button>
           </Box>
@@ -104,7 +111,7 @@ function RequestsTab() {
 
       {list.error ? <Alert variant="danger">{list.error.message}</Alert> : null}
 
-      <Card>
+      <Card data-guide={HR_LEAVE_MARKS.requests}>
         <CardBody>
           <LeaveRequestsTable
             requests={list.data?.items ?? []}
@@ -155,7 +162,7 @@ function BalancesTab() {
 
   return (
     <Stack gap="md">
-      <Box className={hrChrome.hrPageToolbar}>
+      <Box className={hrChrome.hrPageToolbar} data-guide={HR_LEAVE_MARKS.year}>
         <FilterDropdown label="Leave year" value={shown} open={open} onOpenChange={setOpen}>
           <ChoiceList
             aria-label="Leave year"
@@ -184,7 +191,7 @@ function BalancesTab() {
         </Box>
       </Box>
       {balances.error ? <Alert variant="danger">{balances.error.message}</Alert> : null}
-      <Card>
+      <Card data-guide={HR_LEAVE_MARKS.balances}>
         <CardBody>
           <LeaveBalancesTable rows={balances.data ?? []} loading={balances.isLoading} />
         </CardBody>
@@ -201,6 +208,26 @@ export function LeavePage() {
   const navigate = useNavigate();
   const { can } = useHrAccess();
   const [tab, setTab] = useState('requests');
+
+  // Tour (spec guided-tour): opens each tab in turn, then puts back the one the user was on.
+  const tabBeforeTour = useRef<string | null>(null);
+  usePageGuide(
+    can('VIEW_ATTENDANCE')
+      ? {
+          id: HR_LEAVE_GUIDE_ID,
+          steps: hrLeaveGuideSteps({
+            showTab: (next) => {
+              if (tabBeforeTour.current === null) tabBeforeTour.current = tab;
+              setTab(next);
+            },
+          }),
+          onClose: () => {
+            if (tabBeforeTour.current !== null) setTab(tabBeforeTour.current);
+            tabBeforeTour.current = null;
+          },
+        }
+      : null,
+  );
 
   if (!can('VIEW_ATTENDANCE')) {
     return (
@@ -220,6 +247,7 @@ export function LeavePage() {
               type="button"
               variant="ghost"
               onClick={() => navigate(HR_SETTINGS_PROFILE_PATH)}
+              data-guide={HR_LEAVE_MARKS.types}
             >
               Manage leave types
             </Button>
@@ -229,14 +257,16 @@ export function LeavePage() {
       <Text variant="caption" color="secondary">
         Leave types and yearly quotas are set in HR settings.
       </Text>
-      <Tabs
-        value={tab}
-        onChange={setTab}
-        items={[
-          { value: 'requests', label: 'Requests', panel: <RequestsTab /> },
-          { value: 'balances', label: 'Balances', panel: <BalancesTab /> },
-        ]}
-      />
+      <Box data-guide={HR_LEAVE_MARKS.tabs}>
+        <Tabs
+          value={tab}
+          onChange={setTab}
+          items={[
+            { value: 'requests', label: 'Requests', panel: <RequestsTab /> },
+            { value: 'balances', label: 'Balances', panel: <BalancesTab /> },
+          ]}
+        />
+      </Box>
     </Stack>
   );
 }

@@ -53,6 +53,8 @@ import { paymentText } from '../ui/EmployeeProfileTab';
 import { LeaveBalancesTable } from '../ui/LeaveBalancesTable';
 import { LeaveRequestsTable } from '../ui/LeaveRequestsTable';
 import { MyPairingCard } from '../ui/MyPairingCard';
+import { usePageGuide } from '@inventory-platform/routing';
+import { HR_ME_GUIDE_ID, HR_ME_GUIDE_STEPS, HR_ME_MARKS } from '../lib/pageGuides';
 
 /** Months a request touches (YYYY-MM), first and last. */
 function monthsOf(r: LeaveRequestResponse): string[] {
@@ -271,6 +273,16 @@ export function MyHrPage() {
   // A month with a payslip has finalised payroll, so its attendance and leave are locked.
   const lockedMonths = new Set((payslips.data ?? []).map((p) => p.period));
 
+  usePageGuide(
+    linked
+      ? {
+          id: HR_ME_GUIDE_ID,
+          ready: accessLoaded && !profile.isLoading && !payslips.isLoading,
+          steps: HR_ME_GUIDE_STEPS,
+        }
+      : null,
+  );
+
   if (!accessLoaded) return <CenteredLoader label="Loading…" />;
   if (!linked) {
     return (
@@ -288,10 +300,12 @@ export function MyHrPage() {
     <Stack gap="lg">
       <PageHeader description="Your own attendance, leave and payslips." />
       {/* Own Attendance app pairing (R2.13); the card renders only for a linked employee. */}
-      <MyPairingCard />
+      <Box data-guide={HR_ME_MARKS.pairing}>
+        <MyPairingCard />
+      </Box>
       {profile.error ? <Alert variant="danger">{profile.error.message}</Alert> : null}
       {me ? (
-        <Card>
+        <Card data-guide={HR_ME_MARKS.profile}>
           <CardBody>
             <Stack gap="xs">
               <Text variant="heading4" as="h2">
@@ -306,17 +320,17 @@ export function MyHrPage() {
           </CardBody>
         </Card>
       ) : null}
-      <Card>
+      <Card data-guide={HR_ME_MARKS.attendance}>
         <CardBody>
           <AttendanceSection />
         </CardBody>
       </Card>
-      <Card>
+      <Card data-guide={HR_ME_MARKS.leave}>
         <CardBody>
           <LeaveSection lockedMonths={lockedMonths} />
         </CardBody>
       </Card>
-      <Card>
+      <Card data-guide={HR_ME_MARKS.payslips}>
         <CardBody>
           <PayslipsSection
             payslips={payslips.data ?? []}

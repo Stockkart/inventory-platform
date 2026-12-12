@@ -18,6 +18,12 @@ import { AdvancesTable } from '../ui/AdvancesTable';
 import { CancelAdvanceModal } from '../ui/CancelAdvanceModal';
 import { EmployeePicker, type EmployeePickerOption } from '../ui/EmployeePicker';
 import { GiveAdvanceModal } from '../ui/GiveAdvanceModal';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  HR_ADVANCES_GUIDE_ID,
+  HR_ADVANCES_GUIDE_STEPS,
+  HR_ADVANCES_MARKS,
+} from '../lib/pageGuides';
 
 /**
  * Advances (R7.1, R7.2, R7.5): money given to staff ahead of salary, recovered a fixed amount a
@@ -53,6 +59,16 @@ export function AdvancesPage() {
     [employees.data],
   );
 
+  usePageGuide(
+    allowed
+      ? {
+          id: HR_ADVANCES_GUIDE_ID,
+          ready: !advances.isLoading && !employees.isLoading,
+          steps: HR_ADVANCES_GUIDE_STEPS,
+        }
+      : null,
+  );
+
   if (!allowed) {
     return (
       <Stack gap="md">
@@ -67,7 +83,12 @@ export function AdvancesPage() {
         description="Money given to staff ahead of salary."
         actions={
           <>
-            <Button type="button" variant="solid" onClick={() => setGiveOpen(true)}>
+            <Button
+              type="button"
+              variant="solid"
+              onClick={() => setGiveOpen(true)}
+              data-guide={HR_ADVANCES_MARKS.give}
+            >
               Give advance
             </Button>
           </>
@@ -78,7 +99,7 @@ export function AdvancesPage() {
         advance is repaid.
       </Text>
 
-      <Box className={hrChrome.hrPageToolbar}>
+      <Box className={hrChrome.hrPageToolbar} data-guide={HR_ADVANCES_MARKS.filter}>
         <EmployeePicker value={employeeId} employees={allOptions} onChange={setEmployeeId} />
         {employeeId ? (
           <Button type="button" variant="ghost" size="sm" onClick={() => setEmployeeId('')}>
@@ -90,7 +111,7 @@ export function AdvancesPage() {
       {advances.error ? <Alert variant="danger">{advances.error.message}</Alert> : null}
       {employees.error ? <Alert variant="danger">{employees.error.message}</Alert> : null}
 
-      <Card>
+      <Card data-guide={HR_ADVANCES_MARKS.list}>
         <CardBody>
           <AdvancesTable
             advances={advances.data ?? []}

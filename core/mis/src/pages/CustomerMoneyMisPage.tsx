@@ -213,17 +213,25 @@ export function CustomerMoneyMisPage() {
 
   // Tour (spec guided-tour): opens each tab in turn, then puts back the one the user was on.
   const tabBeforeTour = useRef<CustomerMisTabId | null>(null);
+  // The open tab as of the last render (the tour reads its steps once). Setting the same tab
+  // again is a navigation, after which scroll restoration undoes the tour's scroll.
+  const tabNow = useRef(tab);
+  useEffect(() => {
+    tabNow.current = tab;
+  });
   usePageGuide({
     id: MIS_CUSTOMER_MONEY_GUIDE_ID,
     ready: tab === 'sales' ? !salesLoading && salesData !== null : !moneyLoading,
     steps: misCustomerMoneyGuideSteps({
       showTab: (next) => {
-        if (tabBeforeTour.current === null) tabBeforeTour.current = tab;
-        setTab(next);
+        if (tabBeforeTour.current === null) tabBeforeTour.current = tabNow.current;
+        if (next !== tabNow.current) setTab(next);
       },
     }),
     onClose: () => {
-      if (tabBeforeTour.current !== null) setTab(tabBeforeTour.current);
+      if (tabBeforeTour.current !== null && tabBeforeTour.current !== tabNow.current) {
+        setTab(tabBeforeTour.current);
+      }
       tabBeforeTour.current = null;
     },
   });

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import {
   Alert,
@@ -18,6 +19,8 @@ import { HrSettingsForm } from './HrSettingsForm';
 import { SalaryStructureCard } from './SalaryStructureCard';
 import { StatutoryCard } from './StatutoryCard';
 import { LeaveTypesCard } from './LeaveTypesCard';
+import { usePageGuide } from '@inventory-platform/routing';
+import { HR_SETTINGS_GUIDE_ID, HR_SETTINGS_MARKS, hrSettingsGuideSteps } from '../lib/pageGuides';
 
 /** The tabs of HR settings, in order; the URL keeps the open one (`?hrSection=`). */
 export const HR_SETTINGS_SECTIONS = ['attendance', 'leave', 'payroll', 'roles'] as const;
@@ -30,8 +33,11 @@ const SECTION_PARAM = 'hrSection';
  * Split into tabs so each area is one short page: Attendance (days and hours, how attendance is
  * captured, holidays), Leave (leave year, leave types), Payroll (pay rules, salary structure, PF /
  * ESI / professional tax) and, for the owner, Roles.
+ *
+ * `guide` (HR → Settings only): marks its parts and declares the page tour. The Profile → HR tab
+ * renders it without, so the Profile tour stays the only tour there.
  */
-export function HrSettingsSection() {
+export function HrSettingsSection({ guide = false }: { guide?: boolean } = {}) {
   const { can, isOwner, accessLoaded, hrEnabled } = useHrAccess();
   const readOnly = !can('MANAGE_SETTINGS');
   // `hr` is null when the member's HR switch is off: the server answers 403 for every settings
@@ -55,6 +61,37 @@ export function HrSettingsSection() {
       },
       { replace: true },
     );
+
+  // Tour: opens each tab in turn, then puts back the one the user was on.
+  const tabBeforeTour = useRef<HrSettingsSectionId | null>(null);
+  // The open tab as of the last render. The tour reads its steps once, so they cannot see
+  // `section` change; and setting the same ?hrSection= again is a navigation, after which the
+  // router's scroll restoration undoes the tour's scroll to the part.
+  const sectionNow = useRef(section);
+  useEffect(() => {
+    sectionNow.current = section;
+  });
+  usePageGuide(
+    guide && enabled
+      ? {
+          id: HR_SETTINGS_GUIDE_ID,
+          ready: accessLoaded && !settings.isLoading && settings.data != null,
+          steps: hrSettingsGuideSteps({
+            showTab: (next) => {
+              if (tabBeforeTour.current === null) tabBeforeTour.current = sectionNow.current;
+              if (next !== sectionNow.current) choose(next);
+            },
+          }),
+          onClose: () => {
+            if (tabBeforeTour.current !== null && tabBeforeTour.current !== sectionNow.current) {
+              choose(tabBeforeTour.current);
+            }
+            tabBeforeTour.current = null;
+          },
+        }
+      : null,
+  );
+  const mark = (name: string) => (guide ? name : undefined);
 
   return (
     <Box className={hrChrome.hrSettingsSection}>
@@ -91,55 +128,85 @@ export function HrSettingsSection() {
                   These are the starting values. Check each tab and save it to begin using HR.
                 </Alert>
               ) : null}
-              <Tabs
-                value={section}
-                onChange={choose}
-                items={[
-                  {
-                    value: 'attendance',
-                    label: 'Attendance',
-                    panel: (
-                      <Stack gap="md">
-                        <HrSettingsForm
-                          settings={settings.data}
-                          readOnly={readOnly}
-                          part="attendance"
-                        />
-                        <AttendanceCaptureCard settings={settings.data} readOnly={readOnly} />
-                        <HolidaysCard readOnly={readOnly} />
-                      </Stack>
-                    ),
-                  },
-                  {
-                    value: 'leave',
-                    label: 'Leave',
-                    panel: (
-                      <Stack gap="md">
-                        <HrSettingsForm settings={settings.data} readOnly={readOnly} part="leave" />
-                        <LeaveTypesCard readOnly={readOnly} />
-                      </Stack>
-                    ),
-                  },
-                  {
-                    value: 'payroll',
-                    label: 'Payroll',
-                    panel: (
-                      <Stack gap="md">
-                        <HrSettingsForm
-                          settings={settings.data}
-                          readOnly={readOnly}
-                          part="payroll"
-                        />
-                        <SalaryStructureCard settings={settings.data} readOnly={readOnly} />
-                        <StatutoryCard settings={settings.data} readOnly={readOnly} />
-                      </Stack>
-                    ),
-                  },
-                  ...(isOwner
-                    ? [{ value: 'roles', label: 'Roles', panel: <HrRolePermissionsCard /> }]
-                    : []),
-                ]}
-              />
+              <Box data-guide={mark(HR_SETTINGS_MARKS.tabs)}>
+                <Tabs
+                  value={section}
+                  onChange={choose}
+                  items={[
+                    {
+                      value: 'attendance',
+                      label: 'Attendance',
+                      panel: (
+                        <Stack gap="md">
+                          <Box data-guide={mark(HR_SETTINGS_MARKS.hours)}>
+                            <HrSettingsForm
+                              settings={settings.data}
+                              readOnly={readOnly}
+                              part="attendance"
+                            />
+                          </Box>
+                          <Box data-guide={mark(HR_SETTINGS_MARKS.capture)}>
+                            <AttendanceCaptureCard settings={settings.data} readOnly={readOnly} />
+                          </Box>
+                          <Box data-guide={mark(HR_SETTINGS_MARKS.holidays)}>
+                            <HolidaysCard readOnly={readOnly} />
+                          </Box>
+                        </Stack>
+                      ),
+                    },
+                    {
+                      value: 'leave',
+                      label: 'Leave',
+                      panel: (
+                        <Stack gap="md">
+                          <Box data-guide={mark(HR_SETTINGS_MARKS.leaveYear)}>
+                            <HrSettingsForm
+                              settings={settings.data}
+                              readOnly={readOnly}
+                              part="leave"
+                            />
+                          </Box>
+                          <Box data-guide={mark(HR_SETTINGS_MARKS.leaveTypes)}>
+                            <LeaveTypesCard readOnly={readOnly} />
+                          </Box>
+                        </Stack>
+                      ),
+                    },
+                    {
+                      value: 'payroll',
+                      label: 'Payroll',
+                      panel: (
+                        <Stack gap="md">
+                          <Box data-guide={mark(HR_SETTINGS_MARKS.pay)}>
+                            <HrSettingsForm
+                              settings={settings.data}
+                              readOnly={readOnly}
+                              part="payroll"
+                            />
+                          </Box>
+                          <Stack gap="md" data-guide={mark(HR_SETTINGS_MARKS.deductions)}>
+                            <SalaryStructureCard settings={settings.data} readOnly={readOnly} />
+                            <StatutoryCard settings={settings.data} readOnly={readOnly} />
+                          </Stack>
+                        </Stack>
+                      ),
+                    },
+                    ...(isOwner
+                      ? [
+                          {
+                            value: 'roles',
+                            label: 'Roles',
+                            panel: (
+                              <Box data-guide={mark(HR_SETTINGS_MARKS.roles)}>
+                                <HrRolePermissionsCard />
+                              </Box>
+                            ),
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
+              </Box>
             </>
           ) : null}
         </>

@@ -42,6 +42,12 @@ import { AttendanceDailyRow } from '../ui/AttendanceDailyRow';
 import { MarkReasonModal } from '../ui/MarkReasonModal';
 import { RecordLeaveModal } from '../ui/RecordLeaveModal';
 import { RegisterFilterBar } from '../ui/RegisterFilterBar';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  HR_ATTENDANCE_GUIDE_ID,
+  HR_ATTENDANCE_GUIDE_STEPS,
+  HR_ATTENDANCE_MARKS,
+} from '../lib/pageGuides';
 
 export const ATTENDANCE_DAILY_PATH = '/dashboard/hr/attendance';
 export const ATTENDANCE_MONTH_PATH = '/dashboard/hr/attendance/month';
@@ -182,6 +188,18 @@ export function AttendanceDailyPage() {
     }
   };
 
+  // Never starts by itself over unsaved marks.
+  usePageGuide(
+    canView
+      ? {
+          id: HR_ATTENDANCE_GUIDE_ID,
+          ready: !daily.isLoading,
+          steps: HR_ATTENDANCE_GUIDE_STEPS,
+          canAutoStart: () => !dirty,
+        }
+      : null,
+  );
+
   if (!canView) {
     return (
       <Stack gap="md">
@@ -195,15 +213,22 @@ export function AttendanceDailyPage() {
       <PageHeader description="Mark who came in today. Changes are saved together." />
 
       <Box className={hrChrome.hrPageToolbar}>
-        <DateStepper
-          value={date}
-          onChange={changeDate}
-          max={today}
-          today={today}
-          label="Attendance date"
-        />
+        <Box data-guide={HR_ATTENDANCE_MARKS.date}>
+          <DateStepper
+            value={date}
+            onChange={changeDate}
+            max={today}
+            today={today}
+            label="Attendance date"
+          />
+        </Box>
         <Box className={hrChrome.hrPageToolbarEnd}>
-          <Button type="button" variant="outline" onClick={() => navigate(ATTENDANCE_MONTH_PATH)}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => navigate(ATTENDANCE_MONTH_PATH)}
+            data-guide={HR_ATTENDANCE_MARKS.month}
+          >
             Month register
           </Button>
           {editable ? (
@@ -211,6 +236,7 @@ export function AttendanceDailyPage() {
               type="button"
               variant="outline"
               onClick={handleMarkAll}
+              data-guide={HR_ATTENDANCE_MARKS.markAll}
               loading={markAll.isPending}
               // Saving first keeps unsaved edits from being overtaken by the bulk mark.
               disabled={unmarked === 0 || dirty || markAll.isPending}
@@ -222,12 +248,14 @@ export function AttendanceDailyPage() {
       </Box>
 
       {rows.length > 0 ? (
-        <RegisterFilterBar
-          filters={filters}
-          onChange={setFilters}
-          showFlagged
-          shown={{ matched: shownRows.length, total: rows.length }}
-        />
+        <Box data-guide={HR_ATTENDANCE_MARKS.filters}>
+          <RegisterFilterBar
+            filters={filters}
+            onChange={setFilters}
+            showFlagged
+            shown={{ matched: shownRows.length, total: rows.length }}
+          />
+        </Box>
       ) : null}
 
       {locked ? (
@@ -258,7 +286,7 @@ export function AttendanceDailyPage() {
           }
         />
       ) : rows.length > 0 ? (
-        <Card>
+        <Card data-guide={HR_ATTENDANCE_MARKS.register}>
           <CardBody>
             <Stack gap="xs">
               <Text
@@ -302,7 +330,7 @@ export function AttendanceDailyPage() {
       ) : null}
 
       {editable && rows.length > 0 ? (
-        <Box className={hrChrome.hrPageToolbar}>
+        <Box className={hrChrome.hrPageToolbar} data-guide={HR_ATTENDANCE_MARKS.save}>
           <Box className={hrChrome.hrPageToolbarEnd}>
             <Button
               type="button"

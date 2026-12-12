@@ -49,6 +49,8 @@ import {
   useSendNoticeMutation,
   useWithdrawNoticeMutation,
 } from '../queries/hooks';
+import { usePageGuide } from '@inventory-platform/routing';
+import { HR_NOTICES_GUIDE_ID, HR_NOTICES_GUIDE_STEPS, HR_NOTICES_MARKS } from '../lib/pageGuides';
 
 const AUDIENCES: { value: NoticeAudience; label: string }[] = [
   { value: 'EVERYONE', label: NOTICE_AUDIENCE_LABELS.EVERYONE },
@@ -77,6 +79,12 @@ export function NoticesPage() {
 
   const list = useNoticesQuery({ page, size }, canSend);
 
+  usePageGuide(
+    canSend
+      ? { id: HR_NOTICES_GUIDE_ID, ready: !list.isLoading, steps: HR_NOTICES_GUIDE_STEPS }
+      : null,
+  );
+
   if (!canSend) {
     return (
       <Stack gap="md">
@@ -93,7 +101,12 @@ export function NoticesPage() {
       <PageHeader description="Tell your staff something. They read it in the Stockkart Team app." />
       <Box className={hrChrome.hrPageToolbar}>
         <Box className={hrChrome.hrPageToolbarEnd}>
-          <Button type="button" variant="solid" onClick={() => setComposing(true)}>
+          <Button
+            type="button"
+            variant="solid"
+            onClick={() => setComposing(true)}
+            data-guide={HR_NOTICES_MARKS.create}
+          >
             New notice
           </Button>
         </Box>
@@ -101,7 +114,7 @@ export function NoticesPage() {
 
       {list.error ? <Alert variant="danger">{list.error.message}</Alert> : null}
 
-      <Card>
+      <Card data-guide={HR_NOTICES_MARKS.list}>
         <CardBody>
           <Table aria-label="Notices">
             <TableHead>
@@ -120,7 +133,7 @@ export function NoticesPage() {
               ) : rows.length === 0 ? (
                 <TableEmptyRow colSpan={6} message="No notices sent yet" />
               ) : (
-                rows.map((n) => (
+                rows.map((n, i) => (
                   <TableRow key={n.id}>
                     <TableCell>
                       <Stack gap="xs">
@@ -156,6 +169,7 @@ export function NoticesPage() {
                         size="sm"
                         variant="ghost"
                         aria-label={`Open ${n.title}`}
+                        data-guide={i === 0 ? HR_NOTICES_MARKS.details : undefined}
                         onClick={() => setOpenId(n.id)}
                       >
                         Details
