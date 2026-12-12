@@ -33,6 +33,12 @@ import {
   formatJournalStatus,
   formatMoney,
 } from '../model/format';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  ACCOUNTING_JOURNAL_GUIDE_ID,
+  ACCOUNTING_JOURNAL_GUIDE_STEPS,
+  ACCOUNTING_JOURNAL_MARKS,
+} from '../lib/pageGuides';
 
 const SOURCE_OPTIONS: readonly SelectOptionDef[] = [
   { value: '', label: 'All sources' },
@@ -80,6 +86,12 @@ export function JournalEntriesPage() {
 
   const entries = useMemo<JournalEntryResponse[]>(() => data?.entries ?? [], [data]);
 
+  usePageGuide({
+    id: ACCOUNTING_JOURNAL_GUIDE_ID,
+    ready: !isLoading,
+    steps: ACCOUNTING_JOURNAL_GUIDE_STEPS,
+  });
+
   return (
     <Stack gap="md">
       <Stack gap="md">
@@ -87,12 +99,16 @@ export function JournalEntriesPage() {
         <PageHeader
           description="Every business event creates a balanced journal entry. Filter, drill in, or post a manual entry."
           actions={
-            <Button variant="solid" onClick={() => navigate('/dashboard/accounting/journal/new')}>
+            <Button
+              variant="solid"
+              onClick={() => navigate('/dashboard/accounting/journal/new')}
+              data-guide={ACCOUNTING_JOURNAL_MARKS.manualEntry}
+            >
               Manual entry
             </Button>
           }
         />
-        <Inline gap="sm">
+        <Inline gap="sm" data-guide={ACCOUNTING_JOURNAL_MARKS.filters}>
           <Inline gap="sm" align="center">
             <Text variant="label" color="secondary">
               Source
@@ -152,7 +168,7 @@ export function JournalEntriesPage() {
         </Inline>
       </Stack>
 
-      <Card>
+      <Card data-guide={ACCOUNTING_JOURNAL_MARKS.list}>
         <CardBody>
           <Table className={accountingChrome.recentEntriesTable}>
             <TableHead>

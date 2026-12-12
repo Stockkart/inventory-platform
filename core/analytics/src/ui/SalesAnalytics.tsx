@@ -20,6 +20,7 @@ import { TopProductsChart } from './TopProductsChart';
 import { SalesByGroupChart } from './SalesByGroupChart';
 import { SalesByGroupPieChart } from './SalesByGroupPieChart';
 import { ComparisonMetrics } from './ComparisonMetrics';
+import { ANALYTICS_MARKS } from '../lib/analyticsGuide';
 
 const GROUP_BY_OPTIONS = [
   { value: '', label: 'None' },
@@ -111,7 +112,7 @@ export function SalesAnalytics() {
 
   return (
     <Stack gap="md">
-      <Box className={chartChrome.filterCard}>
+      <Box className={chartChrome.filterCard} data-guide={ANALYTICS_MARKS.filters}>
         <Box className={chartChrome.filterBody}>
           <Box className={chartChrome.filterGrid}>
             <FormField label="Start Date" htmlFor="startDate">
