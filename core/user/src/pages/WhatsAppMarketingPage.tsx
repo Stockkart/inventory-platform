@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { usePageGuide } from '@inventory-platform/routing';
+import { WHATSAPP_GUIDE_ID, WHATSAPP_GUIDE_STEPS, WHATSAPP_MARKS } from '../lib/pageGuides';
 import { customersApi } from '@inventory-platform/user/customers';
 import {
   Alert,
@@ -162,12 +164,19 @@ export function WhatsAppMarketingPage() {
   const selectedTemplate = templates.find((t) => t.id === selectedTemplateId);
   const hasPhone = (c: CustomerResponse) => c.phone && c.phone.trim().length > 0;
 
+  // Tour (spec guided-tour): never over the new-template form.
+  usePageGuide({
+    id: WHATSAPP_GUIDE_ID,
+    steps: WHATSAPP_GUIDE_STEPS,
+    canAutoStart: () => !createModalOpen,
+  });
+
   return (
     <Stack gap="md" width="full" maxWidth="xl" mx="auto">
       <PageHeader description="Select a template and customers to send WhatsApp messages" />
 
       <Grid columns={2} gap="md" width="full">
-        <Card>
+        <Card data-guide={WHATSAPP_MARKS.template}>
           <CardBody>
             <Stack gap="md">
               <Text variant="title" weight="semibold">
@@ -207,6 +216,7 @@ export function WhatsAppMarketingPage() {
                 type="button"
                 variant="solid"
                 fullWidth
+                data-guide={WHATSAPP_MARKS.send}
                 onClick={handleSendPreview}
                 disabled={selectedCustomerIds.size === 0}
                 title={
@@ -222,7 +232,7 @@ export function WhatsAppMarketingPage() {
           </CardBody>
         </Card>
 
-        <Card>
+        <Card data-guide={WHATSAPP_MARKS.recipients}>
           <CardBody>
             <Stack gap="md">
               <Text variant="title" weight="semibold">

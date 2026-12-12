@@ -1,4 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  PLAN_PAYMENT_GUIDE_ID,
+  PLAN_PAYMENT_GUIDE_STEPS,
+  PLAN_PAYMENT_MARKS,
+} from '../lib/pageGuides';
 import { useNavigate, useSearchParams } from 'react-router';
 import {
   Alert,
@@ -395,6 +401,7 @@ export function PlanPaymentPage() {
         type="button"
         variant="solid"
         onClick={() => void handlePay()}
+        data-guide={PLAN_PAYMENT_MARKS.pay}
         disabled={payDisabled({
           paying,
           priced,
@@ -466,6 +473,12 @@ export function PlanPaymentPage() {
     intentState.kind !== 'planNotEligible' &&
     intentState.kind !== 'loading';
 
+  usePageGuide({
+    id: PLAN_PAYMENT_GUIDE_ID,
+    steps: PLAN_PAYMENT_GUIDE_STEPS,
+    ready: !transactionsLoading,
+  });
+
   if (transactionsLoading && transactions.length === 0) {
     return (
       <Stack gap="md" width="full" maxWidth="xl" mx="auto">
@@ -475,7 +488,12 @@ export function PlanPaymentPage() {
   }
 
   const checkoutAside = (
-    <Box as="aside" className={surfaceChrome.planCheckoutAside} aria-label="Order summary">
+    <Box
+      as="aside"
+      className={surfaceChrome.planCheckoutAside}
+      aria-label="Order summary"
+      data-guide={PLAN_PAYMENT_MARKS.summary}
+    >
       {priced ? cartSummary : null}
       {payAction}
     </Box>
@@ -489,7 +507,7 @@ export function PlanPaymentPage() {
         {selectedPlan ? (
           <Box className={surfaceChrome.planCheckout}>
             <Box className={surfaceChrome.planCheckoutMain}>
-              <Box className={surfaceChrome.planStatusSummary}>
+              <Box className={surfaceChrome.planStatusSummary} data-guide={PLAN_PAYMENT_MARKS.plan}>
                 <Box className={surfaceChrome.planStatusSummaryMain}>
                   <Text className={surfaceChrome.planStatusEyebrow}>Selected plan</Text>
                   <Text as="h2" className={surfaceChrome.planStatusName}>
@@ -522,7 +540,12 @@ export function PlanPaymentPage() {
                 </Box>
               </Box>
               {planCode ? (
-                <Box className={surfaceChrome.planCheckoutPanel}>{cartOptions}</Box>
+                <Box
+                  className={surfaceChrome.planCheckoutPanel}
+                  data-guide={PLAN_PAYMENT_MARKS.extras}
+                >
+                  {cartOptions}
+                </Box>
               ) : null}
             </Box>
             {checkoutAside}
@@ -569,7 +592,7 @@ export function PlanPaymentPage() {
           </Card>
         ) : null}
 
-        <Card>
+        <Card data-guide={PLAN_PAYMENT_MARKS.past}>
           <CardBody>
             <Stack gap="md">
               <Text variant="heading3" weight="semibold">
