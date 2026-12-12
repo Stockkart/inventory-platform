@@ -32,6 +32,12 @@ import {
   useShopAccessStore,
 } from '@inventory-platform/session';
 import { IngredientSearchCard } from './IngredientSearchCard';
+import { usePageGuide } from '@inventory-platform/routing';
+import {
+  CAFE_INGREDIENTS_GUIDE_ID,
+  CAFE_INGREDIENTS_GUIDE_STEPS,
+  CAFE_INGREDIENTS_MARKS,
+} from '../lib/pageGuides';
 
 export function meta() {
   return [
@@ -56,6 +62,8 @@ function sellPrice(item: InventoryItem): number {
 export function ManualStockPage() {
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  /** The first list has come back (isLoading starts false, before the first fetch). */
+  const [loadedOnce, setLoadedOnce] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchPage, setSearchPage] = useState(0);
@@ -110,6 +118,7 @@ export function ManualStockPage() {
       setInventory([]);
     } finally {
       setIsLoading(false);
+      setLoadedOnce(true);
     }
   };
 
@@ -217,11 +226,19 @@ export function ManualStockPage() {
     }
   };
 
+  // Not while a record is open.
+  usePageGuide({
+    id: CAFE_INGREDIENTS_GUIDE_ID,
+    ready: loadedOnce && !isLoading,
+    steps: CAFE_INGREDIENTS_GUIDE_STEPS,
+    canAutoStart: () => selectedItem === null,
+  });
+
   return (
     <Stack gap="md">
       <PageHeader description="Search ingredients by name or barcode" />
 
-      <Box className={surfaceChrome.searchFilterBar}>
+      <Box className={surfaceChrome.searchFilterBar} data-guide={CAFE_INGREDIENTS_MARKS.search}>
         <Box className={surfaceChrome.searchFilterGrow}>
           <SearchInput
             grow
@@ -253,7 +270,7 @@ export function ManualStockPage() {
         ) : null}
       </Box>
 
-      <Text variant="caption" color="secondary">
+      <Text variant="caption" color="secondary" data-guide={CAFE_INGREDIENTS_MARKS.links}>
         Register stock via <Link to="/dashboard/product-entry">Ingredient Registration</Link>
         {' · '}
         Review <Link to="/dashboard/stock-corrections">correction history</Link>
@@ -261,7 +278,7 @@ export function ManualStockPage() {
 
       {error ? <Alert variant="danger">{error}</Alert> : null}
 
-      <Card>
+      <Card data-guide={CAFE_INGREDIENTS_MARKS.results}>
         <CardBody>
           <Stack gap="md">
             <Text variant="caption" color="secondary">
@@ -286,7 +303,7 @@ export function ManualStockPage() {
             ) : (
               <>
                 <Box display="grid" gap="lg" width="full" className={surfaceChrome.autoGrid280}>
-                  {inventory.map((item) => {
+                  {inventory.map((item, i) => {
                     const itemId = resolveInventoryDocumentId(item);
                     return (
                       <IngredientSearchCard
@@ -298,6 +315,7 @@ export function ManualStockPage() {
                         isAddingToCart={addingToCartId === itemId}
                         onViewDetails={(row) => void openIngredientDetails(row)}
                         onAddToCart={(row) => void handleAddToCart(row)}
+                        guideMark={i === 0 ? CAFE_INGREDIENTS_MARKS.actions : undefined}
                       />
                     );
                   })}

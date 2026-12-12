@@ -36,6 +36,8 @@ import {
 } from '@inventory-platform/ui-kit';
 import { useNotify } from '@inventory-platform/session';
 import { HsnCheckHint } from '../ui/HsnCheckHint';
+import { usePageGuide } from '@inventory-platform/routing';
+import { IMPORT_GUIDE_ID, IMPORT_GUIDE_STEPS, IMPORT_MARKS } from '../lib/pageGuides';
 
 const BILLING_MODE_OPTIONS: readonly SelectOptionDef[] = [
   { value: 'REGULAR', label: 'REGULAR' },
@@ -279,11 +281,19 @@ export function ImportPage() {
     (importTablePage + 1) * importTablePageSize,
   );
 
+  // Never starts by itself once a file is chosen, being read, or its rows are on screen.
+  usePageGuide({
+    id: IMPORT_GUIDE_ID,
+    steps: IMPORT_GUIDE_STEPS,
+    canAutoStart: () =>
+      !selectedFile && !isUploading && !isLoading && importTableItems.length === 0,
+  });
+
   return (
     <Stack gap="md">
       <PageHeader description="Upload your stock snapshot Excel file, review and import items" />
 
-      <Card>
+      <Card data-guide={IMPORT_MARKS.picker}>
         <CardBody>
           <Stack gap="md">
             <Input
@@ -326,7 +336,7 @@ export function ImportPage() {
               ) : null}
             </Inline>
             {selectedFile && !isUploading ? (
-              <Inline gap="sm">
+              <Inline gap="sm" data-guide={IMPORT_MARKS.parse}>
                 <Button type="button" variant="solid" onClick={handleParseSheet}>
                   Parse Sheet
                 </Button>
@@ -341,7 +351,7 @@ export function ImportPage() {
 
       {importTableItems.length > 0 ? (
         <Stack gap="md">
-          <Card>
+          <Card data-guide={IMPORT_MARKS.review}>
             <CardHeader>
               <Inline justify="between" align="center" flexWrap gap="sm" width="full">
                 <Text variant="heading3" weight="semibold">
@@ -480,7 +490,7 @@ export function ImportPage() {
             </CardBody>
           </Card>
 
-          <Card>
+          <Card data-guide={IMPORT_MARKS.vendor}>
             <CardBody>
               <Stack gap="md">
                 <Text variant="heading3" weight="semibold">
@@ -550,7 +560,7 @@ export function ImportPage() {
             </CardBody>
           </Card>
 
-          <Inline gap="sm" justify="end">
+          <Inline gap="sm" justify="end" data-guide={IMPORT_MARKS.submit}>
             <Button type="button" variant="outline" onClick={() => navigate('/dashboard')}>
               Cancel
             </Button>
