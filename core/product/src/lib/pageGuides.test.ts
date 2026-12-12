@@ -162,6 +162,16 @@ const TOURS: Tour[] = [
     page: '../pages/VendorInvoicesPage.tsx',
   },
   {
+    name: 'Cafe estimate',
+    id: guides.CAFE_ESTIMATE_GUIDE_ID,
+    idName: 'CAFE_ESTIMATE_GUIDE_ID',
+    marks: guides.CAFE_ESTIMATE_MARKS,
+    marksName: 'CAFE_ESTIMATE_MARKS',
+    steps: guides.cafeEstimateGuideSteps({ showPane: noop }),
+    page: '../pages/ScanSellPage.tsx',
+    shared: [...guides.CAFE_ESTIMATE_SHARED_MARKS],
+  },
+  {
     name: 'Import',
     id: guides.IMPORT_GUIDE_ID,
     idName: 'IMPORT_GUIDE_ID',
@@ -205,7 +215,9 @@ describe.each(TOURS)('$name tour', ({ id, idName, marks, marksName, steps, page,
     const own = Object.values(marks).map((m) => `[data-guide="${m}"]`);
     const allowed = new Set([...own, ...shared.map((m) => `[data-guide="${m}"]`)]);
     const targets = steps.map((s) => s.target);
-    for (const target of targets) expect(allowed.has(target), target).toBe(true);
+    // A part inside an own mark (`<mark> ul`) counts as that mark's.
+    const inOwn = (target: string) => own.some((m) => target.startsWith(`${m} `));
+    for (const target of targets) expect(allowed.has(target) || inOwn(target), target).toBe(true);
     expect(new Set(targets).size).toBe(targets.length);
     for (const target of own) expect(targets, target).toContain(target);
   });
@@ -235,19 +247,43 @@ describe('Cafe Sell tour', () => {
     expect(guides.CAFE_SELL_GUIDE_ID).not.toBe(guides.SCAN_SELL_GUIDE_ID);
     expect(page).toContain('id: CAFE_SELL_GUIDE_ID');
     expect(page).toContain('id: SCAN_SELL_GUIDE_ID');
-    expect(page).toMatch(/isCafeSell\s*\?\s*\{\s*id: CAFE_SELL_GUIDE_ID/);
+    // Cafe layout: the estimate tour in estimate mode, the cafe Sell tour otherwise.
+    expect(page).toMatch(
+      /isCafeSell\s*\?\s*isEstimateMode\s*\?\s*\{\s*id: CAFE_ESTIMATE_GUIDE_ID[\s\S]*?:\s*\{\s*id: CAFE_SELL_GUIDE_ID/,
+    );
+    expect(page).toMatch(
+      /:\s*isEstimateMode\s*\?\s*\{\s*id: ESTIMATE_WORKSPACE_GUIDE_ID[\s\S]*?:\s*\{\s*id: SCAN_SELL_GUIDE_ID/,
+    );
   });
 
-  it('waits for the shop layout before either tour can start', () => {
+  it('waits for the shop layout before any tour can start', () => {
     expect(page).toContain('ready: layoutKnown && !isLoadingCart && !isLoadingCatalog');
     expect(page).toContain('ready: layoutKnown && !isLoadingCart,');
+  });
+
+  it('explains the kitchen tickets without making a first visit pause for them', () => {
+    const shown: string[] = [];
+    const tickets = guides
+      .cafeSellGuideSteps({ showPane: (p) => shown.push(p) })
+      .find((s) => s.target === guides.CAFE_SELL_TICKETS_TARGET);
+    expect(tickets?.title).toBe('Kitchen tickets');
+    // there is a list only after a KOT: a short wait, then the step leaves itself out
+    expect(tickets?.optional).toBe(true);
+    // the list sits on the order side, which a phone may be hiding
+    tickets?.prepare?.();
+    expect(shown).toEqual(['order']);
+    const steps = guides.cafeSellGuideSteps({ showPane: noop });
+    // the ticket strip is the list inside the KOT bar the page wraps
+    expect(src('../../../../plugins/cafe/src/ui/KotTicketStrip.tsx')).toMatch(/<Stack\s+as="ul"/);
+    const order = steps.find((s) => s.title === 'Current order');
+    expect(order?.body).toContain('no cancellation slip');
   });
 
   it('shows the menu side for menu steps and the order side for order steps', () => {
     const shown: string[] = [];
     const steps = guides.cafeSellGuideSteps({ showPane: (pane) => shown.push(pane) });
     for (const step of steps) step.prepare?.();
-    expect(shown).toEqual(['menu', 'menu', 'order', 'order', 'order', 'order']);
+    expect(shown).toEqual(['menu', 'menu', 'order', 'order', 'order', 'order', 'order']);
   });
 
   it('does not talk about barcodes or changing prices, which the cafe layout does not have', () => {

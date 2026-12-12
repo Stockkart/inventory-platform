@@ -3,7 +3,13 @@ import { useState } from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GuidedTour, STEP_PREPARE_WAIT_MS, placeTourNote, type GuidedTourStep } from './GuidedTour';
+import {
+  GuidedTour,
+  STEP_OPTIONAL_WAIT_MS,
+  STEP_PREPARE_WAIT_MS,
+  placeTourNote,
+  type GuidedTourStep,
+} from './GuidedTour';
 
 const STEPS: GuidedTourStep[] = [
   { target: '[data-guide="one"]', title: 'First part', body: 'This is the first part.' },
@@ -421,6 +427,32 @@ describe('GuidedTour: steps that bring their part on screen', () => {
 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(onFinish).not.toHaveBeenCalled();
+  });
+
+  it('an optional step whose part is not there is left out after a short wait, not the long one', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const prepare = vi.fn();
+    render(
+      <>
+        <div data-guide="one">one</div>
+        <div data-guide="three">three</div>
+        <GuidedTour
+          open
+          steps={[STEPS[0], { ...STEPS[1], prepare, optional: true }, STEPS[2]]}
+          onFinish={() => undefined}
+          onSkip={() => undefined}
+        />
+      </>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(prepare).toHaveBeenCalled();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(STEP_OPTIONAL_WAIT_MS + 100);
+    });
+
+    expect(STEP_OPTIONAL_WAIT_MS + 100).toBeLessThan(STEP_PREPARE_WAIT_MS);
+    expect(screen.getByRole('dialog', { name: 'Third part' })).toBeInTheDocument();
+    expect(screen.getByText('2 of 2')).toBeInTheDocument();
   });
 });
 

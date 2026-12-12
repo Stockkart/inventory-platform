@@ -25,6 +25,12 @@ export interface GuidedTourStep {
    * `STEP_PREPARE_WAIT_MS` for the part to appear and leaves the step out when it does not.
    */
   prepare?: () => void;
+  /**
+   * The part is there only sometimes (a list that has items only mid-task). The step still runs
+   * `prepare`, but waits only `STEP_OPTIONAL_WAIT_MS` before leaving itself out, so a tour where
+   * the part is missing does not pause on it.
+   */
+  optional?: boolean;
 }
 
 export interface GuidedTourProps {
@@ -51,6 +57,8 @@ const SHEET_MAX_WIDTH = 600;
 const SCROLL_ROOM_TOP = 80;
 /** How long a step that `prepare`s its part waits for it to appear. */
 export const STEP_PREPARE_WAIT_MS = 1500;
+/** How long an `optional` step waits after `prepare`: enough for the page to switch, no more. */
+export const STEP_OPTIONAL_WAIT_MS = 250;
 const STEP_PREPARE_POLL_MS = 50;
 
 interface Box {
@@ -234,7 +242,8 @@ export function GuidedTour({
             setPosition(index);
             return;
           }
-          if (Date.now() - startedAt < STEP_PREPARE_WAIT_MS) {
+          const limit = candidate.optional ? STEP_OPTIONAL_WAIT_MS : STEP_PREPARE_WAIT_MS;
+          if (Date.now() - startedAt < limit) {
             window.setTimeout(wait, STEP_PREPARE_POLL_MS);
             return;
           }
