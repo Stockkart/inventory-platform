@@ -70,6 +70,13 @@ export {
 } from './FileDropzone';
 export { ImageCropper, type ImageCropperProps } from './ImageCropper';
 export {
+  VideoPlayer,
+  orderVideoSources,
+  VIDEO_PLAYER_NARROW_QUERY,
+  type VideoPlayerProps,
+  type VideoPlayerSource,
+} from './VideoPlayer';
+export {
   PackagingFactorField,
   resolvePackagingUqc,
   packagingFactorForDisplay,

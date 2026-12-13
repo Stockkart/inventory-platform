@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CircleHelp, Compass, ExternalLink, Play, X } from 'lucide-react';
+import { CircleHelp, Clock, Compass, ExternalLink, Play, X } from 'lucide-react';
 import {
   Alert,
   Box,
@@ -12,9 +12,10 @@ import {
   Text,
   shellChrome,
 } from '@inventory-platform/ui-kit';
+import { useVerticalSchemaStore } from '@inventory-platform/session';
 import { resourcesApi } from '../api/resources.api';
 import type { TutorialResourceResponse } from '@inventory-platform/shell/types';
-import { YouTubeHelpModal } from './YouTubeHelpModal';
+import { HelpVideoModal, formatVideoDuration, isHostedVideo } from './HelpVideoModal';
 import { requestPageGuideStart, useActivePageGuide } from '@inventory-platform/routing';
 
 type ContextualHelpPanelProps = {
@@ -23,6 +24,32 @@ type ContextualHelpPanelProps = {
   currentPath: string;
   pageLabel: string;
 };
+
+/** How long the panel waits for the shop's vertical before asking for videos without it. */
+export const VERTICAL_LOOKUP_TIMEOUT_MS = 1500;
+
+/**
+ * The active shop's vertical id (e.g. `grocery`, `cafe`), so cafes are not shown retail videos
+ * on pages they share. Comes from the shop schema most pages have already loaded; if it is not
+ * ready within {@link VERTICAL_LOOKUP_TIMEOUT_MS} (or fails), null, and the server returns every
+ * video for the page rather than leaving the panel waiting.
+ */
+async function activeShopVertical(): Promise<string | null> {
+  const lookup = useVerticalSchemaStore
+    .getState()
+    .fetchShopSchema('regular')
+    .then((schema) => schema?.verticalId ?? null)
+    .catch(() => null);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), VERTICAL_LOOKUP_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([lookup, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export function ContextualHelpPanel({
   open,
@@ -48,8 +75,8 @@ export function ContextualHelpPanel({
     let cancelled = false;
     setLoading(true);
     setError(null);
-    resourcesApi
-      .listForRoute(currentPath)
+    activeShopVertical()
+      .then((vertical) => resourcesApi.listForRoute(currentPath, vertical))
       .then((list) => {
         if (!cancelled) setVideos(list);
       })
@@ -166,6 +193,14 @@ export function ContextualHelpPanel({
                           {video.description}
                         </Text>
                       ) : null}
+                      {formatVideoDuration(video.media?.durationSec) ? (
+                        <Inline gap="xs" align="center">
+                          <Clock size={13} aria-hidden />
+                          <Text variant="caption" color="secondary">
+                            {formatVideoDuration(video.media?.durationSec)}
+                          </Text>
+                        </Inline>
+                      ) : null}
                     </Box>
                     <Box className={shellChrome.helpVideoActions}>
                       <Button
@@ -176,15 +211,17 @@ export function ContextualHelpPanel({
                       >
                         Watch
                       </Button>
-                      <Link
-                        href={video.youtubeUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`Open ${video.title} on YouTube`}
-                        className={shellChrome.helpExternalLink}
-                      >
-                        <ExternalLink size={15} aria-hidden />
-                      </Link>
+                      {!isHostedVideo(video) && video.youtubeUrl ? (
+                        <Link
+                          href={video.youtubeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`Open ${video.title} on YouTube`}
+                          className={shellChrome.helpExternalLink}
+                        >
+                          <ExternalLink size={15} aria-hidden />
+                        </Link>
+                      ) : null}
                     </Box>
                   </Box>
                 ))}
@@ -194,7 +231,7 @@ export function ContextualHelpPanel({
         </Box>
       </Drawer>
 
-      <YouTubeHelpModal
+      <HelpVideoModal
         video={selectedVideo}
         open={Boolean(selectedVideo)}
         onClose={() => setSelectedVideo(null)}
