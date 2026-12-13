@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { ChevronRight, Play } from 'lucide-react';
 import { resourcesApi } from '@inventory-platform/shell/api';
 import type { TutorialResourceResponse } from '@inventory-platform/shell/types';
-import { YouTubeHelpModal } from '@inventory-platform/shell';
+import { HelpVideoModal } from '@inventory-platform/shell';
 import { Button, MarketingHero } from '@inventory-platform/ui-kit';
 
 /** Dashboard of a demo shop (sample data, no real customer), one per theme. */
@@ -75,7 +75,7 @@ export function Hero() {
           </>
         }
       />
-      <YouTubeHelpModal
+      <HelpVideoModal
         video={demoVideo}
         open={demoOpen}
         onClose={() => setDemoOpen(false)}

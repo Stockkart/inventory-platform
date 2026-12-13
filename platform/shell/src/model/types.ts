@@ -65,14 +65,30 @@ export interface DashboardData {
   salesTrend: SalesTrend;
 }
 
-/** YouTube tutorial resource returned by {@code GET /api/v1/resources}. */
+/** One MP4 file of a hosted help video. */
+export interface TutorialMediaSource {
+  url: string;
+  height: number;
+}
+
+/** Help video files we host (Cloudflare R2 behind media.stockkart.co.in). */
+export interface TutorialMedia {
+  provider: 'R2' | string;
+  sources: TutorialMediaSource[];
+  posterUrl: string | null;
+  durationSec: number | null;
+}
+
+/** Help video returned by {@code GET /api/v1/resources}: hosted MP4s or a YouTube link. */
 export interface TutorialResourceResponse {
   id: string;
   videoKey: string;
   title: string;
   description: string;
-  youtubeUrl: string;
+  youtubeUrl: string | null;
   youtubeVideoId: string | null;
+  /** Set for videos we host; when present it is played instead of YouTube. */
+  media?: TutorialMedia | null;
   routePaths: string[];
   sortOrder: number;
 }

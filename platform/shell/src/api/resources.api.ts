@@ -18,10 +18,18 @@ export const resourcesApi = {
     return response.data;
   },
 
-  listForRoute: async (path: string): Promise<TutorialResourceResponse[]> => {
+  /**
+   * Videos for a dashboard page. `vertical` (e.g. `cafe`) hides videos made for other shops;
+   * `media: 'r2'` tells the API this client plays hosted MP4s (older builds never send it, so they
+   * are not given videos they cannot play).
+   */
+  listForRoute: async (
+    path: string,
+    vertical?: string | null,
+  ): Promise<TutorialResourceResponse[]> => {
     const response = await apiClient.get<ApiResponse<TutorialResourceResponse[]>>(
       RESOURCE_ENDPOINTS.FOR_ROUTE,
-      { path },
+      vertical ? { path, vertical, media: 'r2' } : { path, media: 'r2' },
     );
     return response.data;
   },
