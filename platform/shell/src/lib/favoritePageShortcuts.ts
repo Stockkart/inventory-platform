@@ -140,6 +140,21 @@ export function refreshFavoriteLabels(
   }));
 }
 
+/**
+ * Favourites whose page is in the menu now, with fresh labels. Stored ones stay untouched:
+ * the menu fills in steps after a reload (plan, shop access), so pruning storage here wiped them.
+ */
+export function visibleFavoriteShortcuts(
+  items: FavoritePageShortcut[],
+  navRows: DashboardNavRow[],
+): FavoritePageShortcut[] {
+  const allowed = new Set(navRows.map((r) => r.path));
+  return refreshFavoriteLabels(
+    items.filter((i) => allowed.has(i.path)),
+    navRows,
+  );
+}
+
 /** The binding as a key name in the app's spelling (`F8`, `Ctrl+Shift+G`), for comparisons. */
 export function favoriteKeyName(s: FavoritePageShortcut): string {
   const b = s.binding;
