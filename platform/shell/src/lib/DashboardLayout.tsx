@@ -68,6 +68,7 @@ import {
   loadFavoritePageShortcuts,
   refreshFavoriteLabels,
   saveFavoritePageShortcuts,
+  visibleFavoriteShortcuts,
 } from './favoritePageShortcuts';
 import type { FavoritePageShortcut } from './favoritePageShortcuts';
 import {
@@ -335,22 +336,13 @@ export function DashboardLayout({
   );
 
   const favoritesNav = useMemo(
-    () => refreshFavoriteLabels(favoritePageShortcuts, navRowsForPalette),
+    () => visibleFavoriteShortcuts(favoritePageShortcuts, navRowsForPalette),
     [favoritePageShortcuts, navRowsForPalette],
   );
 
   useEffect(() => {
     saveFavoritePageShortcuts(favoritePageShortcuts);
   }, [favoritePageShortcuts]);
-
-  useEffect(() => {
-    const allowed = new Set(navRowsForPalette.map((r) => r.path));
-    setFavoritePageShortcuts((prev) => {
-      const next = prev.filter((f) => allowed.has(f.path));
-      if (next.length === prev.length) return prev;
-      return refreshFavoriteLabels(next, navRowsForPalette);
-    });
-  }, [navRowsForPalette]);
 
   const { notifications, unreadCount, markAsRead, clearAll } = useNotifications(
     user?.shopId ?? undefined,
