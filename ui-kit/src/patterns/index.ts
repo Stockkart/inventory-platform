@@ -18,6 +18,7 @@ export {
   type SegmentedControlProps,
   type SegmentedOption,
 } from './SegmentedControl';
+export { StickyActionBar, type StickyActionBarProps } from './StickyActionBar';
 export { QtyStepper, type QtyStepperProps } from './QtyStepper';
 export { CartQtyStepper, type CartQtyStepperProps } from './CartQtyStepper';
 export { KeyChips, type KeyChipsProps } from './KeyChips';

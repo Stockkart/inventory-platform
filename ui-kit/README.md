@@ -95,6 +95,10 @@ No native `<select>` or `<datalist>`, here or in any package (ESLint bans them).
 
 For a list page that should read as cards on a phone (under 768px), pass `cards` to `Table` and a `label` to every `TableCell` (`DenseTableCell` accepts `label` and renders it as `data-label`, but `DenseTable` has no phone card layout yet, so the label is not shown): `<Table cards>` ... `<TableCell label="Phone">`. The header row stays for screen readers; each cell shows its label above the value. A cell without `label` shows the value alone. Phase 3 pages should render a dash for empty values so a label never sits beside nothing.
 
+### Sticky page actions
+
+`StickyActionBar` holds a page's primary actions (Save, totals + Submit). On a laptop with a mouse it is a plain inline row. Under 1024px or on touch it sticks to the bottom (above the on-screen keyboard and the home indicator). Make it a direct child of the page scroll container; `position: sticky` does nothing inside a non-scrolling wrapper.
+
 ### Simple form
 
 `Stack` + `FormField` (+ `required` for the red asterisk — do not also put `*` in the label string) + `Button variant="solid"`.
