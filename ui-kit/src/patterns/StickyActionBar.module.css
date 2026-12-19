@@ -1,0 +1,20 @@
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sk-space-sm);
+  flex-wrap: wrap;
+}
+
+/* Laptop with a mouse keeps the plain inline row above; only touch/narrow pins to the bottom. */
+@media (max-width: 1023.98px), (pointer: coarse) {
+  .bar {
+    position: sticky;
+    bottom: var(--sk-keyboard-inset, 0);
+    z-index: var(--sk-z-sticky);
+    padding: var(--sk-space-sm) var(--sk-space-md);
+    padding-bottom: calc(var(--sk-space-sm) + env(safe-area-inset-bottom));
+    background: var(--sk-color-bg-elevated);
+    border-top: 1px solid var(--sk-color-border-default);
+  }
+}
