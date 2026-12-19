@@ -212,15 +212,18 @@ function ResponsiveForm() {
 /** Two columns from 768px up; one column on a phone. */
 export const Phone375: Story = {
   render: () => <ResponsiveForm />,
-  parameters: { viewport: { viewports: VIEWPORTS, defaultViewport: 'phone' } },
+  parameters: { viewport: { options: VIEWPORTS } },
+  globals: { viewport: { value: 'phone' } },
 };
 
 export const Tablet768: Story = {
   render: () => <ResponsiveForm />,
-  parameters: { viewport: { viewports: VIEWPORTS, defaultViewport: 'tablet' } },
+  parameters: { viewport: { options: VIEWPORTS } },
+  globals: { viewport: { value: 'tablet' } },
 };
 
 export const Laptop1280: Story = {
   render: () => <ResponsiveForm />,
-  parameters: { viewport: { viewports: VIEWPORTS, defaultViewport: 'laptop' } },
+  parameters: { viewport: { options: VIEWPORTS } },
+  globals: { viewport: { value: 'laptop' } },
 };
