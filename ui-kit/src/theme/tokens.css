@@ -49,8 +49,8 @@
   /* Accent-coloured text and icons on ordinary surfaces (selected tab, eyebrow, active value).
      The fill above is for backgrounds under --sk-color-on-accent text. */
   --sk-color-accent-text: #1e3a5f;
-  /* The StockKart logo: the accent in light mode; dark mode sets it to white. */
-  --sk-color-brand-logo: var(--sk-color-accent-text);
+  /* The StockKart logo: one cyan-to-blue gradient in every mode and accent. */
+  --sk-gradient-brand-logo: linear-gradient(90deg, #22d3ee 0%, #2563eb 100%);
   /* Text and icons on an accent, danger or success fill. */
   --sk-color-on-accent: #ffffff;
   /* Brighter accent hue for selection borders, tints and decorative gradients. */
@@ -277,8 +277,8 @@
   --sk-color-accent-hover: var(--sk-color-brand-hover);
   --sk-color-accent-soft: var(--sk-color-brand-soft);
   --sk-color-accent-text: #93c5fd;
-  /* The StockKart logo is white in dark mode whatever accent is picked. */
-  --sk-color-brand-logo: var(--sk-color-on-dark);
+  /* Same logo gradient as light: the brand colour does not follow mode or accent. */
+  --sk-gradient-brand-logo: linear-gradient(90deg, #22d3ee 0%, #2563eb 100%);
   --sk-color-on-accent: #ffffff;
   --sk-color-highlight: #60a5fa;
   --sk-color-highlight-alt: #22d3ee;

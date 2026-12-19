@@ -8,7 +8,7 @@ describe('BrandLogo', () => {
     expect(screen.getByRole('img', { name: 'StockKart' })).toBeInTheDocument();
   });
 
-  it('keeps the caller class for size and colour', () => {
+  it('keeps the caller class for size', () => {
     render(<BrandLogo variant="mark" className="sized" />);
     expect(screen.getByRole('img', { name: 'StockKart' })).toHaveClass('sized');
   });
