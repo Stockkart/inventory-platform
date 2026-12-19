@@ -15,6 +15,10 @@ const LIST_FOCUSABLE_SELECTOR =
 const GRID_FOCUSABLE_SELECTOR =
   'tbody input:not([disabled]):not([type="hidden"]), tbody select:not([disabled]), tbody button:not([disabled])';
 
+/** The fields of one grid cell; GRID_FOCUSABLE_SELECTOR without the tbody scope. */
+const GRID_CELL_FOCUSABLE_SELECTOR =
+  'input:not([disabled]):not([type="hidden"]), select:not([disabled]), button:not([disabled])';
+
 function baseSkipRules(el: HTMLElement, opts: { skipDialogs: boolean }): boolean {
   if (el.isContentEditable) return true;
   if (el.closest('[contenteditable="true"]')) return true;
@@ -57,6 +61,28 @@ export function shouldSkipNestedFormKeyboardNav(focused: Element | null): boolea
 /** @deprecated Use shouldSkipGlobalMainKeyboardNav or shouldSkipNestedFormKeyboardNav */
 export function shouldSkipContainerKeyboardNav(focused: Element | null): boolean {
   return shouldSkipGlobalMainKeyboardNav(focused);
+}
+
+/**
+ * Grid ArrowUp/Down: the field in the same table cell of the next (+1) or previous (-1) row.
+ * Goes by cell position, not by counting fields: rows differ in how many fields they hold
+ * (disabled inputs, per-row buttons), and a flat index then drifted one column per press.
+ */
+function focusSameCellInAdjacentRow(
+  active: HTMLElement,
+  container: HTMLElement,
+  step: 1 | -1,
+): void {
+  const cell = active.closest('td');
+  const row = cell?.parentElement;
+  if (!cell || !(row instanceof HTMLTableRowElement) || !container.contains(row)) return;
+  const rows = Array.from(row.parentElement?.children ?? []);
+  const target = rows[rows.indexOf(row) + step];
+  if (!(target instanceof HTMLTableRowElement)) return;
+  const field = target.cells[cell.cellIndex]?.querySelector<HTMLElement>(
+    GRID_CELL_FOCUSABLE_SELECTOR,
+  );
+  field?.focus();
 }
 
 /**
@@ -119,16 +145,7 @@ export function runFormKeyboardNavigation(
       if (next) next.focus();
       return;
     }
-    const tbody = container.querySelector('tbody');
-    const firstRow = tbody?.querySelector('tr');
-    if (!tbody || !firstRow) return;
-    const fieldsPerRow = firstRow.querySelectorAll('input, select, button').length;
-    const numRows = tbody.querySelectorAll('tr').length;
-    const col = idx % fieldsPerRow;
-    const row = Math.floor(idx / fieldsPerRow);
-    if (row + 1 >= numRows) return;
-    const next = list[(row + 1) * fieldsPerRow + col];
-    if (next) next.focus();
+    focusSameCellInAdjacentRow(active, container, 1);
     return;
   }
 
@@ -140,14 +157,6 @@ export function runFormKeyboardNavigation(
       if (prev) prev.focus();
       return;
     }
-    const tbody = container.querySelector('tbody');
-    const firstRow = tbody?.querySelector('tr');
-    if (!tbody || !firstRow) return;
-    const fieldsPerRow = firstRow.querySelectorAll('input, select, button').length;
-    const col = idx % fieldsPerRow;
-    const row = Math.floor(idx / fieldsPerRow);
-    if (row <= 0) return;
-    const prev = list[(row - 1) * fieldsPerRow + col];
-    if (prev) prev.focus();
+    focusSameCellInAdjacentRow(active, container, -1);
   }
 }
