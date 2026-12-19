@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { KNOWN_OVERFLOW, RESPONSIVE_ROUTES } from './routes';
 
-const HAR_DIR = join(__dirname, 'har');
+const HAR_DIR = join(import.meta.dirname, 'har');
 const HAR = join(HAR_DIR, 'staging.har');
 const RECORDED_AT_FILE = join(HAR_DIR, 'RECORDED_AT');
 const STORAGE_FILE = join(HAR_DIR, 'storage.json');

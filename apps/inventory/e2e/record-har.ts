@@ -9,12 +9,16 @@ import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 import { RESPONSIVE_ROUTES } from './routes';
 
-const { E2E_EMAIL, E2E_PASSWORD, E2E_API_URL } = process.env;
-if (!E2E_EMAIL || !E2E_PASSWORD || !E2E_API_URL) {
-  throw new Error('Set E2E_EMAIL, E2E_PASSWORD and E2E_API_URL');
+function need(name: string): string {
+  const v = process.env[name];
+  if (!v) throw new Error(`Set ${name} (E2E_EMAIL, E2E_PASSWORD, E2E_API_URL are all required)`);
+  return v;
 }
+const E2E_EMAIL = need('E2E_EMAIL');
+const E2E_PASSWORD = need('E2E_PASSWORD');
+const E2E_API_URL = need('E2E_API_URL');
 const baseURL = process.env.PW_BASE_URL ?? 'http://localhost:4318';
-const dir = join(__dirname, 'har');
+const dir = join(import.meta.dirname, 'har');
 const harPath = join(dir, 'staging.har');
 mkdirSync(dir, { recursive: true });
 
@@ -66,6 +70,7 @@ async function main() {
   }
   writeFileSync(harPath, JSON.stringify(har).split(apiHost).join('staging-api.invalid'));
   writeFileSync(join(dir, 'RECORDED_AT'), recordedAt.toISOString());
+  console.log(`Recorded ${harPath} at ${recordedAt.toISOString()}`);
 }
 main().catch((e) => {
   console.error(e);
@@ -82,4 +87,3 @@ interface HarEntry {
   request: HarMessage;
   response: HarMessage;
 }
-console.log(`Recorded ${harPath} at ${recordedAt.toISOString()}`);
