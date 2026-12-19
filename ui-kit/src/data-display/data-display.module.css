@@ -1,5 +1,6 @@
 .tableWrap {
   width: 100%;
+  max-width: 100%;
   overflow-x: auto;
 }
 
@@ -31,6 +32,82 @@
 .th {
   font-weight: 600;
   color: var(--sk-color-text-secondary);
+}
+
+/* Tablet and phone: first column pinned while the rest scrolls inside .tableWrap. */
+@media (max-width: 1023.98px) {
+  .table :global(tr) > :first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--sk-color-bg-surface);
+  }
+
+  .table :global(thead) :global(tr) > :first-child {
+    top: 0;
+    z-index: 2;
+    background: var(--sk-color-bg-muted);
+  }
+}
+
+/* Phone, opt-in via <Table cards>: rows become cards, headers stay for screen readers. */
+@media (max-width: 767.98px) {
+  .tableCards :global(thead) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .tableCards,
+  .tableCards :global(tbody),
+  .tableCards :global(tr),
+  .tableCards .td {
+    display: block;
+  }
+
+  .tableCards :global(tbody) :global(tr) {
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--sk-color-border-default);
+    border-radius: var(--sk-radius-md);
+    background: var(--sk-color-bg-elevated);
+    box-shadow: none;
+    overflow: hidden;
+  }
+
+  .tableCards .td {
+    display: grid;
+    grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+    gap: 0.5rem;
+    align-items: baseline;
+    border-bottom: 1px solid var(--sk-color-border-default);
+  }
+
+  .tableCards .td:last-child {
+    border-bottom: 0;
+  }
+
+  /* A cell with no label shows its value alone, full width. */
+  .tableCards .td:not([data-label]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tableCards .td[data-label]::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: var(--sk-color-text-secondary);
+  }
+
+  /* Card cells are not columns: drop the pinned first column. */
+  .tableCards :global(tr) > :first-child {
+    position: static;
+    background: transparent;
+  }
 }
 
 .card {

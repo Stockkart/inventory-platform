@@ -202,3 +202,27 @@
 .cellAdditionalInput {
   width: 3.5rem;
 }
+
+/* Tablet and phone: the first column stays put while the rest scrolls sideways. Backgrounds are
+   opaque (zebra and hover mixed onto the surface) so scrolled cells never show through. */
+@media (max-width: 1023.98px) {
+  .td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+  }
+
+  .tr:nth-child(even) .td:first-child {
+    background: color-mix(in srgb, var(--sk-color-bg-muted) 55%, var(--sk-color-bg-elevated));
+  }
+
+  .tr:hover .td:first-child {
+    background: color-mix(in srgb, var(--sk-color-accent) 6%, var(--sk-color-bg-elevated));
+  }
+
+  /* One above the other sticky header cells (z-index 5) so it stays on top at the corner. */
+  .th:first-child {
+    left: 0;
+    z-index: 6;
+  }
+}

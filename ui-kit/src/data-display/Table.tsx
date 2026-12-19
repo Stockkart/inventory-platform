@@ -9,10 +9,15 @@ import { cn } from '../utils/cn';
 import { CenteredLoader } from '../feedback/CenteredLoader';
 import styles from './data-display.module.css';
 
-export function Table({ className, children, ...rest }: TableHTMLAttributes<HTMLTableElement>) {
+export type TableProps = TableHTMLAttributes<HTMLTableElement> & {
+  /** Phone only (under 768px): each row becomes a card; pair with `label` on each TableCell. */
+  cards?: boolean;
+};
+
+export function Table({ className, children, cards, ...rest }: TableProps) {
   return (
     <div className={styles.tableWrap}>
-      <table className={cn(styles.table, className)} {...rest}>
+      <table className={cn(styles.table, cards && styles.tableCards, className)} {...rest}>
         {children}
       </table>
     </div>
@@ -35,8 +40,12 @@ export function TableHeaderCell(props: ThHTMLAttributes<HTMLTableCellElement>) {
   return <th className={cn(styles.th, props.className)} {...props} />;
 }
 
-export function TableCell(props: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn(styles.td, props.className)} {...props} />;
+export function TableCell({
+  label,
+  className,
+  ...rest
+}: TdHTMLAttributes<HTMLTableCellElement> & { label?: string }) {
+  return <td className={cn(styles.td, className)} data-label={label} {...rest} />;
 }
 
 export interface TableStatusRowProps extends TdHTMLAttributes<HTMLTableCellElement> {
