@@ -10,7 +10,7 @@
   -webkit-backdrop-filter: blur(16px);
 }
 
-/* On BrandLogo, which brings its own colour (accent in light mode, white in dark mode). */
+/* On BrandLogo, which brings its own colour (the brand gradient). */
 .logo {
   height: 44px;
 }

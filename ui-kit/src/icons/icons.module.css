@@ -3,18 +3,16 @@
   color: currentColor;
 }
 
-/* The logo images are one flat colour; they mask a fill in the text colour. Height and colour
-   sit in :where() so a consumer's class (surfaceChrome.planBrandLogo, …) wins whatever the CSS
+/* The logo images are one flat colour; they mask the brand gradient. Height sits in :where() so a consumer's class (surfaceChrome.planBrandLogo, …) wins whatever the CSS
    load order. */
 :where(.brandLogo) {
   height: 36px;
-  color: var(--sk-color-brand-logo);
 }
 
 .brandLogo {
   display: block;
   flex-shrink: 0;
-  background-color: currentColor;
+  background-image: var(--sk-gradient-brand-logo);
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
   -webkit-mask-position: left center;

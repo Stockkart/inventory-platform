@@ -359,10 +359,9 @@
   order: 1;
 }
 
-/* On BrandLogo. The logo's own colour: the accent on the light rail, white on the dark rail. */
+/* On BrandLogo, which brings its own colour (the brand gradient). */
 .sidebarLogo {
   height: 32px;
-  color: var(--sk-color-brand-logo);
 }
 
 .sidebarLogoCollapsed {
