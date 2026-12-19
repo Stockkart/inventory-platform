@@ -1,0 +1,60 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, test } from '@playwright/test';
+import { KNOWN_OVERFLOW, RESPONSIVE_ROUTES } from './routes';
+
+const HAR_DIR = join(__dirname, 'har');
+const HAR = join(HAR_DIR, 'staging.har');
+const RECORDED_AT_FILE = join(HAR_DIR, 'RECORDED_AT');
+const STORAGE_FILE = join(HAR_DIR, 'storage.json');
+
+const ready = [HAR, RECORDED_AT_FILE, STORAGE_FILE].every(existsSync);
+test.skip(!ready, 'No recorded HAR in e2e/har/. Run record-har.ts first (see e2e/README.md).');
+
+const OVERFLOW_PROJECTS = ['phone', 'tablet', 'laptop-1024'];
+const SCREENSHOT_PROJECTS = ['laptop-1024', 'laptop-1280'];
+
+let apiFailures: string[] = [];
+
+test.beforeEach(async ({ page }) => {
+  apiFailures = [];
+  await page.routeFromHAR(HAR, { notFound: 'abort' });
+  await page.clock.setFixedTime(new Date(readFileSync(RECORDED_AT_FILE, 'utf8').trim()));
+  // Fake token + recorded shop id: the HAR answers every request, no real auth happens.
+  const storage = JSON.parse(readFileSync(STORAGE_FILE, 'utf8')) as Record<string, string>;
+  await page.addInitScript((entries) => {
+    for (const [k, v] of Object.entries(entries)) window.localStorage.setItem(k, v);
+  }, storage);
+  page.on('requestfailed', (request) => {
+    if (request.url().includes('/api/v1/')) apiFailures.push(request.url());
+  });
+});
+
+test.afterEach(() => {
+  // A request the HAR cannot answer would screenshot an error state; fail instead.
+  expect(apiFailures, 'API requests missing from the HAR').toEqual([]);
+});
+
+async function open(page: import('@playwright/test').Page, path: string) {
+  await page.goto(path);
+  await page.waitForLoadState('networkidle');
+}
+
+for (const { path, name } of RESPONSIVE_ROUTES) {
+  test(`no horizontal overflow: ${name}`, async ({ page }, info) => {
+    test.skip(!OVERFLOW_PROJECTS.includes(info.project.name), 'overflow runs on narrow/1024 only');
+    const known = (KNOWN_OVERFLOW[name] ?? []) as string[];
+    test.fail(known.includes(info.project.name), 'known overflow, not fixed yet');
+    await open(page, path);
+    const fits = await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    );
+    expect(fits).toBe(true);
+  });
+
+  test(`laptop screenshot matches main: ${name}`, async ({ page }, info) => {
+    test.skip(!SCREENSHOT_PROJECTS.includes(info.project.name), 'laptop projects only');
+    await open(page, path);
+    await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true });
+  });
+}
