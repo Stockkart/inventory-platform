@@ -93,7 +93,7 @@ No native `<select>` or `<datalist>`, here or in any package (ESLint bans them).
 
 `Table` scrolls sideways inside its own box; under 1024px its first column stays pinned. `DenseTable` does the same for its first column. Laptops are unchanged.
 
-For a list page that should read as cards on a phone (under 768px), pass `cards` to `Table` and a `label` to every `TableCell` (`DenseTableCell` takes the same prop): `<Table cards>` ... `<TableCell label="Phone">`. The header row stays for screen readers; each cell shows its label beside the value. A cell without `label` shows the value alone.
+For a list page that should read as cards on a phone (under 768px), pass `cards` to `Table` and a `label` to every `TableCell` (`DenseTableCell` takes the same prop): `<Table cards>` ... `<TableCell label="Phone">`. The header row stays for screen readers; each cell shows its label beside the value. A cell without `label` shows the value alone. Phase 3 pages should render a dash for empty values so a label never sits beside nothing.
 
 ### Simple form
 
