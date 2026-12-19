@@ -98,3 +98,27 @@ export const CartCommit: StoryObj<typeof CartQtyStepper> = {
     );
   },
 };
+
+const VIEWPORTS = {
+  phone: { name: 'Phone 375', styles: { width: '375px', height: '812px' } },
+  tablet: { name: 'Tablet 768', styles: { width: '768px', height: '1024px' } },
+  laptop: { name: 'Laptop 1280', styles: { width: '1280px', height: '800px' } },
+};
+
+export const Phone375: Story = {
+  render: Playground.render,
+  parameters: { viewport: { options: VIEWPORTS } },
+  globals: { viewport: { value: 'phone' } },
+};
+
+export const Tablet768: Story = {
+  render: Playground.render,
+  parameters: { viewport: { options: VIEWPORTS } },
+  globals: { viewport: { value: 'tablet' } },
+};
+
+export const Laptop1280: Story = {
+  render: Playground.render,
+  parameters: { viewport: { options: VIEWPORTS } },
+  globals: { viewport: { value: 'laptop' } },
+};

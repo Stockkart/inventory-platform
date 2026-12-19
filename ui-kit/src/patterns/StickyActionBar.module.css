@@ -11,7 +11,8 @@
   .bar {
     position: sticky;
     bottom: var(--sk-keyboard-inset, 0);
-    z-index: var(--sk-z-sticky);
+    /* Below the phone drawer (backdrop 150, sidebar 180 in AppShell) so the open drawer covers the bar. */
+    z-index: 140;
     padding: var(--sk-space-sm) var(--sk-space-md);
     padding-bottom: calc(var(--sk-space-sm) + env(safe-area-inset-bottom));
     background: var(--sk-color-bg-elevated);
