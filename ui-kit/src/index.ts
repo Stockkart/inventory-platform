@@ -352,6 +352,7 @@ export {
 
 // Hooks
 export { useMatchMedia } from './utils/useMatchMedia';
+export { useKeyboardInset } from './utils/useKeyboardInset';
 export {
   ENTRY_LAYOUT_ATTR,
   ENTRY_LAYOUT_BOOT_SCRIPT,

@@ -91,6 +91,34 @@
   background: var(--sk-color-bg-surface);
 }
 
+/* Phone: the centered modal becomes a full-screen sheet (drawers use their own backdrop and are untouched).
+   The body is the scroller; the footer stays above the on-screen keyboard (--sk-keyboard-inset). */
+@media (max-width: 767.98px) {
+  .backdrop {
+    padding: 0;
+  }
+
+  .modal {
+    max-width: none;
+    height: 100vh;
+    height: calc(100dvh - var(--sk-keyboard-inset, 0px));
+    max-height: none;
+    border-radius: 0;
+    border-width: 0;
+  }
+
+  .header {
+    position: sticky;
+    top: 0;
+  }
+
+  .footer {
+    position: sticky;
+    bottom: var(--sk-keyboard-inset, 0);
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 .drawer {
   width: min(400px, 100%);
   height: 100%;
