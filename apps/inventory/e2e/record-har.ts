@@ -4,7 +4,7 @@
  *      PW_BASE_URL=http://localhost:4318 npx tsx e2e/record-har.ts
  * (the app on PW_BASE_URL must be built with VITE_API_URL=$E2E_API_URL for recording.)
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 import { RESPONSIVE_ROUTES } from './routes';
@@ -25,12 +25,6 @@ mkdirSync(dir, { recursive: true });
 async function main() {
   const browser = await chromium.launch();
   const context = await browser.newContext({ baseURL, viewport: { width: 1280, height: 800 } });
-  // Nothing is written to staging.
-  await context.route('**/api/v1/**', (route) =>
-    route.request().method() === 'GET' || route.request().method() === 'OPTIONS'
-      ? route.fallback()
-      : route.abort(),
-  );
   const page = await context.newPage();
   await page.goto('/login');
   await page.getByLabel(/email/i).fill(E2E_EMAIL);
@@ -40,9 +34,16 @@ async function main() {
 
   const recordedAt = new Date();
   await page.routeFromHAR(harPath, { update: true, url: '**/api/v1/**' });
+  // Installed after login (POST /auth/login must go through) and after the HAR route so it wins:
+  // nothing is written to staging.
+  await page.route('**/api/v1/**', (route) =>
+    ['GET', 'OPTIONS'].includes(route.request().method()) ? route.fallback() : route.abort(),
+  );
   for (const { path } of RESPONSIVE_ROUTES) {
-    await page.goto(path).catch(() => undefined);
-    await page.waitForLoadState('networkidle').catch(() => undefined);
+    await page.goto(path).catch((e) => console.error(`goto failed: ${path}`, String(e)));
+    await page
+      .waitForLoadState('networkidle')
+      .catch((e) => console.error(`networkidle failed: ${path}`, String(e)));
   }
   const storage = await page.evaluate(() => ({ ...window.localStorage }));
   await context.close(); // flushes the HAR
@@ -54,7 +55,6 @@ async function main() {
   const SECRET = /^(authorization|cookie|set-cookie|x-auth-token)$/i;
   storage['auth_token'] = 'fake-token';
   for (const k of Object.keys(storage)) storage[k] = storage[k].replace(TOKEN, '$1scrubbed');
-  writeFileSync(join(dir, 'storage.json'), JSON.stringify(storage));
   const har = JSON.parse(readFileSync(harPath, 'utf8')) as {
     log: { entries: HarEntry[] };
   };
@@ -68,7 +68,18 @@ async function main() {
     if (request.postData?.text)
       request.postData.text = request.postData.text.replace(TOKEN, '$1scrubbed');
   }
-  writeFileSync(harPath, JSON.stringify(har).split(apiHost).join('staging-api.invalid'));
+  const harText = JSON.stringify(har).split(apiHost).join('staging-api.invalid');
+  const storageText = JSON.stringify(storage);
+  // The scrub is a denylist: refuse to keep the files if the login credentials leaked in.
+  for (const secret of [E2E_EMAIL, E2E_PASSWORD]) {
+    if (harText.includes(secret) || storageText.includes(secret)) {
+      rmSync(harPath, { force: true });
+      rmSync(join(dir, 'storage.json'), { force: true });
+      throw new Error('Recording contains the login email or password; files deleted.');
+    }
+  }
+  writeFileSync(harPath, harText);
+  writeFileSync(join(dir, 'storage.json'), storageText);
   writeFileSync(join(dir, 'RECORDED_AT'), recordedAt.toISOString());
   console.log(`Recorded ${harPath} at ${recordedAt.toISOString()}`);
 }

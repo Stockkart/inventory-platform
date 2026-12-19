@@ -4,7 +4,9 @@ Checks every route for horizontal overflow (phone 375, tablet 768, laptop 1024) 
 screenshots (1024, 1280) with baselines taken from `main`. API traffic is answered from a recorded
 HAR, so nothing touches a real backend.
 
-**Local only.** `e2e/har/` and `e2e/*-snapshots/` hold staging shop data and are gitignored (this
+**Local only.** Needs Node >= 20.11 (`import.meta.dirname`). `har/` (including `storage.json`) holds sensitive shop data and must never leave this machine.
+
+**Also local only:** `e2e/har/` and `e2e/*-snapshots/` hold staging shop data and are gitignored (this
 repo is public). Never stage them.
 
 ## 1. Serve the app on the host
@@ -51,4 +53,4 @@ After every rebase onto a newer `main`, retake the baselines from that `main` be
 ## 4. Compare
 
 Same command without `--update-snapshots` (all four projects). Overflow bugs that are not fixed yet
-go in `KNOWN_OVERFLOW` (`routes.ts`); those tests run as `test.fail()`. Remove entries as fixes land.
+go in `KNOWN_OVERFLOW` (`routes.ts`); those tests assert the overflow still exists and fail once it is fixed: remove the entry then.

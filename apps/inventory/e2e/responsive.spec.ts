@@ -44,12 +44,16 @@ for (const { path, name } of RESPONSIVE_ROUTES) {
   test(`no horizontal overflow: ${name}`, async ({ page }, info) => {
     test.skip(!OVERFLOW_PROJECTS.includes(info.project.name), 'overflow runs on narrow/1024 only');
     const known = (KNOWN_OVERFLOW[name] ?? []) as string[];
-    test.fail(known.includes(info.project.name), 'known overflow, not fixed yet');
     await open(page, path);
     const fits = await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
     );
-    expect(fits).toBe(true);
+    // Checked in the body (not via test.fail) so a blocked API request is never hidden by inversion.
+    expect(apiFailures, 'API requests missing from the HAR').toEqual([]);
+    // Known overflow must still overflow; when a fix lands this fails: remove it from KNOWN_OVERFLOW.
+    expect(fits, known.includes(info.project.name) ? 'known overflow went away' : 'overflows').toBe(
+      !known.includes(info.project.name),
+    );
   });
 
   test(`laptop screenshot matches main: ${name}`, async ({ page }, info) => {

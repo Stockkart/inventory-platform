@@ -2,9 +2,11 @@
  * Routes the responsive harness visits. Built from the real route files:
  * each core package's src/routes.ts, plugins/cafe/src/routes.ts, plugins/registry/src/public-routes.ts.
  * Dashboard routes are mounted under /dashboard (apps/inventory/app/routes.tsx).
- * Left out on purpose: settings screens (HR settings, invoice/printer settings, pricing rule-set
- * editors), redirect-only and server-only utility routes (favicon, download/:platform, estimate
- * workspace redirect), and the mobile upload page.
+ * Left out on purpose: HR settings, redirect-only and server-only utility routes (favicon,
+ * download/:platform, estimates/workspace redirect). Invoice and printer settings are modals, not
+ * routes. Pricing and price-edit are included: only the pricing rule-set editors are non-goals, and
+ * those live inside these pages, not on their own route.
+ * /m/upload is top-level (public-routes.ts), not under /dashboard; it is a phone-first page.
  */
 export interface ResponsiveRoute {
   path: string;
@@ -18,6 +20,7 @@ export const PARAM_IDS = {
   partyRefId: 'RECORDED_PARTY_ID',
   employeeId: 'RECORDED_EMPLOYEE_ID',
   runId: 'RECORDED_RUN_ID',
+  pricingId: 'RECORDED_PRICING_ID',
 } as const;
 
 const D = '/dashboard';
@@ -41,6 +44,7 @@ const PUBLIC_PATHS = [
   '/request-join-shop',
   '/my-requests-invitations',
   '/onboarding',
+  '/m/upload',
 ];
 
 const DASHBOARD_PATHS = [
@@ -77,8 +81,12 @@ const DASHBOARD_PATHS = [
   `${D}/manual-stock`,
   // plan
   `${D}/plan-payment`,
+  `${D}/plan-payment/result`,
   `${D}/plan-status`,
   `${D}/referrals`,
+  // pricing
+  `${D}/pricing`,
+  `${D}/price-edit/${PARAM_IDS.pricingId}`,
   // analytics, reminders, taxes, credit
   `${D}/analytics`,
   `${D}/reminders`,
