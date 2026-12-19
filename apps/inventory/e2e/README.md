@@ -4,7 +4,7 @@ Checks every route for horizontal overflow (phone 375, tablet 768, laptop 1024) 
 screenshots (1024, 1280) with baselines taken from `main`. API traffic is answered from a recorded
 HAR, so nothing touches a real backend.
 
-**Local only.** Needs Node >= 20.11 (`import.meta.dirname`). `har/` (including `storage.json`) holds sensitive shop data and must never leave this machine.
+**Local only.** Needs Node >= 20.11 (`import.meta.dirname`). `har/` (including `storage.json`) holds sensitive shop data and must never leave this machine. The login email is redacted to `test-user@example.invalid` and tokens are scrubbed, but the shop data is real.
 
 **Also local only:** `e2e/har/` and `e2e/*-snapshots/` hold staging shop data and are gitignored (this
 repo is public). Never stage them.

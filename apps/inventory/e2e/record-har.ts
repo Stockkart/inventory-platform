@@ -68,14 +68,22 @@ async function main() {
     if (request.postData?.text)
       request.postData.text = request.postData.text.replace(TOKEN, '$1scrubbed');
   }
-  const harText = JSON.stringify(har).split(apiHost).join('staging-api.invalid');
-  const storageText = JSON.stringify(storage);
-  // The scrub is a denylist: refuse to keep the files if the login credentials leaked in.
+  // The login email legitimately appears in the persisted auth user (auth-storage) and in
+  // profile/me responses: redact it to a fake address, then fail hard if anything is left.
+  const emailForms = [E2E_EMAIL, encodeURIComponent(E2E_EMAIL)].map((e) =>
+    e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+  );
+  const emailRe = new RegExp(emailForms.join('|'), 'gi');
+  const redact = (text: string) => text.replace(emailRe, 'test-user@example.invalid');
+  const harText = redact(JSON.stringify(har).split(apiHost).join('staging-api.invalid'));
+  const storageText = redact(JSON.stringify(storage));
+  // The scrub is a denylist: refuse to keep the files if the credentials are still in there.
   for (const secret of [E2E_EMAIL, E2E_PASSWORD]) {
-    if (harText.includes(secret) || storageText.includes(secret)) {
+    const re = new RegExp(secret.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    if (re.test(harText) || re.test(storageText)) {
       rmSync(harPath, { force: true });
       rmSync(join(dir, 'storage.json'), { force: true });
-      throw new Error('Recording contains the login email or password; files deleted.');
+      throw new Error('Recording still contains the login email or password; files deleted.');
     }
   }
   writeFileSync(harPath, harText);
