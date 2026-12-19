@@ -84,19 +84,14 @@
 
   .tableCards .td {
     display: grid;
-    grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
-    gap: 0.5rem;
-    align-items: baseline;
+    /* Label above the value (spec 1b): one column, the ::before label is the first row. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.125rem;
     border-bottom: 1px solid var(--sk-color-border-default);
   }
 
   .tableCards .td:last-child {
     border-bottom: 0;
-  }
-
-  /* A cell with no label shows its value alone, full width. */
-  .tableCards .td:not([data-label]) {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .tableCards .td[data-label]::before {
