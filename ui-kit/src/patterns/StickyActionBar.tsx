@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { cn } from '../utils/cn';
 import { useKeyboardInset } from '../utils/useKeyboardInset';
 import styles from './StickyActionBar.module.css';
 
@@ -15,5 +16,5 @@ export interface StickyActionBarProps {
  */
 export function StickyActionBar({ children, className }: StickyActionBarProps) {
   useKeyboardInset(true);
-  return <div className={className ? `${styles.bar} ${className}` : styles.bar}>{children}</div>;
+  return <div className={cn(styles.bar, className)}>{children}</div>;
 }
