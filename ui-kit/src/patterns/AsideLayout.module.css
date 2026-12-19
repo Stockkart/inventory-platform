@@ -71,7 +71,7 @@
   padding: 0.75rem 2rem;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767.98px) {
   .stickyBarFixed {
     left: 0;
     padding: 0.75rem 1rem;

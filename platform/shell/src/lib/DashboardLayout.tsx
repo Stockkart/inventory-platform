@@ -16,6 +16,7 @@ import type { Location as LocationType } from '@inventory-platform/user/types';
 import {
   Alert,
   AppShell,
+  media,
   Avatar,
   Box,
   BrandLogo,
@@ -222,7 +223,7 @@ export function DashboardLayout({
   }, [user?.shopId, fetchAccess]);
 
   const [sidebarOpen, setSidebarOpen] = useState(() =>
-    typeof window !== 'undefined' && window.innerWidth <= 768 ? false : true,
+    typeof window !== 'undefined' && window.matchMedia(media.belowLaptop).matches ? false : true,
   );
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [showNotificationMenu, setShowNotificationMenu] = useState(false);
@@ -644,7 +645,7 @@ export function DashboardLayout({
     }, 500);
   };
 
-  const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
+  const isMobile = typeof window !== 'undefined' && window.matchMedia(media.phone).matches;
 
   return (
     <>
