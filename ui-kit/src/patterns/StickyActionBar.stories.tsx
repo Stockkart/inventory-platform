@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { StickyActionBar } from './StickyActionBar';
-import { Button } from '../primitives';
+import { Button } from '../forms';
 
 const VIEWPORTS = {
   phone: { name: 'Phone 375', styles: { width: '375px', height: '667px' } },
