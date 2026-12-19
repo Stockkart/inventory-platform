@@ -213,7 +213,7 @@
   }
 
   .tr:nth-child(even) .td:first-child {
-    background: color-mix(in srgb, var(--sk-color-bg-muted) 55%, var(--sk-color-bg-elevated));
+    background: var(--sk-color-bg-subtle);
   }
 
   .tr:hover .td:first-child {
