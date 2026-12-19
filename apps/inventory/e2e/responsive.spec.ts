@@ -79,3 +79,40 @@ test('phone drawer reaches every nav section', async ({ page }, info) => {
     await expect(group).toBeInViewport();
   }
 });
+
+test('pagination compact on phone', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'phone-only');
+  await open(page, '/dashboard/history');
+  const bar = page.getByRole('navigation', { name: 'Pagination' }).first();
+  await expect(bar.getByRole('button', { name: 'Previous' })).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Next' })).toBeVisible();
+  // The bar shows prev, the current page ("Page N ...") and next; there are no page-number buttons.
+  await expect(bar.getByText(/^Page \d+/)).toBeVisible();
+  const fits = await bar.evaluate((el) => el.scrollWidth <= el.clientWidth);
+  expect(fits, 'pagination bar overflows').toBe(true);
+});
+
+test('no hover-only controls on touch', async ({ page }, info) => {
+  test.skip(!['phone', 'tablet'].includes(info.project.name), 'touch projects only');
+  for (const path of ['/dashboard/product-search', '/dashboard/history']) {
+    await open(page, path);
+    // toBeVisible treats opacity 0 as visible, so read the computed style directly.
+    const hidden = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('button'))
+        .filter((el) => {
+          if (el.closest('[aria-hidden="true"], [inert]')) return false;
+          const r = el.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) return false;
+          for (let n: Element | null = el; n; n = n.parentElement) {
+            if (getComputedStyle(n).display === 'none') return false;
+          }
+          const cs = getComputedStyle(el);
+          return cs.opacity === '0' || cs.visibility === 'hidden';
+        })
+        .map(
+          (el) => (el.getAttribute('aria-label') ?? el.textContent ?? '').trim() || el.className,
+        ),
+    );
+    expect(hidden, `hidden buttons on ${path}`).toEqual([]);
+  }
+});
