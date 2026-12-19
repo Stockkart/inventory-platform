@@ -870,6 +870,12 @@ export function ProductEntryPage() {
    * an empty grid over the very draft we are about to read.
    */
   const draftRestoredRef = useRef(false);
+  /**
+   * True from reading a draft until its rows reach state. The page can mount twice on a
+   * reload, and the first mount's persist effect runs while the grid is still empty; without
+   * this it cleared the draft before the second mount could read it.
+   */
+  const draftRestorePendingRef = useRef(false);
   useLayoutEffect(() => {
     if (draftRestoredRef.current) return;
     draftRestoredRef.current = true;
@@ -885,6 +891,7 @@ export function ProductEntryPage() {
     }
     const draft = readProductEntryDraft<ProductFormData, Vendor>(draftScope);
     if (!draft) return;
+    draftRestorePendingRef.current = true;
     setProducts(draft.products);
     if (estimateWorkspace && draft.billingMode === 'BASIC') {
       setBillingMode('BASIC');
@@ -915,9 +922,15 @@ export function ProductEntryPage() {
     if (!draftRestoredRef.current) return;
     // Converting reloads from the estimate; leave any unrelated Product Entry draft alone.
     if (convertEstimateId) return;
+    const formEmpty = products.length === 0 && !selectedVendor;
+    // The restored draft has not rendered yet: an empty form here is not the operator's.
+    if (draftRestorePendingRef.current) {
+      if (formEmpty) return;
+      draftRestorePendingRef.current = false;
+    }
     // A vendor is normally picked before the bill is scanned, so an empty grid with a
     // vendor on it is still worth keeping. Only a genuinely empty form clears.
-    if (products.length === 0 && !selectedVendor) {
+    if (formEmpty) {
       clearProductEntryDraft(draftScope);
       return;
     }
