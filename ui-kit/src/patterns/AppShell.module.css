@@ -1637,7 +1637,8 @@
 
 /* Touch targets: nav links reach 44px on touch devices; laptops keep the compact rows. */
 @media (pointer: coarse) {
-  .navLink {
+  .navLink,
+  .navGroup {
     min-height: 44px;
   }
 }

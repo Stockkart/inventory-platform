@@ -67,6 +67,8 @@ test('phone drawer reaches every nav section', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'drawer is phone-only');
   await open(page, '/dashboard/product-search');
   await page.getByRole('button', { name: 'Open menu' }).click();
+  // The closed drawer is only translated off-screen, so assert the open one is really in view.
+  await expect(page.locator('[class*="sidebarOpen"]')).toBeInViewport();
   // Group headers are the expandable buttons inside navGroupBlock (ui-kit AppShell class, hashed suffix).
   const groups = page.locator('[class*="navGroupBlock"] > button[aria-expanded]');
   const count = await groups.count();
@@ -74,6 +76,6 @@ test('phone drawer reaches every nav section', async ({ page }, info) => {
   for (let i = 0; i < count; i++) {
     const group = groups.nth(i);
     await group.scrollIntoViewIfNeeded();
-    await expect(group).toBeVisible();
+    await expect(group).toBeInViewport();
   }
 });
