@@ -1628,6 +1628,18 @@
   .sidebarClosed {
     transform: translateX(-100%);
   }
+
+  /* Box's padding-md utility is one class; two classes win without !important. */
+  .mainColumn > .mainContent {
+    padding: 12px;
+  }
+}
+
+/* Touch targets: nav links reach 44px on touch devices; laptops keep the compact rows. */
+@media (pointer: coarse) {
+  .navLink {
+    min-height: 44px;
+  }
 }
 
 /* Flat in every mode: one colour per surface instead of a light-to-dark fade. */

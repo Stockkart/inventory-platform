@@ -5,6 +5,12 @@ import { Box, Inline, Stack, Text } from '../layout';
 import { Button, IconButton } from '../forms';
 import { Badge } from '../feedback';
 
+const VIEWPORTS = {
+  phone: { name: 'Phone 375', styles: { width: '375px', height: '812px' } },
+  tablet: { name: 'Tablet 768', styles: { width: '768px', height: '1024px' } },
+  laptop: { name: 'Laptop 1280', styles: { width: '1280px', height: '800px' } },
+};
+
 const meta: Meta = {
   title: 'Patterns/AppShell',
   parameters: {
@@ -128,4 +134,22 @@ export const Default: StoryObj = {
       </AppShell>
     );
   },
+};
+
+export const Phone375: StoryObj = {
+  ...Default,
+  parameters: { viewport: { options: VIEWPORTS } },
+  globals: { viewport: { value: 'phone' } },
+};
+
+export const Tablet768: StoryObj = {
+  ...Default,
+  parameters: { viewport: { options: VIEWPORTS } },
+  globals: { viewport: { value: 'tablet' } },
+};
+
+export const Laptop1280: StoryObj = {
+  ...Default,
+  parameters: { viewport: { options: VIEWPORTS } },
+  globals: { viewport: { value: 'laptop' } },
 };

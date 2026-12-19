@@ -62,3 +62,18 @@ for (const { path, name } of RESPONSIVE_ROUTES) {
     await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true });
   });
 }
+
+test('phone drawer reaches every nav section', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'drawer is phone-only');
+  await open(page, '/dashboard/product-search');
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  // Group headers are the expandable buttons inside navGroupBlock (ui-kit AppShell class, hashed suffix).
+  const groups = page.locator('[class*="navGroupBlock"] > button[aria-expanded]');
+  const count = await groups.count();
+  expect(count, 'no nav groups found').toBeGreaterThan(0);
+  for (let i = 0; i < count; i++) {
+    const group = groups.nth(i);
+    await group.scrollIntoViewIfNeeded();
+    await expect(group).toBeVisible();
+  }
+});
