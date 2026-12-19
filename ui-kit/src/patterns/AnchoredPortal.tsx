@@ -22,8 +22,9 @@ export interface AnchoredPortalProps {
   children: ReactNode;
 }
 
-/** Keeps a panel of `panelWidth` inside the viewport; returns `left` untouched when it fits. */
+/** Keeps a panel of `panelWidth` inside the viewport; returns `left` untouched while it fully fits. */
 export function clampLeft(left: number, panelWidth: number, viewportWidth: number, margin = 8) {
+  if (left >= 0 && left + panelWidth <= viewportWidth) return left;
   return Math.max(Math.min(left, viewportWidth - panelWidth - margin), margin);
 }
 
@@ -96,11 +97,13 @@ export function AnchoredPortal({
   }, [open, anchorRef, offset]);
 
   // The panel's height decides whether it flips; it is known only once it has rendered.
+  // No dependency array on purpose: re-measures every render, setState only when the value changed.
   // Its width decides how far left it must shift to stay on screen; same measure-after-render.
   useLayoutEffect(() => {
     if (!rect) return;
     const width = ownPanelRef.current?.offsetWidth ?? 0;
     if (width !== panelWidth) setPanelWidth(width);
+    // The width measurement above must stay before this early return.
     if (!flip) return;
     const height = ownPanelRef.current?.offsetHeight ?? 0;
     if (height !== panelHeight) setPanelHeight(height);
