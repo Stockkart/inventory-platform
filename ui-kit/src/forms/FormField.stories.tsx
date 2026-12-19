@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
 import { FormField, type LegacyFormFieldProps } from './FormField';
 import { Input } from './Input';
+import { FormRow } from './FormRow';
 import { Select } from './Select';
 import { Stack, Text } from '../layout';
 
@@ -191,4 +192,35 @@ export const CustomControl: Story = {
       </FormField>
     </Stack>
   ),
+};
+
+const VIEWPORTS = {
+  phone: { name: 'Phone 375', styles: { width: '375px', height: '812px' } },
+  tablet: { name: 'Tablet 768', styles: { width: '768px', height: '1024px' } },
+  laptop: { name: 'Laptop 1280', styles: { width: '1280px', height: '800px' } },
+};
+
+function ResponsiveForm() {
+  return (
+    <FormRow>
+      <FormField label="First name" value="Asha" onChange={() => undefined} />
+      <FormField label="Quantity" type="number" value="12" onChange={() => undefined} />
+    </FormRow>
+  );
+}
+
+/** Two columns from 768px up; one column on a phone. */
+export const Phone375: Story = {
+  render: () => <ResponsiveForm />,
+  parameters: { viewport: { viewports: VIEWPORTS, defaultViewport: 'phone' } },
+};
+
+export const Tablet768: Story = {
+  render: () => <ResponsiveForm />,
+  parameters: { viewport: { viewports: VIEWPORTS, defaultViewport: 'tablet' } },
+};
+
+export const Laptop1280: Story = {
+  render: () => <ResponsiveForm />,
+  parameters: { viewport: { viewports: VIEWPORTS, defaultViewport: 'laptop' } },
 };

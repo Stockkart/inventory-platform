@@ -30,6 +30,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       readOnly={readOnly}
       aria-invalid={hasError || undefined}
       {...rest}
+      // Phone keyboards: a decimal pad for number fields unless the caller picked one.
+      inputMode={rest.inputMode ?? (rest.type === 'number' ? 'decimal' : undefined)}
     />
   );
 });

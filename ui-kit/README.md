@@ -93,6 +93,8 @@ No native `<select>` or `<datalist>`, here or in any package (ESLint bans them).
 
 `Stack` + `FormField` (+ `required` for the red asterisk — do not also put `*` in the label string) + `Button variant="solid"`.
 
+On a phone (under 768px) `FormRow` collapses to one column; on touch devices inputs, buttons and the dropdown trigger are 44px tall with 16px text. Laptops with a mouse are unchanged.
+
 ### Dashboard section
 
 `PageHeader` + `Card` / domain chrome classes — avoid nested card stacks without hierarchy.
