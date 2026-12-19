@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Box } from '../layout';
+import { media } from '../tokens/breakpoints';
 import { cn } from '../utils/cn';
 import styles from './AnchoredPortal.module.css';
 
@@ -20,6 +21,11 @@ export interface AnchoredPortalProps {
   /** The portalled panel element, e.g. to tell a click inside it from an outside click. */
   panelRef?: Ref<HTMLDivElement>;
   children: ReactNode;
+}
+
+/** Only below 1024 or with a coarse pointer: laptops keep the unclamped position. */
+export function shouldClamp(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia(media.entryCards).matches;
 }
 
 /** Keeps a panel of `panelWidth` inside the viewport; returns `left` untouched while it fully fits. */
@@ -129,7 +135,7 @@ export function AnchoredPortal({
       className={cn(styles.panel, aboveModals && styles.panelAboveModals)}
       style={{
         top: above ? rect.anchorTop - offset - panelHeight : rect.top,
-        left: clampLeft(rect.left, panelWidth, window.innerWidth),
+        left: shouldClamp() ? clampLeft(rect.left, panelWidth, window.innerWidth) : rect.left,
         // The panel's own stylesheet sets a min width and a cap; this keeps it at least
         // as wide as the field it belongs to.
         minWidth: rect.width,

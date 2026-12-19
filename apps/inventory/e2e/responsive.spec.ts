@@ -18,7 +18,7 @@ let apiFailures: string[] = [];
 
 test.beforeEach(async ({ page }) => {
   apiFailures = [];
-  await page.routeFromHAR(HAR, { notFound: 'abort' });
+  await page.routeFromHAR(HAR, { notFound: 'abort', url: '**/api/v1/**' });
   await page.clock.setFixedTime(new Date(readFileSync(RECORDED_AT_FILE, 'utf8').trim()));
   // Fake token + recorded shop id: the HAR answers every request, no real auth happens.
   const storage = JSON.parse(readFileSync(STORAGE_FILE, 'utf8')) as Record<string, string>;

@@ -17,6 +17,11 @@ function need(name: string): string {
 const E2E_EMAIL = need('E2E_EMAIL');
 const E2E_PASSWORD = need('E2E_PASSWORD');
 const E2E_API_URL = need('E2E_API_URL');
+const SIZES = [
+  { width: 375, height: 667 },
+  { width: 768, height: 1024 },
+  { width: 1280, height: 800 },
+];
 const baseURL = process.env.PW_BASE_URL ?? 'http://localhost:4318';
 const dir = join(import.meta.dirname, 'har');
 const harPath = join(dir, 'staging.har');
@@ -24,7 +29,7 @@ mkdirSync(dir, { recursive: true });
 
 async function main() {
   const browser = await chromium.launch();
-  const context = await browser.newContext({ baseURL, viewport: { width: 1280, height: 800 } });
+  const context = await browser.newContext({ baseURL, viewport: SIZES[2] });
   const page = await context.newPage();
   await page.goto('/login');
   await page.getByLabel(/email/i).fill(E2E_EMAIL);
@@ -39,11 +44,15 @@ async function main() {
   await page.route('**/api/v1/**', (route) =>
     ['GET', 'OPTIONS'].includes(route.request().method()) ? route.fallback() : route.abort(),
   );
-  for (const { path } of RESPONSIVE_ROUTES) {
-    await page.goto(path).catch((e) => console.error(`goto failed: ${path}`, String(e)));
-    await page
-      .waitForLoadState('networkidle')
-      .catch((e) => console.error(`networkidle failed: ${path}`, String(e)));
+  // Each layout (phone/tablet/laptop) can fetch different data: visit every route at every size.
+  for (const size of SIZES) {
+    await page.setViewportSize(size);
+    for (const { path } of RESPONSIVE_ROUTES) {
+      await page.goto(path).catch((e) => console.error(`goto failed: ${path}`, String(e)));
+      await page
+        .waitForLoadState('networkidle')
+        .catch((e) => console.error(`networkidle failed: ${path}`, String(e)));
+    }
   }
   const storage = await page.evaluate(() => ({ ...window.localStorage }));
   await context.close(); // flushes the HAR

@@ -13,15 +13,21 @@ export interface ResponsiveRoute {
   name: string;
 }
 
-/** Fixed ids for `:param` routes. Set them to ids present in the recorded HAR (see README). */
+/**
+ * Ids for `:param` routes, read from E2E_PARAM_<NAME> (e.g. E2E_PARAM_ENTRY_ID) so real ids are
+ * never committed. Unset ids fall back to a placeholder, which makes that route render its
+ * not-found state. See README.
+ */
+const paramId = (env: string, placeholder: string) =>
+  process.env[`E2E_PARAM_${env}`] ?? placeholder;
 export const PARAM_IDS = {
-  entryId: 'RECORDED_ENTRY_ID',
-  accountId: 'RECORDED_ACCOUNT_ID',
-  partyRefId: 'RECORDED_PARTY_ID',
-  employeeId: 'RECORDED_EMPLOYEE_ID',
-  runId: 'RECORDED_RUN_ID',
-  pricingId: 'RECORDED_PRICING_ID',
-} as const;
+  entryId: paramId('ENTRY_ID', 'RECORDED_ENTRY_ID'),
+  accountId: paramId('ACCOUNT_ID', 'RECORDED_ACCOUNT_ID'),
+  partyRefId: paramId('PARTY_REF_ID', 'RECORDED_PARTY_ID'),
+  employeeId: paramId('EMPLOYEE_ID', 'RECORDED_EMPLOYEE_ID'),
+  runId: paramId('RUN_ID', 'RECORDED_RUN_ID'),
+  pricingId: paramId('PRICING_ID', 'RECORDED_PRICING_ID'),
+};
 
 const D = '/dashboard';
 

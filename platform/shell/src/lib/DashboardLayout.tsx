@@ -17,6 +17,7 @@ import {
   Alert,
   AppShell,
   media,
+  useMatchMedia,
   Avatar,
   Box,
   BrandLogo,
@@ -645,7 +646,7 @@ export function DashboardLayout({
     }, 500);
   };
 
-  const isMobile = typeof window !== 'undefined' && window.matchMedia(media.phone).matches;
+  const isMobile = useMatchMedia(media.phone);
 
   return (
     <>

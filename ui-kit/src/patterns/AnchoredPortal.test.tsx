@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { clampLeft } from './AnchoredPortal';
+import { describe, expect, it, vi } from 'vitest';
+import { clampLeft, shouldClamp } from './AnchoredPortal';
 
 describe('clampLeft', () => {
   it('clamps panel inside viewport', () => {
@@ -17,5 +17,15 @@ describe('clampLeft', () => {
   });
   it('pulls a left overflow to the margin', () => {
     expect(clampLeft(-5, 100, 375)).toBe(8);
+  });
+});
+
+describe('shouldClamp', () => {
+  it('follows the entry-cards media query', () => {
+    for (const matches of [true, false]) {
+      vi.stubGlobal('matchMedia', () => ({ matches }));
+      expect(shouldClamp()).toBe(matches);
+    }
+    vi.unstubAllGlobals();
   });
 });
