@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { Table, TableBody, TableCell, TableRow } from './Table';
 import { DenseTableCell } from '../patterns/DenseTable';
@@ -27,6 +27,7 @@ describe('Table cards', () => {
   it('TableCell without label has no data-label attribute', () => {
     renderTable();
     expect(screen.getByText('Acme')).not.toHaveAttribute('data-label');
+    expect(screen.getByText('Acme')).not.toHaveAttribute('label');
   });
 
   it('Table cards adds tableCards class', () => {
@@ -40,8 +41,12 @@ describe('Table cards', () => {
   });
 
   it('Table does not forward cards to the DOM', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     renderTable({ cards: true });
-    expect(screen.getByRole('table')).not.toHaveAttribute('cards');
+    expect(screen.getByRole('table').hasAttribute('cards')).toBe(false);
+    // React warns about a non-boolean `cards` attribute if it leaks to <table>.
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
   });
 
   it('DenseTableCell renders data-label', () => {

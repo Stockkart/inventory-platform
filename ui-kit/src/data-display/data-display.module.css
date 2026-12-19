@@ -36,15 +36,17 @@
 
 /* Tablet and phone: first column pinned while the rest scrolls inside .tableWrap. */
 @media (max-width: 1023.98px) {
-  .table :global(tr) > :first-child {
+  /* Only real cells: loading/empty status rows (.statusCell) stay untouched. Table has no
+     zebra or hover, and sits on bg-elevated, so the pinned cell uses that. */
+  .table .td:first-child,
+  .table .th:first-child {
     position: sticky;
     left: 0;
     z-index: 1;
-    background: var(--sk-color-bg-surface);
+    background: var(--sk-color-bg-elevated);
   }
 
-  .table :global(thead) :global(tr) > :first-child {
-    top: 0;
+  .table .th:first-child {
     z-index: 2;
     background: var(--sk-color-bg-muted);
   }
@@ -104,7 +106,7 @@
   }
 
   /* Card cells are not columns: drop the pinned first column. */
-  .tableCards :global(tr) > :first-child {
+  .tableCards .td:first-child {
     position: static;
     background: transparent;
   }
