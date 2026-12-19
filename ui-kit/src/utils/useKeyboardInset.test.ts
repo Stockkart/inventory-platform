@@ -23,10 +23,21 @@ describe('useKeyboardInset', () => {
   it('sets keyboard inset from visualViewport', () => {
     const vv = stubViewport(400);
     renderHook(() => useKeyboardInset(true));
+    expect(read()).toBe('400px');
+    vv.height = 300;
     act(() => {
       vv.dispatchEvent(new Event('resize'));
     });
-    expect(read()).toBe('400px');
+    expect(read()).toBe('500px');
+  });
+
+  it('removes listeners on last unmount', () => {
+    const vv = stubViewport(400);
+    const { unmount } = renderHook(() => useKeyboardInset(true));
+    unmount();
+    vv.height = 300;
+    vv.dispatchEvent(new Event('resize'));
+    expect(read()).toBe('');
   });
 
   it('clears on unmount', () => {

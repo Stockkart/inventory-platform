@@ -92,10 +92,11 @@
 }
 
 /* Phone: the centered modal becomes a full-screen sheet (drawers use their own backdrop and are untouched).
-   The body is the scroller; the footer stays above the on-screen keyboard (--sk-keyboard-inset). */
+   The body is the scroller; the sheet shrinks by --sk-keyboard-inset and sits at the top, so the footer stays above the keyboard. */
 @media (max-width: 767.98px) {
   .backdrop {
     padding: 0;
+    align-items: flex-start;
   }
 
   .modal {
@@ -107,14 +108,7 @@
     border-width: 0;
   }
 
-  .header {
-    position: sticky;
-    top: 0;
-  }
-
   .footer {
-    position: sticky;
-    bottom: var(--sk-keyboard-inset, 0);
     padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
   }
 }
