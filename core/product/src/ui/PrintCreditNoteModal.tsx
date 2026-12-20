@@ -75,7 +75,7 @@ export function PrintCreditNoteModal({
   const [printerType, setPrinterType] = useState<PrinterType>('NORMAL');
   const [shopDefault, setShopDefault] = useState<PrinterType | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
-  const sharer = useSharePdf(onClose);
+  const sharer = useSharePdf(onClose, isOpen);
 
   useEffect(() => {
     if (!isOpen) return;

@@ -126,6 +126,22 @@ describe('useEntryLayout', () => {
     expect(result.current).toBe('cards');
   });
 
+  it('mirrors the attribute when another tab chooses', () => {
+    renderHook(() => useEntryLayout());
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: ENTRY_LAYOUT_STORAGE_KEY, newValue: 'cards' }),
+      );
+    });
+    expect(document.documentElement.getAttribute(ENTRY_LAYOUT_ATTR)).toBe('cards');
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: ENTRY_LAYOUT_STORAGE_KEY, newValue: null }),
+      );
+    });
+    expect(document.documentElement.hasAttribute(ENTRY_LAYOUT_ATTR)).toBe(false);
+  });
+
   it('updates on sk-entry-layout-change', () => {
     const { result } = renderHook(() => useEntryLayout());
     act(() => setEntryLayout('cards'));
