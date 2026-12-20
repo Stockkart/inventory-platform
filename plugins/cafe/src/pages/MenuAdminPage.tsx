@@ -145,6 +145,9 @@ export function MenuAdminPage() {
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
   const loadedRef = useRef(false);
   const savedSnapshotRef = useRef('');
+  // Whether the menu's prices already contain GST. A menu that never chose is billed that way.
+  const [pricesIncludeGst, setPricesIncludeGst] = useState(true);
+  const savedPricesIncludeGstRef = useRef(true);
   const knownStations = useMemo(() => stationsInMenu(sections), [sections]);
   const lotsQuery = useSellDirectLotsQuery();
   const lots = useMemo(() => lotsQuery.data ?? [], [lotsQuery.data]);
@@ -185,6 +188,9 @@ export function MenuAdminPage() {
         : [emptySection()];
       setSections(nextSections);
       savedSnapshotRef.current = normalizeSectionsForCompare(nextSections);
+      const includeGst = data.menuPricesIncludeGst !== false;
+      setPricesIncludeGst(includeGst);
+      savedPricesIncludeGstRef.current = includeGst;
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to load menu';
       setError(message);
@@ -202,8 +208,10 @@ export function MenuAdminPage() {
   }, [loadMenu]);
 
   const isDirty = useMemo(
-    () => normalizeSectionsForCompare(sections) !== savedSnapshotRef.current,
-    [sections],
+    () =>
+      normalizeSectionsForCompare(sections) !== savedSnapshotRef.current ||
+      pricesIncludeGst !== savedPricesIncludeGstRef.current,
+    [sections, pricesIncludeGst],
   );
 
   const { totalItems, availableItems } = useMemo(() => {
@@ -420,6 +428,7 @@ export function MenuAdminPage() {
       const payload: ShopMenu = {
         revision: menu?.revision ?? 0,
         sections: cleaned.length ? cleaned : [emptySection()],
+        menuPricesIncludeGst: pricesIncludeGst,
       };
 
       const saved = await shopMenuApi.put(payload);
@@ -427,6 +436,9 @@ export function MenuAdminPage() {
       const savedSections = saved.sections ?? cleaned;
       setSections(savedSections);
       savedSnapshotRef.current = normalizeSectionsForCompare(savedSections);
+      const savedIncludeGst = saved.menuPricesIncludeGst !== false;
+      setPricesIncludeGst(savedIncludeGst);
+      savedPricesIncludeGstRef.current = savedIncludeGst;
       setSavedMessage('Menu saved successfully.');
       notifySuccess('Menu saved');
     } catch (err) {
@@ -519,6 +531,19 @@ export function MenuAdminPage() {
           </Box>
           available
         </Box>
+      </Box>
+
+      <Box className={productChrome.menuAdminItemMeta}>
+        <Switch
+          label="Menu prices include GST"
+          checked={pricesIncludeGst}
+          onChange={() => setPricesIncludeGst((prev) => !prev)}
+        />
+        <Text as="span" className={productChrome.menuAdminItemMetaLabel}>
+          {pricesIncludeGst
+            ? 'A price of ₹120 is what the customer pays; the GST inside it is shown on the bill.'
+            : 'GST is added on top of the price: ₹120 plus GST. Bills already open keep how they were priced.'}
+        </Text>
       </Box>
 
       {error ? <Alert variant="danger">{error}</Alert> : null}
