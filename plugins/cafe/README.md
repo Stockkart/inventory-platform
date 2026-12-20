@@ -114,6 +114,14 @@ id or scanner. Each table has a secret `qrToken`; the printed QR opens `<app ori
 "New QR code" replaces the token, so the old printed code stops working. `lib/printTableQrs.tsx` prints one code or the
 whole sheet, with the stockkart.co.in credit line. Tokens, names and rules come from the API; nothing is computed here.
 
+### Table orders screen (cashier side)
+
+`pages/CafeOrdersPage.tsx` (route `cafe-orders`) reads the queue every 5 seconds and shows one card per guest order, grouped by
+table: items, total, paid, and "Collect ₹X" or "Return ₹X" straight from the server balance. Actions: add payment, edit
+quantities, move, merge session, reject, hand back money, close session, and **Print KOT**, which calls the order's kot endpoint and
+prints each returned ticket through `lib/printKot.ts` (the same path as Sell). Nothing reaches the kitchen without that press. A
+switch turns on a beep when the waiting count rises (browsers allow sound only after a click).
+
 ## Does not own
 
 - Core product registration implementation (`core/product` — cafe may deep-link / reuse paths)

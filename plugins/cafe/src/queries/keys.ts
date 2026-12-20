@@ -23,3 +23,11 @@ export const cafeTableKeys = {
   list: () => [...tablesBase.all, 'list'] as const,
   settings: () => [...tablesBase.all, 'settings'] as const,
 };
+
+const ordersBase = createQueryKeyFactory('cafe-table-orders');
+
+export const cafeTableOrderKeys = {
+  ...ordersBase,
+  queue: () => [...ordersBase.all, 'queue'] as const,
+  groups: () => [...ordersBase.all, 'groups'] as const,
+};

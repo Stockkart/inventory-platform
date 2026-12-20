@@ -15,3 +15,16 @@ export const CAFE_TABLE_ENDPOINTS = {
   REGENERATE_QR: (tableId: string) => `/cafe/tables/${id(tableId)}/qr/regenerate`,
   QR_SETTINGS: '/cafe/qr-settings',
 } as const;
+
+export const CAFE_TABLE_ORDER_ENDPOINTS = {
+  ORDERS: '/cafe/table-orders',
+  ORDER: (orderId: string) => `/cafe/table-orders/${id(orderId)}`,
+  PAYMENTS: (orderId: string) => `/cafe/table-orders/${id(orderId)}/payments`,
+  REFUNDS: (orderId: string) => `/cafe/table-orders/${id(orderId)}/refunds`,
+  REJECT: (orderId: string) => `/cafe/table-orders/${id(orderId)}/reject`,
+  MOVE: (orderId: string) => `/cafe/table-orders/${id(orderId)}/move`,
+  KOT: (orderId: string) => `/cafe/table-orders/${id(orderId)}/kot`,
+  GROUPS: '/cafe/table-groups',
+  MERGE: (groupId: string) => `/cafe/table-groups/${id(groupId)}/merge`,
+  CLOSE: (groupId: string) => `/cafe/table-groups/${id(groupId)}/close`,
+} as const;

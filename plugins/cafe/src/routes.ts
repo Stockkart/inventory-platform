@@ -24,9 +24,17 @@ export const cafeTablesRoutes: RouteModule = {
   ],
 };
 
+export const cafeOrdersRoutes: RouteModule = {
+  path: 'cafe-orders',
+  children: [
+    { path: '', file: 'routes/cafe-orders.tsx', lazy: () => import('./routes/cafe-orders') },
+  ],
+};
+
 export const cafeRoutes: RouteModule[] = [
   menuSellRoutes,
   menuAdminRoutes,
   manualStockRoutes,
   cafeTablesRoutes,
+  cafeOrdersRoutes,
 ];
