@@ -184,7 +184,7 @@ export function CheckoutPage() {
   // A QR table bill is partly paid at the table: the counter collects only what the API says is due.
   const hasPrepaid = checkoutData?.prepaidAmount != null;
   const grandTotalNum = roundMoney(
-    hasPrepaid ? (checkoutData?.balanceDue ?? 0) : (checkoutData?.grandTotal ?? 0),
+    hasPrepaid ? checkoutData?.balanceDue ?? 0 : checkoutData?.grandTotal ?? 0,
   );
   const paymentValidation = validatePaymentSplit(paymentMethod, paymentSplit, grandTotalNum);
   const canSubmitPayment = paymentValidation.ok && (grandTotalNum > 0 || hasPrepaid);
