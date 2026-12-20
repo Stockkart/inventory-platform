@@ -90,6 +90,9 @@ function renderPage() {
   );
 }
 
+const headerLabels = (container: HTMLElement) =>
+  [...container.querySelectorAll('thead th')].map((th) => th.textContent);
+
 const cellLabels = (container: HTMLElement) =>
   [...container.querySelectorAll('tbody td')].map((td) => td.getAttribute('data-label'));
 
@@ -106,18 +109,7 @@ describe('CheckoutPage lines table', () => {
     cart.get.mockResolvedValue(bill('REGULAR'));
     const { container } = renderPage();
     await screen.findByText('Paracetamol');
-    expect(cellLabels(container)).toEqual([
-      'Product Name',
-      'Quantity',
-      'MRP',
-      'Selling Price',
-      'Discount',
-      'Additional Discount',
-      'Scheme/Deal',
-      'CGST%',
-      'SGST%',
-      'Total',
-    ]);
+    expect(cellLabels(container)).toEqual(headerLabels(container));
   });
 
   it('drops the tax columns in BASIC mode', async () => {

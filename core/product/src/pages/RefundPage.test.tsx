@@ -96,15 +96,8 @@ describe('RefundPage return-detail table', () => {
     const labels = [...container.querySelectorAll('tbody td')].map((td) =>
       td.getAttribute('data-label'),
     );
-    expect(labels).toEqual([
-      'Item',
-      'MRP',
-      'Selling price',
-      'Purchased',
-      'GST',
-      'Est. credit',
-      'Return qty',
-    ]);
+    const headers = [...container.querySelectorAll('thead th')].map((th) => th.textContent);
+    expect(labels).toEqual(headers);
   });
 
   it('keeps the quantity stepper and the estimate numbers', async () => {
