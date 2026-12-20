@@ -19,6 +19,7 @@ import {
   CardBody,
   CenteredLoader,
   EmptyState,
+  EntryLayoutSwitch,
   FormField,
   Grid,
   Icon,
@@ -28,6 +29,7 @@ import {
   PageHeader,
   PaginationBar,
   Stack,
+  StickyActionBar,
   Table,
   TableBody,
   TableCell,
@@ -38,6 +40,7 @@ import {
   productChrome,
   cn,
   surfaceChrome,
+  useEntryLayout,
 } from '@inventory-platform/ui-kit';
 import { ChevronRight, Minus, Plus } from 'lucide-react';
 import { useCapabilityFeatureGuard, usePageGuide } from '@inventory-platform/routing';
@@ -198,6 +201,7 @@ function SalePickField({
 export function RefundPage() {
   const { enabled, loading: guardLoading } = useCapabilityFeatureGuard('customerReturn');
   const location = useLocation();
+  const entryCards = useEntryLayout() === 'cards';
   const state = location.state as {
     prefillCustomer?: CustomerResponse;
     prefillTab?: 'process' | 'history';
@@ -497,6 +501,19 @@ export function RefundPage() {
     return null;
   }
 
+  const processButton = (
+    <Button
+      type="button"
+      variant="solid"
+      fullWidth
+      disabled={!canProcessReturn}
+      data-guide={CUSTOMER_RETURN_MARKS.submit}
+      onClick={() => void handleProcessRefund()}
+    >
+      {isLoading ? 'Processing…' : 'Process return'}
+    </Button>
+  );
+
   const processTabs: Array<{ id: 'process' | 'history'; label: string }> = [
     { id: 'process', label: 'Process Return' },
     { id: 'history', label: 'Return History' },
@@ -528,7 +545,10 @@ export function RefundPage() {
         })}
       </Inline>
 
-      <PageHeader description="Process customer sale returns and view return history" />
+      <PageHeader
+        description="Process customer sale returns and view return history"
+        actions={<EntryLayoutSwitch />}
+      />
 
       {error ? <Alert variant="danger">{error}</Alert> : null}
       {success ? <Alert variant="success">{success}</Alert> : null}
@@ -722,7 +742,7 @@ export function RefundPage() {
                                   </Stack>
 
                                   <Box overflow="auto" data-guide={CUSTOMER_RETURN_MARKS.items}>
-                                    <Table>
+                                    <Table cards="entry">
                                       <TableHead>
                                         <TableRow>
                                           <TableHeaderCell>Item</TableHeaderCell>
@@ -745,20 +765,23 @@ export function RefundPage() {
                                             rq > 0 ? estimateCustomerRefundLine(rq, item) : null;
                                           return (
                                             <TableRow key={lineKey}>
-                                              <TableCell>
+                                              <TableCell label="Item">
                                                 <Text weight="medium">{item.name}</Text>
                                               </TableCell>
-                                              <TableCell>
+                                              <TableCell label="MRP">
                                                 {formatCurrency(item.maximumRetailPrice)}
                                               </TableCell>
-                                              <TableCell>
+                                              <TableCell label="Selling price">
                                                 {formatCurrency(item.priceToRetail)}
                                               </TableCell>
-                                              <TableCell>{item.quantity}</TableCell>
-                                              <TableCell>
+                                              <TableCell label="Purchased">
+                                                {item.quantity}
+                                              </TableCell>
+                                              <TableCell label="GST">
                                                 {formatGstRatesLabelForSaleLine(item)}
                                               </TableCell>
                                               <TableCell
+                                                label="Est. credit"
                                                 className={surfaceChrome.numericCell}
                                                 title={lineEst?.title}
                                               >
@@ -766,7 +789,7 @@ export function RefundPage() {
                                                   ? formatCurrency(lineEst.total)
                                                   : '—'}
                                               </TableCell>
-                                              <TableCell>
+                                              <TableCell label="Return qty">
                                                 <Box className={productChrome.qtyStepper}>
                                                   <IconButton
                                                     type="button"
@@ -896,16 +919,11 @@ export function RefundPage() {
                                     </Stack>
                                   ) : null}
 
-                                  <Button
-                                    type="button"
-                                    variant="solid"
-                                    fullWidth
-                                    disabled={!canProcessReturn}
-                                    data-guide={CUSTOMER_RETURN_MARKS.submit}
-                                    onClick={() => void handleProcessRefund()}
-                                  >
-                                    {isLoading ? 'Processing…' : 'Process return'}
-                                  </Button>
+                                  {entryCards ? (
+                                    <StickyActionBar>{processButton}</StickyActionBar>
+                                  ) : (
+                                    processButton
+                                  )}
                                 </Stack>
                               </Box>
                             ) : null}
