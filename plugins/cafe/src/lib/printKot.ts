@@ -1,4 +1,4 @@
-import { sharePdf } from '@inventory-platform/product/print';
+import { openPdfPreview, sharePdf } from '@inventory-platform/product/print';
 import { cafeKotApi } from '../api/cafe-kot.api';
 
 export type PrintHandoff = (blob: Blob, fileName: string) => void | Promise<void>;
@@ -11,7 +11,9 @@ export type PrintHandoff = (blob: Blob, fileName: string) => void | Promise<void
  * it and the operator prints from the viewer (download fallback when a popup blocker refuses
  * the tab), and on Cards the phone's share sheet opens. A closed share sheet is not a failure:
  * the order was already sent to the kitchen before this runs and stays sent.
- * A share that needs a fresh tap rejects, so the ticket shows Failed and Retry is that tap.
+ * A share that needs a fresh tap (the tap expired while the order was sent) is not retried:
+ * the ticket opens in a browser tab instead, where the operator can print or share it, so the
+ * kitchen slip is never lost and Retry never loops on an expired tap.
  *
  * It deliberately does not force `window.print()`. A kitchen ticket that opens a dialog by
  * itself behaves unlike the invoice beside it, and on a counter with one browser and two
@@ -19,7 +21,7 @@ export type PrintHandoff = (blob: Blob, fileName: string) => void | Promise<void
  */
 export const openForPrinting: PrintHandoff = async (blob, fileName) => {
   const result = await sharePdf(blob, fileName);
-  if (result.status === 'needs-tap') throw new Error('Tap Retry to share this ticket');
+  if (result.status === 'needs-tap') openPdfPreview(blob, fileName);
 };
 
 /**
