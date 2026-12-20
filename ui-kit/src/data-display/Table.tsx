@@ -10,14 +10,24 @@ import { CenteredLoader } from '../feedback/CenteredLoader';
 import styles from './data-display.module.css';
 
 export type TableProps = TableHTMLAttributes<HTMLTableElement> & {
-  /** Phone only (under 768px): each row becomes a card; pair with `label` on each TableCell. */
-  cards?: boolean;
+  /**
+   * `true`: phone only (under 768px), each row becomes a card; pair with `label` on each TableCell.
+   * `'entry'`: cards below 1024px or on touch, following the saved Grid/Cards choice (`EntryLayoutSwitch`).
+   */
+  cards?: boolean | 'entry';
 };
 
 export function Table({ className, children, cards, ...rest }: TableProps) {
   return (
     <div className={styles.tableWrap}>
-      <table className={cn(styles.table, cards && styles.tableCards, className)} {...rest}>
+      <table
+        className={cn(
+          styles.table,
+          cards === 'entry' ? styles.tableCardsEntry : cards && styles.tableCards,
+          className,
+        )}
+        {...rest}
+      >
         {children}
       </table>
     </div>

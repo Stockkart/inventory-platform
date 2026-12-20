@@ -5,7 +5,7 @@ import { DenseTableCell } from '../patterns/DenseTable';
 
 afterEach(cleanup);
 
-function renderTable(props: { cards?: boolean; label?: string } = {}) {
+function renderTable(props: { cards?: boolean | 'entry'; label?: string } = {}) {
   const { cards, label } = props;
   return render(
     <Table cards={cards}>
@@ -33,6 +33,22 @@ describe('Table cards', () => {
   it('Table cards adds tableCards class', () => {
     renderTable({ cards: true });
     expect(screen.getByRole('table').className).toMatch(/tableCards/);
+  });
+
+  it('Table cards="entry" adds tableCardsEntry, not tableCards, and does not leak to the DOM', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    renderTable({ cards: 'entry' });
+    const table = screen.getByRole('table');
+    expect(table.className).toMatch(/tableCardsEntry/);
+    expect(table.className).not.toMatch(/tableCards(?!Entry)/);
+    expect(table.hasAttribute('cards')).toBe(false);
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  it('Table cards (true) does not get tableCardsEntry', () => {
+    renderTable({ cards: true });
+    expect(screen.getByRole('table').className).not.toMatch(/tableCardsEntry/);
   });
 
   it('Table without cards has no tableCards class', () => {

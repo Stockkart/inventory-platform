@@ -107,6 +107,118 @@
   }
 }
 
+/* <Table cards="entry">: same card layout as <Table cards>, but under media.entryCards
+   (below 1024px or touch) and obeying the saved Grid/Cards choice on <html>. CSS cannot share
+   declarations across a media query and a plain rule, so the card rules appear twice below:
+   once forced by data-entry-layout="cards" at any width, once inside the media query where
+   data-entry-layout="grid" opts out. Keep the two copies and the phone block above in step.
+   A laptop with a mouse and no saved choice matches neither, so it is unchanged. */
+html[data-entry-layout='cards'] .tableCardsEntry :global(thead) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+html[data-entry-layout='cards'] .tableCardsEntry,
+html[data-entry-layout='cards'] .tableCardsEntry :global(tbody),
+html[data-entry-layout='cards'] .tableCardsEntry :global(tr),
+html[data-entry-layout='cards'] .tableCardsEntry .td {
+  display: block;
+}
+
+html[data-entry-layout='cards'] .tableCardsEntry :global(tbody) :global(tr) {
+  margin-bottom: 0.75rem;
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-md);
+  background: var(--sk-color-bg-elevated);
+  box-shadow: none;
+  overflow: hidden;
+}
+
+html[data-entry-layout='cards'] .tableCardsEntry .td {
+  display: grid;
+  /* Label above the value (spec 1b): one column, the ::before label is the first row. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.125rem;
+  border-bottom: 1px solid var(--sk-color-border-default);
+}
+
+html[data-entry-layout='cards'] .tableCardsEntry .td:last-child {
+  border-bottom: 0;
+}
+
+html[data-entry-layout='cards'] .tableCardsEntry .td[data-label]::before {
+  content: attr(data-label);
+  font-weight: 600;
+  color: var(--sk-color-text-secondary);
+}
+
+/* Card cells are not columns: drop the pinned first column. */
+html[data-entry-layout='cards'] .tableCardsEntry .td:first-child {
+  position: static;
+  background: transparent;
+}
+
+@media (max-width: 1023.98px), (pointer: coarse) {
+  html:not([data-entry-layout='grid']) .tableCardsEntry :global(thead) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  html:not([data-entry-layout='grid']) .tableCardsEntry,
+  html:not([data-entry-layout='grid']) .tableCardsEntry :global(tbody),
+  html:not([data-entry-layout='grid']) .tableCardsEntry :global(tr),
+  html:not([data-entry-layout='grid']) .tableCardsEntry .td {
+    display: block;
+  }
+
+  html:not([data-entry-layout='grid']) .tableCardsEntry :global(tbody) :global(tr) {
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--sk-color-border-default);
+    border-radius: var(--sk-radius-md);
+    background: var(--sk-color-bg-elevated);
+    box-shadow: none;
+    overflow: hidden;
+  }
+
+  html:not([data-entry-layout='grid']) .tableCardsEntry .td {
+    display: grid;
+    /* Label above the value (spec 1b): one column, the ::before label is the first row. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.125rem;
+    border-bottom: 1px solid var(--sk-color-border-default);
+  }
+
+  html:not([data-entry-layout='grid']) .tableCardsEntry .td:last-child {
+    border-bottom: 0;
+  }
+
+  html:not([data-entry-layout='grid']) .tableCardsEntry .td[data-label]::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: var(--sk-color-text-secondary);
+  }
+
+  /* Card cells are not columns: drop the pinned first column. */
+  html:not([data-entry-layout='grid']) .tableCardsEntry .td:first-child {
+    position: static;
+    background: transparent;
+  }
+}
+
 .card {
   background: var(--sk-color-bg-elevated);
   border: 1px solid var(--sk-color-border-default);
