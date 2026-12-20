@@ -22,8 +22,8 @@ export function useTableGroupsQuery(enabled: boolean) {
 }
 
 /** Any cashier action: run it, then re-read the queue (the server owns every amount and status). */
-export function useTableOrderAction<TVariables>(
-  action: (variables: TVariables) => Promise<unknown>,
+export function useTableOrderAction<TVariables, TData = unknown>(
+  action: (variables: TVariables) => Promise<TData>,
 ) {
   const queryClient = useQueryClient();
   return useMutation({
