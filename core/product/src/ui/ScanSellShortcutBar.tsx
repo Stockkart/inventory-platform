@@ -3,7 +3,7 @@ import { Button } from '@inventory-platform/ui-kit';
 export interface ScanSellShortcutItem {
   id: string;
   label: string;
-  /** Desktop key, shown as a hint. */
+  /** Desktop key, kept in the accessible name; not shown, to keep the bar short on a phone. */
   desktop: string;
   run: () => void;
 }
@@ -16,8 +16,15 @@ export function ScanSellShortcutBar({ shortcuts }: { shortcuts: ScanSellShortcut
   return (
     <>
       {shortcuts.map((s) => (
-        <Button key={s.id} type="button" variant="outline" size="sm" onClick={s.run}>
-          {s.label} ({s.desktop})
+        <Button
+          key={s.id}
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-label={`${s.label} (${s.desktop})`}
+          onClick={s.run}
+        >
+          {s.label}
         </Button>
       ))}
     </>
