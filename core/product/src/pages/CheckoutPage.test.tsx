@@ -91,10 +91,10 @@ function renderPage() {
 }
 
 const headerLabels = (container: HTMLElement) =>
-  [...container.querySelectorAll('thead th')].map((th) => th.textContent);
+  Array.from(container.querySelectorAll('thead th')).map((th) => th.textContent);
 
 const cellLabels = (container: HTMLElement) =>
-  [...container.querySelectorAll('tbody td')].map((td) => td.getAttribute('data-label'));
+  Array.from(container.querySelectorAll('tbody td')).map((td) => td.getAttribute('data-label'));
 
 beforeEach(() => {
   layout.value = 'grid';
