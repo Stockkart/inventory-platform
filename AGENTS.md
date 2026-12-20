@@ -125,7 +125,7 @@ General:
   - No new `[data-theme='dark'] .x` rules: if a class looks wrong in dark mode, its rule uses the wrong token. The few left (logo inversion, cafe tones, header shadow, invoice preview stage) say why.
   - Charts (Recharts) take token strings directly: `stroke="var(--sk-color-border-default)"`. Example: `core/analytics/src/ui/RevenueChart.tsx`.
 - No inline `style={{}}`. The `cssModuleImportBan` lint message still suggests "inline styles"; the team rule overrides it. Example: `core/user/src/ui/InvoiceSeriesSection.tsx`.
-  - Exceptions: `core/product/src/ui/cardLayout/CardLayoutPreview.tsx`, `core/product/src/pages/BarcodesPage.tsx`, `core/user/src/journey/onboarding/onboarding.tsx`, `platform/shell/src/lib/KeyboardShortcutsModal.tsx`.
+  - Exceptions: `core/product/src/ui/cardLayout/CardLayoutPreview.tsx`, `core/user/src/journey/onboarding/onboarding.tsx`, `platform/shell/src/lib/KeyboardShortcutsModal.tsx`.
 - Wrap Recharts in `chartChrome.plot`; `min-height` alone renders blank charts. Example: `core/analytics/src/ui/SalesByGroupChart.tsx`.
 - Every new or changed screen must pass the phone (375), tablet (768) and laptop (1024/1280) checks in `apps/inventory/e2e` before merge; responsive CSS lives in ui-kit only.
 - Global CSS is only the reset and token import in `apps/inventory/styles.css`. Do not add to it.
