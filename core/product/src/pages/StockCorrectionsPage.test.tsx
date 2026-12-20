@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { StockCorrectionsPage } from './StockCorrectionsPage';
 
 // jsdom here has no localStorage and the api client reads it on import.
 vi.hoisted(() => {
@@ -12,7 +13,6 @@ vi.hoisted(() => {
     removeItem: (k: string) => void delete store[k],
   } as Storage;
 });
-import { StockCorrectionsPage } from './StockCorrectionsPage';
 
 const layout = vi.hoisted(() => ({ value: 'grid' as 'grid' | 'cards' }));
 vi.mock('@inventory-platform/ui-kit', async (importOriginal) => {

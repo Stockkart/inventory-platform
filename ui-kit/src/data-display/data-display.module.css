@@ -157,10 +157,7 @@ html[data-entry-layout='cards'] .tableCardsEntry > :global(tbody) > :global(tr) 
 
 /* Loading/empty status rows are not records: no card chrome. (:has needs iOS 15.4+; older
    browsers show them as a bordered card, which is harmless.) */
-html[data-entry-layout='cards']
-  .tableCardsEntry
-  > :global(tbody)
-  > :global(tr):has(> .statusCell) {
+html[data-entry-layout='cards'] .tableCardsEntry > :global(tbody) > :global(tr):has(> .statusCell) {
   margin-bottom: 0;
   border: 0;
   background: transparent;
