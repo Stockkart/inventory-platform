@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { BarcodesPage } from './BarcodesPage';
 
 // jsdom here has no localStorage and the api client reads it on import.
 vi.hoisted(() => {
@@ -11,7 +12,6 @@ vi.hoisted(() => {
     removeItem: (k: string) => void delete store[k],
   } as Storage;
 });
-import { BarcodesPage } from './BarcodesPage';
 
 const api = vi.hoisted(() => ({ list: vi.fn(), generate: vi.fn() }));
 vi.mock('../api/barcodes.api', () => ({ barcodesApi: api }));
