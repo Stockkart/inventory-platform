@@ -55,7 +55,15 @@ export function TableCell({
   className,
   ...rest
 }: TdHTMLAttributes<HTMLTableCellElement> & { label?: string }) {
-  return <td className={cn(styles.td, className)} data-label={label} {...rest} />;
+  // data-span marks a full-row cell (expansion panel) so entry cards can render it without card chrome.
+  return (
+    <td
+      className={cn(styles.td, className)}
+      data-label={label}
+      data-span={rest.colSpan && rest.colSpan > 1 ? 'full' : undefined}
+      {...rest}
+    />
+  );
 }
 
 export interface TableStatusRowProps extends TdHTMLAttributes<HTMLTableCellElement> {

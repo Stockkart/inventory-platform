@@ -186,6 +186,23 @@ html[data-entry-layout='cards'] .tableCardsEntry .td:first-child {
   background: transparent;
 }
 
+/* A full-row cell (TableCell colSpan > 1, e.g. an expansion panel) sits under its card with no card chrome or label. */
+html[data-entry-layout='cards']
+  .tableCardsEntry
+  :global(tbody)
+  :global(tr):has(> .td[data-span='full']) {
+  margin: -0.5rem 0 0.75rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+html[data-entry-layout='cards'] .tableCardsEntry .td[data-span='full'] {
+  display: block;
+  border-bottom: 0;
+}
+
 @media (max-width: 1023.98px), (pointer: coarse) {
   html:not([data-entry-layout='grid']) .tableCardsEntry :global(thead) {
     position: absolute;
@@ -252,6 +269,23 @@ html[data-entry-layout='cards'] .tableCardsEntry .td:first-child {
   html:not([data-entry-layout='grid']) .tableCardsEntry .td:first-child {
     position: static;
     background: transparent;
+  }
+
+  /* A full-row cell (TableCell colSpan > 1, e.g. an expansion panel) sits under its card with no card chrome or label. */
+  html:not([data-entry-layout='grid'])
+    .tableCardsEntry
+    :global(tbody)
+    :global(tr):has(> .td[data-span='full']) {
+    margin: -0.5rem 0 0.75rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+  }
+
+  html:not([data-entry-layout='grid']) .tableCardsEntry .td[data-span='full'] {
+    display: block;
+    border-bottom: 0;
   }
 }
 
