@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import {
   Alert,
@@ -67,6 +67,15 @@ interface DraftState {
  * MARK_ATTENDANCE get a read-only register. A hand-made mark for an employee who uses the
  * Attendance app asks for a reason first (R7.2, `MarkReasonModal`).
  */
+/** The laptop save row: the old inline toolbar, same markup as before. */
+function HrToolbar({ children, ...rest }: { children: ReactNode; 'data-guide'?: string }) {
+  return (
+    <Box className={hrChrome.hrPageToolbar} {...rest}>
+      <Box className={hrChrome.hrPageToolbarEnd}>{children}</Box>
+    </Box>
+  );
+}
+
 export function AttendanceDailyPage() {
   const navigate = useNavigate();
   const entryCards = useEntryLayout() === 'cards';
@@ -203,6 +212,8 @@ export function AttendanceDailyPage() {
       : null,
   );
 
+  // One wrapper carries the tour mark in either layout.
+  const SaveBar = entryCards ? StickyActionBar : HrToolbar;
   const saveActions = (
     <>
       <Button type="button" variant="ghost" onClick={discard} disabled={!dirty || save.isPending}>
@@ -214,7 +225,6 @@ export function AttendanceDailyPage() {
         onClick={handleSave}
         loading={save.isPending}
         disabled={!dirty || save.isPending}
-        data-guide={entryCards ? HR_ATTENDANCE_MARKS.save : undefined}
       >
         {dirty ? `Save ${changes.length} change${changes.length === 1 ? '' : 's'}` : 'Save'}
       </Button>
@@ -351,13 +361,7 @@ export function AttendanceDailyPage() {
       ) : null}
 
       {editable && rows.length > 0 ? (
-        entryCards ? (
-          <StickyActionBar>{saveActions}</StickyActionBar>
-        ) : (
-          <Box className={hrChrome.hrPageToolbar} data-guide={HR_ATTENDANCE_MARKS.save}>
-            <Box className={hrChrome.hrPageToolbarEnd}>{saveActions}</Box>
-          </Box>
-        )
+        <SaveBar data-guide={HR_ATTENDANCE_MARKS.save}>{saveActions}</SaveBar>
       ) : null}
 
       <MarkReasonModal
