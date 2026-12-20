@@ -18,8 +18,10 @@ import {
   cn,
   productChrome,
   surfaceChrome,
+  useEntryLayout,
+  type ShareResult,
 } from '@inventory-platform/ui-kit';
-import { openPdfPreview } from '../lib/printDocument';
+import { sharePdf } from '../lib/printDocument';
 
 export type { PrinterType };
 
@@ -79,6 +81,10 @@ export function PrintInvoiceModal({
   const [printerType, setPrinterType] = useState<PrinterType>('NORMAL');
   const [shopDefault, setShopDefault] = useState<PrinterType | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  // Set when the share tap expired during the download; the next tap shares the PDF already held.
+  const [pendingShare, setPendingShare] = useState<(() => Promise<ShareResult>) | null>(null);
+  const layout = useEntryLayout();
+  const pdfLabel = layout === 'cards' ? 'Share / Print PDF' : 'Generate PDF';
 
   useEffect(() => {
     if (!isOpen) return;
@@ -107,8 +113,9 @@ export function PrintInvoiceModal({
     try {
       const pdfBlob = await cartApi.getInvoicePdf(purchaseId, printerType);
       const slug = documentLabel.toLowerCase().replace(/\s+/g, '-');
-      openPdfPreview(pdfBlob, `${slug}-${invoiceNo || purchaseId}.pdf`);
-      onClose();
+      const result = await sharePdf(pdfBlob, `${slug}-${invoiceNo || purchaseId}.pdf`);
+      if (result.status === 'needs-tap') setPendingShare(() => result.share);
+      else onClose();
     } catch (err) {
       const message =
         err instanceof Error
@@ -208,9 +215,24 @@ export function PrintInvoiceModal({
                 <Spinner size="sm" />
                 Generating…
               </Inline>
+            ) : layout === 'cards' ? (
+              'Share / Print PDF'
             ) : (
               'Preview PDF'
             )}
+          </Button>
+        ) : null}
+        {pendingShare ? (
+          <Button
+            type="button"
+            variant="solid"
+            onClick={() => {
+              const share = pendingShare;
+              setPendingShare(null);
+              void share().then(() => onClose());
+            }}
+          >
+            Tap to share
           </Button>
         ) : null}
         <Button
@@ -231,7 +253,7 @@ export function PrintInvoiceModal({
               'Download printer file'
             )
           ) : (
-            'Generate PDF'
+            pdfLabel
           )}
         </Button>
       </Modal.Footer>

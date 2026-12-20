@@ -1,6 +1,15 @@
 import { useState } from 'react';
-import { openPdfPreview } from '@inventory-platform/product/print';
-import { Alert, Box, Button, Inline, Stack, Text, surfaceChrome } from '@inventory-platform/ui-kit';
+import { sharePdf } from '@inventory-platform/product/print';
+import {
+  Alert,
+  Box,
+  Button,
+  Inline,
+  Stack,
+  Text,
+  surfaceChrome,
+  type ShareResult,
+} from '@inventory-platform/ui-kit';
 import type { PrintState } from '../lib/printQueue';
 import { useReprintKotMutation } from '../queries/hooks';
 import type { CafeKot } from '../types/kot';
@@ -40,16 +49,36 @@ function ReprintButton({
   onFailed: (failed: boolean) => void;
 }) {
   const reprint = useReprintKotMutation(kotId);
+  // Set when the share tap expired during the download; the next tap shares the PDF already held.
+  const [pendingShare, setPendingShare] = useState<(() => Promise<ShareResult>) | null>(null);
 
   const handleReprint = async () => {
     onFailed(false);
     try {
       const blob = await reprint.mutateAsync();
-      openPdfPreview(blob, `kot_${kotId}_reprint.pdf`);
+      const result = await sharePdf(blob, `kot_${kotId}_reprint.pdf`);
+      if (result.status === 'needs-tap') setPendingShare(() => result.share);
     } catch {
       onFailed(true);
     }
   };
+
+  if (pendingShare) {
+    return (
+      <Button
+        type="button"
+        variant="solid"
+        size="sm"
+        onClick={() => {
+          const share = pendingShare;
+          setPendingShare(null);
+          void share();
+        }}
+      >
+        Tap to share
+      </Button>
+    );
+  }
 
   return (
     <Button

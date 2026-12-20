@@ -1,3 +1,5 @@
+import { getEntryLayout, sharePdfOrOpen, type ShareResult } from '@inventory-platform/ui-kit';
+
 /**
  * How a printed document leaves the browser: a file saved to disk, or a PDF the server rendered
  * opened in a tab for the operator to print (dot matrix alone goes through the print bridge;
@@ -41,6 +43,15 @@ export function openPdfPreview(blob: Blob, fallbackName: string): void {
   if (!newWindow) {
     downloadBlob(blob, fallbackName);
   } else {
-    window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+    // Long enough for a slow phone to load the PDF in the new tab.
+    window.setTimeout(() => window.URL.revokeObjectURL(url), 60_000);
   }
+}
+
+/**
+ * Cards layout (phone/tablet): share the PDF through the OS share sheet. Grid: `openPdfPreview`.
+ * The layout is read when called, so a switch made a moment ago applies.
+ */
+export function sharePdf(blob: Blob, filename: string): Promise<ShareResult> {
+  return sharePdfOrOpen(blob, filename, { layout: getEntryLayout(), open: openPdfPreview });
 }
