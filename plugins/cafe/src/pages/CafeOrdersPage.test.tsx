@@ -80,6 +80,12 @@ describe('CafeOrdersPage', () => {
     expect(screen.queryByText(/Ravi: prepaid/)).toBeNull();
   });
 
+  it('does not crash when the group has no bill yet', async () => {
+    api.groups.mockResolvedValue([group({ prepaidAmount: 240, balanceDue: null })]);
+    renderPage();
+    expect(await screen.findByText(/Asha: prepaid ₹240.00,\s+no bill yet/)).toBeTruthy();
+  });
+
   it('hides the prepaid list when nothing is prepaid', async () => {
     renderPage();
     await screen.findByText('Total ₹50.00');

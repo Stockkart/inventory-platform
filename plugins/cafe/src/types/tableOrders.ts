@@ -53,9 +53,9 @@ export interface TableGroup {
   customerPhone: string;
   purchaseId: string | null;
   /** Paid up front on orders the bill does not carry yet. */
-  prepaidAmount: number;
-  /** What is still due on the group's bill. */
-  balanceDue: number;
+  prepaidAmount: number | null;
+  /** What is still due on the group's bill; null until the group has a bill. */
+  balanceDue: number | null;
 }
 
 export type PaymentMode = 'CASH' | 'UPI' | 'BANK' | 'CARD';

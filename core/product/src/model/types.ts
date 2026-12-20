@@ -1084,10 +1084,17 @@ export interface SaleTaxSummary {
   lines?: SaleLineTax[] | null;
 }
 
-export interface CheckoutResponse extends SaleChargesFields {
-  /** QR table bills only: paid at the table before settlement, and what is still due. */
+/** QR table bills only: what was paid at the table, and what the counter collects or returns. */
+export interface QrPrepaidFields {
   prepaidAmount?: number | null;
   balanceDue?: number | null;
+  /** Never negative: what the counter collects. */
+  amountToCollect?: number | null;
+  /** Never negative: what the counter hands back when the guest prepaid more than the bill. */
+  amountToReturn?: number | null;
+}
+
+export interface CheckoutResponse extends SaleChargesFields, QrPrepaidFields {
   invoiceId: string;
   invoiceNo: string;
   businessType: string;
@@ -1146,7 +1153,7 @@ export interface UpdateCartChargesDto {
 }
 
 // Cart types
-export interface CartResponse extends SaleChargesFields {
+export interface CartResponse extends SaleChargesFields, QrPrepaidFields {
   purchaseId: string;
   invoiceId: string;
   invoiceNo: string;

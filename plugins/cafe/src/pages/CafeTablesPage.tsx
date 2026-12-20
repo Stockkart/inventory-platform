@@ -7,6 +7,7 @@ import {
   Box,
   Button,
   CenteredLoader,
+  ConfirmDialog,
   EmptyState,
   FormField,
   Icon,
@@ -65,6 +66,9 @@ export function CafeTablesPage() {
   const [newName, setNewName] = useState('');
   const [renaming, setRenaming] = useState<CafeTable | null>(null);
   const [renameValue, setRenameValue] = useState('');
+  const [confirming, setConfirming] = useState<{ kind: 'qr' | 'delete'; table: CafeTable } | null>(
+    null,
+  );
 
   const list = tables.data ?? [];
 
@@ -181,26 +185,14 @@ export function CafeTablesPage() {
                       <IconButton
                         size="sm"
                         label={`New QR code for ${table.name}`}
-                        onClick={() => {
-                          if (
-                            window.confirm(
-                              `Make a new QR code for ${table.name}? The printed one stops working.`,
-                            )
-                          ) {
-                            void run(regenerate.mutateAsync(table.id), 'New QR code ready');
-                          }
-                        }}
+                        onClick={() => setConfirming({ kind: 'qr', table })}
                       >
                         <Icon icon={RefreshCw} size="sm" />
                       </IconButton>
                       <IconButton
                         size="sm"
                         label={`Delete ${table.name}`}
-                        onClick={() => {
-                          if (window.confirm(`Delete ${table.name}?`)) {
-                            void run(remove.mutateAsync(table.id), 'Table deleted');
-                          }
-                        }}
+                        onClick={() => setConfirming({ kind: 'delete', table })}
                       >
                         <Icon icon={Trash2} size="sm" />
                       </IconButton>
@@ -244,6 +236,27 @@ export function CafeTablesPage() {
           </Button>
         </Modal.Footer>
       </Modal>
+      <ConfirmDialog
+        open={confirming !== null}
+        title={confirming?.kind === 'qr' ? 'Make a new QR code?' : 'Delete table?'}
+        message={
+          confirming?.kind === 'qr'
+            ? `Make a new QR code for ${confirming.table.name}? The printed one stops working.`
+            : confirming
+            ? `Delete ${confirming.table.name}?`
+            : ''
+        }
+        confirmLabel={confirming?.kind === 'qr' ? 'Make new code' : 'Delete'}
+        onCancel={() => setConfirming(null)}
+        onConfirm={() => {
+          if (confirming?.kind === 'qr') {
+            void run(regenerate.mutateAsync(confirming.table.id), 'New QR code ready');
+          } else if (confirming) {
+            void run(remove.mutateAsync(confirming.table.id), 'Table deleted');
+          }
+          setConfirming(null);
+        }}
+      />
     </Stack>
   );
 }

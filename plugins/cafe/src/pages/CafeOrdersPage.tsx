@@ -4,6 +4,7 @@ import {
   Alert,
   Button,
   CenteredLoader,
+  ConfirmDialog,
   EmptyState,
   FormField,
   Input,
@@ -56,10 +57,11 @@ export function CafeOrdersPage() {
   const orders = useMemo(() => queue.data ?? [], [queue.data]);
   const { soundOn, setSoundOn } = useNewOrderSound(queue.data ? waitingCount(orders) : undefined);
   const [dialog, setDialog] = useState<Dialog>(null);
+  const [closing, setClosing] = useState<TableOrder | null>(null);
   // KOT tickets that were punched but did not print, by order id; "Print ticket again" re-fetches them.
   const [unprinted, setUnprinted] = useState<Record<string, string[]>>({});
   const groups = useTableGroupsQuery();
-  const prepaid = (groups.data ?? []).filter((g) => g.prepaidAmount > 0);
+  const prepaid = (groups.data ?? []).filter((g) => (g.prepaidAmount ?? 0) > 0);
 
   const kot = useTableOrderKotMutation();
   const pay = useTableOrderAction((v: { id: string; mode: PaymentMode; amount: number }) =>
@@ -147,9 +149,7 @@ export function CafeOrdersPage() {
     } else if (action === 'print') {
       void printAll(order, unprinted[order.id] ?? []);
     } else if (action === 'close') {
-      if (window.confirm(`Close ${order.customerName}'s session? Waiting orders are rejected.`)) {
-        void attempt(close.mutateAsync(order.groupId), 'Session closed');
-      }
+      setClosing(order);
     } else {
       setDialog({ action, order });
     }
@@ -177,8 +177,8 @@ export function CafeOrdersPage() {
           </Text>
           {prepaid.map((group) => (
             <Text key={group.id}>
-              {group.tableName} · {group.customerName}: prepaid {rupees(group.prepaidAmount)},
-              balance due {rupees(group.balanceDue)}
+              {group.tableName} · {group.customerName}: prepaid {rupees(group.prepaidAmount ?? 0)},{' '}
+              {group.balanceDue == null ? 'no bill yet' : `balance due ${rupees(group.balanceDue)}`}
             </Text>
           ))}
         </Stack>
@@ -191,22 +191,38 @@ export function CafeOrdersPage() {
           description="New orders from your tables appear here."
         />
       ) : null}
-      {tables.map((table) => (
-        <Stack key={table.tableName} gap="sm" as="section" aria-label={table.tableName}>
-          <Text as="h2" variant="title">
-            {table.tableName}
-          </Text>
-          {table.orders.map((order) => (
-            <TableOrderCard
-              key={order.id}
-              order={order}
-              busy={busy}
-              printPending={Boolean(unprinted[order.id]?.length)}
-              onAction={onAction}
-            />
-          ))}
-        </Stack>
-      ))}
+      <ConfirmDialog
+        open={closing !== null}
+        title="Close session?"
+        message={
+          closing ? `Close ${closing.customerName}'s session? Waiting orders are rejected.` : ''
+        }
+        confirmLabel="Close session"
+        loading={close.isPending}
+        onCancel={() => setClosing(null)}
+        onConfirm={() => {
+          if (closing) void attempt(close.mutateAsync(closing.groupId), 'Session closed');
+          setClosing(null);
+        }}
+      />
+      <Stack gap="lg" aria-live="polite">
+        {tables.map((table) => (
+          <Stack key={table.tableName} gap="sm" as="section" aria-label={table.tableName}>
+            <Text as="h2" variant="title">
+              {table.tableName}
+            </Text>
+            {table.orders.map((order) => (
+              <TableOrderCard
+                key={order.id}
+                order={order}
+                busy={busy}
+                printPending={Boolean(unprinted[order.id]?.length)}
+                onAction={onAction}
+              />
+            ))}
+          </Stack>
+        ))}
+      </Stack>
 
       {dialog?.action === 'pay' || dialog?.action === 'refund' ? (
         <MoneyDialog
