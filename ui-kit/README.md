@@ -120,6 +120,8 @@ On a phone (under 768px) `FormRow` collapses to one column; on touch devices inp
 | `Popover`       | Anchored transient surfaces                                                                                |
 | `FloatingPanel` | Persistent, **non-modal** surfaces the page keeps working underneath — draggable, portalled, no focus trap |
 
+`sharePdfOrOpen(blob, filename, { layout, open })` (DOM-only) shares a PDF through the OS share sheet when `layout` is `'cards'` and the browser can share files, otherwise calls `open`. It resolves to `shared`, `cancelled` (sheet closed: nothing else happens), `opened`, or `needs-tap` with a `share()` closure to run from a fresh tap button (the tap expired during the download).
+
 On phones (below 768px) `Modal` is a full-screen sheet with a sticky header and a footer that rides above the on-screen keyboard (`useKeyboardInset`, `--sk-keyboard-inset`); drawers are unchanged.
 
 Reach for `FloatingPanel` only when the user needs the page while the surface is open (the calculator is the case it was built for). Anything exclusive is a `Modal`. Its `--sk-z-floating` sits below `--sk-z-modal`, so a real dialog covers it.

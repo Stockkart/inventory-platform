@@ -366,6 +366,7 @@ export {
   useEntryLayout,
   type EntryLayout,
 } from './utils/entryLayout';
+export { sharePdfOrOpen, type SharePdfOptions, type ShareResult } from './utils/sharePdfOrOpen';
 export { media } from './tokens/breakpoints';
 export { useRevealOnScroll, type RevealState } from './utils/useRevealOnScroll';
 
