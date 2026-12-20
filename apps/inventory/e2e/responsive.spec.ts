@@ -116,3 +116,19 @@ test('no hover-only controls on touch', async ({ page }, info) => {
     expect(hidden, `hidden buttons on ${path}`).toEqual([]);
   }
 });
+
+test('entry layout switch is shown on touch and hidden on a laptop with a mouse', async ({
+  page,
+}, info) => {
+  const touch = ['phone', 'tablet'].includes(info.project.name);
+  test.skip(!touch && info.project.name !== 'laptop-1280', 'phone, tablet and laptop-1280 only');
+  for (const path of ['/dashboard/scan-sell', '/dashboard/product-entry', '/dashboard/checkout']) {
+    await open(page, path);
+    const entrySwitch = page.getByRole('group', { name: 'Entry layout' });
+    await expect(entrySwitch, path).toBeVisible({ visible: touch });
+    if (touch) {
+      await expect(entrySwitch.getByRole('button', { name: 'Cards' })).toBeVisible();
+      await expect(entrySwitch.getByRole('button', { name: 'Grid' })).toBeVisible();
+    }
+  }
+});
