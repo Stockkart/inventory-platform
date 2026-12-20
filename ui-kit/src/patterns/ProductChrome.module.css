@@ -1866,6 +1866,20 @@
   gap: 0.7rem;
 }
 
+@media (max-width: 767.98px) {
+  .menuAdminItemGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .menuAdminPortionRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .menuAdminPortionRow > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
 .menuAdminItem {
   display: flex;
   flex-direction: column;

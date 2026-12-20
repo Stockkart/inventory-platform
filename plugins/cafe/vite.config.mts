@@ -1,4 +1,5 @@
 /// <reference types='vitest' />
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
@@ -7,6 +8,15 @@ export default defineConfig({
   // its own files with esbuild, which defaults to the classic runtime and would need React
   // in scope of every component spec.
   esbuild: { jsx: 'automatic' },
+  // IngredientSearchCard imports the schema package, which is not linked into this package's
+  // node_modules; resolve it from source so specs that render the card can load.
+  resolve: {
+    alias: {
+      '@inventory-platform/schema': fileURLToPath(
+        new URL('../../platform/schema/src/index.ts', import.meta.url),
+      ),
+    },
+  },
   test: {
     name: '@inventory-platform/plugin-cafe',
     watch: false,
