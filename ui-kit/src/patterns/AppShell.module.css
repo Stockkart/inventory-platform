@@ -96,6 +96,8 @@
 }
 .mainColumnWithFooter {
   padding-bottom: 2.5rem;
+  /* Read by StickyActionBar so it sits above the key strip instead of covering it. */
+  --sk-shell-footer-height: 2.5rem;
 }
 
 .popover {
@@ -1579,6 +1581,11 @@
   .shellHeader,
   .shellFooter {
     left: 0;
+  }
+
+  /* The key strip is hidden on a phone, so nothing to sit above. */
+  .mainColumnWithFooter {
+    --sk-shell-footer-height: 0px;
   }
 
   /* The bell is not at the screen edge on a phone, so a panel aligned to it ran off the left

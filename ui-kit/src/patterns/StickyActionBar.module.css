@@ -10,7 +10,8 @@
 @media (max-width: 1023.98px), (pointer: coarse) {
   .bar {
     position: sticky;
-    bottom: var(--sk-keyboard-inset, 0);
+    /* Lifts over the page key strip (set by AppShell, 0 on a phone where the strip is hidden). */
+    bottom: calc(var(--sk-keyboard-inset, 0px) + var(--sk-shell-footer-height, 0px));
     /* Below the phone drawer (backdrop 150, sidebar 180 in AppShell) so the open drawer covers the bar. */
     z-index: 140;
     padding: var(--sk-space-sm) var(--sk-space-md);
