@@ -69,9 +69,9 @@ const pendingCorrection = {
 
 // Direct rows and cells only, so an expansion row's nested table never leaks into the comparison.
 const headerTexts = (table: HTMLTableElement) =>
-  [...(table.tHead?.rows[0].cells ?? [])].map((th) => th.textContent?.trim() || null);
+  Array.from(table.tHead?.rows[0].cells ?? []).map((th) => th.textContent?.trim() || null);
 const cellLabels = (table: HTMLTableElement) =>
-  [...table.tBodies[0].rows[0].cells].map((td) => td.getAttribute('data-label'));
+  Array.from(table.tBodies[0].rows[0].cells).map((td) => td.getAttribute('data-label'));
 
 beforeEach(() => {
   layout.value = 'grid';
@@ -107,7 +107,7 @@ describe('StockCorrectionsPage touch tables', () => {
 
   it('puts product results and pending lines in entry cards with matching labels', async () => {
     await addLotToCountList();
-    const tables = [...document.querySelectorAll('table')];
+    const tables = Array.from(document.querySelectorAll('table'));
     // product results, count list, pending approvals
     expect(tables).toHaveLength(3);
     for (const t of tables) {

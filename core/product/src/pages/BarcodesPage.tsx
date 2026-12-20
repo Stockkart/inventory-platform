@@ -455,8 +455,12 @@ export function BarcodesPage() {
             ) : null}
 
             {attachSuggestions.length > 0 ? (
-              <Stack gap="xs">
-                <Text variant="caption" color="secondary">
+              <Box>
+                <Text
+                  variant="caption"
+                  color="secondary"
+                  className={productChrome.barcodeAttachHint}
+                >
                   Results — click one to select
                 </Text>
                 <Box
@@ -494,7 +498,7 @@ export function BarcodesPage() {
                     );
                   })}
                 </Box>
-              </Stack>
+              </Box>
             ) : attachQuery.trim().length >= 2 ? (
               <Text color="secondary" variant="caption">
                 No products match that search.

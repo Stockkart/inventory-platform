@@ -5451,6 +5451,7 @@ export function ProductEntryPage() {
               onAddProduct={handleAddProduct}
               onRegister={registerShortcut}
               registerDisabled={isLoading}
+              addDisabled={!registrationSchemaReady}
             />
           )}
           {registerActionsRow}
