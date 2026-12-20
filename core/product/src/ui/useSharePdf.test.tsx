@@ -69,4 +69,18 @@ describe('useSharePdf', () => {
     expect(retry).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('button', { name: 'Tap to share' })).toBeNull();
   });
+
+  it('drops a held share when the modal closes', async () => {
+    stubLayout(true);
+    sharePdf.mockResolvedValue({ status: 'needs-tap', share: vi.fn() });
+    const { result, rerender } = renderHook(({ open }) => useSharePdf(vi.fn(), open), {
+      initialProps: { open: true },
+    });
+    await act(() => result.current.share(blob, 'a.pdf'));
+    expect(result.current.tapToShare).not.toBeNull();
+    rerender({ open: false });
+    expect(result.current.tapToShare).toBeNull();
+    rerender({ open: true });
+    expect(result.current.tapToShare).toBeNull();
+  });
 });
