@@ -67,11 +67,10 @@ export function CafeTablesPage() {
   const [renameValue, setRenameValue] = useState('');
 
   const list = tables.data ?? [];
-  const origin = typeof window === 'undefined' ? '' : window.location.origin;
 
   const print = (rows: CafeTable[]) => {
     try {
-      printTableQrs(rows, origin, null);
+      printTableQrs(rows, null);
     } catch (error) {
       notify.error(errorText(error));
     }

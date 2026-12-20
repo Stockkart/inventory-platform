@@ -1,12 +1,26 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
  * A short beep when the number of waiting orders goes up. Browsers only allow sound after a
- * click, so it stays off until the cashier turns it on.
+ * tap, so it stays off until the cashier turns it on; that tap creates and resumes the one
+ * shared AudioContext (iPad and Safari keep a context made later, outside a tap, suspended).
  */
 export function useNewOrderSound(waiting: number | undefined) {
   const [enabled, setEnabled] = useState(false);
   const previous = useRef<number | undefined>(undefined);
+  const context = useRef<AudioContext | null>(null);
+
+  const setSoundOn = useCallback((on: boolean) => {
+    if (on) {
+      try {
+        context.current ??= new AudioContext();
+        void context.current.resume();
+      } catch {
+        // No audio device: the order still shows on the screen.
+      }
+    }
+    setEnabled(on);
+  }, []);
 
   useEffect(() => {
     if (
@@ -15,24 +29,26 @@ export function useNewOrderSound(waiting: number | undefined) {
       previous.current !== undefined &&
       waiting > previous.current
     ) {
-      beep();
+      beep(context.current);
     }
     previous.current = waiting;
   }, [waiting, enabled]);
 
-  return { soundOn: enabled, setSoundOn: setEnabled };
+  useEffect(() => () => void context.current?.close().catch(() => undefined), []);
+
+  return { soundOn: enabled, setSoundOn };
 }
 
-function beep() {
+function beep(context: AudioContext | null) {
+  if (!context) return;
   try {
-    const context = new AudioContext();
+    void context.resume();
     const tone = context.createOscillator();
     tone.frequency.value = 880;
     tone.connect(context.destination);
     tone.start();
     tone.stop(context.currentTime + 0.25);
-    tone.onended = () => void context.close();
   } catch {
-    // No audio device or blocked: the order still shows on the screen.
+    // Blocked: the order still shows on the screen.
   }
 }

@@ -21,7 +21,7 @@ import {
   saveGuestProfile,
   saveSessionSecret,
 } from '../lib/guestStorage';
-import { STATUS_LABEL, balanceText, rupees } from '../lib/tableOrderView';
+import { STATUS_LABEL, rupees } from '../lib/tableOrderView';
 import type { GuestMenu, GuestMenuItem, GuestOrder } from '../types/guest';
 
 export function meta() {
@@ -151,6 +151,7 @@ export function TableOrderPage() {
               order={order}
               menu={data}
               claiming={claim.isPending}
+              claimFailed={claim.isError && claim.variables === order.id}
               onPaid={() => claim.mutate(order.id)}
             />
           ))}
@@ -232,7 +233,7 @@ function MenuRow({ item, cart, onChange }: MenuRowProps) {
           {item.soldOut ? null : (
             <Inline gap="xs">
               <Button
-                size="sm"
+                size="lg"
                 variant="outline"
                 aria-label={`Remove one ${choice.label}`}
                 disabled={!cart[choice.ref]}
@@ -242,7 +243,7 @@ function MenuRow({ item, cart, onChange }: MenuRowProps) {
               </Button>
               <Text aria-label={`${choice.label} quantity`}>{cart[choice.ref] ?? 0}</Text>
               <Button
-                size="sm"
+                size="lg"
                 variant="outline"
                 aria-label={`Add one ${choice.label}`}
                 onClick={() => onChange(choice.ref, 1)}
@@ -261,10 +262,11 @@ interface OrderCardProps {
   order: GuestOrder;
   menu: GuestMenu;
   claiming: boolean;
+  claimFailed: boolean;
   onPaid: () => void;
 }
 
-function OrderCard({ order, menu, claiming, onPaid }: OrderCardProps) {
+function OrderCard({ order, menu, claiming, claimFailed, onPaid }: OrderCardProps) {
   const owes = order.balance > 0 && order.status !== 'REJECTED';
   const showUpi = owes && Boolean(menu.upiId || menu.upiQrImageUrl);
   return (
@@ -278,12 +280,18 @@ function OrderCard({ order, menu, claiming, onPaid }: OrderCardProps) {
         </Inline>
         {order.lines.map((line, index) => (
           <Text key={index} variant="caption">
-            {line.quantity} × {line.name}
+            {line.quantity} × {line.name} · {rupees(line.lineTotal)}
           </Text>
         ))}
         <Text>Total {rupees(order.amount)}</Text>
         {order.paid > 0 ? <Text variant="caption">Paid {rupees(order.paid)}</Text> : null}
-        {order.status !== 'REJECTED' ? <Text weight="semibold">{balanceText(order)}</Text> : null}
+        {owes ? <Text weight="semibold">Pay {rupees(order.payAmount)} for this order</Text> : null}
+        {order.status !== 'REJECTED' && !owes && order.balance < 0 ? (
+          <Text weight="semibold">Return {rupees(-order.balance)}</Text>
+        ) : null}
+        {order.status !== 'REJECTED' && !owes && order.balance === 0 ? (
+          <Text weight="semibold">Settled</Text>
+        ) : null}
         {order.status === 'REJECTED' && order.paid > 0 ? (
           <Text variant="caption">Ask the staff for your {rupees(order.paid)} back.</Text>
         ) : null}
@@ -297,6 +305,11 @@ function OrderCard({ order, menu, claiming, onPaid }: OrderCardProps) {
               <Button variant="outline" loading={claiming} onClick={onPaid}>
                 I have paid
               </Button>
+            ) : null}
+            {claimFailed ? (
+              <Alert variant="danger">
+                We could not tell the cafe you paid. Check your connection and tap again.
+              </Alert>
             ) : null}
           </Stack>
         ) : null}

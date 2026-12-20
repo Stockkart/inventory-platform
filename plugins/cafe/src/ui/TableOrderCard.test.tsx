@@ -15,7 +15,9 @@ const order = (over: Partial<TableOrder> = {}): TableOrder => ({
   customerPhone: '9876543210',
   existingCustomerId: null,
   existingCustomerName: null,
-  lines: [{ sellableRef: 'menu:a', name: 'Cake', quantity: 2, unitPrice: 50, note: null }],
+  lines: [
+    { sellableRef: 'menu:a', name: 'Cake', quantity: 2, unitPrice: 50, lineTotal: 99, note: null },
+  ],
   amount: 100,
   paid: 100,
   balance: 0,
@@ -24,6 +26,7 @@ const order = (over: Partial<TableOrder> = {}): TableOrder => ({
   createdAt: '',
   paidClaimedAt: null,
   purchaseId: null,
+  kotPending: false,
   ...over,
 });
 
@@ -37,6 +40,42 @@ describe('TableOrderCard', () => {
     expect(screen.getByText('Settled')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Print KOT' }));
     expect(onAction).toHaveBeenCalledWith('kot', expect.objectContaining({ id: 'o1' }));
+  });
+
+  it('shows the line total from the server, not unitPrice times quantity', () => {
+    render(<TableOrderCard order={order()} busy={false} onAction={vi.fn()} />);
+    expect(screen.getByText('₹99.00')).toBeTruthy();
+    expect(screen.queryByText('₹100.00')).toBeNull();
+  });
+
+  it('offers Retry KOT and Reject on a sent order whose bill write did not finish', () => {
+    const onAction = vi.fn();
+    render(
+      <TableOrderCard
+        order={order({ status: 'SENT', kotPending: true })}
+        busy={false}
+        onAction={onAction}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Retry KOT' }));
+    expect(onAction).toHaveBeenCalledWith('kot', expect.objectContaining({ id: 'o1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    expect(onAction).toHaveBeenCalledWith('reject', expect.objectContaining({ id: 'o1' }));
+  });
+
+  it('offers Print ticket again when the ticket did not reach paper', () => {
+    const onAction = vi.fn();
+    render(
+      <TableOrderCard
+        order={order({ status: 'SENT' })}
+        busy={false}
+        printPending
+        onAction={onAction}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Print ticket again' }));
+    expect(onAction).toHaveBeenCalledWith('print', expect.objectContaining({ id: 'o1' }));
+    expect(screen.queryByRole('button', { name: 'Retry KOT' })).toBeNull();
   });
 
   it('blocks Print KOT while payment is outstanding and says what to collect', () => {

@@ -51,10 +51,11 @@ const order = (over: Partial<GuestOrder> = {}): GuestOrder => ({
   orderNo: 12,
   tableName: 'Table 4',
   status: 'AWAITING_PAYMENT',
-  lines: [{ name: 'Latte', quantity: 2, unitPrice: 120, note: null }],
+  lines: [{ name: 'Latte', quantity: 2, unitPrice: 120, lineTotal: 240, note: null }],
   amount: 240,
   paid: 0,
   balance: 240,
+  payAmount: 240,
   createdAt: '',
   groupSecret: 'secret-1',
   ...over,
@@ -139,10 +140,27 @@ describe('TableOrderPage', () => {
     api.paidClaim.mockResolvedValue(order({ status: 'CUSTOMER_SAYS_PAID' }));
     renderPage();
     expect(await screen.findByText('Total ₹240.00')).toBeTruthy();
-    expect(screen.getByText('Collect ₹240.00')).toBeTruthy();
+    expect(screen.getByText('Pay ₹240.00 for this order')).toBeTruthy();
+    expect(screen.queryByText(/Collect/)).toBeNull();
     expect(screen.getByText('Pay by UPI to brew@upi')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'I have paid' }));
     await waitFor(() => expect(api.paidClaim).toHaveBeenCalledWith('secret-1', 'o1'));
+  });
+
+  it('says so when I have paid fails, instead of failing silently', async () => {
+    window.localStorage.setItem('stockkart.cafe.session.tok1', 'secret-1');
+    api.orders.mockResolvedValue([order()]);
+    api.paidClaim.mockRejectedValue(new Error('offline'));
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'I have paid' }));
+    expect(await screen.findByText(/could not tell the cafe you paid/)).toBeTruthy();
+  });
+
+  it('makes the quantity buttons touch size', async () => {
+    renderPage();
+    await screen.findByText('Brew Co');
+    const button = screen.getByRole('button', { name: 'Add one Latte' });
+    expect(button.className).toMatch(/size-lg/);
   });
 
   it('drops the session secret when the cashier has closed the session', async () => {

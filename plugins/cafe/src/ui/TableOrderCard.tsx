@@ -10,11 +10,14 @@ export type TableOrderAction =
   | 'move'
   | 'merge'
   | 'close'
-  | 'kot';
+  | 'kot'
+  | 'print';
 
 interface TableOrderCardProps {
   order: TableOrder;
   busy: boolean;
+  /** A KOT went through but its ticket never reached paper (this session only). */
+  printPending?: boolean;
   onAction: (action: TableOrderAction, order: TableOrder) => void;
 }
 
@@ -25,8 +28,14 @@ function badgeVariant(status: TableOrder['status']) {
   return 'warning';
 }
 
-export function TableOrderCard({ order, busy, onAction }: TableOrderCardProps) {
-  const open = order.status !== 'REJECTED' && order.status !== 'SENT';
+export function TableOrderCard({
+  order,
+  busy,
+  printPending = false,
+  onAction,
+}: TableOrderCardProps) {
+  // A SENT order whose bill write failed is still the cashier's: retry the KOT or reject it.
+  const open = order.status !== 'REJECTED' && (order.status !== 'SENT' || order.kotPending);
   const act = (action: TableOrderAction) => () => onAction(action, order);
 
   return (
@@ -56,7 +65,7 @@ export function TableOrderCard({ order, busy, onAction }: TableOrderCardProps) {
                 {line.quantity} × {line.name}
                 {line.note ? ` (${line.note})` : ''}
               </Text>
-              <Text>{rupees(line.unitPrice * line.quantity)}</Text>
+              <Text>{rupees(line.lineTotal)}</Text>
             </Inline>
           ))}
         </Stack>
@@ -71,8 +80,12 @@ export function TableOrderCard({ order, busy, onAction }: TableOrderCardProps) {
         <Inline gap="xs" flexWrap>
           {open ? (
             <>
-              <Button size="sm" disabled={busy || order.status !== 'READY'} onClick={act('kot')}>
-                Print KOT
+              <Button
+                size="sm"
+                disabled={busy || !(order.status === 'READY' || order.kotPending)}
+                onClick={act('kot')}
+              >
+                {order.kotPending ? 'Retry KOT' : 'Print KOT'}
               </Button>
               <Button size="sm" variant="outline" disabled={busy} onClick={act('pay')}>
                 Add payment
@@ -91,6 +104,11 @@ export function TableOrderCard({ order, busy, onAction }: TableOrderCardProps) {
               </Button>
             </>
           ) : null}
+          {printPending ? (
+            <Button size="sm" disabled={busy} onClick={act('print')}>
+              Print ticket again
+            </Button>
+          ) : null}
           {order.paid > 0 ? (
             <Button size="sm" variant="outline" disabled={busy} onClick={act('refund')}>
               Hand back money
@@ -102,6 +120,11 @@ export function TableOrderCard({ order, busy, onAction }: TableOrderCardProps) {
             </Button>
           ) : null}
         </Inline>
+        {order.kotPending ? (
+          <Text variant="caption">
+            The kitchen ticket did not finish. Retry the KOT, or reject the order.
+          </Text>
+        ) : null}
         {order.status === 'AWAITING_PAYMENT' || order.status === 'CUSTOMER_SAYS_PAID' ? (
           <Text variant="caption">
             Pay first: confirm the payment, then the kitchen ticket can be printed.

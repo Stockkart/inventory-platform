@@ -1,7 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QRCodeSVG } from 'qrcode.react';
 import type { CafeTable } from '../types/tables';
-import { tableOrderUrl } from './tableQrUrl';
+
+/** Stockkart's own credit, on every printed document and never behind a shop setting. */
+const MAKER_CREDIT = 'stockkart.co.in | for all kind of shops | call: 9828606899';
 
 function escapeHtml(value: string): string {
   return value
@@ -12,20 +14,11 @@ function escapeHtml(value: string): string {
 }
 
 /** Builds the printable page: one card per table, two per row, each ready to cut and stand up. */
-export function buildTableQrSheetHtml(
-  tables: CafeTable[],
-  origin: string,
-  shopName: string | null,
-): string {
+export function buildTableQrSheetHtml(tables: CafeTable[], shopName: string | null): string {
   const cards = tables
     .map((table) => {
       const svg = renderToStaticMarkup(
-        <QRCodeSVG
-          value={tableOrderUrl(origin, table.qrToken)}
-          size={220}
-          level="M"
-          includeMargin
-        />,
+        <QRCodeSVG value={table.orderUrl} size={220} level="M" includeMargin />,
       );
       return `<section class="card">
         <h2>${escapeHtml(table.name)}</h2>
@@ -54,13 +47,13 @@ export function buildTableQrSheetHtml(
 <body>
   ${shop}
   <div class="grid">${cards}</div>
-  <p class="credit">stockkart.co.in</p>
+  <p class="credit">${MAKER_CREDIT}</p>
 </body>
 </html>`;
 }
 
 /** Opens the print dialog for one table, or for all of them (the sheet). */
-export function printTableQrs(tables: CafeTable[], origin: string, shopName: string | null): void {
+export function printTableQrs(tables: CafeTable[], shopName: string | null): void {
   if (!tables.length) {
     throw new Error('Add a table before printing its QR code');
   }
@@ -69,7 +62,7 @@ export function printTableQrs(tables: CafeTable[], origin: string, shopName: str
     throw new Error('Pop-up blocked. Allow pop-ups to print the QR codes.');
   }
   win.document.open();
-  win.document.write(buildTableQrSheetHtml(tables, origin, shopName));
+  win.document.write(buildTableQrSheetHtml(tables, shopName));
   win.document.close();
   win.focus();
   win.print();

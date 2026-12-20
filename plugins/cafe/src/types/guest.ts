@@ -36,6 +36,8 @@ export interface GuestOrderLine {
   name: string;
   quantity: number;
   unitPrice: number;
+  /** The server's line total; the page never multiplies. */
+  lineTotal: number;
   note: string | null;
 }
 
@@ -49,6 +51,8 @@ export interface GuestOrder {
   amount: number;
   paid: number;
   balance: number;
+  /** What the guest pays for this order, as the server words it. */
+  payAmount: number;
   createdAt: string;
   /** Only on the order that opened the session; keep it, it is how this phone finds its orders. */
   groupSecret: string | null;

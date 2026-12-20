@@ -13,11 +13,12 @@ export function useTableOrderQueueQuery() {
   });
 }
 
-export function useTableGroupsQuery(enabled: boolean) {
+/** Open sessions: the Move/Merge targets and the prepaid list. */
+export function useTableGroupsQuery() {
   return useQuery({
     queryKey: cafeTableOrderKeys.groups(),
     queryFn: () => cafeTableOrdersApi.groups(),
-    enabled,
+    refetchInterval: QUEUE_POLL_MS,
   });
 }
 
