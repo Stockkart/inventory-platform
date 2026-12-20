@@ -218,8 +218,12 @@ describe('MyHrPage', () => {
     const table = (await screen.findByRole('table', { name: 'My payslips' })) as HTMLTableElement;
     await within(table).findByText('₹12,533.00');
     expect(table.className).toMatch(/tableCardsEntry/);
-    const headers = [...(table.tHead?.rows[0].cells ?? [])].map((th) => th.textContent?.trim());
-    const labels = [...table.tBodies[0].rows[0].cells].map((td) => td.getAttribute('data-label'));
+    const headers = Array.from(table.tHead?.rows[0].cells ?? []).map((th) =>
+      th.textContent?.trim(),
+    );
+    const labels = Array.from(table.tBodies[0].rows[0].cells).map((td) =>
+      td.getAttribute('data-label'),
+    );
     expect(headers).toEqual(['Month', 'Net pay', 'Payment', 'Payslip']);
     expect(labels).toEqual(headers);
   });
