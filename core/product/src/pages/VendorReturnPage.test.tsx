@@ -106,10 +106,10 @@ afterEach(() => {
 describe('VendorReturnPage return table', () => {
   it('labels every cell with its column header', async () => {
     const { container } = await openInvoice();
-    const labels = [...container.querySelectorAll('tbody td')].map((td) =>
+    const labels = Array.from(container.querySelectorAll('tbody td')).map((td) =>
       td.getAttribute('data-label'),
     );
-    const headers = [...container.querySelectorAll('thead th')].map((th) => th.textContent);
+    const headers = Array.from(container.querySelectorAll('thead th')).map((th) => th.textContent);
     expect(labels).toEqual(headers);
     expect(container.querySelector('table')?.className).toMatch(/tableCardsEntry/);
   });
