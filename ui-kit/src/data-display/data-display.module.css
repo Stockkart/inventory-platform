@@ -120,8 +120,9 @@
    declarations across a media query and a plain rule, so the card rules appear twice below:
    once forced by data-entry-layout="cards" at any width, once inside the media query where
    data-entry-layout="grid" opts out. Keep the two copies and the phone block above in step.
-   A laptop with a mouse and no saved choice matches neither, so it is unchanged. */
-html[data-entry-layout='cards'] .tableCardsEntry :global(thead) {
+   A laptop with a mouse and no saved choice matches neither, so it is unchanged.
+   Selectors use child combinators so a plain Table nested in a card row (an expansion panel) keeps its grid. */
+html[data-entry-layout='cards'] .tableCardsEntry > :global(thead) {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -134,9 +135,9 @@ html[data-entry-layout='cards'] .tableCardsEntry :global(thead) {
 }
 
 html[data-entry-layout='cards'] .tableCardsEntry,
-html[data-entry-layout='cards'] .tableCardsEntry :global(tbody),
-html[data-entry-layout='cards'] .tableCardsEntry :global(tr),
-html[data-entry-layout='cards'] .tableCardsEntry .td {
+html[data-entry-layout='cards'] .tableCardsEntry > :global(tbody),
+html[data-entry-layout='cards'] .tableCardsEntry > :global(tbody) > :global(tr),
+html[data-entry-layout='cards'] .tableCardsEntry > :global(tbody) > :global(tr) > .td {
   display: block;
 }
 
@@ -145,7 +146,7 @@ html[data-entry-layout='cards'] .tableCardsEntry {
   min-width: 0;
 }
 
-html[data-entry-layout='cards'] .tableCardsEntry :global(tbody) :global(tr) {
+html[data-entry-layout='cards'] .tableCardsEntry > :global(tbody) > :global(tr) {
   margin-bottom: 0.75rem;
   border: 1px solid var(--sk-color-border-default);
   border-radius: var(--sk-radius-md);
@@ -156,13 +157,16 @@ html[data-entry-layout='cards'] .tableCardsEntry :global(tbody) :global(tr) {
 
 /* Loading/empty status rows are not records: no card chrome. (:has needs iOS 15.4+; older
    browsers show them as a bordered card, which is harmless.) */
-html[data-entry-layout='cards'] .tableCardsEntry :global(tbody) :global(tr):has(> .statusCell) {
+html[data-entry-layout='cards']
+  .tableCardsEntry
+  > :global(tbody)
+  > :global(tr):has(> .statusCell) {
   margin-bottom: 0;
   border: 0;
   background: transparent;
 }
 
-html[data-entry-layout='cards'] .tableCardsEntry .td {
+html[data-entry-layout='cards'] .tableCardsEntry > :global(tbody) > :global(tr) > .td {
   display: grid;
   /* Label above the value (spec 1b): one column, the ::before label is the first row. */
   grid-template-columns: minmax(0, 1fr);
@@ -170,18 +174,22 @@ html[data-entry-layout='cards'] .tableCardsEntry .td {
   border-bottom: 1px solid var(--sk-color-border-default);
 }
 
-html[data-entry-layout='cards'] .tableCardsEntry .td:last-child {
+html[data-entry-layout='cards'] .tableCardsEntry > :global(tbody) > :global(tr) > .td:last-child {
   border-bottom: 0;
 }
 
-html[data-entry-layout='cards'] .tableCardsEntry .td[data-label]::before {
+html[data-entry-layout='cards']
+  .tableCardsEntry
+  > :global(tbody)
+  > :global(tr)
+  > .td[data-label]::before {
   content: attr(data-label);
   font-weight: 600;
   color: var(--sk-color-text-secondary);
 }
 
 /* Card cells are not columns: drop the pinned first column. */
-html[data-entry-layout='cards'] .tableCardsEntry .td:first-child {
+html[data-entry-layout='cards'] .tableCardsEntry > :global(tbody) > :global(tr) > .td:first-child {
   position: static;
   background: transparent;
 }
@@ -189,8 +197,8 @@ html[data-entry-layout='cards'] .tableCardsEntry .td:first-child {
 /* A full-row cell (TableCell colSpan > 1, e.g. an expansion panel) sits under its card with no card chrome or label. */
 html[data-entry-layout='cards']
   .tableCardsEntry
-  :global(tbody)
-  :global(tr):has(> .td[data-span='full']) {
+  > :global(tbody)
+  > :global(tr):has(> .td[data-span='full']) {
   margin: -0.5rem 0 0.75rem;
   border: 0;
   border-radius: 0;
@@ -198,13 +206,17 @@ html[data-entry-layout='cards']
   overflow: visible;
 }
 
-html[data-entry-layout='cards'] .tableCardsEntry .td[data-span='full'] {
+html[data-entry-layout='cards']
+  .tableCardsEntry
+  > :global(tbody)
+  > :global(tr)
+  > .td[data-span='full'] {
   display: block;
   border-bottom: 0;
 }
 
 @media (max-width: 1023.98px), (pointer: coarse) {
-  html:not([data-entry-layout='grid']) .tableCardsEntry :global(thead) {
+  html:not([data-entry-layout='grid']) .tableCardsEntry > :global(thead) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -217,9 +229,9 @@ html[data-entry-layout='cards'] .tableCardsEntry .td[data-span='full'] {
   }
 
   html:not([data-entry-layout='grid']) .tableCardsEntry,
-  html:not([data-entry-layout='grid']) .tableCardsEntry :global(tbody),
-  html:not([data-entry-layout='grid']) .tableCardsEntry :global(tr),
-  html:not([data-entry-layout='grid']) .tableCardsEntry .td {
+  html:not([data-entry-layout='grid']) .tableCardsEntry > :global(tbody),
+  html:not([data-entry-layout='grid']) .tableCardsEntry > :global(tbody) > :global(tr),
+  html:not([data-entry-layout='grid']) .tableCardsEntry > :global(tbody) > :global(tr) > .td {
     display: block;
   }
 
@@ -227,7 +239,7 @@ html[data-entry-layout='cards'] .tableCardsEntry .td[data-span='full'] {
     min-width: 0;
   }
 
-  html:not([data-entry-layout='grid']) .tableCardsEntry :global(tbody) :global(tr) {
+  html:not([data-entry-layout='grid']) .tableCardsEntry > :global(tbody) > :global(tr) {
     margin-bottom: 0.75rem;
     border: 1px solid var(--sk-color-border-default);
     border-radius: var(--sk-radius-md);
@@ -240,14 +252,14 @@ html[data-entry-layout='cards'] .tableCardsEntry .td[data-span='full'] {
      browsers show them as a bordered card, which is harmless.) */
   html:not([data-entry-layout='grid'])
     .tableCardsEntry
-    :global(tbody)
-    :global(tr):has(> .statusCell) {
+    > :global(tbody)
+    > :global(tr):has(> .statusCell) {
     margin-bottom: 0;
     border: 0;
     background: transparent;
   }
 
-  html:not([data-entry-layout='grid']) .tableCardsEntry .td {
+  html:not([data-entry-layout='grid']) .tableCardsEntry > :global(tbody) > :global(tr) > .td {
     display: grid;
     /* Label above the value (spec 1b): one column, the ::before label is the first row. */
     grid-template-columns: minmax(0, 1fr);
@@ -255,18 +267,30 @@ html[data-entry-layout='cards'] .tableCardsEntry .td[data-span='full'] {
     border-bottom: 1px solid var(--sk-color-border-default);
   }
 
-  html:not([data-entry-layout='grid']) .tableCardsEntry .td:last-child {
+  html:not([data-entry-layout='grid'])
+    .tableCardsEntry
+    > :global(tbody)
+    > :global(tr)
+    > .td:last-child {
     border-bottom: 0;
   }
 
-  html:not([data-entry-layout='grid']) .tableCardsEntry .td[data-label]::before {
+  html:not([data-entry-layout='grid'])
+    .tableCardsEntry
+    > :global(tbody)
+    > :global(tr)
+    > .td[data-label]::before {
     content: attr(data-label);
     font-weight: 600;
     color: var(--sk-color-text-secondary);
   }
 
   /* Card cells are not columns: drop the pinned first column. */
-  html:not([data-entry-layout='grid']) .tableCardsEntry .td:first-child {
+  html:not([data-entry-layout='grid'])
+    .tableCardsEntry
+    > :global(tbody)
+    > :global(tr)
+    > .td:first-child {
     position: static;
     background: transparent;
   }
@@ -274,8 +298,8 @@ html[data-entry-layout='cards'] .tableCardsEntry .td[data-span='full'] {
   /* A full-row cell (TableCell colSpan > 1, e.g. an expansion panel) sits under its card with no card chrome or label. */
   html:not([data-entry-layout='grid'])
     .tableCardsEntry
-    :global(tbody)
-    :global(tr):has(> .td[data-span='full']) {
+    > :global(tbody)
+    > :global(tr):has(> .td[data-span='full']) {
     margin: -0.5rem 0 0.75rem;
     border: 0;
     border-radius: 0;
@@ -283,7 +307,11 @@ html[data-entry-layout='cards'] .tableCardsEntry .td[data-span='full'] {
     overflow: visible;
   }
 
-  html:not([data-entry-layout='grid']) .tableCardsEntry .td[data-span='full'] {
+  html:not([data-entry-layout='grid'])
+    .tableCardsEntry
+    > :global(tbody)
+    > :global(tr)
+    > .td[data-span='full'] {
     display: block;
     border-bottom: 0;
   }

@@ -2060,6 +2060,51 @@
   max-width: 200px;
 }
 
+/* Barcodes page fields: fixed or flexible on a row, full width on a phone. */
+.barcodeCountField {
+  max-width: 120px;
+}
+
+.barcodeBatchField {
+  min-width: 180px;
+  flex: 1;
+}
+
+.poolStatusField {
+  min-width: 140px;
+}
+
+.poolSearchField {
+  min-width: 200px;
+  flex: 1;
+}
+
+/* Typeahead list shown inline in the attach-code modal instead of floating. */
+.barcodeAttachList {
+  position: relative;
+  top: auto;
+  left: auto;
+  width: 100%;
+  max-width: 100%;
+  max-height: 240px;
+  box-shadow: none;
+}
+
+.barcodeAttachItemSelected {
+  background: color-mix(in srgb, var(--sk-color-accent) 10%, var(--sk-color-bg-elevated));
+}
+
+@media (max-width: 767.98px) {
+  .barcodeCountField,
+  .barcodeBatchField,
+  .poolStatusField,
+  .poolSearchField {
+    min-width: 0;
+    max-width: none;
+    flex: 1 1 100%;
+  }
+}
+
 .historyFilterActions {
   flex: 0 0 auto;
 }
