@@ -181,9 +181,13 @@ export function CheckoutPage() {
     }
   }, [loadCart]);
 
-  const grandTotalNum = roundMoney(checkoutData?.grandTotal ?? 0);
+  // A QR table bill is partly paid at the table: the counter collects only what the API says is due.
+  const hasPrepaid = checkoutData?.prepaidAmount != null;
+  const grandTotalNum = roundMoney(
+    hasPrepaid ? (checkoutData?.balanceDue ?? 0) : (checkoutData?.grandTotal ?? 0),
+  );
   const paymentValidation = validatePaymentSplit(paymentMethod, paymentSplit, grandTotalNum);
-  const canSubmitPayment = paymentValidation.ok && grandTotalNum > 0;
+  const canSubmitPayment = paymentValidation.ok && (grandTotalNum > 0 || hasPrepaid);
   const isCompleted = checkoutData?.status === 'COMPLETED';
 
   // Keys (spec keyboard-first-counter R3): 1–6 pick the tender in the order shown, Enter (or
@@ -694,6 +698,19 @@ export function CheckoutPage() {
                   value={`₹${checkoutData.grandTotal.toFixed(2)}`}
                   total
                 />
+                {hasPrepaid ? (
+                  <>
+                    <SummaryRow
+                      label="Paid at the table:"
+                      value={`₹${(checkoutData.prepaidAmount ?? 0).toFixed(2)}`}
+                    />
+                    <SummaryRow
+                      label="Balance due:"
+                      value={`₹${(checkoutData.balanceDue ?? 0).toFixed(2)}`}
+                      total
+                    />
+                  </>
+                ) : null}
                 {(checkoutData.totalCost != null ||
                   checkoutData.revenueAfterTax != null ||
                   checkoutData.totalProfit != null ||

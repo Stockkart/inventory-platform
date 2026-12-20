@@ -1085,6 +1085,9 @@ export interface SaleTaxSummary {
 }
 
 export interface CheckoutResponse extends SaleChargesFields {
+  /** QR table bills only: paid at the table before settlement, and what is still due. */
+  prepaidAmount?: number | null;
+  balanceDue?: number | null;
   invoiceId: string;
   invoiceNo: string;
   businessType: string;
