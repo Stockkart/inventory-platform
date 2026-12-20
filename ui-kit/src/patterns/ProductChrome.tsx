@@ -253,6 +253,7 @@ export const productChrome = {
   poolSearchField: styles.poolSearchField,
   barcodeAttachList: styles.barcodeAttachList,
   barcodeAttachItemSelected: styles.barcodeAttachItemSelected,
+  barcodeAttachHint: styles.barcodeAttachHint,
   historyHintRoot: styles.historyHintRoot,
   historyHintInline: styles.historyHintInline,
   historyHintNew: styles.historyHintNew,

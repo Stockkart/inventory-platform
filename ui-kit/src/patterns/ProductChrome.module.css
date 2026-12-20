@@ -2090,7 +2090,13 @@
   box-shadow: none;
 }
 
-.barcodeAttachItemSelected {
+/* Same 6px the caption had as an inline margin, at every width. */
+.barcodeAttachHint {
+  margin-bottom: 6px;
+}
+
+/* Doubled class so it beats .typeaheadItem:hover, as the old inline style always did. */
+.typeaheadItem.barcodeAttachItemSelected {
   background: color-mix(in srgb, var(--sk-color-accent) 10%, var(--sk-color-bg-elevated));
 }
 

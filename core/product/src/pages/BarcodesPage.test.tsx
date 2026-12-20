@@ -50,8 +50,8 @@ async function renderPage() {
 describe('BarcodesPage', () => {
   it('labels pool cells with their column header', async () => {
     const { container } = await renderPage();
-    const headers = [...container.querySelectorAll('thead th')].map((th) => th.textContent);
-    const labels = [...container.querySelectorAll('tbody td')].map((td) =>
+    const headers = Array.from(container.querySelectorAll('thead th')).map((th) => th.textContent);
+    const labels = Array.from(container.querySelectorAll('tbody td')).map((td) =>
       td.getAttribute('data-label'),
     );
     // The select and action columns have no header text, so their cells carry no label.
