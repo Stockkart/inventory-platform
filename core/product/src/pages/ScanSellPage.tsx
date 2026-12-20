@@ -4008,9 +4008,8 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                       </Stack>
                     )}
                 </Box>
-                {entryCards ? null : renderCafeCheckoutBar()}
+                {renderCafeCheckoutBar()}
               </Box>
-              {entryCards ? <StickyActionBar>{renderCafeCheckoutBar()}</StickyActionBar> : null}
             </>
           ) : (
             <AsideLayout
