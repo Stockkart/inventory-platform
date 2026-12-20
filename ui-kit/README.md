@@ -99,7 +99,7 @@ For an entry screen (Sales, Purchase, Product) pass `cards="entry"` instead: row
 
 ### Sticky page actions
 
-`StickyActionBar` holds a page's primary actions (Save, totals + Submit). On a laptop with a mouse it is a plain inline row. Under 1024px or on touch it sticks to the bottom (above the on-screen keyboard and the home indicator). Make it a direct child of the page scroll container; `position: sticky` does nothing inside a non-scrolling wrapper.
+`StickyActionBar` holds a page's primary actions (Save, totals + Submit). On a laptop with a mouse it is a plain inline row. Under 1024px or on touch it sticks to the bottom (above the on-screen keyboard and the home indicator). Make it a direct child of the page scroll container; `position: sticky` does nothing inside a non-scrolling wrapper. Extra DOM props (`data-guide`, `aria-*`) go on its wrapper. Inside `AppShell` with a page key strip it lifts by `--sk-shell-footer-height` (2.5rem, 0 on a phone where the strip is hidden) so it never covers the F-keys.
 
 ### Simple form
 
