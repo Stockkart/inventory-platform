@@ -18,10 +18,8 @@ import {
   cn,
   productChrome,
   surfaceChrome,
-  useEntryLayout,
-  type ShareResult,
 } from '@inventory-platform/ui-kit';
-import { sharePdf } from '../lib/printDocument';
+import { useSharePdf } from './useSharePdf';
 
 export type { PrinterType, CreditNoteSource };
 
@@ -77,10 +75,7 @@ export function PrintCreditNoteModal({
   const [printerType, setPrinterType] = useState<PrinterType>('NORMAL');
   const [shopDefault, setShopDefault] = useState<PrinterType | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
-  // Set when the share tap expired during the download; the next tap shares the PDF already held.
-  const [pendingShare, setPendingShare] = useState<(() => Promise<ShareResult>) | null>(null);
-  const layout = useEntryLayout();
-  const pdfLabel = layout === 'cards' ? 'Share / Print PDF' : 'Generate PDF';
+  const sharer = useSharePdf(onClose);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -113,9 +108,7 @@ export function PrintCreditNoteModal({
         source === 'customer'
           ? await creditNoteApi.getCustomerCreditNotePdf(documentId, printerType)
           : await creditNoteApi.getVendorCreditNotePdf(documentId, printerType);
-      const result = await sharePdf(pdfBlob, `${filePrefix}-${creditNoteNo || documentId}.pdf`);
-      if (result.status === 'needs-tap') setPendingShare(() => result.share);
-      else onClose();
+      await sharer.share(pdfBlob, `${filePrefix}-${creditNoteNo || documentId}.pdf`);
     } catch (err) {
       const message =
         err instanceof Error
@@ -220,26 +213,12 @@ export function PrintCreditNoteModal({
                 <Spinner size="sm" />
                 Generating…
               </Inline>
-            ) : layout === 'cards' ? (
-              'Share / Print PDF'
             ) : (
-              'Preview PDF'
+              sharer.previewLabel
             )}
           </Button>
         ) : null}
-        {pendingShare ? (
-          <Button
-            type="button"
-            variant="solid"
-            onClick={() => {
-              const share = pendingShare;
-              setPendingShare(null);
-              void share().then(() => onClose());
-            }}
-          >
-            Tap to share
-          </Button>
-        ) : null}
+        {sharer.tapToShare}
         <Button
           type="button"
           variant="solid"
@@ -258,7 +237,7 @@ export function PrintCreditNoteModal({
               'Download printer file'
             )
           ) : (
-            pdfLabel
+            sharer.pdfLabel
           )}
         </Button>
       </Modal.Footer>

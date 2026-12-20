@@ -27,15 +27,6 @@ vi.mock('../api/cafe-kot.api', () => ({
 const opened: string[] = [];
 
 function stubPrintTransport() {
-  // jsdom has no matchMedia; no match means the grid layout, which opens the PDF as before.
-  window.matchMedia = vi.fn(
-    () =>
-      ({
-        matches: false,
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-      } as unknown as MediaQueryList),
-  );
   window.URL.createObjectURL = vi.fn(() => 'blob:reprint');
   window.URL.revokeObjectURL = vi.fn();
   vi.spyOn(window, 'open').mockImplementation((url?: string | URL) => {
@@ -128,7 +119,7 @@ describe('KotTicketStrip', () => {
   it('shows Tap to share when the reprint share tap expired, then shares the held PDF', async () => {
     const stamped = new Blob(['stamped'], { type: 'application/pdf' });
     reprint.mockResolvedValue(stamped);
-    vi.mocked(window.matchMedia).mockImplementation(
+    window.matchMedia = vi.fn(
       () =>
         ({
           matches: true,
