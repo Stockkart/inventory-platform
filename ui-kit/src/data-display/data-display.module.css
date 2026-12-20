@@ -82,6 +82,14 @@
     overflow: hidden;
   }
 
+  /* Loading/empty status rows are not records: no card chrome. (:has needs iOS 15.4+; older
+     browsers show them as a bordered card, which is harmless.) */
+  .tableCards :global(tbody) :global(tr):has(> .statusCell) {
+    margin-bottom: 0;
+    border: 0;
+    background: transparent;
+  }
+
   .tableCards .td {
     display: grid;
     /* Label above the value (spec 1b): one column, the ::before label is the first row. */
@@ -141,6 +149,14 @@ html[data-entry-layout='cards'] .tableCardsEntry :global(tbody) :global(tr) {
   overflow: hidden;
 }
 
+/* Loading/empty status rows are not records: no card chrome. (:has needs iOS 15.4+; older
+   browsers show them as a bordered card, which is harmless.) */
+html[data-entry-layout='cards'] .tableCardsEntry :global(tbody) :global(tr):has(> .statusCell) {
+  margin-bottom: 0;
+  border: 0;
+  background: transparent;
+}
+
 html[data-entry-layout='cards'] .tableCardsEntry .td {
   display: grid;
   /* Label above the value (spec 1b): one column, the ::before label is the first row. */
@@ -192,6 +208,17 @@ html[data-entry-layout='cards'] .tableCardsEntry .td:first-child {
     background: var(--sk-color-bg-elevated);
     box-shadow: none;
     overflow: hidden;
+  }
+
+  /* Loading/empty status rows are not records: no card chrome. (:has needs iOS 15.4+; older
+     browsers show them as a bordered card, which is harmless.) */
+  html:not([data-entry-layout='grid'])
+    .tableCardsEntry
+    :global(tbody)
+    :global(tr):has(> .statusCell) {
+    margin-bottom: 0;
+    border: 0;
+    background: transparent;
   }
 
   html:not([data-entry-layout='grid']) .tableCardsEntry .td {
