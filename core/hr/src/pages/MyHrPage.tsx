@@ -204,7 +204,7 @@ function PayslipsSection({
         My payslips
       </Text>
       {error ? <Alert variant="danger">{error.message}</Alert> : null}
-      <Table aria-label="My payslips">
+      <Table aria-label="My payslips" cards="entry">
         <TableHead>
           <TableRow>
             <TableHeaderCell>Month</TableHeaderCell>
@@ -224,9 +224,9 @@ function PayslipsSection({
           ) : (
             sorted.map((p) => (
               <TableRow key={p.lineId}>
-                <TableCell>{formatSalaryPeriod(p)}</TableCell>
-                <TableCell>{formatInr(p.net)}</TableCell>
-                <TableCell>
+                <TableCell label="Month">{formatSalaryPeriod(p)}</TableCell>
+                <TableCell label="Net pay">{formatInr(p.net)}</TableCell>
+                <TableCell label="Payment">
                   {p.paymentStatus === 'PAID' ? (
                     <Badge variant="success">
                       Paid{p.paidAt ? ` on ${formatDate(p.paidAt)}` : ''}
@@ -235,7 +235,7 @@ function PayslipsSection({
                     <Badge variant="neutral">Not paid yet</Badge>
                   )}
                 </TableCell>
-                <TableCell>
+                <TableCell label="Payslip">
                   <Button
                     type="button"
                     variant="outline"

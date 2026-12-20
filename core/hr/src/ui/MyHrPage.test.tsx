@@ -212,6 +212,18 @@ describe('MyHrPage', () => {
     expectNoStaffCalls();
   });
 
+  it('labels every payslip cell with its column header text for the touch cards', async () => {
+    signIn('e1');
+    renderPage();
+    const table = (await screen.findByRole('table', { name: 'My payslips' })) as HTMLTableElement;
+    await within(table).findByText('₹12,533.00');
+    expect(table.className).toMatch(/tableCardsEntry/);
+    const headers = [...(table.tHead?.rows[0].cells ?? [])].map((th) => th.textContent?.trim());
+    const labels = [...table.tBodies[0].rows[0].cells].map((td) => td.getAttribute('data-label'));
+    expect(headers).toEqual(['Month', 'Net pay', 'Payment', 'Payslip']);
+    expect(labels).toEqual(headers);
+  });
+
   it('offers Cancel only on own pending/approved requests in open months', async () => {
     const user = userEvent.setup();
     signIn('e1');
