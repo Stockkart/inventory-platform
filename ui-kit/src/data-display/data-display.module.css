@@ -140,6 +140,11 @@ html[data-entry-layout='cards'] .tableCardsEntry .td {
   display: block;
 }
 
+/* Beats page chrome that floors the grid width (e.g. productChrome.tableMinWide). */
+html[data-entry-layout='cards'] .tableCardsEntry {
+  min-width: 0;
+}
+
 html[data-entry-layout='cards'] .tableCardsEntry :global(tbody) :global(tr) {
   margin-bottom: 0.75rem;
   border: 1px solid var(--sk-color-border-default);
@@ -199,6 +204,10 @@ html[data-entry-layout='cards'] .tableCardsEntry .td:first-child {
   html:not([data-entry-layout='grid']) .tableCardsEntry :global(tr),
   html:not([data-entry-layout='grid']) .tableCardsEntry .td {
     display: block;
+  }
+
+  html:not([data-entry-layout='grid']) .tableCardsEntry {
+    min-width: 0;
   }
 
   html:not([data-entry-layout='grid']) .tableCardsEntry :global(tbody) :global(tr) {

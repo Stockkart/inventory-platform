@@ -13,11 +13,13 @@ import {
   CardBody,
   CenteredLoader,
   EmptyState,
+  EntryLayoutSwitch,
   Grid,
   Inline,
   Modal,
   PageHeader,
   Stack,
+  StickyActionBar,
   Table,
   TableBody,
   TableCell,
@@ -26,6 +28,7 @@ import {
   TableRow,
   Text,
   productChrome,
+  useEntryLayout,
 } from '@inventory-platform/ui-kit';
 import {
   PAYMENT_METHODS,
@@ -89,6 +92,7 @@ function SummaryRow({ label, value, total }: { label: string; value: string; tot
 export function CheckoutPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const entryCards = useEntryLayout() === 'cards';
   const [searchParams, setSearchParams] = useSearchParams();
   const { error: notifyError, success: notifySuccess, info: notifyInfo } = useNotify;
   const activeShopId = useAuthStore((s) => s.user?.shopId ?? null);
@@ -472,9 +476,31 @@ export function CheckoutPage() {
     );
   }
 
+  // One button, two homes: inside the Payment card on a laptop, in the pinned bar on cards.
+  const completeButton = (
+    <Button
+      variant="solid"
+      fullWidth
+      data-checkout-complete=""
+      data-guide={CHECKOUT_MARKS.complete}
+      onClick={handlePayment}
+      disabled={isProcessingPayment || isUpdating || !canSubmitPayment}
+      loading={isProcessingPayment}
+      leftIcon={
+        !isProcessingPayment ? (
+          <Text as="span" aria-hidden>
+            ✅
+          </Text>
+        ) : undefined
+      }
+    >
+      {isProcessingPayment ? 'Processing…' : 'Complete sale'}
+    </Button>
+  );
+
   return (
     <Stack gap="md" maxWidth="xl" mx="auto" padding="lg">
-      <PageHeader description={invoiceSubtitle} />
+      <PageHeader description={invoiceSubtitle} actions={<EntryLayoutSwitch />} />
 
       {error ? <Alert variant="danger">{error}</Alert> : null}
 
@@ -558,7 +584,7 @@ export function CheckoutPage() {
                 Items
               </Text>
               <Box overflow="auto" width="full">
-                <Table className={productChrome.tableMinWide}>
+                <Table cards="entry" className={productChrome.tableMinWide}>
                   <TableHead>
                     <TableRow>
                       <TableHeaderCell>Product Name</TableHeaderCell>
@@ -579,33 +605,35 @@ export function CheckoutPage() {
                         (item.maximumRetailPrice - item.priceToRetail) * item.quantity;
                       return (
                         <TableRow key={index}>
-                          <TableCell>{item.name}</TableCell>
-                          <TableCell>{item.quantity}</TableCell>
-                          <TableCell>₹{item.maximumRetailPrice.toFixed(2)}</TableCell>
-                          <TableCell>₹{item.priceToRetail.toFixed(2)}</TableCell>
-                          <TableCell>₹{discountAmount.toFixed(2)}</TableCell>
-                          <TableCell>
+                          <TableCell label="Product Name">{item.name}</TableCell>
+                          <TableCell label="Quantity">{item.quantity}</TableCell>
+                          <TableCell label="MRP">₹{item.maximumRetailPrice.toFixed(2)}</TableCell>
+                          <TableCell label="Selling Price">
+                            ₹{item.priceToRetail.toFixed(2)}
+                          </TableCell>
+                          <TableCell label="Discount">₹{discountAmount.toFixed(2)}</TableCell>
+                          <TableCell label="Additional Discount">
                             {item.saleAdditionalDiscount !== null &&
                             item.saleAdditionalDiscount !== undefined
                               ? `${item.saleAdditionalDiscount.toFixed(2)}%`
                               : '—'}
                           </TableCell>
-                          <TableCell>{schemeLabel(item)}</TableCell>
+                          <TableCell label="Scheme/Deal">{schemeLabel(item)}</TableCell>
                           {billingMode === 'REGULAR' ? (
-                            <TableCell>
+                            <TableCell label="CGST%">
                               {item.cgst !== null && item.cgst !== undefined
                                 ? `${item.cgst}%`
                                 : '—'}
                             </TableCell>
                           ) : null}
                           {billingMode === 'REGULAR' ? (
-                            <TableCell>
+                            <TableCell label="SGST%">
                               {item.sgst !== null && item.sgst !== undefined
                                 ? `${item.sgst}%`
                                 : '—'}
                             </TableCell>
                           ) : null}
-                          <TableCell>₹{item.totalAmount.toFixed(2)}</TableCell>
+                          <TableCell label="Total">₹{item.totalAmount.toFixed(2)}</TableCell>
                         </TableRow>
                       );
                     })}
@@ -767,24 +795,7 @@ export function CheckoutPage() {
                   </Text>
                 ) : null}
 
-                <Button
-                  variant="solid"
-                  fullWidth
-                  data-checkout-complete=""
-                  data-guide={CHECKOUT_MARKS.complete}
-                  onClick={handlePayment}
-                  disabled={isProcessingPayment || isUpdating || !canSubmitPayment}
-                  loading={isProcessingPayment}
-                  leftIcon={
-                    !isProcessingPayment ? (
-                      <Text as="span" aria-hidden>
-                        ✅
-                      </Text>
-                    ) : undefined
-                  }
-                >
-                  {isProcessingPayment ? 'Processing…' : 'Complete sale'}
-                </Button>
+                {entryCards ? null : completeButton}
               </Stack>
             </CardBody>
           </Card>
@@ -802,6 +813,13 @@ export function CheckoutPage() {
             {isUpdating ? 'Updating...' : 'Go Back and Sell'}
           </Button>
         </Inline>
+
+        {entryCards && checkoutData.status !== 'COMPLETED' ? (
+          <StickyActionBar>
+            <Text weight="bold">Total ₹{checkoutData.grandTotal.toFixed(2)}</Text>
+            {completeButton}
+          </StickyActionBar>
+        ) : null}
       </Stack>
 
       {checkoutData?.purchaseId && (
