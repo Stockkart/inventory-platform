@@ -11,8 +11,10 @@ import {
   EmptyState,
   PageHeader,
   Stack,
+  StickyActionBar,
   Text,
   hrChrome,
+  useEntryLayout,
 } from '@inventory-platform/ui-kit';
 import { useNotify } from '@inventory-platform/session';
 import {
@@ -67,6 +69,7 @@ interface DraftState {
  */
 export function AttendanceDailyPage() {
   const navigate = useNavigate();
+  const entryCards = useEntryLayout() === 'cards';
   const { can } = useHrAccess();
   const canView = can('VIEW_ATTENDANCE');
   const canMark = can('MARK_ATTENDANCE');
@@ -200,6 +203,24 @@ export function AttendanceDailyPage() {
       : null,
   );
 
+  const saveActions = (
+    <>
+      <Button type="button" variant="ghost" onClick={discard} disabled={!dirty || save.isPending}>
+        Discard changes
+      </Button>
+      <Button
+        type="button"
+        variant="solid"
+        onClick={handleSave}
+        loading={save.isPending}
+        disabled={!dirty || save.isPending}
+        data-guide={entryCards ? HR_ATTENDANCE_MARKS.save : undefined}
+      >
+        {dirty ? `Save ${changes.length} change${changes.length === 1 ? '' : 's'}` : 'Save'}
+      </Button>
+    </>
+  );
+
   if (!canView) {
     return (
       <Stack gap="md">
@@ -330,27 +351,13 @@ export function AttendanceDailyPage() {
       ) : null}
 
       {editable && rows.length > 0 ? (
-        <Box className={hrChrome.hrPageToolbar} data-guide={HR_ATTENDANCE_MARKS.save}>
-          <Box className={hrChrome.hrPageToolbarEnd}>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={discard}
-              disabled={!dirty || save.isPending}
-            >
-              Discard changes
-            </Button>
-            <Button
-              type="button"
-              variant="solid"
-              onClick={handleSave}
-              loading={save.isPending}
-              disabled={!dirty || save.isPending}
-            >
-              {dirty ? `Save ${changes.length} change${changes.length === 1 ? '' : 's'}` : 'Save'}
-            </Button>
+        entryCards ? (
+          <StickyActionBar>{saveActions}</StickyActionBar>
+        ) : (
+          <Box className={hrChrome.hrPageToolbar} data-guide={HR_ATTENDANCE_MARKS.save}>
+            <Box className={hrChrome.hrPageToolbarEnd}>{saveActions}</Box>
           </Box>
-        </Box>
+        )
       ) : null}
 
       <MarkReasonModal

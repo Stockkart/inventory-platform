@@ -27,6 +27,11 @@ const attendanceApi = vi.hoisted(() => ({
 }));
 const download = vi.hoisted(() => ({ deliverHrFile: vi.fn() }));
 vi.mock('../api/download', () => download);
+const layout = vi.hoisted(() => ({ value: 'grid' as 'grid' | 'cards' }));
+vi.mock('@inventory-platform/ui-kit', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@inventory-platform/ui-kit')>()),
+  useEntryLayout: () => layout.value,
+}));
 const leaveApi = vi.hoisted(() => ({
   list: vi.fn(),
   record: vi.fn(),
@@ -123,12 +128,27 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  layout.value = 'grid';
   vi.clearAllMocks();
   useShopAccessStore.setState({ byShopId: {} });
   useAuthStore.setState({ user: null } as never);
 });
 
 describe('AttendanceDailyPage', () => {
+  it('renders the save actions once, in the sticky bar, on cards and still saves', async () => {
+    layout.value = 'cards';
+    const user = userEvent.setup();
+    signIn(['VIEW_ATTENDANCE', 'MARK_ATTENDANCE']);
+    renderAt('/dashboard/hr/attendance');
+
+    const asha = await screen.findByRole('group', { name: 'Attendance for Asha' });
+    expect(screen.getAllByRole('button', { name: 'Save' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Discard changes' })).toHaveLength(1);
+    await user.click(within(asha).getByRole('button', { name: 'Present' }));
+    await user.click(screen.getByRole('button', { name: 'Save 1 change' }));
+    await waitFor(() => expect(attendanceApi.saveDays).toHaveBeenCalledTimes(1));
+  });
+
   it('saves only the rows that changed', async () => {
     const user = userEvent.setup();
     signIn(['VIEW_ATTENDANCE', 'MARK_ATTENDANCE']);
