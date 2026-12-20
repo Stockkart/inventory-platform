@@ -18,17 +18,23 @@ body {
 }
 
 body {
-  /* html already clips sideways overflow for the viewport. `hidden` on body as well makes
-     body its own (non-scrolling) scroll container, which stops position: sticky from
-     sticking (StickyActionBar). `clip` clips the same way without a scroll container;
-     the line above is the fallback for browsers without `clip`. */
-  overflow-x: clip;
   font-family: var(--sk-font-sans);
   background-color: var(--bg-primary);
   color: var(--text-primary);
   transition: background-color 0.3s ease, color 0.3s ease;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* html already clips sideways overflow for the viewport. `hidden` on body as well makes body its
+   own (non-scrolling) scroll container, which stops position: sticky from sticking
+   (StickyActionBar, which only pins under 1024px or on touch). `clip` clips the same way without
+   a scroll container. Scoped to that same range so a laptop with a mouse keeps `hidden` and stays
+   exactly as before (e.g. the plan checkout aside never sticks there). */
+@media (max-width: 1023.98px), (pointer: coarse) {
+  body {
+    overflow-x: clip;
+  }
 }
 
 /* Thin scrollbars that behave like macOS overlay bars: the thumb is invisible until the

@@ -960,8 +960,8 @@
 /* Narrow screens (a phone, or a small tablet with the sidebar open): one pane at a time, and
    the total with its buttons stays pinned to the bottom of the screen.
    The page scrolls inside this shell rather than in the window. The app's body is itself a
-   scroll container (it sets overflow-x), which stops position:sticky from holding against the
-   window; scrolling here is what lets the Menu / Order switch and the section chips stay put. */
+   scroll container on a laptop with a mouse (it sets overflow-x: hidden; below 1024px and on touch
+   it uses clip, which allows sticky). This shell scrolls on its own either way, which is what lets the Menu / Order switch and the section chips stay put. */
 @media (max-width: 899px) {
   .cafePageShell {
     min-height: 0;
