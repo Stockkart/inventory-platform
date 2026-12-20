@@ -1,0 +1,105 @@
+/** @vitest-environment jsdom */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { CafeTablesPage } from './CafeTablesPage';
+import type { CafeQrSettings, CafeTable } from '../types/tables';
+
+const api = vi.hoisted(() => ({
+  list: vi.fn(),
+  create: vi.fn(),
+  update: vi.fn(),
+  remove: vi.fn(),
+  regenerateQr: vi.fn(),
+  getSettings: vi.fn(),
+  saveSettings: vi.fn(),
+}));
+const notify = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+
+vi.mock('../api/cafe-tables.api', () => ({ cafeTablesApi: api }));
+vi.mock('@inventory-platform/session', () => ({ useNotify: notify }));
+
+const table = (id: string, name: string): CafeTable => ({
+  id,
+  name,
+  active: true,
+  sortOrder: 0,
+  qrToken: `tok-${id}`,
+  createdAt: '',
+  updatedAt: '',
+});
+
+const settings: CafeQrSettings = {
+  enabled: false,
+  paymentTiming: 'PAY_LAST',
+  showUpi: false,
+  upiId: null,
+  upiQrImageUrl: null,
+  updatedAt: null,
+};
+
+function renderPage() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <CafeTablesPage />
+    </QueryClientProvider>,
+  );
+}
+
+describe('CafeTablesPage', () => {
+  beforeEach(() => {
+    api.list.mockResolvedValue([table('1', 'Table 1'), table('2', 'Garden')]);
+    api.getSettings.mockResolvedValue(settings);
+    api.create.mockResolvedValue(table('3', 'Counter'));
+  });
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it('lists the shop tables', async () => {
+    renderPage();
+    expect(await screen.findByText('Garden')).toBeTruthy();
+    expect(screen.getByText('Table 1')).toBeTruthy();
+  });
+
+  it('adds a table by name and says so', async () => {
+    renderPage();
+    await screen.findByText('Garden');
+    fireEvent.change(screen.getByLabelText('New table name'), { target: { value: ' Counter ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add table' }));
+    await waitFor(() => expect(api.create).toHaveBeenCalledWith({ name: 'Counter' }));
+    await waitFor(() => expect(notify.success).toHaveBeenCalledWith('Table added'));
+  });
+
+  it('keeps Add table off until a name is typed', async () => {
+    renderPage();
+    await screen.findByText('Garden');
+    expect((screen.getByRole('button', { name: 'Add table' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+  });
+
+  it('shows the server error when the add fails', async () => {
+    api.create.mockRejectedValue(new Error('A table with that name already exists'));
+    renderPage();
+    await screen.findByText('Garden');
+    fireEvent.change(screen.getByLabelText('New table name'), { target: { value: 'Garden' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add table' }));
+    await waitFor(() =>
+      expect(notify.error).toHaveBeenCalledWith('A table with that name already exists'),
+    );
+  });
+
+  it('saves the QR ordering settings as edited', async () => {
+    api.saveSettings.mockResolvedValue({ ...settings, enabled: true });
+    renderPage();
+    await screen.findByText('Garden');
+    fireEvent.click(screen.getByLabelText('Guests can order from their phone'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+    await waitFor(() =>
+      expect(api.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ enabled: true })),
+    );
+  });
+});

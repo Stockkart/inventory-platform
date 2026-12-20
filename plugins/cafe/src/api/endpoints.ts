@@ -8,3 +8,10 @@ export const CAFE_KOT_ENDPOINTS = {
   KOT_DOCUMENT: (kotId: string) => `/cafe/kots/${id(kotId)}/document`,
   KOT_REPRINT: (kotId: string) => `/cafe/kots/${id(kotId)}/reprint`,
 } as const;
+
+export const CAFE_TABLE_ENDPOINTS = {
+  TABLES: '/cafe/tables',
+  TABLE: (tableId: string) => `/cafe/tables/${id(tableId)}`,
+  REGENERATE_QR: (tableId: string) => `/cafe/tables/${id(tableId)}/qr/regenerate`,
+  QR_SETTINGS: '/cafe/qr-settings',
+} as const;

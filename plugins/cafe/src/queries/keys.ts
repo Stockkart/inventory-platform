@@ -15,3 +15,11 @@ export const cafeKotKeys = {
   /** Tickets already issued for one bill. Scoped by purchase so switching carts refetches. */
   billKots: (purchaseId: string) => [...base.all, 'bill', purchaseId] as const,
 };
+
+const tablesBase = createQueryKeyFactory('cafe-tables');
+
+export const cafeTableKeys = {
+  ...tablesBase,
+  list: () => [...tablesBase.all, 'list'] as const,
+  settings: () => [...tablesBase.all, 'settings'] as const,
+};

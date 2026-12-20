@@ -12,6 +12,7 @@ export const FEATURE_LABELS: Record<PlanFeature, string> = {
   ADVANCED_ACCESS_CONTROL: 'Advanced access control (roles & permissions)',
   SHOP_BRANDING: 'Shop logo & digital signature on invoices',
   PRIORITY_SUPPORT: 'Priority support',
+  CAFE_QR_ORDERING: 'Cafe QR table ordering',
 };
 
 /** Gated features that are sold but not live yet; shown with a "Coming soon" tag. */

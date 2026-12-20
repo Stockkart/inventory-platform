@@ -1,2 +1,3 @@
 export { cafeKotApi } from './cafe-kot.api';
-export { CAFE_KOT_ENDPOINTS } from './endpoints';
+export { cafeTablesApi } from './cafe-tables.api';
+export { CAFE_KOT_ENDPOINTS, CAFE_TABLE_ENDPOINTS } from './endpoints';
