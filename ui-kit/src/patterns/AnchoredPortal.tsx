@@ -25,7 +25,7 @@ export interface AnchoredPortalProps {
 
 /** Only below 1024 or with a coarse pointer: laptops keep the unclamped position. */
 export function shouldClamp(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia(media.entryCards).matches;
+  return typeof window !== 'undefined' && window.matchMedia?.(media.entryCards)?.matches === true;
 }
 
 /** Keeps a panel of `panelWidth` inside the viewport; returns `left` untouched while it fully fits. */

@@ -17,7 +17,7 @@ export function getEntryLayout(): EntryLayout {
   } catch {
     // storage blocked: use the media default
   }
-  return window.matchMedia(media.entryCards).matches ? 'cards' : 'grid';
+  return window.matchMedia?.(media.entryCards)?.matches ? 'cards' : 'grid';
 }
 
 export function setEntryLayout(value: EntryLayout | null): void {
@@ -42,13 +42,14 @@ export function useEntryLayout(): EntryLayout {
     const onStorage = (e: StorageEvent) => {
       if (e.key === null || e.key === ENTRY_LAYOUT_STORAGE_KEY) read();
     };
-    const mql = window.matchMedia(media.entryCards);
+    // jsdom and old browsers have no matchMedia: stay on the grid there.
+    const mql = window.matchMedia?.(media.entryCards);
     read();
-    mql.addEventListener('change', read);
+    mql?.addEventListener('change', read);
     window.addEventListener(CHANGE_EVENT, read);
     window.addEventListener('storage', onStorage);
     return () => {
-      mql.removeEventListener('change', read);
+      mql?.removeEventListener('change', read);
       window.removeEventListener(CHANGE_EVENT, read);
       window.removeEventListener('storage', onStorage);
     };

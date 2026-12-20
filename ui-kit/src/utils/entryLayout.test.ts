@@ -55,6 +55,11 @@ describe('getEntryLayout', () => {
     expect(getEntryLayout()).toBe('grid');
   });
 
+  it('is grid without matchMedia, and the hook mounts', () => {
+    vi.stubGlobal('matchMedia', undefined);
+    expect(getEntryLayout()).toBe('grid');
+    expect(renderHook(() => useEntryLayout()).result.current).toBe('grid');
+  });
   it('falls back to media when nothing saved', () => {
     matches = true;
     expect(getEntryLayout()).toBe('cards');

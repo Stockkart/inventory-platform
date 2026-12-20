@@ -28,4 +28,9 @@ describe('shouldClamp', () => {
     }
     vi.unstubAllGlobals();
   });
+  it('is false when matchMedia is missing', () => {
+    vi.stubGlobal('matchMedia', undefined);
+    expect(shouldClamp()).toBe(false);
+    vi.unstubAllGlobals();
+  });
 });
