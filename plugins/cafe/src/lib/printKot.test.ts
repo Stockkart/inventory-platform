@@ -3,8 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const getKotPdf = vi.fn();
 const openForPrinting = vi.fn();
 const sharePdf = vi.fn();
+const openPdfPreview = vi.fn();
 
-vi.mock('@inventory-platform/product/print', () => ({ sharePdf }));
+vi.mock('@inventory-platform/product/print', () => ({ sharePdf, openPdfPreview }));
 
 vi.mock('../api/cafe-kot.api', () => ({ cafeKotApi: { getKotPdf } }));
 
@@ -14,6 +15,7 @@ describe('printKot', () => {
     getKotPdf.mockReset();
     openForPrinting.mockReset();
     sharePdf.mockReset();
+    openPdfPreview.mockReset();
   });
 
   it('fetches the ticket document and hands it to the printer', async () => {
@@ -44,11 +46,13 @@ describe('printKot', () => {
     expect(sharePdf).toHaveBeenCalledWith(expect.any(Blob), 'kot_k1.pdf');
   });
 
-  it('rejects when the share needs a fresh tap, so the ticket offers Retry', async () => {
-    getKotPdf.mockResolvedValue(new Blob(['%PDF']));
+  it('opens the ticket in a tab when the share tap expired, and does not reject', async () => {
+    const blob = new Blob(['%PDF']);
+    getKotPdf.mockResolvedValue(blob);
     sharePdf.mockResolvedValue({ status: 'needs-tap', share: vi.fn() });
     const { printKot } = await import('./printKot');
 
-    await expect(printKot('k1')).rejects.toThrow('Retry');
+    await expect(printKot('k1')).resolves.toBeUndefined();
+    expect(openPdfPreview).toHaveBeenCalledWith(blob, 'kot_k1.pdf');
   });
 });
