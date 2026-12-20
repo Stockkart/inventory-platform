@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
+import { VendorInvoicesPage } from './VendorInvoicesPage';
 
 // jsdom here has no localStorage and the api client reads it on import.
 vi.hoisted(() => {
@@ -12,7 +13,6 @@ vi.hoisted(() => {
     removeItem: (k: string) => void delete store[k],
   } as Storage;
 });
-import { VendorInvoicesPage } from './VendorInvoicesPage';
 
 const api = vi.hoisted(() => ({
   listVendorPurchaseInvoices: vi.fn(),
@@ -38,7 +38,7 @@ vi.mock('../ui', () => ({
   buildVendorInvoiceSearchQuery: () => '',
   paginateLocal: (rows: unknown[]) => ({ slice: rows, total: rows.length, totalPages: 1 }),
   matchesRegexField: () => true,
-  VendorInvoiceExpandedBody: () => <div>expanded body</div>,
+  VendorInvoiceExpandedBody: () => <>expanded body</>,
 }));
 
 const inv = {

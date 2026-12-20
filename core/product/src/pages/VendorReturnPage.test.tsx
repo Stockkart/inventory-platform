@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
+import { VendorReturnPage } from './VendorReturnPage';
 
 // jsdom here has no localStorage and the api client reads it on import.
 vi.hoisted(() => {
@@ -13,7 +14,6 @@ vi.hoisted(() => {
     removeItem: (k: string) => void delete store[k],
   } as Storage;
 });
-import { VendorReturnPage } from './VendorReturnPage';
 
 const layout = vi.hoisted(() => ({ value: 'grid' as 'grid' | 'cards' }));
 vi.mock('@inventory-platform/ui-kit', async (importOriginal) => {
@@ -47,7 +47,7 @@ vi.mock('@inventory-platform/routing', async (importOriginal) => ({
 }));
 // Only the helpers the page reads; the real ui barrel pulls in the whole api layer.
 vi.mock('../ui', () => ({
-  PaymentMethodSplit: () => <div>payment split</div>,
+  PaymentMethodSplit: () => <>payment split</>,
   PrintCreditNoteModal: () => null,
   VendorReturnHistoryList: () => null,
   emptyPaymentSplit: () => ({ cashAmount: 0, onlineAmount: 0, creditAmount: 0 }),
