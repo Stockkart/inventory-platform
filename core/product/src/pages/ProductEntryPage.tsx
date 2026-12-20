@@ -114,6 +114,8 @@ import {
   useShopCapabilitiesStore,
   shopSchemaCacheKey,
 } from '@inventory-platform/session';
+import { ProductEntryShortcutBar } from '../ui/ProductEntryShortcutBar';
+import { productEntryView } from '../lib/productEntryView';
 import { usePageGuide, usePageShortcuts, type PageShortcut } from '@inventory-platform/shell';
 import type { VerticalSchemaFieldDef } from '@inventory-platform/schema/types';
 import {
@@ -164,6 +166,9 @@ import {
   cn,
   Icon,
   ViewModeToggle,
+  EntryLayoutSwitch,
+  StickyActionBar,
+  useEntryLayout,
 } from '@inventory-platform/ui-kit';
 import {
   ChevronsDown,
@@ -1013,13 +1018,17 @@ export function ProductEntryPage() {
   const prevRegisteredProductCountRef = useRef(0);
 
   // Product view mode: list (accordion) or grid (Excel-style)
-  const [productViewMode, setProductViewMode] = useState<'list' | 'grid'>(() => {
+  const entryCards = useEntryLayout() === 'cards';
+  const [savedProductViewMode, setProductViewMode] = useState<'list' | 'grid'>(() => {
     if (typeof window !== 'undefined') {
       const stored = localStorage.getItem('product-registration-view-mode');
       if (stored === 'list' || stored === 'grid') return stored;
     }
     return 'list';
   });
+  // Cards show the accordion without touching the saved choice. Typed values live in `products`,
+  // so swapping grid <-> accordion keeps them.
+  const productViewMode = productEntryView(entryCards ? 'cards' : 'grid', savedProductViewMode);
 
   // Image upload state
   const [isUploading, setIsUploading] = useState(false);
@@ -4428,9 +4437,114 @@ export function ProductEntryPage() {
     el?.focus();
   }, []);
 
+  // Rendered in place on a laptop; on cards it moves into the sticky bar (once, never both).
+  const registerActionsRow = (
+    <Inline
+      gap="md"
+      justify="end"
+      className={pageStyles.actionsDivider}
+      data-guide={PRODUCT_ENTRY_MARKS.register}
+    >
+      <Button
+        type="button"
+        variant="outline"
+        onClick={handleCancel}
+        disabled={isLoading || isSavingEstimateDraft || isLockingEstimate}
+      >
+        Cancel
+      </Button>
+      {billingMode === 'BASIC' && estimateWorkspace ? (
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void handleSaveEstimateDraft()}
+            disabled={isSavingEstimateDraft || isLockingEstimate || isLoading}
+          >
+            {isSavingEstimateDraft ? 'Saving…' : 'Save draft'}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void handleAddTax()}
+            disabled={isSavingEstimateDraft || isLockingEstimate || isLoading}
+          >
+            {isSavingEstimateDraft ? 'Enabling…' : 'Add tax'}
+          </Button>
+          <Button
+            type="button"
+            variant="solid"
+            onClick={requestLockEntryEstimate}
+            disabled={
+              isSavingEstimateDraft ||
+              isLockingEstimate ||
+              isLoading ||
+              (estimateHasTaxableFields && !selectedVendor?.vendorId)
+            }
+            title={
+              estimateHasTaxableFields && !selectedVendor?.vendorId
+                ? 'Select a vendor before locking'
+                : 'Lock — adds estimate-only stock (vendor optional)'
+            }
+          >
+            {isLockingEstimate ? 'Locking…' : `Lock ${products.length} line(s) as estimate`}
+          </Button>
+        </>
+      ) : estimateWorkspace ? (
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void handleSaveEstimateDraft()}
+            disabled={isSavingEstimateDraft || isLockingEstimate || isLoading}
+          >
+            {isSavingEstimateDraft ? 'Saving…' : 'Save draft'}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={requestLockEntryEstimate}
+            disabled={
+              isSavingEstimateDraft || isLockingEstimate || isLoading || !selectedVendor?.vendorId
+            }
+            title={
+              !selectedVendor?.vendorId
+                ? 'Select a vendor before locking'
+                : 'Lock — freezes this estimate; convert it later'
+            }
+          >
+            {isLockingEstimate ? 'Locking…' : 'Lock'}
+          </Button>
+          <Button
+            type="button"
+            variant="solid"
+            onClick={() => void handleConvertToInvoice()}
+            disabled={isSavingEstimateDraft || isLockingEstimate || isLoading}
+            title="Open in Product Entry to add payment details and register"
+          >
+            {isSavingEstimateDraft ? 'Saving…' : 'Convert to invoice'}
+          </Button>
+        </>
+      ) : entryCards ? null : (
+        <Button
+          type="button"
+          variant="solid"
+          onClick={() => void handleSubmit()}
+          disabled={isLoading || !vendorPaymentMethod}
+          title={!vendorPaymentMethod ? 'Select a payment method to continue' : undefined}
+        >
+          {isLoading
+            ? `Registering ${products.length} Product(s)...`
+            : `Register ${products.length} Product(s)`}
+        </Button>
+      )}
+    </Inline>
+  );
+
   return (
     <Stack gap="md" maxWidth="xl" mx="auto">
       <PageHeader
+        actions={<EntryLayoutSwitch />}
         description={
           estimateWorkspace
             ? 'Draft stock-in. Lock to add estimate-only stock, or fill HSN / CGST / SGST and convert it to a vendor bill.'
@@ -5054,7 +5168,7 @@ export function ProductEntryPage() {
                         {allProductsExpanded ? 'Collapse all' : 'Expand all'}
                       </Button>
                     ) : null}
-                    {products.length > 0 ? (
+                    {products.length > 0 && !entryCards ? (
                       <Box data-guide={PRODUCT_ENTRY_MARKS.view}>
                         <ViewModeToggle
                           value={productViewMode}
@@ -5322,119 +5436,26 @@ export function ProductEntryPage() {
                       ) : null}
                     </Stack>
                   ) : null}
-                  <Inline
-                    gap="md"
-                    justify="end"
-                    className={pageStyles.actionsDivider}
-                    data-guide={PRODUCT_ENTRY_MARKS.register}
-                  >
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={handleCancel}
-                      disabled={isLoading || isSavingEstimateDraft || isLockingEstimate}
-                    >
-                      Cancel
-                    </Button>
-                    {billingMode === 'BASIC' && estimateWorkspace ? (
-                      <>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => void handleSaveEstimateDraft()}
-                          disabled={isSavingEstimateDraft || isLockingEstimate || isLoading}
-                        >
-                          {isSavingEstimateDraft ? 'Saving…' : 'Save draft'}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => void handleAddTax()}
-                          disabled={isSavingEstimateDraft || isLockingEstimate || isLoading}
-                        >
-                          {isSavingEstimateDraft ? 'Enabling…' : 'Add tax'}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="solid"
-                          onClick={requestLockEntryEstimate}
-                          disabled={
-                            isSavingEstimateDraft ||
-                            isLockingEstimate ||
-                            isLoading ||
-                            (estimateHasTaxableFields && !selectedVendor?.vendorId)
-                          }
-                          title={
-                            estimateHasTaxableFields && !selectedVendor?.vendorId
-                              ? 'Select a vendor before locking'
-                              : 'Lock — adds estimate-only stock (vendor optional)'
-                          }
-                        >
-                          {isLockingEstimate
-                            ? 'Locking…'
-                            : `Lock ${products.length} line(s) as estimate`}
-                        </Button>
-                      </>
-                    ) : estimateWorkspace ? (
-                      <>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => void handleSaveEstimateDraft()}
-                          disabled={isSavingEstimateDraft || isLockingEstimate || isLoading}
-                        >
-                          {isSavingEstimateDraft ? 'Saving…' : 'Save draft'}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={requestLockEntryEstimate}
-                          disabled={
-                            isSavingEstimateDraft ||
-                            isLockingEstimate ||
-                            isLoading ||
-                            !selectedVendor?.vendorId
-                          }
-                          title={
-                            !selectedVendor?.vendorId
-                              ? 'Select a vendor before locking'
-                              : 'Lock — freezes this estimate; convert it later'
-                          }
-                        >
-                          {isLockingEstimate ? 'Locking…' : 'Lock'}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="solid"
-                          onClick={() => void handleConvertToInvoice()}
-                          disabled={isSavingEstimateDraft || isLockingEstimate || isLoading}
-                          title="Open in Product Entry to add payment details and register"
-                        >
-                          {isSavingEstimateDraft ? 'Saving…' : 'Convert to invoice'}
-                        </Button>
-                      </>
-                    ) : (
-                      <Button
-                        type="button"
-                        variant="solid"
-                        onClick={() => void handleSubmit()}
-                        disabled={isLoading || !vendorPaymentMethod}
-                        title={
-                          !vendorPaymentMethod ? 'Select a payment method to continue' : undefined
-                        }
-                      >
-                        {isLoading
-                          ? `Registering ${products.length} Product(s)...`
-                          : `Register ${products.length} Product(s)`}
-                      </Button>
-                    )}
-                  </Inline>
+                  {entryCards ? null : registerActionsRow}
                 </>
               )}
             </Stack>
           </Stack>
         </CardBody>
       </Card>
+
+      {entryCards && products.length > 0 ? (
+        <StickyActionBar>
+          {estimateWorkspace ? null : (
+            <ProductEntryShortcutBar
+              onAddProduct={handleAddProduct}
+              onRegister={registerShortcut}
+              registerDisabled={isLoading}
+            />
+          )}
+          {registerActionsRow}
+        </StickyActionBar>
+      ) : null}
 
       {/* Vendor Creation Modal */}
       <Modal
