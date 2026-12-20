@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { cleanup, render, screen } from '@testing-library/react';
 import { Table, TableBody, TableCell, TableRow } from './Table';
 import { DenseTableCell } from '../patterns/DenseTable';
@@ -77,5 +79,12 @@ describe('Table cards', () => {
     );
     expect(screen.getByText('3')).toHaveAttribute('data-label', 'Qty');
     expect(screen.getByText('3')).not.toHaveAttribute('label');
+  });
+});
+
+describe('status rows in card mode', () => {
+  it('strips card chrome from rows holding a status cell in all three card blocks', () => {
+    const css = readFileSync(resolve(__dirname, 'data-display.module.css'), 'utf8');
+    expect(css.match(/:global\(tr\):has\(> \.statusCell\)/g)).toHaveLength(3);
   });
 });
