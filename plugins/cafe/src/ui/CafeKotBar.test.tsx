@@ -45,15 +45,6 @@ vi.mock('../api/cafe-kot.api', () => ({
 const openedWindows: Array<{ print: ReturnType<typeof vi.fn> }> = [];
 
 function stubPrintTransport() {
-  // jsdom has no matchMedia; no match means the grid layout, which opens the PDF as before.
-  window.matchMedia = vi.fn(
-    () =>
-      ({
-        matches: false,
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-      } as unknown as MediaQueryList),
-  );
   window.URL.createObjectURL = vi.fn(() => 'blob:kot');
   window.URL.revokeObjectURL = vi.fn();
   vi.spyOn(window, 'open').mockImplementation(() => {
