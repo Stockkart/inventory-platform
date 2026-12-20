@@ -48,6 +48,23 @@ describe('Table cards', () => {
     spy.mockRestore();
   });
 
+  it('TableCell with colSpan > 1 is marked as a full-row cell', () => {
+    render(
+      <table>
+        <tbody>
+          <tr>
+            <TableCell colSpan={3}>wide</TableCell>
+          </tr>
+          <tr>
+            <TableCell label="A">one</TableCell>
+          </tr>
+        </tbody>
+      </table>,
+    );
+    expect(screen.getByText('wide').getAttribute('data-span')).toBe('full');
+    expect(screen.getByText('one').hasAttribute('data-span')).toBe(false);
+  });
+
   it('Table cards (true) does not get tableCardsEntry', () => {
     renderTable({ cards: true });
     expect(screen.getByRole('table').className).not.toMatch(/tableCardsEntry/);
