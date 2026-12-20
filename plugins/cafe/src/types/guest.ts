@@ -1,0 +1,61 @@
+import type { CafePaymentTiming } from './tables';
+import type { TableOrderStatus } from './tableOrders';
+
+export interface GuestPortion {
+  id: string;
+  name: string;
+  price: number;
+}
+
+export interface GuestMenuItem {
+  /** Send back as the line's `sellableRef`; with a portion, `<sellableRef>@<portion id>`. */
+  sellableRef: string;
+  name: string;
+  /** Null when the item has portions. */
+  price: number | null;
+  portions: GuestPortion[] | null;
+  soldOut: boolean;
+}
+
+export interface GuestMenuSection {
+  title: string;
+  items: GuestMenuItem[];
+}
+
+export interface GuestMenu {
+  shopName: string;
+  tableName: string;
+  pricesIncludeGst: boolean;
+  paymentTiming: CafePaymentTiming;
+  upiId: string | null;
+  upiQrImageUrl: string | null;
+  sections: GuestMenuSection[];
+}
+
+export interface GuestOrderLine {
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  note: string | null;
+}
+
+/** A guest's own order. Amounts are the server's; the page never adds prices up. */
+export interface GuestOrder {
+  id: string;
+  orderNo: number;
+  tableName: string;
+  status: TableOrderStatus;
+  lines: GuestOrderLine[];
+  amount: number;
+  paid: number;
+  balance: number;
+  createdAt: string;
+  /** Only on the order that opened the session; keep it, it is how this phone finds its orders. */
+  groupSecret: string | null;
+}
+
+export interface GuestPlaceOrderInput {
+  name: string;
+  phone: string;
+  lines: { sellableRef: string; quantity: number; note?: string }[];
+}

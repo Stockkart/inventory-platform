@@ -31,6 +31,14 @@ export const cafeOrdersRoutes: RouteModule = {
   ],
 };
 
+/** The page a table's QR code opens. Public (no login), so it is registered with the public routes. */
+export const tableOrderRoutes: RouteModule = {
+  path: 't/:qrToken',
+  children: [
+    { path: '', file: 'routes/table-order.tsx', lazy: () => import('./routes/table-order') },
+  ],
+};
+
 export const cafeRoutes: RouteModule[] = [
   menuSellRoutes,
   menuAdminRoutes,

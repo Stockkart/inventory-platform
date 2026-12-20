@@ -4,6 +4,7 @@ import {
   type RoutePackageRegistration,
 } from '@inventory-platform/routing';
 import { mobileUploadRoutes } from '@inventory-platform/product';
+import { tableOrderRoutes } from '@inventory-platform/plugin-cafe/route-modules';
 
 const CORE = '../../../core';
 const USER_JOURNEY = `${CORE}/user/src/journey`;
@@ -87,6 +88,11 @@ const MOBILE_UPLOAD_REGISTRATION: RoutePackageRegistration = {
   modules: mobileUploadRoutes,
 };
 
+const TABLE_ORDER_REGISTRATION: RoutePackageRegistration = {
+  root: '../../../plugins/cafe/src',
+  modules: tableOrderRoutes,
+};
+
 export interface PublicRoutesOptions {
   /** Include the routes that need the web app's server (default true; the desktop app passes false). */
   webOnly?: boolean;
@@ -103,9 +109,10 @@ export function publicRoutes({ webOnly = true }: PublicRoutesOptions = {}): Rout
     },
   );
 
-  const mobileUpload = composeDashboardRouteEntries([MOBILE_UPLOAD_REGISTRATION]).map((entry) =>
-    route(entry.path, entry.file),
-  );
+  const mobileUpload = composeDashboardRouteEntries([
+    MOBILE_UPLOAD_REGISTRATION,
+    TABLE_ORDER_REGISTRATION,
+  ]).map((entry) => route(entry.path, entry.file));
 
   return [...utilityRoutes, ...mobileUpload];
 }
