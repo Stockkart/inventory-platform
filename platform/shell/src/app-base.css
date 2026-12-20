@@ -18,6 +18,11 @@ body {
 }
 
 body {
+  /* html already clips sideways overflow for the viewport. `hidden` on body as well makes
+     body its own (non-scrolling) scroll container, which stops position: sticky from
+     sticking (StickyActionBar). `clip` clips the same way without a scroll container;
+     the line above is the fallback for browsers without `clip`. */
+  overflow-x: clip;
   font-family: var(--sk-font-sans);
   background-color: var(--bg-primary);
   color: var(--text-primary);
