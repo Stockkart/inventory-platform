@@ -2,7 +2,7 @@ import type { CreditAccountResponse } from '@inventory-platform/credit/types';
 import { Box, Button, Text, surfaceChrome } from '@inventory-platform/ui-kit';
 import type { CreditBalanceTone } from '../model/credit-utils';
 import { presentCreditBalance } from '../model/credit-utils';
-import { accountBalHeadlineStyle, accountBalToneStyle, accountBtnStyle } from './creditStyles';
+import { accountBalHeadlineStyle, accountBalToneStyle } from './creditStyles';
 
 type Props = {
   accounts: CreditAccountResponse[];
@@ -46,7 +46,11 @@ export function CreditAccountList({
               variant="ghost"
               fullWidth
               align="start"
-              style={accountBtnStyle(active)}
+              className={
+                active
+                  ? `${surfaceChrome.creditAccountBtn} ${surfaceChrome.creditAccountBtnActive}`
+                  : surfaceChrome.creditAccountBtn
+              }
               onClick={() => onSelect(a.id)}
             >
               <Text as="span" weight="semibold">

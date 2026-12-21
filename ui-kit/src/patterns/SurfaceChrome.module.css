@@ -361,6 +361,63 @@
   background: var(--sk-color-bg-muted);
 }
 
+.creditLayout {
+  grid-template-columns: minmax(0, 20rem) 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+
+/* Doubled classes beat the ghost Button's own rules, as the inline styles did. */
+.creditActionTab.creditActionTab {
+  flex: 1;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sk-color-text-secondary);
+  font-weight: 600;
+  font-size: 0.78rem;
+  padding: 0.45rem 0.4rem;
+  cursor: pointer;
+}
+
+.creditActionTab.creditActionTabActive {
+  background: var(--sk-color-bg-elevated);
+  color: var(--sk-color-text-primary);
+  box-shadow: var(--sk-shadow-sm);
+}
+
+.creditAccountBtn.creditAccountBtn {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  justify-items: start;
+  border: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-elevated);
+  border-radius: 10px;
+  padding: 0.65rem 0.7rem;
+  cursor: pointer;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.creditAccountBtn.creditAccountBtnActive {
+  border-color: var(--sk-color-highlight);
+  background: color-mix(in srgb, var(--sk-color-highlight) 8%, transparent);
+}
+
+@media (max-width: 767.98px) {
+  .creditLayout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (pointer: coarse) {
+  .creditActionTab.creditActionTab,
+  .creditAccountBtn.creditAccountBtn {
+    min-height: 44px;
+  }
+}
+
 .creditManualCard {
   border-style: dashed;
   background: color-mix(
@@ -1896,6 +1953,44 @@
 
 .customersActionRow > * {
   flex-shrink: 0;
+}
+
+/* Phone cards: undo the fixed 1120px table so each record fits the screen. The `!important`
+   paddings and the zero-width address cell above would otherwise leak into the card. */
+@media (max-width: 767.98px) {
+  .customersTable {
+    min-width: 0;
+    table-layout: auto;
+  }
+
+  .customersTable :global(th),
+  .customersTable :global(td) {
+    padding: 0.75rem 1rem !important;
+  }
+
+  .customersNameCell,
+  .customersPhoneCell,
+  .customersAddressCell,
+  .customersIdCell,
+  .customersActionCell {
+    width: auto;
+  }
+
+  .customersTable :global(tbody) .customersAddressCell {
+    max-width: none;
+    white-space: normal;
+    overflow: visible;
+  }
+
+  .customersIdCell,
+  .customersActionCell {
+    white-space: normal;
+  }
+
+  .customersActionRow {
+    width: 100%;
+    flex-wrap: wrap;
+  }
 }
 
 .vendorsBusinessCell {

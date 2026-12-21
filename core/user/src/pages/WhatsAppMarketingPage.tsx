@@ -175,14 +175,14 @@ export function WhatsAppMarketingPage() {
     <Stack gap="md" width="full" maxWidth="xl" mx="auto">
       <PageHeader description="Select a template and customers to send WhatsApp messages" />
 
-      <Grid columns={2} gap="md" width="full">
+      <Grid columns={2} gap="md" width="full" collapse>
         <Card data-guide={WHATSAPP_MARKS.template}>
           <CardBody>
             <Stack gap="md">
               <Text variant="title" weight="semibold">
                 Message Template
               </Text>
-              <Inline gap="sm" width="full">
+              <Inline gap="sm" width="full" flexWrap>
                 <Select
                   value={selectedTemplateId}
                   onChange={(e) => setSelectedTemplateId(e.target.value)}

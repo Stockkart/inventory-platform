@@ -19,12 +19,7 @@ import {
   surfaceChrome,
 } from '@inventory-platform/ui-kit';
 import { creditActionCopy, presentCreditBalance, todayLocalDate } from '../model/credit-utils';
-import {
-  accountBalToneStyle,
-  actionTabStyle,
-  contextBalBlockStyle,
-  contextBalLabelStyle,
-} from './creditStyles';
+import { accountBalToneStyle, contextBalBlockStyle, contextBalLabelStyle } from './creditStyles';
 
 type Props = {
   account: CreditAccountResponse;
@@ -164,7 +159,11 @@ export function CreditPartyActions({
           variant="ghost"
           role="tab"
           aria-selected={mode === 'charge'}
-          style={actionTabStyle(mode === 'charge')}
+          className={
+            mode === 'charge'
+              ? `${surfaceChrome.creditActionTab} ${surfaceChrome.creditActionTabActive}`
+              : surfaceChrome.creditActionTab
+          }
           onClick={() => setMode('charge')}
           disabled={submitting}
         >
@@ -175,7 +174,11 @@ export function CreditPartyActions({
           variant="ghost"
           role="tab"
           aria-selected={mode === 'settlement'}
-          style={actionTabStyle(mode === 'settlement')}
+          className={
+            mode === 'settlement'
+              ? `${surfaceChrome.creditActionTab} ${surfaceChrome.creditActionTabActive}`
+              : surfaceChrome.creditActionTab
+          }
           onClick={() => setMode('settlement')}
           disabled={submitting}
         >
@@ -185,7 +188,7 @@ export function CreditPartyActions({
 
       <Box as="form" onSubmit={handleSubmit}>
         <Stack gap="md">
-          <Grid columns={2} gap="md" width="full">
+          <Grid columns={2} gap="md" width="full" collapse>
             <FormField label="Amount (₹)" id="credit-party-amount" required>
               <Input
                 id="credit-party-amount"
@@ -214,7 +217,7 @@ export function CreditPartyActions({
           </Grid>
 
           {mode === 'settlement' ? (
-            <Grid columns={2} gap="md" width="full">
+            <Grid columns={2} gap="md" width="full" collapse>
               <FormField label="Payment method" id="credit-party-method" required>
                 <Select
                   id="credit-party-method"
@@ -258,7 +261,7 @@ export function CreditPartyActions({
               </Text>
             </Box>
             <Box padding="sm">
-              <Grid columns={2} gap="sm">
+              <Grid columns={2} gap="sm" collapse>
                 <Input
                   aria-label="Reference type"
                   type="text"

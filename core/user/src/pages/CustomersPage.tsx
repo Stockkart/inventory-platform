@@ -263,7 +263,7 @@ export function CustomersPage() {
 
       <Card data-guide={CUSTOMERS_MARKS.table}>
         <CardBody>
-          <Table>
+          <Table cards>
             <TableHead>
               <TableRow>
                 <TableHeaderCell>Name</TableHeaderCell>
@@ -281,12 +281,12 @@ export function CustomersPage() {
               ) : (
                 data.map((customer) => (
                   <TableRow key={customer.customerId}>
-                    <TableCell>{customer.name}</TableCell>
-                    <TableCell>{customer.phone || '—'}</TableCell>
-                    <TableCell>{formatAddress(customer.address)}</TableCell>
-                    <TableCell>{customer.dlNo || '—'}</TableCell>
+                    <TableCell label="Name">{customer.name}</TableCell>
+                    <TableCell label="Phone">{customer.phone || '—'}</TableCell>
+                    <TableCell label="Address">{formatAddress(customer.address)}</TableCell>
+                    <TableCell label="DL no.">{customer.dlNo || '—'}</TableCell>
                     <TableCell>
-                      <Inline gap="sm">
+                      <Inline gap="sm" flexWrap>
                         <Button
                           type="button"
                           variant="ghost"
