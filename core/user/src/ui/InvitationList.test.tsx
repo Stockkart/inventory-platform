@@ -11,7 +11,7 @@ vi.mock('../api/invitations.api', () => ({ invitationsApi: api }));
 
 const invitation = {
   invitationId: 'i1',
-  shopName: 'Kuber Pharma',
+  shopName: 'Sample Pharmacy',
   inviteeEmail: 'me@x.in',
   inviteeName: 'Me',
   role: 'MANAGER',
@@ -27,7 +27,7 @@ describe('<InvitationList>', () => {
   it('labels every cell and keeps Accept in the card on my invitations', async () => {
     api.getMyInvitations.mockResolvedValue([invitation]);
     render(<InvitationList showMyInvitations showAcceptButton />);
-    const shop = (await screen.findByText('Kuber Pharma')).closest('td');
+    const shop = (await screen.findByText('Sample Pharmacy')).closest('td');
     expect(shop).toHaveAttribute('data-label', 'Shop');
     expect(screen.getByText('Ramesh').closest('td')).toHaveAttribute('data-label', 'Invited by');
     expect(screen.getByText('—').closest('td')).toHaveAttribute('data-label', 'Accepted');
