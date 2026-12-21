@@ -137,6 +137,8 @@ export const shellChrome = {
   headerTitle: styles.headerTitle,
   headerActions: styles.headerActions,
   headerIconButton: styles.headerIconButton,
+  headerIconDesktopOnly: styles.headerIconDesktopOnly,
+  headerUserName: styles.headerUserName,
   headerDivider: styles.headerDivider,
   headerThemeToggle: styles.headerThemeToggle,
   headerUserTrigger: styles.headerUserTrigger,

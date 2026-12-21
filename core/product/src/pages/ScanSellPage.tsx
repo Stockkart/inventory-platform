@@ -5213,7 +5213,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
       })()}
 
       {entryCards && !isCafeSell && !isLoadingCart ? (
-        <StickyActionBar>
+        <StickyActionBar scroll>
           <ScanSellShortcutBar shortcuts={pageShortcuts} />
         </StickyActionBar>
       ) : null}

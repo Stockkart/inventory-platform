@@ -7,6 +7,8 @@ import styles from './StickyActionBar.module.css';
 export interface StickyActionBarProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
   children: ReactNode;
   className?: string;
+  /** Many small actions (counter shortcuts): one row that scrolls sideways on a phone instead of wrapping onto several rows. */
+  scroll?: boolean;
 }
 
 /**
@@ -15,10 +17,10 @@ export interface StickyActionBarProps extends Omit<HTMLAttributes<HTMLDivElement
  * `position: sticky` only works as a direct child of the page scroll container whose content is
  * taller than the viewport; nested in a non-scrolling wrapper it just sits inline.
  */
-export function StickyActionBar({ children, className, ...rest }: StickyActionBarProps) {
+export function StickyActionBar({ children, className, scroll, ...rest }: StickyActionBarProps) {
   useKeyboardInset(true);
   return (
-    <div {...rest} className={cn(styles.bar, className)}>
+    <div {...rest} className={cn(styles.bar, scroll && styles.barScroll, className)}>
       {children}
     </div>
   );
