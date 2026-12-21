@@ -1857,6 +1857,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Phone cards put the label above the value: right-aligning only the number looks detached. */
+@media (max-width: 767.98px) {
+  .numericCell {
+    text-align: left;
+  }
+}
+
 .pricingMoneyCell {
   text-align: right;
   white-space: nowrap;
