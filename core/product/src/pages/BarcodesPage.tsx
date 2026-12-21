@@ -9,6 +9,7 @@ import {
   Card,
   CardBody,
   Checkbox,
+  EntryLayoutSwitch,
   FormField,
   Icon,
   Inline,
@@ -27,6 +28,7 @@ import {
   TableLoadingRow,
   TableRow,
   Text,
+  cn,
   productChrome,
 } from '@inventory-platform/ui-kit';
 import { useNotify } from '@inventory-platform/session';
@@ -197,7 +199,10 @@ export function BarcodesPage() {
 
   return (
     <Stack gap="md" maxWidth="xl" mx="auto">
-      <PageHeader description="Generate shop barcodes, print stickers, and attach codes to products. Stock-in stays on Product Entry." />
+      <PageHeader
+        actions={<EntryLayoutSwitch />}
+        description="Generate shop barcodes, print stickers, and attach codes to products. Stock-in stays on Product Entry."
+      />
 
       {error ? <Alert variant="danger">{error}</Alert> : null}
 
@@ -215,7 +220,9 @@ export function BarcodesPage() {
               </Stack>
 
               <Inline gap="sm" align="end" flexWrap className={productChrome.historyFiltersBar}>
-                <Box className={productChrome.historyFilterField} style={{ maxWidth: 120 }}>
+                <Box
+                  className={cn(productChrome.historyFilterField, productChrome.barcodeCountField)}
+                >
                   <FormField label="How many" htmlFor="generate-count">
                     <Input
                       id="generate-count"
@@ -229,8 +236,7 @@ export function BarcodesPage() {
                   </FormField>
                 </Box>
                 <Box
-                  className={productChrome.historyFilterField}
-                  style={{ minWidth: 180, flex: 1 }}
+                  className={cn(productChrome.historyFilterField, productChrome.barcodeBatchField)}
                 >
                   <FormField label="Batch name" htmlFor="batch-id">
                     <Input
@@ -262,7 +268,7 @@ export function BarcodesPage() {
             <Stack gap="md">
               <Inline gap="sm" align="end" justify="between" flexWrap>
                 <Inline gap="sm" align="end" flexWrap flex="1" data-guide={BARCODES_MARKS.find}>
-                  <Box style={{ minWidth: 140 }}>
+                  <Box className={productChrome.poolStatusField}>
                     <FormField label="Status" htmlFor="pool-status">
                       <Select
                         id="pool-status"
@@ -278,7 +284,7 @@ export function BarcodesPage() {
                       />
                     </FormField>
                   </Box>
-                  <Box style={{ flex: 1, minWidth: 200 }}>
+                  <Box className={productChrome.poolSearchField}>
                     <FormField label="Search">
                       <SearchInput
                         value={poolQuery}
@@ -312,7 +318,7 @@ export function BarcodesPage() {
               </Inline>
 
               <Box overflow="auto" data-guide={BARCODES_MARKS.table}>
-                <Table>
+                <Table cards="entry">
                   <TableHead>
                     <TableRow>
                       <TableHeaderCell>
@@ -348,7 +354,7 @@ export function BarcodesPage() {
                               onChange={() => toggleCode(item.code)}
                             />
                           </TableCell>
-                          <TableCell>
+                          <TableCell label="Code">
                             <Inline gap="xs" align="center">
                               <Icon icon={Barcode} size="sm" />
                               <Text as="span" weight="medium">
@@ -356,15 +362,15 @@ export function BarcodesPage() {
                               </Text>
                             </Inline>
                           </TableCell>
-                          <TableCell>
+                          <TableCell label="Status">
                             <Badge variant={item.status === 'UNUSED' ? 'warning' : 'success'}>
                               {item.status === 'UNUSED' ? 'Unused' : 'Attached'}
                             </Badge>
                           </TableCell>
-                          <TableCell>
+                          <TableCell label="Label">
                             {[item.labelName, item.labelCompany].filter(Boolean).join(' · ') || '—'}
                           </TableCell>
-                          <TableCell>{item.batchId?.trim() || '—'}</TableCell>
+                          <TableCell label="Batch">{item.batchId?.trim() || '—'}</TableCell>
                           <TableCell>
                             <Inline gap="xs" justify="end">
                               <Button
@@ -450,20 +456,15 @@ export function BarcodesPage() {
 
             {attachSuggestions.length > 0 ? (
               <Box>
-                <Text variant="caption" color="secondary" style={{ marginBottom: 6 }}>
+                <Text
+                  variant="caption"
+                  color="secondary"
+                  className={productChrome.barcodeAttachHint}
+                >
                   Results — click one to select
                 </Text>
                 <Box
-                  className={productChrome.typeaheadMenu}
-                  style={{
-                    position: 'relative',
-                    top: 'auto',
-                    left: 'auto',
-                    width: '100%',
-                    maxWidth: '100%',
-                    maxHeight: 240,
-                    boxShadow: 'none',
-                  }}
+                  className={cn(productChrome.typeaheadMenu, productChrome.barcodeAttachList)}
                   role="listbox"
                   aria-label="Product search results"
                 >
@@ -475,19 +476,14 @@ export function BarcodesPage() {
                         as="button"
                         role="option"
                         aria-selected={selected}
-                        className={productChrome.typeaheadItem}
+                        className={cn(
+                          productChrome.typeaheadItem,
+                          selected && productChrome.barcodeAttachItemSelected,
+                        )}
                         onMouseDown={(e) => {
                           e.preventDefault();
                           if (!isAttaching) setAttachProduct(s);
                         }}
-                        style={
-                          selected
-                            ? {
-                                background:
-                                  'color-mix(in srgb, var(--sk-color-accent) 10%, var(--sk-color-bg-elevated))',
-                              }
-                            : undefined
-                        }
                       >
                         <Text as="span" className={productChrome.typeaheadItemName}>
                           {s.name}

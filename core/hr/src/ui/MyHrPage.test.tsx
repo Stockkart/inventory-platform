@@ -34,7 +34,7 @@ const staff = vi.hoisted(() => ({
   leave: { list: vi.fn(), balances: vi.fn(), preview: vi.fn(), record: vi.fn() },
   payroll: { list: vi.fn(), get: vi.fn(), payslipPdf: vi.fn() },
 }));
-const download = vi.hoisted(() => ({ deliverHrFile: vi.fn() }));
+const download = vi.hoisted(() => ({ deliverHrFile: vi.fn(), openOrDownloadPdf: vi.fn() }));
 // `MyPairingCard` (R2.13) reads the linked employee's own pairing; its behaviour is tested in
 // EmployeePairingCard.test.tsx — here it only has to answer instead of hitting the network.
 const pairingApi = vi.hoisted(() => ({ myState: vi.fn(), createMyCode: vi.fn() }));
@@ -212,6 +212,22 @@ describe('MyHrPage', () => {
     expectNoStaffCalls();
   });
 
+  it('labels every payslip cell with its column header text for the touch cards', async () => {
+    signIn('e1');
+    renderPage();
+    const table = (await screen.findByRole('table', { name: 'My payslips' })) as HTMLTableElement;
+    await within(table).findByText('₹12,533.00');
+    expect(table.className).toMatch(/tableCardsEntry/);
+    const headers = Array.from(table.tHead?.rows[0].cells ?? []).map((th) =>
+      th.textContent?.trim(),
+    );
+    const labels = Array.from(table.tBodies[0].rows[0].cells).map((td) =>
+      td.getAttribute('data-label'),
+    );
+    expect(headers).toEqual(['Month', 'Net pay', 'Payment', 'Payslip']);
+    expect(labels).toEqual(headers);
+  });
+
   it('offers Cancel only on own pending/approved requests in open months', async () => {
     const user = userEvent.setup();
     signIn('e1');
@@ -239,7 +255,9 @@ describe('MyHrPage', () => {
     await user.click(
       await screen.findByRole('button', { name: 'Download payslip for September 2026' }),
     );
-    await waitFor(() => expect(download.deliverHrFile).toHaveBeenCalledWith(file, 'pdf'));
+    await waitFor(() =>
+      expect(download.deliverHrFile).toHaveBeenCalledWith(file, 'pdf', expect.any(Function)),
+    );
     expect(meApi.payslipPdf).toHaveBeenCalledWith('l9');
     expectNoStaffCalls();
   });

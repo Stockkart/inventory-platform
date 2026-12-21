@@ -499,3 +499,9 @@
 [data-theme] .authMain {
   background: var(--sk-color-bg-canvas);
 }
+
+@media (max-width: 767.98px) {
+  .onboardingMain {
+    padding-inline: var(--sk-space-md);
+  }
+}

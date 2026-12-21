@@ -426,7 +426,7 @@ function NoticeModal({ id, onClose }: { id: string | null; onClose: () => void }
                 <Box className={hrChrome.hrNoticePicker}>
                   {recipients.map((r) => (
                     <Inline key={r.employeeId} gap="sm" justify="between" align="center">
-                      <Text as="span">
+                      <Text as="span" className={hrChrome.hrNoticeRecipient}>
                         {[r.name ?? 'Employee', r.code].filter(Boolean).join(' · ')}
                       </Text>
                       <Badge variant={r.read ? 'success' : 'neutral'}>

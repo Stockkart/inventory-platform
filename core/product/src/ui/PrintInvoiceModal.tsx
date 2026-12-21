@@ -19,7 +19,7 @@ import {
   productChrome,
   surfaceChrome,
 } from '@inventory-platform/ui-kit';
-import { openPdfPreview } from '../lib/printDocument';
+import { useSharePdf } from './useSharePdf';
 
 export type { PrinterType };
 
@@ -79,6 +79,7 @@ export function PrintInvoiceModal({
   const [printerType, setPrinterType] = useState<PrinterType>('NORMAL');
   const [shopDefault, setShopDefault] = useState<PrinterType | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const sharer = useSharePdf(onClose, isOpen);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -107,8 +108,7 @@ export function PrintInvoiceModal({
     try {
       const pdfBlob = await cartApi.getInvoicePdf(purchaseId, printerType);
       const slug = documentLabel.toLowerCase().replace(/\s+/g, '-');
-      openPdfPreview(pdfBlob, `${slug}-${invoiceNo || purchaseId}.pdf`);
-      onClose();
+      await sharer.share(pdfBlob, `${slug}-${invoiceNo || purchaseId}.pdf`);
     } catch (err) {
       const message =
         err instanceof Error
@@ -209,10 +209,11 @@ export function PrintInvoiceModal({
                 Generating…
               </Inline>
             ) : (
-              'Preview PDF'
+              sharer.previewLabel
             )}
           </Button>
         ) : null}
+        {sharer.tapToShare}
         <Button
           type="button"
           variant="solid"
@@ -231,7 +232,7 @@ export function PrintInvoiceModal({
               'Download printer file'
             )
           ) : (
-            'Generate PDF'
+            sharer.pdfLabel
           )}
         </Button>
       </Modal.Footer>

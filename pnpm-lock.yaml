@@ -911,6 +911,9 @@ importers:
       '@inventory-platform/routing':
         specifier: workspace:*
         version: link:../../platform/routing
+      '@inventory-platform/schema':
+        specifier: workspace:*
+        version: link:../../platform/schema
       '@inventory-platform/session':
         specifier: workspace:*
         version: link:../../platform/session

@@ -54,6 +54,7 @@ import { getDashboardMenuGroupsWithCapabilities } from './capabilityNav';
 import { lockedPlanFeatureForPath } from './planEntitlementNav';
 import { CommandPalette } from './CommandPalette';
 import { KeyboardShortcutsModal } from './KeyboardShortcutsModal';
+import { useSidebarSwipe } from './useSidebarSwipe';
 import {
   DASHBOARD_HOTKEY,
   getDashboardModLabel,
@@ -647,6 +648,14 @@ export function DashboardLayout({
   };
 
   const isMobile = useMatchMedia(media.phone);
+  const belowLaptop = useMatchMedia(media.belowLaptop);
+  const isTouch = useMatchMedia(media.touch);
+  useSidebarSwipe({
+    enabled: belowLaptop && isTouch,
+    open: sidebarOpen,
+    onOpen: () => setSidebarOpen(true),
+    onClose: () => setSidebarOpen(false),
+  });
 
   return (
     <>
@@ -1182,7 +1191,7 @@ export function DashboardLayout({
                     label="Keyboard shortcuts"
                     size="sm"
                     shape="circle"
-                    className={shellChrome.headerIconButton}
+                    className={`${shellChrome.headerIconButton} ${shellChrome.headerIconDesktopOnly}`}
                     onClick={() => setShortcutsHelpOpen(true)}
                     title={`Keyboard shortcuts (${DASHBOARD_HOTKEY.shortcutsHelp})`}
                   >
@@ -1194,7 +1203,7 @@ export function DashboardLayout({
                     size="sm"
                     shape="circle"
                     aria-pressed={isFullscreen}
-                    className={shellChrome.headerIconButton}
+                    className={`${shellChrome.headerIconButton} ${shellChrome.headerIconDesktopOnly}`}
                     onClick={() => void toggleFullscreen()}
                     title={
                       isFullscreen
@@ -1228,7 +1237,13 @@ export function DashboardLayout({
                       className={shellChrome.headerUserTrigger}
                     >
                       <Avatar name={user?.name || user?.email || 'User'} size="sm" />
-                      <Text as="span" variant="caption" weight="medium" truncate>
+                      <Text
+                        as="span"
+                        variant="caption"
+                        weight="medium"
+                        truncate
+                        className={shellChrome.headerUserName}
+                      >
                         {user?.name || user?.email || 'User'}
                       </Text>
                     </Button>

@@ -960,8 +960,8 @@
 /* Narrow screens (a phone, or a small tablet with the sidebar open): one pane at a time, and
    the total with its buttons stays pinned to the bottom of the screen.
    The page scrolls inside this shell rather than in the window. The app's body is itself a
-   scroll container (it sets overflow-x), which stops position:sticky from holding against the
-   window; scrolling here is what lets the Menu / Order switch and the section chips stay put. */
+   scroll container on a laptop with a mouse (it sets overflow-x: hidden; below 1024px and on touch
+   it uses clip, which allows sticky). This shell scrolls on its own either way, which is what lets the Menu / Order switch and the section chips stay put. */
 @media (max-width: 899px) {
   .cafePageShell {
     min-height: 0;
@@ -1866,6 +1866,12 @@
   gap: 0.7rem;
 }
 
+@media (max-width: 767.98px) {
+  .menuAdminItemGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .menuAdminItem {
   display: flex;
   flex-direction: column;
@@ -1942,6 +1948,14 @@
   grid-template-columns: minmax(0, 1fr) 6.5rem auto;
   align-items: center;
   gap: 0.4rem;
+}
+
+/* Phone: portion name, price and remove on one row (the base rule is declared after the
+   phone block above, so this must come after it). */
+@media (max-width: 767.98px) {
+  .menuAdminPortionRow {
+    grid-template-columns: minmax(0, 1fr) 5.5rem auto;
+  }
 }
 
 .menuAdminPortionPrice {
@@ -2060,8 +2074,76 @@
   max-width: 200px;
 }
 
+/* Barcodes page fields: fixed or flexible on a row, full width on a phone. */
+.barcodeCountField {
+  max-width: 120px;
+}
+
+.barcodeBatchField {
+  min-width: 180px;
+  flex: 1;
+}
+
+.poolStatusField {
+  min-width: 140px;
+}
+
+.poolSearchField {
+  min-width: 200px;
+  flex: 1;
+}
+
+/* Typeahead list shown inline in the attach-code modal instead of floating. */
+.barcodeAttachList {
+  position: relative;
+  top: auto;
+  left: auto;
+  width: 100%;
+  max-width: 100%;
+  max-height: 240px;
+  box-shadow: none;
+}
+
+/* Same 6px the caption had as an inline margin, at every width. */
+.barcodeAttachHint {
+  margin-bottom: 6px;
+}
+
+/* Doubled class so it beats .typeaheadItem:hover, as the old inline style always did. */
+.typeaheadItem.barcodeAttachItemSelected {
+  background: color-mix(in srgb, var(--sk-color-accent) 10%, var(--sk-color-bg-elevated));
+}
+
+@media (max-width: 767.98px) {
+  .barcodeCountField,
+  .barcodeBatchField,
+  .poolStatusField,
+  .poolSearchField {
+    min-width: 0;
+    max-width: none;
+    flex: 1 1 100%;
+  }
+}
+
 .historyFilterActions {
   flex: 0 0 auto;
+}
+
+@media (max-width: 767.98px) {
+  .historyFilterField {
+    max-width: none;
+    flex: 1 1 100%;
+  }
+
+  /* From and To sit side by side: the form is two rows shorter. */
+  .historyFilterField:nth-child(-n + 2) {
+    flex: 1 1 calc(50% - 0.5rem);
+    min-width: 0;
+  }
+
+  .historyFilterActions {
+    flex: 1 1 100%;
+  }
 }
 
 /* Customer product history hint */
@@ -2472,7 +2554,7 @@
   gap: 0.45rem 1.25rem;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767.98px) {
   .salePickGrid {
     grid-template-columns: 1fr;
   }
@@ -2621,6 +2703,12 @@
   justify-content: space-between;
   gap: 1rem;
   width: 100%;
+}
+
+@media (max-width: 767.98px) {
+  .historyRecordHeader {
+    flex-wrap: wrap;
+  }
 }
 
 .historyRecordAmount {

@@ -157,6 +157,7 @@ function StockEntryEstimatesListPage() {
   return (
     <Stack gap="md" maxWidth="xl" mx="auto">
       <PageHeader
+        hideTitleOnPhone
         title="Entry Estimate"
         description="Draft stock-in. Lock to add estimate-only stock, or fill HSN / CGST / SGST on a draft and convert it to a vendor bill."
         actions={

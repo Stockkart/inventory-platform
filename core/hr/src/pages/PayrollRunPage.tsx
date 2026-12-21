@@ -15,6 +15,7 @@ import {
   StatsRow,
   Text,
   hrChrome,
+  useSharePdf,
 } from '@inventory-platform/ui-kit';
 import { useNotify } from '@inventory-platform/session';
 import {
@@ -31,7 +32,7 @@ import {
   type UnmarkedDaysResponse,
 } from '@inventory-platform/hr/types';
 import { useHrAccess } from '../access/useHrAccess';
-import { deliverHrFile } from '../api/download';
+import { deliverHrFile, openOrDownloadPdf } from '../api/download';
 import { payrollApi } from '../api/payroll.api';
 import {
   useFetchPayrollUnmarked,
@@ -96,6 +97,7 @@ export function PayrollRunPage() {
   const [undoLineId, setUndoLineId] = useState<string | null>(null);
   const [emailOpen, setEmailOpen] = useState(false);
   const download = useHrDownload();
+  const { sharePdf, pendingShare } = useSharePdf(openOrDownloadPdf);
 
   const back = <HrBackLink to={PAYROLL_LIST_PATH} label="All payroll months" />;
 
@@ -150,11 +152,11 @@ export function PayrollRunPage() {
 
   const downloadPayslip = (line: PayrollLineResponse) =>
     void download.run(`payslip:${line.id}`, async () =>
-      deliverHrFile(await payrollApi.payslipPdf(r.id, line.id), 'pdf'),
+      deliverHrFile(await payrollApi.payslipPdf(r.id, line.id), 'pdf', sharePdf),
     );
   const downloadRegister = (format: SalaryRegisterFormat) =>
     void download.run(`register:${format}`, async () =>
-      deliverHrFile(await payrollApi.register(r.id, format), format),
+      deliverHrFile(await payrollApi.register(r.id, format), format, sharePdf),
     );
   const payslipPendingId = download.pending?.startsWith('payslip:')
     ? download.pending.slice('payslip:'.length)
@@ -313,6 +315,7 @@ export function PayrollRunPage() {
               loading={download.pending?.startsWith('register:') ?? false}
             />
           ) : null}
+          {pendingShare}
           {canRun && isFinalised ? (
             reopenBlocker ? (
               <Text color="secondary">{reopenBlocker}</Text>

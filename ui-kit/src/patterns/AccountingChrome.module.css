@@ -20,6 +20,15 @@
   border-bottom: 1px solid var(--sk-color-border-default);
 }
 
+/* Wrapper is transparent to the laptop grid; the phone block turns it into a labelled field. */
+.journalLineField {
+  display: contents;
+}
+
+.journalLineFieldLabel {
+  display: none;
+}
+
 .journalColLabel {
   margin: 0;
   font-size: 0.6875rem;
@@ -86,7 +95,8 @@
 
 .ledgerLayoutCompact {
   display: grid;
-  grid-template-columns: 1fr;
+  /* minmax(0, ...): a bare 1fr lets a wide table stretch the column past the screen. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   align-items: start;
 }
@@ -1216,5 +1226,84 @@
 @media (max-width: 480px) {
   .overviewKpiGrid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .ledgerTable,
+  .partiesTable {
+    min-width: 52rem;
+  }
+
+  .recentEntriesTable,
+  .detailLinesTable,
+  .coaTable {
+    min-width: 44rem;
+  }
+
+  .tbTable {
+    min-width: 26rem;
+  }
+
+  /* Same specificity and later order than `.tbTable` above would lose to it; double up instead. */
+  .tbTable.coaTable {
+    min-width: 44rem;
+  }
+
+  /* Child order the rules below depend on: account, debit, credit, memo, remove. */
+  .journalLineGrid {
+    grid-template-columns: 1fr 1fr 2.75rem;
+  }
+
+  .journalLineField {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+  }
+
+  .journalLineFieldLabel {
+    display: block;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--sk-color-text-secondary);
+  }
+
+  .journalLineGrid > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .journalLineGrid > :nth-child(4) {
+    grid-column: span 2;
+  }
+
+  .journalLineGrid > :last-child {
+    width: 44px;
+    height: 44px;
+  }
+
+  .journalHeaderLineGrid {
+    display: none;
+  }
+
+  .sidebarScrollCard {
+    max-height: 40vh;
+  }
+
+  .navTab {
+    white-space: nowrap;
+  }
+
+  .partiesFilterSearch {
+    min-width: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .templateChip,
+  .navTab {
+    min-height: 44px;
   }
 }

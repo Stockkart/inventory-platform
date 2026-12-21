@@ -12,12 +12,14 @@ export {
   type ConfirmDialogProps,
   type EditModalProps,
 } from './PaginationBar';
+export { EntryLayoutSwitch, type EntryLayoutSwitchProps } from './EntryLayoutSwitch';
 export { ViewModeToggle, type ViewMode, type ViewModeToggleProps } from './ViewModeToggle';
 export {
   SegmentedControl,
   type SegmentedControlProps,
   type SegmentedOption,
 } from './SegmentedControl';
+export { StickyActionBar, type StickyActionBarProps } from './StickyActionBar';
 export { QtyStepper, type QtyStepperProps } from './QtyStepper';
 export { CartQtyStepper, type CartQtyStepperProps } from './CartQtyStepper';
 export { KeyChips, type KeyChipsProps } from './KeyChips';

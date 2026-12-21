@@ -515,3 +515,11 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Notices: a long recipient name wraps inside the row instead of pushing the Read badge out. */
+@media (max-width: 767.98px) {
+  .hrNoticeRecipient {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

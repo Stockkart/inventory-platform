@@ -337,7 +337,7 @@ export function PriceEditPage() {
               <Text as="h3" className={surfaceChrome.priceEditSectionTitle}>
                 Prices and tax
               </Text>
-              <Grid columns={2} gap="md" width="full">
+              <Grid columns={2} collapse gap="md" width="full">
                 {PRICE_INPUTS.filter((input) => !(input.gst && isBasic)).map((input) => (
                   <FormField
                     key={input.field}

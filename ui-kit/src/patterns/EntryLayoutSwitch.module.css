@@ -1,0 +1,15 @@
+/* div.switch outranks ViewModeToggle .track display. Hidden on a laptop with a mouse, unless the user already chose a layout (so a touch-PC user who
+   switched can switch back). Visible under media.entryCards or when <html> has data-entry-layout. */
+div.switch {
+  display: none;
+}
+
+html[data-entry-layout] div.switch {
+  display: inline-flex;
+}
+
+@media (max-width: 1023.98px), (pointer: coarse) {
+  div.switch {
+    display: inline-flex;
+  }
+}

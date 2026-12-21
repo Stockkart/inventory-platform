@@ -142,7 +142,7 @@ export function CreditManualChargeForm({ submitting, onSubmit }: Props) {
               </Text>
             </Box>
             <Box padding="sm">
-              <Grid columns={2} gap="sm">
+              <Grid columns={2} gap="sm" collapse>
                 <Input
                   aria-label="Reference type"
                   type="text"

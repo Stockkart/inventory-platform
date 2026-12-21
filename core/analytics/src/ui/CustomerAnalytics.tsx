@@ -236,7 +236,7 @@ export function CustomerAnalytics() {
 
       {customerData && !isLoading ? (
         <>
-          <Grid columns={4} gap="md">
+          <Grid columns={4} collapse gap="md">
             <AnalyticsMetricCard
               label="Total Customers"
               value={String(customerData.summary.totalCustomers)}

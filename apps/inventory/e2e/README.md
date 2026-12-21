@@ -59,3 +59,15 @@ After every rebase onto a newer `main`, retake the baselines from that `main` th
 
 Same command without `--update-snapshots` (all four projects). Overflow bugs that are not fixed yet
 go in `KNOWN_OVERFLOW` (`routes.ts`); those tests assert the overflow still exists and fail once it is fixed: remove the entry then.
+
+## Phase 3 routes
+
+`routes.ts` already lists every Phase 3 screen (analytics, taxes, MIS, plan, pricing, accounting,
+credit, reminders, public pages, HR except settings), so each gets the overflow check at 375, 768 and
+1024 and the laptop screenshot compare. Routes with a `:param` use the `E2E_PARAM_*` ids above and
+render not-found when unset.
+
+**None of it has been run in a browser.** No HAR is recorded yet, so the suite skips; Phase 3 was
+only checked with `playwright test --list` (every route and project is registered), type checks and
+unit tests. Record the HAR and run sections 2 to 4 before trusting the overflow results; expect to
+fill `KNOWN_OVERFLOW` after the first run.

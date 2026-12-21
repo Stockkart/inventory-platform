@@ -40,7 +40,12 @@ export function useEntryLayout(): EntryLayout {
   useEffect(() => {
     const read = () => setLayout(getEntryLayout());
     const onStorage = (e: StorageEvent) => {
-      if (e.key === null || e.key === ENTRY_LAYOUT_STORAGE_KEY) read();
+      if (e.key !== null && e.key !== ENTRY_LAYOUT_STORAGE_KEY) return;
+      // Another tab chose: mirror the attribute so CSS and the hook agree here too.
+      const root = document.documentElement;
+      if (isLayout(e.newValue)) root.setAttribute(ENTRY_LAYOUT_ATTR, e.newValue);
+      else root.removeAttribute(ENTRY_LAYOUT_ATTR);
+      read();
     };
     // jsdom and old browsers have no matchMedia: stay on the grid there.
     const mql = window.matchMedia?.(media.entryCards);
