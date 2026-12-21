@@ -55,20 +55,3 @@ export function triggerBlobDownload(blob: Blob, filename: string): void {
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
-
-/**
- * Open PDF in a new tab like scan-sell Print Invoice; fall back to download if blocked.
- */
-export function openOrDownloadPdf(blob: Blob, filename: string): void {
-  const url = window.URL.createObjectURL(blob);
-  const newWindow = window.open(url, '_blank');
-  if (!newWindow) {
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  }
-  setTimeout(() => window.URL.revokeObjectURL(url), 1000);
-}

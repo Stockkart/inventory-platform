@@ -258,6 +258,7 @@ export function JournalEntryEditor({
               inputMode="decimal"
               min="0"
               step="0.01"
+              aria-label="Debit"
               value={line.debit}
               onChange={(e) =>
                 patchLine(idx, {
@@ -274,6 +275,7 @@ export function JournalEntryEditor({
               inputMode="decimal"
               min="0"
               step="0.01"
+              aria-label="Credit"
               value={line.credit}
               onChange={(e) =>
                 patchLine(idx, {
@@ -286,6 +288,7 @@ export function JournalEntryEditor({
             />
             <Input
               type="text"
+              aria-label="Memo"
               value={line.memo}
               onChange={(e) => patchLine(idx, { memo: e.target.value })}
               placeholder="Optional"
