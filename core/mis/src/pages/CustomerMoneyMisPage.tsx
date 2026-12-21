@@ -197,12 +197,12 @@ export function CustomerMoneyMisPage() {
         notifySuccess('Excel downloaded');
       } else if (tab === 'sales') {
         const result = await misApi.salesPdf({ from: applied.from, to: applied.to });
-        await sharePdf(result.blob, result.filename);
-        notifySuccess('PDF ready');
+        const shared = await sharePdf(result.blob, result.filename);
+        if (shared.status === 'shared' || shared.status === 'opened') notifySuccess('PDF ready');
       } else {
         const result = await misApi.customerMoneyPdf(applied);
-        await sharePdf(result.blob, result.filename);
-        notifySuccess('PDF ready');
+        const shared = await sharePdf(result.blob, result.filename);
+        if (shared.status === 'shared' || shared.status === 'opened') notifySuccess('PDF ready');
       }
     } catch (e) {
       notifyError(e instanceof Error ? e.message : `Failed to download ${kind.toUpperCase()}`);
