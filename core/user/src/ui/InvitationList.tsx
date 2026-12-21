@@ -209,7 +209,7 @@ export function InvitationList({
 
       <Card>
         <CardBody>
-          <Table>
+          <Table cards={showMyInvitations}>
             <TableHead>
               <TableRow>
                 <TableHeaderCell>{showMyInvitations ? 'Shop' : 'Invitee'}</TableHeaderCell>
@@ -236,7 +236,7 @@ export function InvitationList({
 
                 return (
                   <TableRow key={invitation.invitationId}>
-                    <TableCell>
+                    <TableCell label={showMyInvitations ? 'Shop' : 'Invitee'}>
                       <Box className={surfaceChrome.invitePrimaryCell}>
                         <Text as="p" className={surfaceChrome.invitePrimaryName}>
                           {primary}
@@ -248,24 +248,24 @@ export function InvitationList({
                         ) : null}
                       </Box>
                     </TableCell>
-                    <TableCell>
+                    <TableCell label="Role">
                       <RoleBadge role={invitation.role as UserRole} />
                     </TableCell>
-                    <TableCell>
+                    <TableCell label="Status">
                       <Badge variant={statusVariant(status)}>{formatStatus(status)}</Badge>
                     </TableCell>
-                    <TableCell>
+                    <TableCell label="Invited by">
                       <Text variant="caption">
                         {invitation.inviterName || invitation.inviterUserId}
                       </Text>
                     </TableCell>
-                    <TableCell className={surfaceChrome.inviteDateCell}>
+                    <TableCell label="Invited" className={surfaceChrome.inviteDateCell}>
                       {formatDate(invitation.createdAt)}
                     </TableCell>
-                    <TableCell className={surfaceChrome.inviteDateCell}>
+                    <TableCell label="Expires" className={surfaceChrome.inviteDateCell}>
                       {formatDate(invitation.expiresAt)}
                     </TableCell>
-                    <TableCell className={surfaceChrome.inviteDateCell}>
+                    <TableCell label="Accepted" className={surfaceChrome.inviteDateCell}>
                       {invitation.acceptedAt ? formatDate(invitation.acceptedAt) : '—'}
                     </TableCell>
                     {showAcceptButton ? (
