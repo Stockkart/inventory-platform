@@ -4063,8 +4063,9 @@
   }
 }
 
+/* Only for plain tables with a sticky first column; card layouts keep the full width. */
 @media (max-width: 767.98px) {
-  .invitePrimaryCell {
+  .invitePrimaryCellCapped {
     max-width: 10rem;
   }
 
