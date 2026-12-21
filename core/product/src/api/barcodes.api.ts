@@ -9,8 +9,12 @@ import type {
 } from '../model/labelLayout.types';
 import type {
   AttachBarcodeRequest,
+  BarcodeDeleteRequestResponse,
   BarcodeLabelsRequest,
+  BarcodeListStatus,
   BarcodePoolItem,
+  BarcodeSource,
+  DeleteBarcodesResponse,
   BarcodePoolListResponse,
   GenerateBarcodesRequest,
   GenerateBarcodesResponse,
@@ -35,12 +39,14 @@ export const barcodesApi = {
   },
 
   list: async (params?: {
-    status?: 'UNUSED' | 'ATTACHED';
+    status?: BarcodeListStatus;
+    source?: BarcodeSource;
     q?: string;
     limit?: number;
   }): Promise<BarcodePoolItem[]> => {
     const search = new URLSearchParams();
     if (params?.status) search.set('status', params.status);
+    if (params?.source) search.set('source', params.source);
     if (params?.q?.trim()) search.set('q', params.q.trim());
     if (params?.limit != null) search.set('limit', String(params.limit));
     const qs = search.toString();
@@ -48,6 +54,33 @@ export const barcodesApi = {
       qs ? `${BARCODE_ENDPOINTS.BASE}?${qs}` : BARCODE_ENDPOINTS.BASE,
     );
     return response.data.items ?? [];
+  },
+
+  /** Owner only: permanently deletes the UNUSED codes among `codes`. */
+  deleteCodes: async (codes: string[]): Promise<DeleteBarcodesResponse> => {
+    const response = await apiClient.post<ApiResponse<DeleteBarcodesResponse>>(
+      BARCODE_ENDPOINTS.DELETE,
+      { codes },
+    );
+    return response.data;
+  },
+
+  /** Asks the owner to delete the UNUSED codes among `codes`. */
+  requestDelete: async (codes: string[]): Promise<BarcodeDeleteRequestResponse> => {
+    const response = await apiClient.post<ApiResponse<BarcodeDeleteRequestResponse>>(
+      BARCODE_ENDPOINTS.DELETE_REQUESTS,
+      { codes },
+    );
+    return response.data;
+  },
+
+  /** Owner only: turns down delete requests; the codes stay unused. */
+  rejectDelete: async (codes: string[]): Promise<BarcodeDeleteRequestResponse> => {
+    const response = await apiClient.post<ApiResponse<BarcodeDeleteRequestResponse>>(
+      BARCODE_ENDPOINTS.REJECT_DELETE_REQUESTS,
+      { codes },
+    );
+    return response.data;
   },
 
   attach: async (code: string, data: AttachBarcodeRequest): Promise<BarcodePoolItem> => {
