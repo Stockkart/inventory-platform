@@ -178,6 +178,7 @@ function EstimatesListPage() {
   return (
     <Stack gap="md" maxWidth="xl" mx="auto">
       <PageHeader
+        hideTitleOnPhone
         title="Sell Estimate"
         description="Build quotes, lock to print, then convert REGULAR estimates to invoices."
         actions={

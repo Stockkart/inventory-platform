@@ -241,6 +241,7 @@ export function CustomerMoneyMisPage() {
   return (
     <Stack gap="md">
       <PageHeader
+        hideTitleOnPhone
         title="Customer MIS"
         description="Customer ledger and daily sales for the selected period."
         actions={

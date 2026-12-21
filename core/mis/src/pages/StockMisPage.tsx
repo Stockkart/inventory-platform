@@ -124,7 +124,11 @@ export function StockMisPage() {
 
   return (
     <Stack gap="md">
-      <PageHeader title="Stock" description="On-hand lots, valuation, low stock, and dead stock." />
+      <PageHeader
+        hideTitleOnPhone
+        title="Stock"
+        description="On-hand lots, valuation, low stock, and dead stock."
+      />
 
       <Card>
         <CardBody>

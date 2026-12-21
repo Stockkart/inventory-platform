@@ -672,6 +672,33 @@
   white-space: nowrap;
 }
 
+/* Tablet and phone: the two options stack, "OR" divides them with a horizontal rule. Side by side
+   they were squeezed to ~100px each and the QR title was cut off. */
+@media (max-width: 1023.98px) {
+  .uploadUploadOptionsGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .uploadUploadOptionsOr {
+    flex-direction: row;
+    padding: 0;
+  }
+
+  .uploadUploadOptionsOrLine {
+    width: auto;
+    height: 1px;
+    min-height: 0;
+    background: linear-gradient(
+      to right,
+      transparent,
+      var(--sk-color-border-default) 20%,
+      var(--sk-color-border-default) 80%,
+      transparent
+    );
+  }
+}
+
 /* Double class beats Button size/variant kit styles on chrome tiles. */
 .uploadQrUploadBtn.uploadQrUploadBtn {
   display: flex;
