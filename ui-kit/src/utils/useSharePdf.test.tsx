@@ -24,7 +24,11 @@ describe('useSharePdf', () => {
   it('shows nothing after a successful share', async () => {
     stubShare(() => Promise.resolve());
     const { result } = renderHook(() => useSharePdf(vi.fn()));
-    await act(() => result.current.sharePdf(blob, 'a.pdf'));
+    let r: unknown;
+    await act(async () => {
+      r = await result.current.sharePdf(blob, 'a.pdf');
+    });
+    expect(r).toMatchObject({ status: 'shared' });
     expect(result.current.pendingShare).toBeNull();
   });
 
@@ -32,7 +36,11 @@ describe('useSharePdf', () => {
     stubShare(() => Promise.reject(named('AbortError')));
     const open = vi.fn();
     const { result } = renderHook(() => useSharePdf(open));
-    await act(() => result.current.sharePdf(blob, 'a.pdf'));
+    let r: unknown;
+    await act(async () => {
+      r = await result.current.sharePdf(blob, 'a.pdf');
+    });
+    expect(r).toMatchObject({ status: 'cancelled' });
     expect(result.current.pendingShare).toBeNull();
     expect(open).not.toHaveBeenCalled();
   });

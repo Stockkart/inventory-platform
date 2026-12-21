@@ -27,7 +27,8 @@ type BoxOwnProps = {
   my?: SpacingScale;
   display?: 'block' | 'flex' | 'grid' | 'inline-flex';
   flexDirection?: 'row' | 'column';
-  flexWrap?: boolean;
+  /** `'phone'` wraps only at <=767.98px; use it when the first child is a width:100% control. */
+  flexWrap?: boolean | 'phone';
   gap?: SpacingScale;
   align?: 'start' | 'center' | 'end' | 'stretch';
   justify?: 'start' | 'center' | 'end' | 'between';
@@ -138,7 +139,7 @@ export const Box = forwardRef<HTMLElement, BoxProps>(function Box(
         spaceClass('my', my),
         display && styles[`display-${display}`],
         flexDirection && styles[`flex-${flexDirection}`],
-        flexWrap && styles['flex-wrap'],
+        flexWrap === 'phone' ? styles['flex-wrap-phone'] : flexWrap && styles['flex-wrap'],
         spaceClass('gap', gap),
         align && styles[`align-${align}`],
         justify && styles[`justify-${justify}`],
