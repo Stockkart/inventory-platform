@@ -1220,6 +1220,46 @@
 }
 
 @media (max-width: 767.98px) {
+  .ledgerTable,
+  .partiesTable {
+    min-width: 52rem;
+  }
+
+  .recentEntriesTable,
+  .detailLinesTable,
+  .coaTable {
+    min-width: 44rem;
+  }
+
+  .tbTable {
+    min-width: 26rem;
+  }
+
+  .journalLineGrid {
+    grid-template-columns: 1fr 1fr 2.75rem;
+  }
+
+  .journalLineGrid > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .journalLineGrid > :nth-child(4) {
+    grid-column: span 2;
+  }
+
+  .journalLineGrid > :last-child {
+    width: 44px;
+    height: 44px;
+  }
+
+  .journalHeaderLineGrid {
+    display: none;
+  }
+
+  .sidebarScrollCard {
+    max-height: 40vh;
+  }
+
   .navTab {
     white-space: nowrap;
   }
