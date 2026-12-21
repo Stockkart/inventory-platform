@@ -1598,6 +1598,34 @@
     width: auto;
   }
 
+  /* The floating menu button sits over the header's left edge: keep the page title clear of it. */
+  .headerBar {
+    padding-left: 3.4rem;
+  }
+
+  /* One-line page title that ellipsises instead of wrapping to three lines. */
+  .headerTitle {
+    font-size: 1.05rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+
+  /* Avatar only: the name is in the user menu. */
+  .headerUserName {
+    display: none;
+  }
+
+  .headerUserTrigger {
+    padding: 0 0.25rem;
+  }
+
+  /* Keyboard shortcuts and full screen mean nothing on a phone. */
+  .headerIconButton.headerIconDesktopOnly {
+    display: none;
+  }
+
   .mobileMenuFloating {
     display: flex;
     position: fixed;

@@ -1182,7 +1182,7 @@ export function DashboardLayout({
                     label="Keyboard shortcuts"
                     size="sm"
                     shape="circle"
-                    className={shellChrome.headerIconButton}
+                    className={`${shellChrome.headerIconButton} ${shellChrome.headerIconDesktopOnly}`}
                     onClick={() => setShortcutsHelpOpen(true)}
                     title={`Keyboard shortcuts (${DASHBOARD_HOTKEY.shortcutsHelp})`}
                   >
@@ -1194,7 +1194,7 @@ export function DashboardLayout({
                     size="sm"
                     shape="circle"
                     aria-pressed={isFullscreen}
-                    className={shellChrome.headerIconButton}
+                    className={`${shellChrome.headerIconButton} ${shellChrome.headerIconDesktopOnly}`}
                     onClick={() => void toggleFullscreen()}
                     title={
                       isFullscreen
@@ -1228,7 +1228,13 @@ export function DashboardLayout({
                       className={shellChrome.headerUserTrigger}
                     >
                       <Avatar name={user?.name || user?.email || 'User'} size="sm" />
-                      <Text as="span" variant="caption" weight="medium" truncate>
+                      <Text
+                        as="span"
+                        variant="caption"
+                        weight="medium"
+                        truncate
+                        className={shellChrome.headerUserName}
+                      >
                         {user?.name || user?.email || 'User'}
                       </Text>
                     </Button>

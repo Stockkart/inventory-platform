@@ -100,7 +100,8 @@
     display: grid;
     /* Label above the value (spec 1b): one column, the ::before label is the first row. */
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.125rem;
+    gap: 0;
+    padding: 0.4rem 0.75rem;
     border-bottom: 1px solid var(--sk-color-border-default);
   }
 
@@ -111,6 +112,8 @@
   .tableCards .td[data-label]::before {
     content: attr(data-label);
     font-weight: 600;
+    font-size: 0.72rem;
+    line-height: 1.25;
     color: var(--sk-color-text-secondary);
   }
 
@@ -173,7 +176,8 @@ html[data-entry-layout='cards'] .tableCardsEntry > :global(tbody) > :global(tr) 
   display: grid;
   /* Label above the value (spec 1b): one column, the ::before label is the first row. */
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.125rem;
+  gap: 0;
+  padding: 0.4rem 0.75rem;
   border-bottom: 1px solid var(--sk-color-border-default);
 }
 
@@ -188,6 +192,8 @@ html[data-entry-layout='cards']
   > .td[data-label]::before {
   content: attr(data-label);
   font-weight: 600;
+  font-size: 0.72rem;
+  line-height: 1.25;
   color: var(--sk-color-text-secondary);
 }
 
@@ -266,7 +272,8 @@ html[data-entry-layout='cards']
     display: grid;
     /* Label above the value (spec 1b): one column, the ::before label is the first row. */
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.125rem;
+    gap: 0;
+    padding: 0.4rem 0.75rem;
     border-bottom: 1px solid var(--sk-color-border-default);
   }
 
@@ -285,6 +292,8 @@ html[data-entry-layout='cards']
     > .td[data-label]::before {
     content: attr(data-label);
     font-weight: 600;
+    font-size: 0.72rem;
+    line-height: 1.25;
     color: var(--sk-color-text-secondary);
   }
 
@@ -336,6 +345,14 @@ html[data-entry-layout='cards']
 .cardBody,
 .cardFooter {
   padding: var(--sk-space-md) var(--sk-space-lg);
+}
+
+/* Phone: less side padding, so cards nested in cards keep their width for content. */
+@media (max-width: 767.98px) {
+  .cardBody,
+  .cardFooter {
+    padding: var(--sk-space-sm) var(--sk-space-md);
+  }
 }
 
 .cardHeader {

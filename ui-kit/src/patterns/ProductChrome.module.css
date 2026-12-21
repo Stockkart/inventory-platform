@@ -2135,6 +2135,12 @@
     flex: 1 1 100%;
   }
 
+  /* From and To sit side by side: the form is two rows shorter. */
+  .historyFilterField:nth-child(-n + 2) {
+    flex: 1 1 calc(50% - 0.5rem);
+    min-width: 0;
+  }
+
   .historyFilterActions {
     flex: 1 1 100%;
   }
