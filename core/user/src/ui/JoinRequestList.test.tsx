@@ -16,7 +16,7 @@ describe('<JoinRequestList>', () => {
         message: null,
         requestedRole: 'CASHIER',
         status: 'PENDING',
-        shopName: 'Kuber Pharma',
+        shopName: 'Sample Pharmacy',
         createdAt: '2026-12-01T00:00:00Z',
         reviewedAt: null,
       },
@@ -26,7 +26,7 @@ describe('<JoinRequestList>', () => {
       'data-label',
       'Requester',
     );
-    expect(screen.getByText('Kuber Pharma').closest('td')).toHaveAttribute('data-label', 'Shop');
+    expect(screen.getByText('Sample Pharmacy').closest('td')).toHaveAttribute('data-label', 'Shop');
     expect(screen.getByText('—').closest('td')).toHaveAttribute('data-label', 'Reviewed');
     expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reject' })).toBeInTheDocument();
