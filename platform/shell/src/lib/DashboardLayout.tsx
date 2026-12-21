@@ -54,6 +54,7 @@ import { getDashboardMenuGroupsWithCapabilities } from './capabilityNav';
 import { lockedPlanFeatureForPath } from './planEntitlementNav';
 import { CommandPalette } from './CommandPalette';
 import { KeyboardShortcutsModal } from './KeyboardShortcutsModal';
+import { useSidebarSwipe } from './useSidebarSwipe';
 import {
   DASHBOARD_HOTKEY,
   getDashboardModLabel,
@@ -647,6 +648,14 @@ export function DashboardLayout({
   };
 
   const isMobile = useMatchMedia(media.phone);
+  const belowLaptop = useMatchMedia(media.belowLaptop);
+  const isTouch = useMatchMedia(media.touch);
+  useSidebarSwipe({
+    enabled: belowLaptop && isTouch,
+    open: sidebarOpen,
+    onOpen: () => setSidebarOpen(true),
+    onClose: () => setSidebarOpen(false),
+  });
 
   return (
     <>
