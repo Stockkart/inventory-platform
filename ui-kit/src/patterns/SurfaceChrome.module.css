@@ -4062,3 +4062,13 @@
     min-height: 44px !important;
   }
 }
+
+@media (max-width: 767.98px) {
+  .invitePrimaryCell {
+    max-width: 10rem;
+  }
+
+  .profileEditActions > * {
+    flex: 1;
+  }
+}

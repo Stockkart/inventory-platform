@@ -188,7 +188,7 @@ export function JoinRequestList({ shopId, onRequestChange }: JoinRequestListProp
 
       <Card>
         <CardBody>
-          <Table>
+          <Table cards>
             <TableHead>
               <TableRow>
                 <TableHeaderCell>Requester</TableHeaderCell>
@@ -203,7 +203,7 @@ export function JoinRequestList({ shopId, onRequestChange }: JoinRequestListProp
             <TableBody>
               {rows.map((request) => (
                 <TableRow key={request.requestId}>
-                  <TableCell>
+                  <TableCell label="Requester">
                     <Box className={surfaceChrome.invitePrimaryCell}>
                       <Text as="p" className={surfaceChrome.invitePrimaryName}>
                         {request.userName}
@@ -218,21 +218,21 @@ export function JoinRequestList({ shopId, onRequestChange }: JoinRequestListProp
                       ) : null}
                     </Box>
                   </TableCell>
-                  <TableCell>
+                  <TableCell label="Role">
                     <RoleBadge role={request.requestedRole as UserRole} />
                   </TableCell>
-                  <TableCell>
+                  <TableCell label="Status">
                     <Badge variant={statusVariant(request.status)}>
                       {formatStatus(request.status)}
                     </Badge>
                   </TableCell>
-                  <TableCell>
+                  <TableCell label="Shop">
                     <Text variant="caption">{request.shopName}</Text>
                   </TableCell>
-                  <TableCell className={surfaceChrome.inviteDateCell}>
+                  <TableCell label="Requested" className={surfaceChrome.inviteDateCell}>
                     {formatDate(request.createdAt)}
                   </TableCell>
-                  <TableCell className={surfaceChrome.inviteDateCell}>
+                  <TableCell label="Reviewed" className={surfaceChrome.inviteDateCell}>
                     {request.reviewedAt ? formatDate(request.reviewedAt) : '—'}
                   </TableCell>
                   {hasPending ? (
