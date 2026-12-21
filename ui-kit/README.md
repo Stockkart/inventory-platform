@@ -93,6 +93,8 @@ No native `<select>` or `<datalist>`, here or in any package (ESLint bans them).
 
 `Stack` + `FormField` (+ `required` for the red asterisk — do not also put `*` in the label string) + `Button variant="solid"`.
 
+On a phone (under 768px) `FormRow` collapses to one column; on touch devices inputs, buttons and the dropdown trigger are 44px tall with 16px text. Laptops with a mouse are unchanged.
+
 ### Dashboard section
 
 `PageHeader` + `Card` / domain chrome classes — avoid nested card stacks without hierarchy.
@@ -105,6 +107,8 @@ No native `<select>` or `<datalist>`, here or in any package (ESLint bans them).
 | `Drawer`        | Side sheets; locks body scroll, traps focus and returns it to the opener; `size="lg"` is 480 px            |
 | `Popover`       | Anchored transient surfaces                                                                                |
 | `FloatingPanel` | Persistent, **non-modal** surfaces the page keeps working underneath — draggable, portalled, no focus trap |
+
+On phones (below 768px) `Modal` is a full-screen sheet with a sticky header and a footer that rides above the on-screen keyboard (`useKeyboardInset`, `--sk-keyboard-inset`); drawers are unchanged.
 
 Reach for `FloatingPanel` only when the user needs the page while the surface is open (the calculator is the case it was built for). Anything exclusive is a `Modal`. Its `--sk-z-floating` sits below `--sk-z-modal`, so a real dialog covers it.
 

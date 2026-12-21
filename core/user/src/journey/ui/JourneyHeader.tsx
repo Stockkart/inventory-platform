@@ -8,6 +8,7 @@ import {
   Link as UiLink,
   ThemeMenu,
   journeyChrome,
+  media,
 } from '@inventory-platform/ui-kit';
 import { useAuthStore } from '@inventory-platform/session';
 
@@ -15,7 +16,7 @@ function useCompactHeader() {
   const [compact, setCompact] = useState(false);
 
   useEffect(() => {
-    const mq = window.matchMedia('(max-width: 768px)');
+    const mq = window.matchMedia(media.phone);
     const update = () => setCompact(mq.matches);
     update();
     mq.addEventListener('change', update);

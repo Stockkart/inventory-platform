@@ -1,6 +1,7 @@
 export { shellOverviewRoutes } from './routes';
 export { OverviewPage } from './lib/OverviewPage';
 export { ThemeProvider, THEME_PRE_PAINT_SCRIPT, themeScope } from './lib/ThemeProvider';
+export { ENTRY_LAYOUT_BOOT_SCRIPT } from '@inventory-platform/ui-kit';
 export { ThemeMenu } from '@inventory-platform/ui-kit';
 export { DashboardLayout } from './lib/DashboardLayout';
 export { Toast } from './lib/Toast';

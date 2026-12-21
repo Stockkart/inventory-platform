@@ -51,7 +51,7 @@
   max-width: 1120px;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767.98px) {
   .section {
     padding-block: var(--sk-space-marketing-y-sm);
     padding-inline: var(--sk-space-md);

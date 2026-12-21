@@ -43,7 +43,7 @@
   display: block;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767.98px) {
   .frame {
     border-radius: 10px;
   }

@@ -1575,7 +1575,7 @@
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767.98px) {
   .shellHeader,
   .shellFooter {
     left: 0;
@@ -1627,6 +1627,19 @@
 
   .sidebarClosed {
     transform: translateX(-100%);
+  }
+
+  /* Box's padding-md utility is one class; two classes win without !important. */
+  .mainColumn > .mainContent {
+    padding: 12px;
+  }
+}
+
+/* Touch targets: nav links reach 44px on touch devices; laptops keep the compact rows. */
+@media (pointer: coarse) {
+  .navLink,
+  .navGroup {
+    min-height: 44px;
   }
 }
 

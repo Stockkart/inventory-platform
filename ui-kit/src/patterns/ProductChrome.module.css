@@ -1050,7 +1050,7 @@
   }
 }
 /* No key strip on a phone, and the sidebar is an overlay there. */
-@media (max-width: 768px) {
+@media (max-width: 767.98px) {
   .cafeCheckoutBar {
     left: 0;
     bottom: 0;

@@ -144,6 +144,12 @@
   align-items: start;
 }
 
+@media (max-width: 767.98px) {
+  .formRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /*
  * InputGroup: one field-shaped box holding an input and a trailing control (a Select, a unit,
  * a button) side by side. The box carries the border and focus ring; the controls inside lose
@@ -708,4 +714,39 @@
 
 .fieldHint {
   composes: hint;
+}
+
+/* Touch: 44px targets, and 16px+ text so iOS does not zoom on focus. Fine pointers are untouched.
+   Last in the file so it beats the base size rules. .control also covers the custom dropdown trigger (.control.selectTrigger). */
+@media (pointer: coarse) {
+  .control {
+    min-height: 44px;
+    font-size: max(16px, 1em);
+  }
+
+  /* Textarea keeps its taller 72px floor. */
+  .textarea {
+    min-height: max(72px, 44px);
+  }
+
+  .inputGroup > .inputGroupAddon {
+    font-size: max(16px, 1em);
+  }
+
+  .inputGroup {
+    min-height: 44px;
+  }
+
+  .inputGroup > .control {
+    min-height: 42px;
+  }
+
+  .button,
+  .iconButton {
+    min-height: 44px;
+  }
+
+  .iconButton {
+    min-width: 44px;
+  }
 }

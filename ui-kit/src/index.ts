@@ -352,6 +352,17 @@ export {
 
 // Hooks
 export { useMatchMedia } from './utils/useMatchMedia';
+export { useKeyboardInset } from './utils/useKeyboardInset';
+export {
+  ENTRY_LAYOUT_ATTR,
+  ENTRY_LAYOUT_BOOT_SCRIPT,
+  ENTRY_LAYOUT_STORAGE_KEY,
+  getEntryLayout,
+  setEntryLayout,
+  useEntryLayout,
+  type EntryLayout,
+} from './utils/entryLayout';
+export { media } from './tokens/breakpoints';
 export { useRevealOnScroll, type RevealState } from './utils/useRevealOnScroll';
 
 // Icons

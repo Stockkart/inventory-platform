@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useId, useRef, type ReactNode } from 'react';
 import { cn } from '../utils/cn';
+import { useKeyboardInset } from '../utils/useKeyboardInset';
 import { IconButton } from '../forms/IconButton';
 import styles from './overlay.module.css';
 
@@ -45,6 +46,7 @@ export function Modal({
   style,
 }: ModalProps) {
   const titleId = useId();
+  useKeyboardInset(open);
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   useEffect(() => {

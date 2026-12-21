@@ -111,7 +111,7 @@
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767.98px) {
   .hero {
     padding: calc(var(--header-height) + var(--sale-strip-height, 0px) + 2.5rem) var(--sk-space-md)
       3.5rem;

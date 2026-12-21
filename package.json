@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "license": "MIT",
   "scripts": {
+    "e2e:responsive": "playwright test -c apps/inventory/e2e/playwright.config.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky"
@@ -39,6 +40,7 @@
     "@nx/vite": "22.1.2",
     "@nx/web": "22.1.2",
     "@nx/workspace": "22.1.2",
+    "@playwright/test": "1.66.1",
     "@react-router/dev": "^7.2.0",
     "@storybook/addon-a11y": "^10.4.6",
     "@storybook/addon-docs": "^10.4.6",
