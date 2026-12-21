@@ -71,7 +71,8 @@ describe('TableOrderCard', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Retry KOT' }));
     expect(onAction).toHaveBeenCalledWith('kot', expect.objectContaining({ id: 'o1' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Reject' }));
     expect(onAction).toHaveBeenCalledWith('reject', expect.objectContaining({ id: 'o1' }));
   });
 

@@ -2,7 +2,12 @@ import { useMemo, useState } from 'react';
 import { useNotify } from '@inventory-platform/session';
 import {
   Alert,
+  Badge,
+  Box,
   Button,
+  Card,
+  CardBody,
+  CardHeader,
   CenteredLoader,
   ConfirmDialog,
   EmptyState,
@@ -14,6 +19,7 @@ import {
   Stack,
   Switch,
   Text,
+  productChrome,
 } from '@inventory-platform/ui-kit';
 import { cafeTableOrdersApi } from '../api/cafe-table-orders.api';
 import {
@@ -205,24 +211,33 @@ export function CafeOrdersPage() {
           setClosing(null);
         }}
       />
-      <Stack gap="lg" aria-live="polite">
+      <Box className={productChrome.cafeOrdersGrid} aria-live="polite">
         {tables.map((table) => (
-          <Stack key={table.tableName} gap="sm" as="section" aria-label={table.tableName}>
-            <Text as="h2" variant="title">
-              {table.tableName}
-            </Text>
-            {table.orders.map((order) => (
-              <TableOrderCard
-                key={order.id}
-                order={order}
-                busy={busy}
-                printPending={Boolean(unprinted[order.id]?.length)}
-                onAction={onAction}
-              />
-            ))}
-          </Stack>
+          <Card key={table.tableName} role="region" aria-label={table.tableName}>
+            <CardHeader>
+              <Box className={productChrome.cafeQrCardHead}>
+                <Text as="h2" variant="title">
+                  {table.tableName}
+                </Text>
+                <Badge>
+                  {table.orders.length} {table.orders.length === 1 ? 'order' : 'orders'}
+                </Badge>
+              </Box>
+            </CardHeader>
+            <CardBody>
+              {table.orders.map((order) => (
+                <TableOrderCard
+                  key={order.id}
+                  order={order}
+                  busy={busy}
+                  printPending={Boolean(unprinted[order.id]?.length)}
+                  onAction={onAction}
+                />
+              ))}
+            </CardBody>
+          </Card>
         ))}
-      </Stack>
+      </Box>
 
       {dialog?.action === 'pay' || dialog?.action === 'refund' ? (
         <MoneyDialog
