@@ -4073,3 +4073,14 @@
     flex: 1;
   }
 }
+
+@media (max-width: 767.98px) {
+  .planPageMain {
+    padding-inline: var(--sk-space-md);
+  }
+
+  .planResultItem {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+}
