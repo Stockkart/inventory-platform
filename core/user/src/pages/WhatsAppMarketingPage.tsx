@@ -182,7 +182,7 @@ export function WhatsAppMarketingPage() {
               <Text variant="title" weight="semibold">
                 Message Template
               </Text>
-              <Inline gap="sm" width="full" flexWrap>
+              <Inline gap="sm" width="full" flexWrap="phone">
                 <Select
                   value={selectedTemplateId}
                   onChange={(e) => setSelectedTemplateId(e.target.value)}

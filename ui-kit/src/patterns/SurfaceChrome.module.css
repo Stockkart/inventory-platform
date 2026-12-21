@@ -386,6 +386,22 @@
   box-shadow: var(--sk-shadow-sm);
 }
 
+/* The ghost Button's hover and focus rules are (0,3,0); restate the resting look above them. */
+.creditActionTab.creditActionTab:hover:not(:disabled) {
+  background: transparent;
+  color: var(--sk-color-text-secondary);
+}
+
+.creditActionTab.creditActionTabActive:hover:not(:disabled) {
+  background: var(--sk-color-bg-elevated);
+  color: var(--sk-color-text-primary);
+}
+
+/* Active tab never showed the focus ring (its inline shadow won); keep that. */
+.creditActionTab.creditActionTabActive:focus-visible {
+  box-shadow: var(--sk-shadow-sm);
+}
+
 .creditAccountBtn.creditAccountBtn {
   width: 100%;
   text-align: left;
@@ -402,6 +418,14 @@
 
 .creditAccountBtn.creditAccountBtnActive {
   border-color: var(--sk-color-highlight);
+  background: color-mix(in srgb, var(--sk-color-highlight) 8%, transparent);
+}
+
+.creditAccountBtn.creditAccountBtn:hover:not(:disabled) {
+  background: var(--sk-color-bg-elevated);
+}
+
+.creditAccountBtn.creditAccountBtnActive:hover:not(:disabled) {
   background: color-mix(in srgb, var(--sk-color-highlight) 8%, transparent);
 }
 
