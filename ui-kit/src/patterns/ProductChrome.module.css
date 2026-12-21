@@ -2129,6 +2129,17 @@
   flex: 0 0 auto;
 }
 
+@media (max-width: 767.98px) {
+  .historyFilterField {
+    max-width: none;
+    flex: 1 1 100%;
+  }
+
+  .historyFilterActions {
+    flex: 1 1 100%;
+  }
+}
+
 /* Customer product history hint */
 .historyHintRoot {
   margin-top: 0.4rem;
@@ -2686,6 +2697,12 @@
   justify-content: space-between;
   gap: 1rem;
   width: 100%;
+}
+
+@media (max-width: 767.98px) {
+  .historyRecordHeader {
+    flex-wrap: wrap;
+  }
 }
 
 .historyRecordAmount {

@@ -96,6 +96,11 @@
     display: none;
   }
 
+  /* Dump-stock switch gets its own row under the search box. */
+  .searchFilterSwitchRow {
+    flex: 1 1 100%;
+  }
+
   .searchFilterMode,
   .searchFilterSegments.searchFilterSegments {
     flex: 1 1 100%;
@@ -1137,6 +1142,16 @@
   align-items: flex-end;
   gap: 0.35rem;
   flex-shrink: 0;
+}
+
+@media (max-width: 767.98px) {
+  .reminderListHeader {
+    flex-direction: column;
+  }
+
+  .reminderListActions {
+    align-items: flex-start;
+  }
 }
 
 .reminderListGrid {
