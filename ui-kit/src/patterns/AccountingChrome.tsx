@@ -5,6 +5,8 @@ export const accountingChrome = {
   journalLineGrid: styles.journalLineGrid,
   journalHeaderLineGrid: styles.journalHeaderLineGrid,
   journalColLabel: styles.journalColLabel,
+  journalLineField: styles.journalLineField,
+  journalLineFieldLabel: styles.journalLineFieldLabel,
   journalColLabelRight: styles.journalColLabelRight,
   journalMetaBar: styles.journalMetaBar,
   journalMetaNarration: styles.journalMetaNarration,

@@ -105,8 +105,8 @@ export function StockMisPage() {
         notifySuccess('Excel downloaded');
       } else {
         const result = await misApi.stockPdf(applied);
-        await sharePdf(result.blob, result.filename);
-        notifySuccess('PDF ready');
+        const shared = await sharePdf(result.blob, result.filename);
+        if (shared.status === 'shared' || shared.status === 'opened') notifySuccess('PDF ready');
       }
     } catch (e) {
       notifyError(e instanceof Error ? e.message : `Failed to download ${kind.toUpperCase()}`);

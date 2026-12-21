@@ -31,7 +31,7 @@ export function GstrReportHeader({
     <PageHeader
       description={description}
       actions={
-        <Inline gap="sm" align="center" flexWrap>
+        <Inline gap="sm" align="center" flexWrap="phone">
           <Input
             id={periodId}
             aria-label="Report period"

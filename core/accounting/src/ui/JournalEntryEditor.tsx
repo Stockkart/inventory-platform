@@ -252,48 +252,63 @@ export function JournalEntryEditor({
                 />
               ) : null}
             </Stack>
-            <Input
-              className={accountingChrome.inputNumRight}
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="0.01"
-              aria-label="Debit"
-              value={line.debit}
-              onChange={(e) =>
-                patchLine(idx, {
-                  debit: e.target.value,
-                  credit: e.target.value ? '' : line.credit,
-                })
-              }
-              placeholder="0.00"
-              disabled={disabled}
-            />
-            <Input
-              className={accountingChrome.inputNumRight}
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="0.01"
-              aria-label="Credit"
-              value={line.credit}
-              onChange={(e) =>
-                patchLine(idx, {
-                  credit: e.target.value,
-                  debit: e.target.value ? '' : line.debit,
-                })
-              }
-              placeholder="0.00"
-              disabled={disabled}
-            />
-            <Input
-              type="text"
-              aria-label="Memo"
-              value={line.memo}
-              onChange={(e) => patchLine(idx, { memo: e.target.value })}
-              placeholder="Optional"
-              disabled={disabled}
-            />
+            <Box className={accountingChrome.journalLineField}>
+              <span aria-hidden className={accountingChrome.journalLineFieldLabel}>
+                Debit
+              </span>
+              <Input
+                className={accountingChrome.inputNumRight}
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="0.01"
+                aria-label="Debit"
+                value={line.debit}
+                onChange={(e) =>
+                  patchLine(idx, {
+                    debit: e.target.value,
+                    credit: e.target.value ? '' : line.credit,
+                  })
+                }
+                placeholder="0.00"
+                disabled={disabled}
+              />
+            </Box>
+            <Box className={accountingChrome.journalLineField}>
+              <span aria-hidden className={accountingChrome.journalLineFieldLabel}>
+                Credit
+              </span>
+              <Input
+                className={accountingChrome.inputNumRight}
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="0.01"
+                aria-label="Credit"
+                value={line.credit}
+                onChange={(e) =>
+                  patchLine(idx, {
+                    credit: e.target.value,
+                    debit: e.target.value ? '' : line.debit,
+                  })
+                }
+                placeholder="0.00"
+                disabled={disabled}
+              />
+            </Box>
+            <Box className={accountingChrome.journalLineField}>
+              <span aria-hidden className={accountingChrome.journalLineFieldLabel}>
+                Memo
+              </span>
+              <Input
+                type="text"
+                aria-label="Memo"
+                value={line.memo}
+                onChange={(e) => patchLine(idx, { memo: e.target.value })}
+                placeholder="Optional"
+                disabled={disabled}
+              />
+            </Box>
             <IconButton
               type="button"
               label="Remove line"
