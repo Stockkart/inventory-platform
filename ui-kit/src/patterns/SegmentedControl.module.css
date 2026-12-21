@@ -73,3 +73,20 @@
   background: color-mix(in srgb, var(--sk-color-brand) 18%, transparent);
   color: var(--sk-color-accent-text);
 }
+
+/* Phone: scroll sideways instead of wrapping onto several rows. */
+@media (max-width: 767.98px) {
+  .track {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .btn {
+    flex-shrink: 0;
+  }
+}

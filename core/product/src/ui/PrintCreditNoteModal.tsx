@@ -19,7 +19,7 @@ import {
   productChrome,
   surfaceChrome,
 } from '@inventory-platform/ui-kit';
-import { openPdfPreview } from '../lib/printDocument';
+import { useSharePdf } from './useSharePdf';
 
 export type { PrinterType, CreditNoteSource };
 
@@ -75,6 +75,7 @@ export function PrintCreditNoteModal({
   const [printerType, setPrinterType] = useState<PrinterType>('NORMAL');
   const [shopDefault, setShopDefault] = useState<PrinterType | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const sharer = useSharePdf(onClose, isOpen);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -107,8 +108,7 @@ export function PrintCreditNoteModal({
         source === 'customer'
           ? await creditNoteApi.getCustomerCreditNotePdf(documentId, printerType)
           : await creditNoteApi.getVendorCreditNotePdf(documentId, printerType);
-      openPdfPreview(pdfBlob, `${filePrefix}-${creditNoteNo || documentId}.pdf`);
-      onClose();
+      await sharer.share(pdfBlob, `${filePrefix}-${creditNoteNo || documentId}.pdf`);
     } catch (err) {
       const message =
         err instanceof Error
@@ -214,10 +214,11 @@ export function PrintCreditNoteModal({
                 Generating…
               </Inline>
             ) : (
-              'Preview PDF'
+              sharer.previewLabel
             )}
           </Button>
         ) : null}
+        {sharer.tapToShare}
         <Button
           type="button"
           variant="solid"
@@ -236,7 +237,7 @@ export function PrintCreditNoteModal({
               'Download printer file'
             )
           ) : (
-            'Generate PDF'
+            sharer.pdfLabel
           )}
         </Button>
       </Modal.Footer>

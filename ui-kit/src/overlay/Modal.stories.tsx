@@ -152,3 +152,23 @@ export const DrawerLarge: Story = {
     );
   },
 };
+
+const PHONE = { phone: { name: 'Phone 375', styles: { width: '375px', height: '812px' } } };
+
+/** Below 768px the dialog is a full-screen sheet: sticky header, scrolling body, footer above the keyboard. */
+export const Phone375: Story = {
+  parameters: { layout: 'fullscreen', viewport: { options: PHONE } },
+  globals: { viewport: { value: 'phone' } },
+  render: Playground.render,
+};
+
+export const Tablet768: Story = {
+  parameters: {
+    layout: 'fullscreen',
+    viewport: {
+      options: { tablet: { name: 'Tablet 768', styles: { width: '768px', height: '1024px' } } },
+    },
+  },
+  globals: { viewport: { value: 'tablet' } },
+  render: Playground.render,
+};

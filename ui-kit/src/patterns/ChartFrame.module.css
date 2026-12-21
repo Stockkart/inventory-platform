@@ -432,3 +432,15 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+@media (max-width: 767.98px) {
+  .filterGrid label {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  .filterGrid input[type='datetime-local'] {
+    width: 100%;
+  }
+}

@@ -363,7 +363,7 @@ function DateControls({
         </FormField>
       ) : null}
       {field.ops.includes('between') ? (
-        <Inline gap="sm" align="end" width="full">
+        <Inline gap="sm" align="end" width="full" flexWrap="phone">
           <FormField label="From" htmlFor={`${field.key}-from`}>
             <Input
               id={`${field.key}-from`}
@@ -410,7 +410,7 @@ function NumberControls({
   const [to, setTo] = useState(range?.to ?? '');
   const commit = () => onChange(setRange(state, field.key, from || null, to || null));
   return (
-    <Inline gap="sm" align="end" width="full">
+    <Inline gap="sm" align="end" width="full" flexWrap="phone">
       <FormField label="Min" htmlFor={`${field.key}-min`}>
         <Input
           id={`${field.key}-min`}

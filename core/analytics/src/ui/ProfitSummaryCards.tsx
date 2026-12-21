@@ -40,7 +40,7 @@ export function ProfitSummaryCards({ data }: ProfitSummaryCardsProps) {
   };
 
   return (
-    <Grid columns={4} gap="md">
+    <Grid columns={4} collapse gap="md">
       <MetricCard
         label="Total Revenue"
         value={formatCurrency(data.totalRevenue)}

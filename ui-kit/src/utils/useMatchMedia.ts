@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 
 export function useMatchMedia(query: string): boolean {
   const [matches, setMatches] = useState(() =>
-    typeof window !== 'undefined' ? window.matchMedia(query).matches : false,
+    typeof window !== 'undefined' ? window.matchMedia?.(query)?.matches === true : false,
   );
 
   useEffect(() => {
-    const mql = window.matchMedia(query);
+    const mql = window.matchMedia?.(query);
+    if (!mql) return;
     const onChange = () => setMatches(mql.matches);
     onChange();
     mql.addEventListener('change', onChange);

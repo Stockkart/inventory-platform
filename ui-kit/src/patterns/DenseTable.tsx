@@ -40,8 +40,12 @@ export function DenseTableHeaderCell({
   return <th className={cn(styles.th, className)} {...rest} />;
 }
 
-export function DenseTableCell({ className, ...rest }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn(styles.td, className)} {...rest} />;
+export function DenseTableCell({
+  className,
+  label,
+  ...rest
+}: TdHTMLAttributes<HTMLTableCellElement> & { label?: string }) {
+  return <td className={cn(styles.td, className)} data-label={label} {...rest} />;
 }
 
 export const denseTableClassNames = {

@@ -16,6 +16,7 @@ import {
   CardBody,
   CenteredLoader,
   EmptyState,
+  EntryLayoutSwitch,
   FormField,
   FormRow,
   Icon,
@@ -25,6 +26,7 @@ import {
   PageHeader,
   PaginationBar,
   Stack,
+  StickyActionBar,
   Table,
   TableBody,
   TableCell,
@@ -35,6 +37,7 @@ import {
   productChrome,
   cn,
   surfaceChrome,
+  useEntryLayout,
 } from '@inventory-platform/ui-kit';
 import { useCapabilityFeatureGuard, usePageGuide } from '@inventory-platform/routing';
 import {
@@ -312,6 +315,7 @@ function invoiceLabel(inv: { invoiceNo?: string | null; synthetic?: boolean | nu
 export function VendorReturnPage() {
   const { enabled, loading: guardLoading } = useCapabilityFeatureGuard('vendorReturn');
   const location = useLocation();
+  const entryCards = useEntryLayout() === 'cards';
   const state = location.state as { prefillVendor?: VendorResponse } | null;
 
   const { success, error: notifyError, info: notifyInfo } = useNotify;
@@ -632,6 +636,19 @@ export function VendorReturnPage() {
     return null;
   }
 
+  const recordButton = (
+    <Button
+      type="button"
+      variant="solid"
+      fullWidth
+      disabled={!canRecordReturn || stockLines.length === 0}
+      data-guide={VENDOR_RETURN_MARKS.submit}
+      onClick={() => void submitReturn()}
+    >
+      {returnRecording ? 'Recording…' : 'Record return to supplier'}
+    </Button>
+  );
+
   return (
     <Stack gap="md" maxWidth="xl" mx="auto">
       <Inline
@@ -669,7 +686,10 @@ export function VendorReturnPage() {
         </Button>
       </Inline>
 
-      <PageHeader description="Find a supplier purchase invoice, then enter how many selling units you are sending back—the same counting unit as stock on the shelf (like “Return to customer”). Debit notes feed GSTR‑2 CDNR / CDNUR when applicable." />
+      <PageHeader
+        actions={<EntryLayoutSwitch />}
+        description="Find a supplier purchase invoice, then enter how many selling units you are sending back—the same counting unit as stock on the shelf (like “Return to customer”). Debit notes feed GSTR‑2 CDNR / CDNUR when applicable."
+      />
 
       {activeTab === 'history' ? (
         <Card data-guide={VENDOR_RETURN_MARKS.history}>
@@ -884,7 +904,7 @@ export function VendorReturnPage() {
                                         </Text>
                                       )}
                                       <Box overflow="auto" data-guide={VENDOR_RETURN_MARKS.items}>
-                                        <Table>
+                                        <Table cards="entry">
                                           <TableHead>
                                             <TableRow>
                                               <TableHeaderCell>Item</TableHeaderCell>
@@ -954,25 +974,28 @@ export function VendorReturnPage() {
 
                                               return (
                                                 <TableRow key={`${line.lineIndex}-${id}`}>
-                                                  <TableCell>
+                                                  <TableCell label="Item">
                                                     <Text weight="medium">{line.name}</Text>
                                                   </TableCell>
-                                                  <TableCell>
+                                                  <TableCell label="MRP">
                                                     {formatMoney(invRow?.maximumRetailPrice)}
                                                   </TableCell>
-                                                  <TableCell>
+                                                  <TableCell label="Cost">
                                                     {formatMoney(
                                                       line.costPrice ?? invRow?.costPrice,
                                                     )}
                                                   </TableCell>
-                                                  <TableCell>{line.count ?? '—'}</TableCell>
-                                                  <TableCell>
+                                                  <TableCell label="On bill">
+                                                    {line.count ?? '—'}
+                                                  </TableCell>
+                                                  <TableCell label="Current qty">
                                                     {formatCurrentSellQtyDisplay(invRow)}
                                                   </TableCell>
-                                                  <TableCell>
+                                                  <TableCell label="GST">
                                                     {formatGstRatesLabel(invRow)}
                                                   </TableCell>
                                                   <TableCell
+                                                    label="Est. debit note"
                                                     className={surfaceChrome.numericCell}
                                                     title={debitTitle}
                                                   >
@@ -980,7 +1003,7 @@ export function VendorReturnPage() {
                                                       ? formatMoney(debitEst.total)
                                                       : '—'}
                                                   </TableCell>
-                                                  <TableCell>
+                                                  <TableCell label="Return qty">
                                                     <Box className={productChrome.qtyStepper}>
                                                       <IconButton
                                                         type="button"
@@ -1115,16 +1138,11 @@ export function VendorReturnPage() {
                                     </Stack>
                                   ) : null}
 
-                                  <Button
-                                    type="button"
-                                    variant="solid"
-                                    fullWidth
-                                    disabled={!canRecordReturn || stockLines.length === 0}
-                                    data-guide={VENDOR_RETURN_MARKS.submit}
-                                    onClick={() => void submitReturn()}
-                                  >
-                                    {returnRecording ? 'Recording…' : 'Record return to supplier'}
-                                  </Button>
+                                  {entryCards ? (
+                                    <StickyActionBar>{recordButton}</StickyActionBar>
+                                  ) : (
+                                    recordButton
+                                  )}
                                 </Stack>
                               </Box>
                             ) : null}

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Box } from '../layout';
+import { media } from '../tokens/breakpoints';
 import { cn } from '../utils/cn';
 import styles from './AnchoredPortal.module.css';
 
@@ -20,6 +21,17 @@ export interface AnchoredPortalProps {
   /** The portalled panel element, e.g. to tell a click inside it from an outside click. */
   panelRef?: Ref<HTMLDivElement>;
   children: ReactNode;
+}
+
+/** Only below 1024 or with a coarse pointer: laptops keep the unclamped position. */
+export function shouldClamp(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia?.(media.entryCards)?.matches === true;
+}
+
+/** Keeps a panel of `panelWidth` inside the viewport; returns `left` untouched while it fully fits. */
+export function clampLeft(left: number, panelWidth: number, viewportWidth: number, margin = 8) {
+  if (left >= 0 && left + panelWidth <= viewportWidth) return left;
+  return Math.max(Math.min(left, viewportWidth - panelWidth - margin), margin);
 }
 
 /**
@@ -54,6 +66,7 @@ export function AnchoredPortal({
     anchorTop: number;
   } | null>(null);
   const [panelHeight, setPanelHeight] = useState(0);
+  const [panelWidth, setPanelWidth] = useState(0);
   const frameRef = useRef<number | null>(null);
   const ownPanelRef = useRef<HTMLDivElement | null>(null);
 
@@ -90,8 +103,14 @@ export function AnchoredPortal({
   }, [open, anchorRef, offset]);
 
   // The panel's height decides whether it flips; it is known only once it has rendered.
+  // No dependency array on purpose: re-measures every render, setState only when the value changed.
+  // Its width decides how far left it must shift to stay on screen; same measure-after-render.
   useLayoutEffect(() => {
-    if (!flip || !rect) return;
+    if (!rect) return;
+    const width = ownPanelRef.current?.offsetWidth ?? 0;
+    if (width !== panelWidth) setPanelWidth(width);
+    // The width measurement above must stay before this early return.
+    if (!flip) return;
     const height = ownPanelRef.current?.offsetHeight ?? 0;
     if (height !== panelHeight) setPanelHeight(height);
   });
@@ -116,7 +135,7 @@ export function AnchoredPortal({
       className={cn(styles.panel, aboveModals && styles.panelAboveModals)}
       style={{
         top: above ? rect.anchorTop - offset - panelHeight : rect.top,
-        left: rect.left,
+        left: shouldClamp() ? clampLeft(rect.left, panelWidth, window.innerWidth) : rect.left,
         // The panel's own stylesheet sets a min width and a cap; this keeps it at least
         // as wide as the field it belongs to.
         minWidth: rect.width,

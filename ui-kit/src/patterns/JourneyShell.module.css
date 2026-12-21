@@ -458,7 +458,7 @@
   text-decoration: underline;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767.98px) {
   .onboardingLayout {
     flex-direction: column;
   }
@@ -498,4 +498,10 @@
 [data-theme] .onboardingMain,
 [data-theme] .authMain {
   background: var(--sk-color-bg-canvas);
+}
+
+@media (max-width: 767.98px) {
+  .onboardingMain {
+    padding-inline: var(--sk-space-md);
+  }
 }

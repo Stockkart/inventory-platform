@@ -22,6 +22,7 @@ import {
   Text,
   cn,
   accountingChrome,
+  useSharePdf,
 } from '@inventory-platform/ui-kit';
 import { useNotify } from '@inventory-platform/session';
 import type {
@@ -132,6 +133,7 @@ export function VendorMoneyMisPage() {
   const [data, setData] = useState<MisMoneyReportResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState<'excel' | 'pdf' | null>(null);
+  const { sharePdf, pendingShare } = useSharePdf(openOrDownloadPdf);
 
   useEffect(() => {
     let cancelled = false;
@@ -188,8 +190,8 @@ export function VendorMoneyMisPage() {
         notifySuccess('Excel downloaded');
       } else {
         const result = await misApi.vendorMoneyPdf(applied);
-        openOrDownloadPdf(result.blob, result.filename);
-        notifySuccess('PDF ready');
+        const shared = await sharePdf(result.blob, result.filename);
+        if (shared.status === 'shared' || shared.status === 'opened') notifySuccess('PDF ready');
       }
     } catch (e) {
       notifyError(e instanceof Error ? e.message : `Failed to download ${kind.toUpperCase()}`);
@@ -212,6 +214,7 @@ export function VendorMoneyMisPage() {
   return (
     <Stack gap="md">
       <PageHeader
+        hideTitleOnPhone
         title="Vendor Money"
         description="Vendor purchases, payments, returns, and credit — cash / online / credit split."
         actions={
@@ -328,6 +331,7 @@ export function VendorMoneyMisPage() {
                   onExcel={() => void handleDownload('excel')}
                   onPdf={() => void handleDownload('pdf')}
                 />
+                {pendingShare}
               </Box>
             </Box>
 

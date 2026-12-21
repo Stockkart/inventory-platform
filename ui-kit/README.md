@@ -62,7 +62,7 @@ Domain widgets and pages stay in `core/*/ui` and `core/*/pages`.
 | `shellChrome`        | Dashboard header, sidebar, notifications, help panel                                                                                                                                                                                                        |
 | `journeyChrome`      | Auth + onboarding / shop registration                                                                                                                                                                                                                       |
 | `chartChrome`        | Analytics filters, KPIs, chart frames (`plot` = fixed height)                                                                                                                                                                                               |
-| `productChrome`      | Scan Sell, carts, cafe stock lines                                                                                                                                                                                                                          |
+| `productChrome`      | Scan Sell, carts, cafe stock lines, barcode page fields (`barcodeCountField`, `barcodeBatchField`, `poolStatusField`, `poolSearchField`, `barcodeAttachList`, `barcodeAttachItemSelected`; full width on a phone)                                           |
 | `accountingChrome`   | Ledger / journal layouts                                                                                                                                                                                                                                    |
 | `surfaceChrome`      | Generic dashboard surfaces, profile tiles, profile settings tabs (`invoiceSettings*`, `cardBuilder*`, `rateRules*`), My Plan (`plan*`)                                                                                                                      |
 | `searchChrome`       | Filter strip under a search bar: `FilterStrip` + `FilterDropdown` pills, `FacetCheckboxList` inside; `CollapsibleGroup` for vertical panels. `FilterDropdown block` + `ChoiceList` is the custom single-choice dropdown for a form row (no native `select`) |
@@ -89,9 +89,23 @@ No native `<select>` or `<datalist>`, here or in any package (ESLint bans them).
 
 `PageHeader` + `SearchInput` + `Table` (+ loading/empty rows) + `PaginationBar` + `EditModal`. Prefer these over raw `<table>` / search inputs when touching a file.
 
+### Tables on tablet and phone
+
+`Table` scrolls sideways inside its own box; under 1024px its first column stays pinned. `DenseTable` does the same for its first column. Laptops are unchanged.
+
+For a list page that should read as cards on a phone (under 768px), pass `cards` to `Table` and a `label` to every `TableCell` (`DenseTableCell` accepts `label` and renders it as `data-label`, but `DenseTable` has no phone card layout yet, so the label is not shown): `<Table cards>` ... `<TableCell label="Phone">`. The header row stays for screen readers; each cell shows its label above the value. A cell without `label` shows the value alone. Phase 3 pages should render a dash for empty values so a label never sits beside nothing.
+
+For an entry screen (Sales, Purchase, Product) pass `cards="entry"` instead: rows become cards below 1024px or on touch, `html[data-entry-layout="cards"]` forces cards at any width and `html[data-entry-layout="grid"]` turns them off (a saved Grid choice beats the touch default). A laptop with a mouse and no saved choice keeps the grid. `TableEmptyRow` / `TableLoadingRow` drop the card border in card mode (via `:has`; iOS before 15.4 still shows them as a bordered card). Put `EntryLayoutSwitch` on the screen so staff can pick Grid or Cards; it saves the choice per device and is hidden on a laptop with a mouse until a choice exists. Use `useEntryLayout()` when the page itself must render differently; the CSS and the hook read the same saved value.
+
+### Sticky page actions
+
+`StickyActionBar` holds a page's primary actions (Save, totals + Submit). On a laptop with a mouse it is a plain inline row. Under 1024px or on touch it sticks to the bottom (above the on-screen keyboard and the home indicator). Make it a direct child of the page scroll container; `position: sticky` does nothing inside a non-scrolling wrapper. Extra DOM props (`data-guide`, `aria-*`) go on its wrapper. Inside `AppShell` with a page key strip it lifts by `--sk-shell-footer-height` (2.5rem, 0 on a phone where the strip is hidden) so it never covers the F-keys.
+
 ### Simple form
 
 `Stack` + `FormField` (+ `required` for the red asterisk — do not also put `*` in the label string) + `Button variant="solid"`.
+
+On a phone (under 768px) `FormRow` collapses to one column; on touch devices inputs, buttons and the dropdown trigger are 44px tall with 16px text. Laptops with a mouse are unchanged.
 
 ### Dashboard section
 
@@ -105,6 +119,10 @@ No native `<select>` or `<datalist>`, here or in any package (ESLint bans them).
 | `Drawer`        | Side sheets; locks body scroll, traps focus and returns it to the opener; `size="lg"` is 480 px            |
 | `Popover`       | Anchored transient surfaces                                                                                |
 | `FloatingPanel` | Persistent, **non-modal** surfaces the page keeps working underneath — draggable, portalled, no focus trap |
+
+`sharePdfOrOpen(blob, filename, { layout, open })` (DOM-only) shares a PDF through the OS share sheet when `layout` is `'cards'` and the browser can share files, otherwise calls `open`. It resolves to `shared`, `cancelled` (sheet closed: nothing else happens), `opened`, or `needs-tap` with a `share()` closure to run from a fresh tap button (the tap expired during the download).
+
+On phones (below 768px) `Modal` is a full-screen sheet with a sticky header and a footer that rides above the on-screen keyboard (`useKeyboardInset`, `--sk-keyboard-inset`); drawers are unchanged.
 
 Reach for `FloatingPanel` only when the user needs the page while the surface is open (the calculator is the case it was built for). Anything exclusive is a `Modal`. Its `--sk-z-floating` sits below `--sk-z-modal`, so a real dialog covers it.
 

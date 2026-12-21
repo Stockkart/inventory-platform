@@ -23,7 +23,7 @@
 }
 
 /* Phones have no F-keys; the strip would only take space. */
-@media (max-width: 768px) {
+@media (max-width: 767.98px) {
   .strip {
     display: none;
   }

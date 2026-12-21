@@ -7,6 +7,7 @@ import {
   Inline,
   Link,
   ThemeMenu,
+  media,
   useMatchMedia,
   surfaceChrome,
 } from '@inventory-platform/ui-kit';
@@ -19,7 +20,7 @@ export interface HeaderProps {
 
 export function Header({ banner }: HeaderProps = {}) {
   const { isAuthenticated } = useAuthStore();
-  const isMobile = useMatchMedia('(max-width: 768px)');
+  const isMobile = useMatchMedia(media.phone);
   const navigate = useNavigate();
 
   return (

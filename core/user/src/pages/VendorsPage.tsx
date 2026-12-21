@@ -266,7 +266,7 @@ export function VendorsPage() {
 
       <Card data-guide={VENDORS_MARKS.table}>
         <CardBody>
-          <Table className={surfaceChrome.customersTable}>
+          <Table cards className={surfaceChrome.customersTable}>
             <TableHead>
               <TableRow>
                 <TableHeaderCell className={surfaceChrome.customersNameCell}>Name</TableHeaderCell>
@@ -298,24 +298,25 @@ export function VendorsPage() {
               ) : (
                 data.map((vendor) => (
                   <TableRow key={vendor.vendorId}>
-                    <TableCell className={surfaceChrome.customersNameCell}>
+                    <TableCell className={surfaceChrome.customersNameCell} label="Name">
                       <Text as="span" weight="medium">
                         {vendor.name ?? '—'}
                       </Text>
                     </TableCell>
-                    <TableCell className={surfaceChrome.customersPhoneCell}>
+                    <TableCell className={surfaceChrome.customersPhoneCell} label="Phone">
                       {vendor.contactPhone ?? '—'}
                     </TableCell>
                     <TableCell
                       className={surfaceChrome.customersAddressCell}
+                      label="Address"
                       title={vendor.address ?? undefined}
                     >
                       {formatAddress(vendor)}
                     </TableCell>
-                    <TableCell className={surfaceChrome.customersIdCell}>
+                    <TableCell className={surfaceChrome.customersIdCell} label="DL no.">
                       {vendor.dlNo ?? '—'}
                     </TableCell>
-                    <TableCell className={surfaceChrome.customersIdCell}>
+                    <TableCell className={surfaceChrome.customersIdCell} label="GSTIN">
                       {vendor.gstinUin ?? '—'}
                     </TableCell>
                     <TableCell className={surfaceChrome.customersActionCell}>

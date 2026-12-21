@@ -153,6 +153,8 @@ export {
   EditModal,
   ViewModeToggle,
   SegmentedControl,
+  StickyActionBar,
+  EntryLayoutSwitch,
   QtyStepper,
   CartQtyStepper,
   KeyChips,
@@ -226,6 +228,8 @@ export {
   type ViewModeToggleProps,
   type SegmentedControlProps,
   type SegmentedOption,
+  type StickyActionBarProps,
+  type EntryLayoutSwitchProps,
   type QtyStepperProps,
   type CartQtyStepperProps,
   type KeyChipsProps,
@@ -352,6 +356,19 @@ export {
 
 // Hooks
 export { useMatchMedia } from './utils/useMatchMedia';
+export { useKeyboardInset } from './utils/useKeyboardInset';
+export {
+  ENTRY_LAYOUT_ATTR,
+  ENTRY_LAYOUT_BOOT_SCRIPT,
+  ENTRY_LAYOUT_STORAGE_KEY,
+  getEntryLayout,
+  setEntryLayout,
+  useEntryLayout,
+  type EntryLayout,
+} from './utils/entryLayout';
+export { sharePdfOrOpen, type SharePdfOptions, type ShareResult } from './utils/sharePdfOrOpen';
+export { useSharePdf } from './utils/useSharePdf';
+export { media } from './tokens/breakpoints';
 export { useRevealOnScroll, type RevealState } from './utils/useRevealOnScroll';
 
 // Icons

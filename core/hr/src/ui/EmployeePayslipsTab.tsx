@@ -11,13 +11,14 @@ import {
   TableLoadingRow,
   TableRow,
   Text,
+  useSharePdf,
 } from '@inventory-platform/ui-kit';
 import {
   formatMonth,
   formatSalaryPeriod,
   type EmployeeResponse,
 } from '@inventory-platform/hr/types';
-import { deliverHrFile } from '../api/download';
+import { deliverHrFile, openOrDownloadPdf } from '../api/download';
 import { payrollApi } from '../api/payroll.api';
 import { hrKeys } from '../queries/keys';
 import { useHrDownload, useHrShopId, usePayrollRunsQuery } from '../queries/hooks';
@@ -36,6 +37,7 @@ export function EmployeePayslipsTab({ employee }: EmployeePayslipsTabProps) {
   const queryClient = useQueryClient();
   const runs = usePayrollRunsQuery();
   const download = useHrDownload();
+  const { sharePdf, pendingShare } = useSharePdf(openOrDownloadPdf);
 
   const joinMonth = employee.joinDate?.slice(0, 7) ?? null;
   const exitMonth = employee.exitDate?.slice(0, 7) ?? null;
@@ -55,12 +57,13 @@ export function EmployeePayslipsTab({ employee }: EmployeePayslipsTabProps) {
       if (!line) {
         throw new Error(`${employee.name} has no payslip for ${formatMonth(period)}.`);
       }
-      deliverHrFile(await payrollApi.payslipPdf(runId, line.id), 'pdf');
+      await deliverHrFile(await payrollApi.payslipPdf(runId, line.id), 'pdf', sharePdf);
     });
 
   return (
     <>
       {runs.error ? <Alert variant="danger">{runs.error.message}</Alert> : null}
+      {pendingShare}
       <Table aria-label={`Payslips of ${employee.name}`}>
         <TableHead>
           <TableRow>

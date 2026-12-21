@@ -360,7 +360,7 @@ export function InventoryAnalytics() {
       {inventoryData && !isLoading ? (
         <>
           {expiryBuckets ? (
-            <Grid columns={4} gap="md">
+            <Grid columns={4} collapse gap="md">
               <AnalyticsMetricCard
                 label="Expired (extension index)"
                 value={String(expiryBuckets.expired)}
@@ -376,7 +376,7 @@ export function InventoryAnalytics() {
             </Grid>
           ) : null}
 
-          <Grid columns={4} gap="md">
+          <Grid columns={4} collapse gap="md">
             <AnalyticsMetricCard
               label="Total Products"
               value={String(inventoryData.summary.totalProducts)}

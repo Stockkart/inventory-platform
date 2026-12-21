@@ -46,6 +46,9 @@ import {
   shellChrome,
   surfaceChrome,
   ViewModeToggle,
+  EntryLayoutSwitch,
+  StickyActionBar,
+  useEntryLayout,
   Icon,
 } from '@inventory-platform/ui-kit';
 import type { BadgeVariant } from '@inventory-platform/ui-kit';
@@ -187,6 +190,8 @@ import {
 } from '../ui/scanSellStyles';
 import { CafeSellCatalogPanel } from '../ui/CafeSellCatalogPanel';
 import { ScanSellMenuCartLine } from '../ui/ScanSellMenuCartLine';
+import { ScanSellShortcutBar } from '../ui/ScanSellShortcutBar';
+import { scanSellEntryView } from '../lib/scanSellView';
 import { ScanSellCafeStockLine } from '../ui/ScanSellCafeStockLine';
 import {
   useNotify,
@@ -1162,13 +1167,16 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
   const [detailModalFullItem, setDetailModalFullItem] = useState<InventoryItem | null>(null);
   const [detailModalFullItemLoading, setDetailModalFullItemLoading] = useState(false);
   const [detailModalFullItemError, setDetailModalFullItemError] = useState<string | null>(null);
-  const [cartViewMode, setCartViewMode] = useState<'list' | 'grid'>(() => {
+  const entryCards = useEntryLayout() === 'cards';
+  const [savedCartViewMode, setCartViewMode] = useState<'list' | 'grid'>(() => {
     if (typeof window !== 'undefined') {
       const stored = localStorage.getItem('scan-sell-view-mode');
       if (stored === 'list' || stored === 'grid') return stored;
     }
     return 'list';
   });
+  // Cards show the list view without touching the saved choice.
+  const cartViewMode = scanSellEntryView(entryCards ? 'cards' : 'grid', savedCartViewMode);
   /** When true, purchase scheme / purchase add. discount read-only rows are hidden in cart (sale inputs stay). */
   const [hidePurchaseDetailsInSell, setHidePurchaseDetailsInSell] = useState(() => {
     // Hidden unless the operator has explicitly turned them on. Purchase cost and
@@ -3795,17 +3803,20 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
             : 'Speed up sales with barcode scanning'
         }
         actions={
-          isEstimateMode ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => navigate(ESTIMATES_LIST_PATH)}
-              data-guide={ESTIMATE_WORKSPACE_MARKS.all}
-            >
-              All estimates
-            </Button>
-          ) : undefined
+          <>
+            {isEstimateMode ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => navigate(ESTIMATES_LIST_PATH)}
+                data-guide={ESTIMATE_WORKSPACE_MARKS.all}
+              >
+                All estimates
+              </Button>
+            ) : null}
+            <EntryLayoutSwitch />
+          </>
         }
       />
 
@@ -4044,7 +4055,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                     />
 
                     <Box className={cartSectionBodyStyle} data-guide={SCAN_SELL_MARKS.bill}>
-                      {cartItems.length > 0 ? (
+                      {cartItems.length > 0 && !entryCards ? (
                         <Inline
                           gap="sm"
                           align="center"
@@ -5200,6 +5211,12 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
           />
         );
       })()}
+
+      {entryCards && !isCafeSell && !isLoadingCart ? (
+        <StickyActionBar scroll>
+          <ScanSellShortcutBar shortcuts={pageShortcuts} />
+        </StickyActionBar>
+      ) : null}
     </Stack>
   );
 }

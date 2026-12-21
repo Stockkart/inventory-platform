@@ -6,3 +6,10 @@ export const breakpoints = {
 } as const;
 
 export type BreakpointToken = keyof typeof breakpoints;
+
+export const media = {
+  phone: '(max-width: 767.98px)',
+  belowLaptop: '(max-width: 1023.98px)',
+  touch: '(pointer: coarse)',
+  entryCards: '(max-width: 1023.98px), (pointer: coarse)',
+} as const;

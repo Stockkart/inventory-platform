@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlanTransactionResponse } from '../model/types';
+import { setEntryLayout } from '@inventory-platform/ui-kit';
 import { PastPurchases } from './PastPurchases';
 
 // This jsdom has no Web Storage; the api client reads localStorage on import.
@@ -110,5 +111,38 @@ describe('PastPurchases receipts', () => {
       await screen.findByText('Could not download the receipt. Try again.'),
     ).toBeInTheDocument();
     expect(saveFile).not.toHaveBeenCalled();
+  });
+
+  describe('on the cards layout', () => {
+    const share = vi.fn<() => Promise<void>>();
+    beforeEach(() => {
+      setEntryLayout('cards');
+      Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+      Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
+      downloadReceipt.mockResolvedValue(new Blob(['%PDF']));
+    });
+    afterEach(() => {
+      setEntryLayout(null);
+      share.mockReset();
+      Reflect.deleteProperty(navigator, 'share');
+      Reflect.deleteProperty(navigator, 'canShare');
+    });
+
+    it('shares the receipt instead of saving it', async () => {
+      share.mockResolvedValue();
+      render(<PastPurchases transactions={[purchase()]} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Receipt' }));
+      await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+      expect(saveFile).not.toHaveBeenCalled();
+    });
+
+    it('shows no error when the share sheet is cancelled', async () => {
+      share.mockRejectedValue(Object.assign(new Error('x'), { name: 'AbortError' }));
+      render(<PastPurchases transactions={[purchase()]} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Receipt' }));
+      await waitFor(() => expect(share).toHaveBeenCalled());
+      expect(screen.queryByText('Could not download the receipt. Try again.')).toBeNull();
+      expect(saveFile).not.toHaveBeenCalled();
+    });
   });
 });

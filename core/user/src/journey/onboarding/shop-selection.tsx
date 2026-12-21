@@ -122,7 +122,7 @@ export default function ShopSelectionPage() {
         </Text>
       </Stack>
 
-      <Grid columns={3} gap="md" width="full">
+      <Grid columns={3} collapse gap="md" width="full">
         {options.map(({ key, icon, title, description }) => (
           <Card
             key={key}

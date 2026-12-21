@@ -92,6 +92,11 @@ export const BoxLayoutProps: StoryObj = {
           <Text variant="caption">Grid col 2</Text>
         </Box>
       </Grid>
+      <Grid columns={3} gap="md" width="full" collapse>
+        <Text variant="caption">collapse: one column on a phone</Text>
+        <Text variant="caption">Grid col 2</Text>
+        <Text variant="caption">Grid col 3</Text>
+      </Grid>
     </Stack>
   ),
 };

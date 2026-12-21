@@ -29,6 +29,7 @@ import {
   toIndianMobileDigits,
   cn,
   journeyChrome,
+  media,
 } from '@inventory-platform/ui-kit';
 import { CircleHelp } from 'lucide-react';
 import {
@@ -194,7 +195,7 @@ export default function OnboardingPage() {
   }, [formData.referredByCode]);
 
   useEffect(() => {
-    const mq = window.matchMedia('(max-width: 768px)');
+    const mq = window.matchMedia(media.phone);
     const update = () => setCompactLayout(mq.matches);
     update();
     mq.addEventListener('change', update);

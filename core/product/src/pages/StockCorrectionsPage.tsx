@@ -22,6 +22,7 @@ import {
   CardBody,
   CenteredLoader,
   EmptyState,
+  EntryLayoutSwitch,
   Icon,
   IconButton,
   Inline,
@@ -29,6 +30,7 @@ import {
   PageHeader,
   SearchInput,
   Stack,
+  StickyActionBar,
   Table,
   TableBody,
   TableCell,
@@ -41,6 +43,7 @@ import {
   productChrome,
   cn,
   surfaceChrome,
+  useEntryLayout,
   type BadgeVariant,
 } from '@inventory-platform/ui-kit';
 import { ChevronDown, ChevronUp, Plus, Printer, Trash2 } from 'lucide-react';
@@ -378,6 +381,7 @@ function impactClass(kind: string): string {
 }
 
 export function StockCorrectionsPage() {
+  const entryCards = useEntryLayout() === 'cards';
   const { user, shop } = useAuthStore();
   const canApproveCorrections = useShopAccessStore((s) => {
     const access = user?.shopId ? s.byShopId[user.shopId] : undefined;
@@ -868,9 +872,25 @@ export function StockCorrectionsPage() {
     onClose: () => setActiveTab('workbench'),
   });
 
+  const sendButton = (
+    <Button
+      type="button"
+      fullWidth={entryCards}
+      loading={submitting}
+      disabled={submitting || correctionRows.length === 0}
+      data-guide={STOCK_CORRECTIONS_MARKS.send}
+      onClick={submitCorrection}
+    >
+      {submitting ? 'Submitting...' : 'Send to pending'}
+    </Button>
+  );
+
   return (
     <Stack gap="md" maxWidth="xl" mx="auto">
-      <PageHeader description="Add lots to a count list, print it for a physical count, enter counted qty from the paper, then send to pending for approval." />
+      <PageHeader
+        actions={<EntryLayoutSwitch />}
+        description="Add lots to a count list, print it for a physical count, enter counted qty from the paper, then send to pending for approval."
+      />
 
       {error ? <Alert variant="danger">{error}</Alert> : null}
       {success ? <Alert variant="success">{success}</Alert> : null}
@@ -1000,7 +1020,7 @@ export function StockCorrectionsPage() {
                         </Button>
                       </Inline>
                       <Box overflow="auto">
-                        <Table className={productChrome.correctionDraftTable}>
+                        <Table cards="entry" className={productChrome.correctionDraftTable}>
                           <TableHead>
                             <TableRow>
                               <TableHeaderCell>Product</TableHeaderCell>
@@ -1024,22 +1044,37 @@ export function StockCorrectionsPage() {
                               const invoiceId = item.vendorPurchaseInvoiceId?.trim() ?? '';
                               return (
                                 <TableRow key={inventoryId ?? item.lotId}>
-                                  <TableCell>
+                                  <TableCell label="Product">
                                     <Text weight="semibold">{item.name ?? 'Product'}</Text>
                                   </TableCell>
-                                  <TableCell className={productChrome.correctionMetaCell}>
+                                  <TableCell
+                                    label="Batch"
+                                    className={productChrome.correctionMetaCell}
+                                  >
                                     {lotBatchNo(item) ?? '—'}
                                   </TableCell>
-                                  <TableCell className={productChrome.correctionMetaCell}>
+                                  <TableCell
+                                    label="Invoice"
+                                    className={productChrome.correctionMetaCell}
+                                  >
                                     {invoiceMetaById[invoiceId]?.invoiceNo ?? '—'}
                                   </TableCell>
-                                  <TableCell className={productChrome.correctionMetaCell}>
+                                  <TableCell
+                                    label="Created"
+                                    className={productChrome.correctionMetaCell}
+                                  >
                                     {lotCreatedLabel(item) ?? '—'}
                                   </TableCell>
-                                  <TableCell className={surfaceChrome.historyNumCell}>
+                                  <TableCell
+                                    label="Received"
+                                    className={surfaceChrome.historyNumCell}
+                                  >
                                     {item.receivedCount ?? '—'}
                                   </TableCell>
-                                  <TableCell className={surfaceChrome.historyNumCell}>
+                                  <TableCell
+                                    label="Current"
+                                    className={surfaceChrome.historyNumCell}
+                                  >
                                     {item.currentCount ?? '—'}
                                   </TableCell>
                                   <TableCell>
@@ -1070,7 +1105,7 @@ export function StockCorrectionsPage() {
                 ) : null}
                 {workbenchSource === 'invoice' ? (
                   <Box overflow="auto">
-                    <Table>
+                    <Table cards="entry">
                       <TableHead>
                         <TableRow>
                           <TableHeaderCell className={surfaceChrome.historyActionCell}>
@@ -1111,11 +1146,11 @@ export function StockCorrectionsPage() {
                                       {open ? 'Hide' : 'Lines'}
                                     </Button>
                                   </TableCell>
-                                  <TableCell>{inv.invoiceNo}</TableCell>
-                                  <TableCell>{vendorName(inv)}</TableCell>
-                                  <TableCell>{dt(inv.invoiceDate)}</TableCell>
-                                  <TableCell>{inv.lineCount}</TableCell>
-                                  <TableCell>{money(inv.invoiceTotal)}</TableCell>
+                                  <TableCell label="Invoice">{inv.invoiceNo}</TableCell>
+                                  <TableCell label="Vendor">{vendorName(inv)}</TableCell>
+                                  <TableCell label="Date">{dt(inv.invoiceDate)}</TableCell>
+                                  <TableCell label="Lines">{inv.lineCount}</TableCell>
+                                  <TableCell label="Total">{money(inv.invoiceTotal)}</TableCell>
                                   <TableCell>
                                     <Button
                                       type="button"
@@ -1291,7 +1326,7 @@ export function StockCorrectionsPage() {
                           ) : null}
                         </Inline>
                         <Box overflow="auto">
-                          <Table className={productChrome.correctionDraftTable}>
+                          <Table cards="entry" className={productChrome.correctionDraftTable}>
                             <TableHead>
                               <TableRow>
                                 <TableHeaderCell>Invoice</TableHeaderCell>
@@ -1330,27 +1365,42 @@ export function StockCorrectionsPage() {
                             <TableBody>
                               {group.rows.map((row) => (
                                 <TableRow key={row.inventoryId}>
-                                  <TableCell className={productChrome.correctionMetaCell}>
+                                  <TableCell
+                                    label="Invoice"
+                                    className={productChrome.correctionMetaCell}
+                                  >
                                     {row.invoiceNo ?? '—'}
                                   </TableCell>
-                                  <TableCell className={productChrome.correctionMetaCell}>
+                                  <TableCell
+                                    label="Created"
+                                    className={productChrome.correctionMetaCell}
+                                  >
                                     {row.createdAt ? formatShortDate(row.createdAt) : '—'}
                                   </TableCell>
                                   {showBatchColumn ? (
-                                    <TableCell className={productChrome.correctionMetaCell}>
+                                    <TableCell
+                                      label="Batch"
+                                      className={productChrome.correctionMetaCell}
+                                    >
                                       {row.batchNo ?? '—'}
                                     </TableCell>
                                   ) : null}
-                                  <TableCell className={surfaceChrome.historyNumCell}>
+                                  <TableCell
+                                    label="Received"
+                                    className={surfaceChrome.historyNumCell}
+                                  >
                                     {row.receivedQty != null &&
                                     Number.isFinite(Number(row.receivedQty))
                                       ? row.receivedQty
                                       : '—'}
                                   </TableCell>
-                                  <TableCell className={surfaceChrome.historyNumCell}>
+                                  <TableCell
+                                    label="Current"
+                                    className={surfaceChrome.historyNumCell}
+                                  >
                                     {row.currentCount ?? '—'}
                                   </TableCell>
-                                  <TableCell>
+                                  <TableCell label="Counted qty">
                                     <Input
                                       className={productChrome.correctionQtyInput}
                                       value={row.requestedCount}
@@ -1363,7 +1413,10 @@ export function StockCorrectionsPage() {
                                       placeholder="counted"
                                     />
                                   </TableCell>
-                                  <TableCell className={surfaceChrome.historyNumCell}>
+                                  <TableCell
+                                    label="Change"
+                                    className={surfaceChrome.historyNumCell}
+                                  >
                                     <Text
                                       as="span"
                                       weight="semibold"
@@ -1372,7 +1425,10 @@ export function StockCorrectionsPage() {
                                       {row.qtyDeltaDisplay}
                                     </Text>
                                   </TableCell>
-                                  <TableCell className={surfaceChrome.historyImpactCell}>
+                                  <TableCell
+                                    label="Impact"
+                                    className={surfaceChrome.historyImpactCell}
+                                  >
                                     <Text
                                       as="span"
                                       weight="semibold"
@@ -1381,10 +1437,13 @@ export function StockCorrectionsPage() {
                                       {row.impact.text}
                                     </Text>
                                   </TableCell>
-                                  <TableCell className={surfaceChrome.historyNumCell}>
+                                  <TableCell label="Cost" className={surfaceChrome.historyNumCell}>
                                     {money(row.costPrice)}
                                   </TableCell>
-                                  <TableCell className={surfaceChrome.historyNumCell}>
+                                  <TableCell
+                                    label="Selling"
+                                    className={surfaceChrome.historyNumCell}
+                                  >
                                     {money(row.sellingPrice)}
                                   </TableCell>
                                   <TableCell>
@@ -1403,17 +1462,11 @@ export function StockCorrectionsPage() {
                         </Box>
                       </Box>
                     ))}
-                    <Inline>
-                      <Button
-                        type="button"
-                        loading={submitting}
-                        disabled={submitting || correctionRows.length === 0}
-                        data-guide={STOCK_CORRECTIONS_MARKS.send}
-                        onClick={submitCorrection}
-                      >
-                        {submitting ? 'Submitting...' : 'Send to pending'}
-                      </Button>
-                    </Inline>
+                    {entryCards ? (
+                      <StickyActionBar>{sendButton}</StickyActionBar>
+                    ) : (
+                      <Inline>{sendButton}</Inline>
+                    )}
                   </Stack>
                 )}
               </Stack>
@@ -1470,7 +1523,7 @@ export function StockCorrectionsPage() {
                   <EmptyState title="No pending corrections." />
                 ) : (
                   <Box overflow="auto">
-                    <Table className={productChrome.correctionPendingTable}>
+                    <Table cards="entry" className={productChrome.correctionPendingTable}>
                       <TableHead>
                         <TableRow>
                           <TableHeaderCell>Product</TableHeaderCell>
@@ -1498,21 +1551,24 @@ export function StockCorrectionsPage() {
                             [row.invoiceNo, row.vendor].filter(Boolean).join(' · ') || '—';
                           return (
                             <TableRow key={`${row.correctionId}:${row.line.lineId}`}>
-                              <TableCell>
+                              <TableCell label="Product">
                                 <Text weight="semibold">
                                   {row.line.productName ?? row.line.inventoryId}
                                 </Text>
                               </TableCell>
-                              <TableCell className={productChrome.correctionMetaCell}>
+                              <TableCell
+                                label="Invoice"
+                                className={productChrome.correctionMetaCell}
+                              >
                                 {invoiceLabel}
                               </TableCell>
-                              <TableCell className={surfaceChrome.historyNumCell}>
+                              <TableCell label="Prev" className={surfaceChrome.historyNumCell}>
                                 {row.line.previousCurrentCount ?? '—'}
                               </TableCell>
-                              <TableCell className={surfaceChrome.historyNumCell}>
+                              <TableCell label="Requested" className={surfaceChrome.historyNumCell}>
                                 {row.line.requestedCurrentCount}
                               </TableCell>
-                              <TableCell className={surfaceChrome.historyNumCell}>
+                              <TableCell label="Change" className={surfaceChrome.historyNumCell}>
                                 <Text
                                   as="span"
                                   weight="semibold"
@@ -1521,7 +1577,10 @@ export function StockCorrectionsPage() {
                                   {changeDisplay}
                                 </Text>
                               </TableCell>
-                              <TableCell className={productChrome.correctionMetaCell}>
+                              <TableCell
+                                label="Submitted"
+                                className={productChrome.correctionMetaCell}
+                              >
                                 {dt(row.submittedAt)}
                               </TableCell>
                               {canApproveCorrections ? (
@@ -1609,7 +1668,7 @@ export function StockCorrectionsPage() {
               ) : history.length === 0 ? (
                 <EmptyState title="No correction history yet." />
               ) : (
-                <Table className={surfaceChrome.historyTable}>
+                <Table cards="entry" className={surfaceChrome.historyTable}>
                   <TableHead>
                     <TableRow>
                       <TableHeaderCell className={surfaceChrome.historyActionCell}>
@@ -1655,22 +1714,25 @@ export function StockCorrectionsPage() {
                                 {open ? 'Hide' : 'Details'}
                               </Button>
                             </TableCell>
-                            <TableCell>
+                            <TableCell label="Source">
                               <Text weight="semibold">{correctionSourceTitle(c)}</Text>
                             </TableCell>
-                            <TableCell>{correctionVendorLabel(c)}</TableCell>
-                            <TableCell>
+                            <TableCell label="Vendor">{correctionVendorLabel(c)}</TableCell>
+                            <TableCell label="Status">
                               <Badge variant={correctionStatusVariant(c.status)}>
                                 {formatStatusLabel(c.status)}
                               </Badge>
                             </TableCell>
-                            <TableCell className={surfaceChrome.historyNumCell}>
+                            <TableCell label="Lines" className={surfaceChrome.historyNumCell}>
                               {c.lines.length}
                             </TableCell>
-                            <TableCell className={surfaceChrome.historyNumCell}>
+                            <TableCell label="Approved" className={surfaceChrome.historyNumCell}>
                               {approvedCount}
                             </TableCell>
-                            <TableCell className={surfaceChrome.historyImpactCell}>
+                            <TableCell
+                              label="Net impact"
+                              className={surfaceChrome.historyImpactCell}
+                            >
                               {approvedCount === 0 ? (
                                 '—'
                               ) : netTotal == null ? (
@@ -1705,7 +1767,7 @@ export function StockCorrectionsPage() {
                                 </Inline>
                               )}
                             </TableCell>
-                            <TableCell className={surfaceChrome.historyDateCell}>
+                            <TableCell label="Created" className={surfaceChrome.historyDateCell}>
                               {dt(c.createdAt)}
                             </TableCell>
                           </TableRow>

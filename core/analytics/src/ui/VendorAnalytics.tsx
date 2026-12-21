@@ -171,7 +171,7 @@ export function VendorAnalytics() {
 
       {vendorData && !isLoading ? (
         <>
-          <Grid columns={4} gap="md">
+          <Grid columns={4} collapse gap="md">
             <AnalyticsMetricCard
               label="Total Vendors"
               value={String(vendorData.totalVendors)}
@@ -413,7 +413,7 @@ export function VendorAnalytics() {
                 <Text variant="heading4" weight="semibold">
                   Key Insights
                 </Text>
-                <Grid columns={3} gap="md">
+                <Grid columns={3} collapse gap="md">
                   <Stack gap="xs" bg="muted" padding="md" rounded="sm">
                     <Text variant="caption" color="secondary">
                       Top Vendor Revenue %
