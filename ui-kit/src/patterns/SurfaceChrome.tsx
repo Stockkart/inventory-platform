@@ -8,6 +8,7 @@ export const surfaceChrome = {
   growMin12: styles.growMin12,
   searchFilterBar: styles.searchFilterBar,
   searchFilterGrow: styles.searchFilterGrow,
+  searchFilterSwitchRow: styles.searchFilterSwitchRow,
   searchFilterDivider: styles.searchFilterDivider,
   searchFilterSegments: styles.searchFilterSegments,
   searchFilterMode: styles.searchFilterMode,
