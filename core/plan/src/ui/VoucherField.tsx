@@ -65,7 +65,7 @@ export function VoucherField({
         htmlFor="plan-voucher-code"
         error={error ?? quoteError ?? undefined}
       >
-        <Inline gap="sm" align="center">
+        <Inline gap="sm" align="center" flexWrap>
           <Input
             id="plan-voucher-code"
             value={input}
@@ -93,7 +93,7 @@ export function VoucherField({
       </FormField>
       {applied.length > 0 ? (
         <Stack gap="xs">
-          <Inline gap="sm">
+          <Inline gap="sm" flexWrap>
             {applied.map((code) => (
               <Tag
                 key={code}
