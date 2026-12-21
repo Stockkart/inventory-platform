@@ -87,7 +87,7 @@
   white-space: nowrap;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767.98px) {
   .searchFilterBar {
     padding: 0.5rem;
   }
@@ -1145,7 +1145,7 @@
   gap: 0.65rem 1rem;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 767.98px) {
   .reminderListGrid {
     grid-template-columns: 1fr;
   }
@@ -1352,7 +1352,7 @@
   width: 100%;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 767.98px) {
   .stockAlertModalMeta {
     grid-template-columns: 1fr;
   }
@@ -1477,7 +1477,7 @@
   white-space: nowrap;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 767.98px) {
   .accessModuleHeadShort {
     font-size: 0.68rem;
     white-space: normal;
@@ -2359,7 +2359,7 @@
   resize: vertical;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767.98px) {
   .reminderDateGrid {
     grid-template-columns: 1fr;
   }
@@ -2569,7 +2569,7 @@
   word-break: break-word;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 767.98px) {
   .profileDlRow {
     grid-template-columns: 1fr;
     gap: 0.15rem;
@@ -3297,7 +3297,7 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767.98px) {
   .profileFieldGrid {
     grid-template-columns: 1fr;
   }
@@ -3306,7 +3306,9 @@
     flex-direction: column;
     align-items: stretch;
   }
+}
 
+@media (max-width: 640px) {
   .invoiceTemplateRow {
     grid-template-columns: 1fr;
   }
@@ -3911,4 +3913,18 @@
 
 .planResultHeroWithBadge {
   padding-top: 3.25rem;
+}
+
+@media (pointer: coarse) {
+  .reminderSegmentBtn {
+    min-height: 44px;
+  }
+
+  .accessFieldChip {
+    min-height: 44px !important;
+  }
+
+  .accessFieldGroupAction {
+    min-height: 44px !important;
+  }
 }
