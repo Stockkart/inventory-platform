@@ -115,7 +115,7 @@ export function ReferralsPage() {
                 onRetry={() => void summaryQuery.refetch()}
               />
             ) : summary?.referralCode ? (
-              <Inline gap="md" align="center" flexWrap>
+              <Inline gap="md" align="center" flexWrap="phone">
                 <Text variant="title" weight="bold">
                   {summary.referralCode}
                 </Text>
@@ -134,7 +134,7 @@ export function ReferralsPage() {
             ) : (
               <Text color="secondary">Your code is being generated. Check back shortly.</Text>
             )}
-            <Inline gap="lg" flexWrap data-guide={REFERRALS_MARKS.figures}>
+            <Inline gap="lg" flexWrap="phone" data-guide={REFERRALS_MARKS.figures}>
               {summary ? (
                 <>
                   <Figure label="Shops referred" value={String(summary.resolvedReferrals)} />
@@ -219,7 +219,7 @@ export function ReferralsPage() {
                 onRetry={() => void walletQuery.refetch()}
               />
             ) : wallet ? (
-              <Inline gap="lg" flexWrap>
+              <Inline gap="lg" flexWrap="phone">
                 <Figure label="Available" value={formatRupees(wallet.availableBalance)} />
                 <Figure label="Held for checkout" value={formatRupees(wallet.reservedBalance)} />
                 {wallet.outstandingClawback > 0 ? (
