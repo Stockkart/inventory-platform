@@ -13,7 +13,7 @@ import {
   Text,
   productChrome,
 } from '@inventory-platform/ui-kit';
-import { HOLD_LABEL, STATUS_LABEL, balanceText, rupees } from '../lib/tableOrderView';
+import { HOLD_LABEL, STATUS_LABEL, balanceText, orderTime, rupees } from '../lib/tableOrderView';
 import type { TableOrder } from '../types/tableOrders';
 
 export type TableOrderAction =
@@ -73,7 +73,10 @@ export function TableOrderCard({
             <Text as="h3" weight="semibold">
               #{order.orderNo} · {order.customerName}
             </Text>
-            <Text variant="caption">{order.customerPhone}</Text>
+            <Text variant="caption">
+              {order.customerPhone}
+              {order.createdAt ? ` · Ordered ${orderTime(order.createdAt)}` : ''}
+            </Text>
           </Stack>
         </Inline>
         <Badge variant={badgeVariant(order.status)}>{STATUS_LABEL[order.status]}</Badge>

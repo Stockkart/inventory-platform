@@ -41,3 +41,13 @@ export function groupByTable(orders: TableOrder[]): { tableName: string; orders:
 export function waitingCount(orders: TableOrder[]): number {
   return orders.filter((o) => o.status !== 'REJECTED' && o.status !== 'SENT').length;
 }
+
+/** Order time as the cafe sees it (IST clock), e.g. "7:21 pm"; empty when the server sent none. */
+export function orderTime(iso: string): string {
+  if (!iso) return '';
+  return new Date(iso).toLocaleTimeString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
