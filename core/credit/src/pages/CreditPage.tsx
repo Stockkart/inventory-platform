@@ -27,12 +27,6 @@ import { CreditPartyActions } from '../ui/CreditPartyActions';
 
 const BALANCE_EPS = 0.0001;
 
-const creditGridStyle = {
-  gridTemplateColumns: 'minmax(0, 20rem) 1fr',
-  gap: '1rem',
-  alignItems: 'start',
-} as const;
-
 export function CreditPage() {
   const { error: notifyError, success: notifySuccess } = useNotify;
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -112,7 +106,7 @@ export function CreditPage() {
           </CardBody>
         </Card>
       ) : (
-        <Box display="grid" style={creditGridStyle}>
+        <Box display="grid" className={surfaceChrome.creditLayout}>
           <Card data-guide={CREDIT_MARKS.parties}>
             <CardBody className={surfaceChrome.creditSidebarBody}>
               <CreditPartiesSidebar
