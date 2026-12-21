@@ -43,6 +43,8 @@ export interface TableOrder {
   purchaseId: string | null;
   /** SENT but the bill write did not finish: the cashier retries the KOT or rejects. */
   kotPending: boolean;
+  /** Paid, but the stock went first: refund what was paid. */
+  soldOut: boolean;
 }
 
 export interface TableGroup {

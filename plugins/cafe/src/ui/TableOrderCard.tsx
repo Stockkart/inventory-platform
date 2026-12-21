@@ -1,4 +1,4 @@
-import { Badge, Box, Button, Inline, Stack, Text } from '@inventory-platform/ui-kit';
+import { Alert, Badge, Box, Button, Inline, Stack, Text } from '@inventory-platform/ui-kit';
 import { HOLD_LABEL, STATUS_LABEL, balanceText, rupees } from '../lib/tableOrderView';
 import type { TableOrder } from '../types/tableOrders';
 
@@ -120,6 +120,11 @@ export function TableOrderCard({
             </Button>
           ) : null}
         </Inline>
+        {order.soldOut && order.status !== 'REJECTED' ? (
+          <Alert variant="warning">
+            Sold out after payment. Refund {rupees(order.paid)} or reject the order.
+          </Alert>
+        ) : null}
         {order.kotPending ? (
           <Text variant="caption">
             The kitchen ticket did not finish. Retry the KOT, or reject the order.

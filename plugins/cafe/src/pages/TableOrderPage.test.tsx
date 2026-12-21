@@ -56,6 +56,7 @@ const order = (over: Partial<GuestOrder> = {}): GuestOrder => ({
   paid: 0,
   balance: 240,
   payAmount: 240,
+  soldOut: false,
   createdAt: '',
   groupSecret: 'secret-1',
   ...over,

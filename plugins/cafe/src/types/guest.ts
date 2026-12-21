@@ -53,6 +53,8 @@ export interface GuestOrder {
   balance: number;
   /** What the guest pays for this order, as the server words it. */
   payAmount: number;
+  /** You paid but an item sold out first; the cashier refunds. */
+  soldOut: boolean;
   createdAt: string;
   /** Only on the order that opened the session; keep it, it is how this phone finds its orders. */
   groupSecret: string | null;

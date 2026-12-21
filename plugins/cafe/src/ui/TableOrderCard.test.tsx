@@ -27,6 +27,7 @@ const order = (over: Partial<TableOrder> = {}): TableOrder => ({
   paidClaimedAt: null,
   purchaseId: null,
   kotPending: false,
+  soldOut: false,
   ...over,
 });
 
@@ -46,6 +47,17 @@ describe('TableOrderCard', () => {
     render(<TableOrderCard order={order()} busy={false} onAction={vi.fn()} />);
     expect(screen.getByText('₹99.00')).toBeTruthy();
     expect(screen.queryByText('₹100.00')).toBeNull();
+  });
+
+  it('tells the cashier to refund a paid order whose item sold out', () => {
+    render(
+      <TableOrderCard
+        order={order({ status: 'CUSTOMER_SAYS_PAID', soldOut: true, paid: 120 })}
+        busy={false}
+        onAction={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/Sold out after payment/)).toBeTruthy();
   });
 
   it('offers Retry KOT and Reject on a sent order whose bill write did not finish', () => {

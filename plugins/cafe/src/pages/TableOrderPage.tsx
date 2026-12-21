@@ -285,6 +285,11 @@ function OrderCard({ order, menu, claiming, claimFailed, onPaid }: OrderCardProp
         ))}
         <Text>Total {rupees(order.amount)}</Text>
         {order.paid > 0 ? <Text variant="caption">Paid {rupees(order.paid)}</Text> : null}
+        {order.soldOut && order.status !== 'REJECTED' ? (
+          <Alert variant="warning">
+            An item sold out after you paid. The cashier will refund {rupees(order.paid)}.
+          </Alert>
+        ) : null}
         {owes ? <Text weight="semibold">Pay {rupees(order.payAmount)} for this order</Text> : null}
         {order.status !== 'REJECTED' && !owes && order.balance < 0 ? (
           <Text weight="semibold">Return {rupees(-order.balance)}</Text>

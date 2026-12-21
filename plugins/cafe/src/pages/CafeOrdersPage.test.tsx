@@ -36,6 +36,7 @@ const order: TableOrder = {
   paidClaimedAt: null,
   purchaseId: null,
   kotPending: false,
+  soldOut: false,
 };
 
 const group = (over: Partial<TableGroup> = {}): TableGroup => ({
