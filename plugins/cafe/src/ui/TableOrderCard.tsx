@@ -1,5 +1,19 @@
-import { Badge, Box, Button, Inline, Stack, Text } from '@inventory-platform/ui-kit';
-import { HOLD_LABEL, STATUS_LABEL, balanceText, rupees } from '../lib/tableOrderView';
+import { useState } from 'react';
+import { MoreHorizontal } from 'lucide-react';
+import {
+  Alert,
+  Avatar,
+  Badge,
+  Box,
+  Button,
+  DropdownMenu,
+  Icon,
+  Inline,
+  Stack,
+  Text,
+  productChrome,
+} from '@inventory-platform/ui-kit';
+import { HOLD_LABEL, STATUS_LABEL, balanceText, orderTime, rupees } from '../lib/tableOrderView';
 import type { TableOrder } from '../types/tableOrders';
 
 export type TableOrderAction =
@@ -10,11 +24,14 @@ export type TableOrderAction =
   | 'move'
   | 'merge'
   | 'close'
-  | 'kot';
+  | 'kot'
+  | 'print';
 
 interface TableOrderCardProps {
   order: TableOrder;
   busy: boolean;
+  /** A KOT went through but its ticket never reached paper (this session only). */
+  printPending?: boolean;
   onAction: (action: TableOrderAction, order: TableOrder) => void;
 }
 
@@ -25,21 +42,47 @@ function badgeVariant(status: TableOrder['status']) {
   return 'warning';
 }
 
-export function TableOrderCard({ order, busy, onAction }: TableOrderCardProps) {
-  const open = order.status !== 'REJECTED' && order.status !== 'SENT';
+/** One guest order as a ticket: who, what, the money line, then the cashier's actions. */
+export function TableOrderCard({
+  order,
+  busy,
+  printPending = false,
+  onAction,
+}: TableOrderCardProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  // A SENT order whose bill write failed is still the cashier's: retry the KOT or reject it.
+  const open = order.status !== 'REJECTED' && (order.status !== 'SENT' || order.kotPending);
   const act = (action: TableOrderAction) => () => onAction(action, order);
+  const more = [
+    { id: 'move', label: 'Move to another session', onSelect: act('move'), disabled: busy },
+    { id: 'merge', label: 'Merge session', onSelect: act('merge'), disabled: busy },
+    { id: 'reject', label: 'Reject', onSelect: act('reject'), disabled: busy },
+    { id: 'close', label: 'Close session', onSelect: act('close'), disabled: busy },
+  ];
 
   return (
-    <Box as="article" aria-label={`Order ${order.orderNo} for ${order.tableName}`}>
-      <Stack gap="sm">
-        <Inline gap="sm" justify="between" flexWrap>
-          <Text as="h3" variant="heading4">
-            #{order.orderNo} · {order.customerName}
-          </Text>
-          <Badge variant={badgeVariant(order.status)}>{STATUS_LABEL[order.status]}</Badge>
+    <Box
+      as="article"
+      className={productChrome.cafeOrderTicket}
+      aria-label={`Order ${order.orderNo} for ${order.tableName}`}
+    >
+      <Inline gap="sm" justify="between" align="start">
+        <Inline gap="sm">
+          <Avatar name={order.customerName} size="md" />
+          <Stack gap="none">
+            <Text as="h3" weight="semibold">
+              #{order.orderNo} · {order.customerName}
+            </Text>
+            <Text variant="caption">
+              {order.customerPhone}
+              {order.createdAt ? ` · Ordered ${orderTime(order.createdAt)}` : ''}
+            </Text>
+          </Stack>
         </Inline>
-        <Inline gap="sm" flexWrap>
-          <Text variant="caption">{order.customerPhone}</Text>
+        <Badge variant={badgeVariant(order.status)}>{STATUS_LABEL[order.status]}</Badge>
+      </Inline>
+      {order.existingCustomerId || open ? (
+        <Inline gap="xs" flexWrap>
           {order.existingCustomerId ? (
             <Badge variant="info">
               Existing customer
@@ -48,66 +91,96 @@ export function TableOrderCard({ order, busy, onAction }: TableOrderCardProps) {
           ) : null}
           {open ? <Badge>{HOLD_LABEL[order.holdState]}</Badge> : null}
         </Inline>
+      ) : null}
 
-        <Stack gap="xs" as="ul" aria-label="Items">
-          {order.lines.map((line, index) => (
-            <Inline as="li" key={`${line.sellableRef}-${index}`} gap="sm" justify="between">
-              <Text>
-                {line.quantity} × {line.name}
-                {line.note ? ` (${line.note})` : ''}
-              </Text>
-              <Text>{rupees(line.unitPrice * line.quantity)}</Text>
-            </Inline>
-          ))}
-        </Stack>
+      <Box as="ul" aria-label="Items" className={productChrome.cafeOrderLines}>
+        {order.lines.map((line, index) => (
+          <Inline as="li" key={`${line.sellableRef}-${index}`} gap="sm" justify="between">
+            <Text>
+              <Text as="span" weight="semibold">
+                {line.quantity} ×
+              </Text>{' '}
+              {line.name}
+              {line.note ? ` (${line.note})` : ''}
+            </Text>
+            <Text>{rupees(line.lineTotal)}</Text>
+          </Inline>
+        ))}
+      </Box>
 
-        <Inline gap="md" flexWrap>
-          <Text>Total {rupees(order.amount)}</Text>
-          <Text>Paid {rupees(order.paid)}</Text>
-          <Text weight="semibold">{balanceText(order)}</Text>
+      <Box className={productChrome.cafeOrderTotals}>
+        <Inline gap="md">
+          <Text variant="caption">Total {rupees(order.amount)}</Text>
+          <Text variant="caption">Paid {rupees(order.paid)}</Text>
         </Inline>
-        {order.rejectReason ? <Text variant="caption">Reason: {order.rejectReason}</Text> : null}
+        <Text weight="bold">{balanceText(order)}</Text>
+      </Box>
+      {order.rejectReason ? <Text variant="caption">Reason: {order.rejectReason}</Text> : null}
 
-        <Inline gap="xs" flexWrap>
-          {open ? (
-            <>
-              <Button size="sm" disabled={busy || order.status !== 'READY'} onClick={act('kot')}>
-                Print KOT
-              </Button>
-              <Button size="sm" variant="outline" disabled={busy} onClick={act('pay')}>
-                Add payment
-              </Button>
-              <Button size="sm" variant="outline" disabled={busy} onClick={act('edit')}>
-                Edit
-              </Button>
-              <Button size="sm" variant="outline" disabled={busy} onClick={act('move')}>
-                Move
-              </Button>
-              <Button size="sm" variant="outline" disabled={busy} onClick={act('merge')}>
-                Merge session
-              </Button>
-              <Button size="sm" variant="outline" disabled={busy} onClick={act('reject')}>
-                Reject
-              </Button>
-            </>
-          ) : null}
-          {order.paid > 0 ? (
-            <Button size="sm" variant="outline" disabled={busy} onClick={act('refund')}>
-              Hand back money
+      {order.soldOut && order.status !== 'REJECTED' ? (
+        <Alert variant="warning">
+          Sold out after payment. Refund {rupees(order.paid)} or reject the order.
+        </Alert>
+      ) : null}
+      {order.kotPending ? (
+        <Text variant="caption">
+          The kitchen ticket did not finish. Retry the KOT, or reject the order.
+        </Text>
+      ) : null}
+      {order.status === 'AWAITING_PAYMENT' || order.status === 'CUSTOMER_SAYS_PAID' ? (
+        <Text variant="caption">
+          Pay first: confirm the payment, then the kitchen ticket can be printed.
+        </Text>
+      ) : null}
+
+      <Inline gap="xs" flexWrap>
+        {open ? (
+          <>
+            <Button
+              size="sm"
+              disabled={busy || !(order.status === 'READY' || order.kotPending)}
+              onClick={act('kot')}
+            >
+              {order.kotPending ? 'Retry KOT' : 'Print KOT'}
             </Button>
-          ) : null}
-          {open ? (
-            <Button size="sm" variant="outline" disabled={busy} onClick={act('close')}>
-              Close session
+            <Button size="sm" variant="outline" disabled={busy} onClick={act('pay')}>
+              Add payment
             </Button>
-          ) : null}
-        </Inline>
-        {order.status === 'AWAITING_PAYMENT' || order.status === 'CUSTOMER_SAYS_PAID' ? (
-          <Text variant="caption">
-            Pay first: confirm the payment, then the kitchen ticket can be printed.
-          </Text>
+            <Button size="sm" variant="outline" disabled={busy} onClick={act('edit')}>
+              Edit
+            </Button>
+          </>
         ) : null}
-      </Stack>
+        {printPending ? (
+          <Button size="sm" disabled={busy} onClick={act('print')}>
+            Print ticket again
+          </Button>
+        ) : null}
+        {order.paid > 0 ? (
+          <Button size="sm" variant="outline" disabled={busy} onClick={act('refund')}>
+            Hand back money
+          </Button>
+        ) : null}
+        {open ? (
+          <DropdownMenu
+            open={menuOpen}
+            onOpenChange={setMenuOpen}
+            items={more}
+            trigger={
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label="More actions"
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                leftIcon={<Icon icon={MoreHorizontal} size="sm" aria-hidden />}
+              >
+                More
+              </Button>
+            }
+          />
+        ) : null}
+      </Inline>
     </Box>
   );
 }

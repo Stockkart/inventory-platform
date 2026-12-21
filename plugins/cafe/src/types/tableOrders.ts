@@ -14,6 +14,8 @@ export interface TableOrderLine {
   name: string;
   quantity: number;
   unitPrice: number;
+  /** The server's line total; the card never multiplies. */
+  lineTotal: number;
   note: string | null;
 }
 
@@ -39,6 +41,10 @@ export interface TableOrder {
   createdAt: string;
   paidClaimedAt: string | null;
   purchaseId: string | null;
+  /** SENT but the bill write did not finish: the cashier retries the KOT or rejects. */
+  kotPending: boolean;
+  /** Paid, but the stock went first: refund what was paid. */
+  soldOut: boolean;
 }
 
 export interface TableGroup {
@@ -48,6 +54,10 @@ export interface TableGroup {
   customerName: string;
   customerPhone: string;
   purchaseId: string | null;
+  /** Paid up front on orders the bill does not carry yet. */
+  prepaidAmount: number | null;
+  /** What is still due on the group's bill; null until the group has a bill. */
+  balanceDue: number | null;
 }
 
 export type PaymentMode = 'CASH' | 'UPI' | 'BANK' | 'CARD';

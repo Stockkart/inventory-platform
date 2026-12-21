@@ -47,6 +47,7 @@
     "@inventory-platform/session": "workspace:*",
     "@inventory-platform/ui-kit": "workspace:*",
     "@inventory-platform/contracts": "workspace:*",
+    "axios": "^1.7.9",
     "qrcode.react": "^3.1.0"
   },
   "peerDependencies": {

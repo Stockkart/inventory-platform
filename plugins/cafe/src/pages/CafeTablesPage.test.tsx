@@ -25,6 +25,7 @@ const table = (id: string, name: string): CafeTable => ({
   active: true,
   sortOrder: 0,
   qrToken: `tok-${id}`,
+  orderUrl: `https://app.example.in/t/tok-${id}`,
   createdAt: '',
   updatedAt: '',
 });

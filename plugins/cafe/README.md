@@ -110,7 +110,7 @@ confidence.
 
 `pages/CafeTablesPage.tsx` (route `cafe-tables`, nav "Tables & QR", plan feature `CAFE_QR_ORDERING`) manages the shop's
 tables and the QR ordering settings: on or off, pay first or pay last, and whether the guest's phone shows the shop UPI
-id or scanner. Each table has a secret `qrToken`; the printed QR opens `<app origin>/t/<qrToken>` (`lib/tableQrUrl.ts`).
+id or scanner. Each table has a secret `qrToken`; the printed QR encodes the table's `orderUrl`, built by the server.
 "New QR code" replaces the token, so the old printed code stops working. `lib/printTableQrs.tsx` prints one code or the
 whole sheet, with the stockkart.co.in credit line. Tokens, names and rules come from the API; nothing is computed here.
 
@@ -121,6 +121,15 @@ table: items, total, paid, and "Collect ₹X" or "Return ₹X" straight from the
 quantities, move, merge session, reject, hand back money, close session, and **Print KOT**, which calls the order's kot endpoint and
 prints each returned ticket through `lib/printKot.ts` (the same path as Sell). Nothing reaches the kitchen without that press. A
 switch turns on a beep when the waiting count rises (browsers allow sound only after a click).
+
+### Guest ordering page (public)
+
+`pages/TableOrderPage.tsx` is what a table QR opens: `/t/:qrToken`, no login, registered with the public routes
+(`plugins/registry/src/public-routes.ts`) and kept out of `cafeRoutes` so it never gets dashboard nav. It calls the public API with its
+own axios client (`api/cafe-guest.api.ts`), never `apiClient`, which would send a bearer token and bounce a 401 to login. The phone
+remembers the guest's name and phone, and the session secret per table (`lib/guestStorage.ts`); a 410 means the cashier closed the
+session, so the secret is dropped. Each order attempt carries one Idempotency-Key until it succeeds. Prices and every total come from
+the API; the cart shows quantities only, and the total appears once the order is placed.
 
 ## Does not own
 

@@ -399,4 +399,17 @@ export const productChrome = {
   printOptionRadio: styles.printOptionRadio,
   /** The GST list check line under an HSN box; never widens its cell or field. */
   hsnCheckHint: styles.hsnCheckHint,
+  /** Cafe QR ordering: Tables & QR and Table orders. */
+  cafeQrLayout: styles.cafeQrLayout,
+  cafeQrCardHead: styles.cafeQrCardHead,
+  cafeQrTimingOptions: styles.cafeQrTimingOptions,
+  cafeQrTimingOption: styles.cafeQrTimingOption,
+  cafeQrNote: styles.cafeQrNote,
+  cafeQrTableGrid: styles.cafeQrTableGrid,
+  cafeQrTableTile: styles.cafeQrTableTile,
+  cafeQrTableTileOff: styles.cafeQrTableTileOff,
+  cafeOrdersGrid: styles.cafeOrdersGrid,
+  cafeOrderTicket: styles.cafeOrderTicket,
+  cafeOrderLines: styles.cafeOrderLines,
+  cafeOrderTotals: styles.cafeOrderTotals,
 } as const;

@@ -7,6 +7,8 @@ export interface CafeTable {
   sortOrder: number;
   /** Secret in the printed QR. Regenerating it kills the old printed code. */
   qrToken: string;
+  /** The full address the table's QR opens, built by the server. */
+  orderUrl: string;
   createdAt: string;
   updatedAt: string;
 }

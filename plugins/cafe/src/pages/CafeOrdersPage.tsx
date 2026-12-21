@@ -2,8 +2,14 @@ import { useMemo, useState } from 'react';
 import { useNotify } from '@inventory-platform/session';
 import {
   Alert,
+  Badge,
+  Box,
   Button,
+  Card,
+  CardBody,
+  CardHeader,
   CenteredLoader,
+  ConfirmDialog,
   EmptyState,
   FormField,
   Input,
@@ -13,6 +19,7 @@ import {
   Stack,
   Switch,
   Text,
+  productChrome,
 } from '@inventory-platform/ui-kit';
 import { cafeTableOrdersApi } from '../api/cafe-table-orders.api';
 import {
@@ -41,7 +48,10 @@ const MODES: { value: PaymentMode; label: string }[] = [
   { value: 'BANK', label: 'Bank transfer' },
 ];
 
-type Dialog = { action: Exclude<TableOrderAction, 'kot' | 'close'>; order: TableOrder } | null;
+type Dialog = {
+  action: Exclude<TableOrderAction, 'kot' | 'close' | 'print'>;
+  order: TableOrder;
+} | null;
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Try again.';
@@ -53,7 +63,11 @@ export function CafeOrdersPage() {
   const orders = useMemo(() => queue.data ?? [], [queue.data]);
   const { soundOn, setSoundOn } = useNewOrderSound(queue.data ? waitingCount(orders) : undefined);
   const [dialog, setDialog] = useState<Dialog>(null);
-  const groups = useTableGroupsQuery(dialog?.action === 'move' || dialog?.action === 'merge');
+  const [closing, setClosing] = useState<TableOrder | null>(null);
+  // KOT tickets that were punched but did not print, by order id; "Print ticket again" re-fetches them.
+  const [unprinted, setUnprinted] = useState<Record<string, string[]>>({});
+  const groups = useTableGroupsQuery();
+  const prepaid = (groups.data ?? []).filter((g) => (g.prepaidAmount ?? 0) > 0);
 
   const kot = useTableOrderKotMutation();
   const pay = useTableOrderAction((v: { id: string; mode: PaymentMode; amount: number }) =>
@@ -105,13 +119,31 @@ export function CafeOrdersPage() {
       (error: unknown) => notify.error(errorText(error)),
     );
 
+  const printAll = async (order: TableOrder, kotIds: string[]) => {
+    for (const [index, kotId] of kotIds.entries()) {
+      try {
+        await printKot(kotId);
+      } catch (error) {
+        setUnprinted((u) => ({ ...u, [order.id]: kotIds.slice(index) }));
+        notify.error(
+          `Order #${order.orderNo} is with the kitchen, but its ticket did not print. ${errorText(
+            error,
+          )}`,
+        );
+        return;
+      }
+    }
+    setUnprinted(({ [order.id]: _done, ...rest }) => rest);
+    notify.success(`Order #${order.orderNo} sent to the kitchen`);
+  };
+
   const printTickets = async (order: TableOrder) => {
     try {
       const result = await kot.mutateAsync(order.id);
-      for (const ticket of result.tickets) {
-        await printKot(ticket.kotId);
-      }
-      notify.success(`Order #${order.orderNo} sent to the kitchen`);
+      await printAll(
+        order,
+        result.tickets.map((t) => t.kotId),
+      );
     } catch (error) {
       notify.error(errorText(error));
     }
@@ -120,10 +152,10 @@ export function CafeOrdersPage() {
   const onAction = (action: TableOrderAction, order: TableOrder) => {
     if (action === 'kot') {
       void printTickets(order);
+    } else if (action === 'print') {
+      void printAll(order, unprinted[order.id] ?? []);
     } else if (action === 'close') {
-      if (window.confirm(`Close ${order.customerName}'s session? Waiting orders are rejected.`)) {
-        void attempt(close.mutateAsync(order.groupId), 'Session closed');
-      }
+      setClosing(order);
     } else {
       setDialog({ action, order });
     }
@@ -144,6 +176,19 @@ export function CafeOrdersPage() {
           />
         }
       />
+      {prepaid.length ? (
+        <Stack gap="xs" as="section" aria-label="Prepaid, bill not settled">
+          <Text as="h2" variant="title">
+            Prepaid, bill not settled
+          </Text>
+          {prepaid.map((group) => (
+            <Text key={group.id}>
+              {group.tableName} · {group.customerName}: prepaid {rupees(group.prepaidAmount ?? 0)},{' '}
+              {group.balanceDue == null ? 'no bill yet' : `balance due ${rupees(group.balanceDue)}`}
+            </Text>
+          ))}
+        </Stack>
+      ) : null}
       {queue.isPending ? <CenteredLoader /> : null}
       {queue.isError ? <Alert variant="danger">{errorText(queue.error)}</Alert> : null}
       {queue.isSuccess && !orders.length ? (
@@ -152,16 +197,47 @@ export function CafeOrdersPage() {
           description="New orders from your tables appear here."
         />
       ) : null}
-      {tables.map((table) => (
-        <Stack key={table.tableName} gap="sm" as="section" aria-label={table.tableName}>
-          <Text as="h2" variant="title">
-            {table.tableName}
-          </Text>
-          {table.orders.map((order) => (
-            <TableOrderCard key={order.id} order={order} busy={busy} onAction={onAction} />
-          ))}
-        </Stack>
-      ))}
+      <ConfirmDialog
+        open={closing !== null}
+        title="Close session?"
+        message={
+          closing ? `Close ${closing.customerName}'s session? Waiting orders are rejected.` : ''
+        }
+        confirmLabel="Close session"
+        loading={close.isPending}
+        onCancel={() => setClosing(null)}
+        onConfirm={() => {
+          if (closing) void attempt(close.mutateAsync(closing.groupId), 'Session closed');
+          setClosing(null);
+        }}
+      />
+      <Box className={productChrome.cafeOrdersGrid} aria-live="polite">
+        {tables.map((table) => (
+          <Card key={table.tableName} role="region" aria-label={table.tableName}>
+            <CardHeader>
+              <Box className={productChrome.cafeQrCardHead}>
+                <Text as="h2" variant="title">
+                  {table.tableName}
+                </Text>
+                <Badge>
+                  {table.orders.length} {table.orders.length === 1 ? 'order' : 'orders'}
+                </Badge>
+              </Box>
+            </CardHeader>
+            <CardBody>
+              {table.orders.map((order) => (
+                <TableOrderCard
+                  key={order.id}
+                  order={order}
+                  busy={busy}
+                  printPending={Boolean(unprinted[order.id]?.length)}
+                  onAction={onAction}
+                />
+              ))}
+            </CardBody>
+          </Card>
+        ))}
+      </Box>
 
       {dialog?.action === 'pay' || dialog?.action === 'refund' ? (
         <MoneyDialog
