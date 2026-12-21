@@ -41,12 +41,18 @@ export function AppShell({
         <Box className={styles.mobileMenuFloating}>{mobileMenuButton}</Box>
       ) : null}
       {mobileOpen ? (
-        <Box className={styles.sidebarBackdropVisible} onClick={onMobileClose} aria-hidden />
+        <Box
+          className={styles.sidebarBackdropVisible}
+          onClick={onMobileClose}
+          data-sk-sidebar
+          aria-hidden
+        />
       ) : null}
       <Box className={styles.shellBody}>
         <Box className={styles.sidebarColumn}>
           <Box
             className={cn(styles.sidebar, mobileOpen ? styles.sidebarOpen : styles.sidebarClosed)}
+            data-sk-sidebar
           >
             {sidebar}
           </Box>
