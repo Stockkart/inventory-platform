@@ -62,10 +62,11 @@ interface DeleteIntent {
 export function BarcodesPage() {
   const { success: notifySuccess, error: notifyError } = useNotify;
   const { user } = useAuthStore();
-  // Display only: the server enforces owner-only delete and reject.
-  const isOwner = useShopAccessStore((s) =>
-    user?.shopId ? s.byShopId[user.shopId]?.owner === true : false,
-  );
+  // Display only: the server enforces owner-only delete and reject. Until shop access has
+  // loaded nobody is known to be the owner, so no delete action is offered yet.
+  const access = useShopAccessStore((s) => (user?.shopId ? s.byShopId[user.shopId] : undefined));
+  const accessLoaded = access != null;
+  const isOwner = access?.owner === true;
   const [error, setError] = useState<string | null>(null);
 
   const [poolItems, setPoolItems] = useState<BarcodePoolItem[]>([]);
@@ -338,7 +339,11 @@ export function BarcodesPage() {
                       <Select
                         id="pool-source"
                         value={poolSource}
-                        onChange={(e) => setPoolSource(e.target.value as BarcodeSource)}
+                        onChange={(e) => {
+                          setPoolSource(e.target.value as BarcodeSource);
+                          // Rows of the other type leave the screen; do not print them unseen.
+                          setSelectedCodes(new Set());
+                        }}
                         options={[
                           { value: 'GENERATED', label: 'Generated' },
                           { value: 'EXISTING', label: 'Existing' },
@@ -385,7 +390,7 @@ export function BarcodesPage() {
                   </Button>
                 </Inline>
                 <Inline gap="sm" flexWrap>
-                  {poolSource === 'GENERATED' ? (
+                  {poolSource === 'GENERATED' && accessLoaded ? (
                     <Button
                       type="button"
                       variant="outline"
@@ -471,6 +476,11 @@ export function BarcodesPage() {
                                 {item.deleteRequestedAt ? (
                                   <Badge variant="danger">Delete requested</Badge>
                                 ) : null}
+                                {item.deleteRequestedByName ? (
+                                  <Text as="span" variant="caption" color="secondary">
+                                    Requested by {item.deleteRequestedByName}
+                                  </Text>
+                                ) : null}
                               </Inline>
                             )}
                           </TableCell>
@@ -511,6 +521,7 @@ export function BarcodesPage() {
                               ) : null}
                               {item.source !== 'EXISTING' &&
                               item.status === 'UNUSED' &&
+                              accessLoaded &&
                               (isOwner || !item.deleteRequestedAt) ? (
                                 <Button
                                   type="button"

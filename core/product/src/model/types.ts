@@ -1549,6 +1549,8 @@ export interface BarcodePoolItem {
   productCount?: number | null;
   /** Set while a delete request waits for the owner. */
   deleteRequestedAt?: string | null;
+  /** Who asked for the delete (their name when they asked). */
+  deleteRequestedByName?: string | null;
 }
 
 export interface DeleteBarcodesResponse {

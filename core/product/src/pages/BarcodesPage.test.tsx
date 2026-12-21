@@ -20,12 +20,12 @@ vi.mock('@inventory-platform/routing', async (importOriginal) => ({
   usePageGuide: () => undefined,
 }));
 const notify = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
-const session = vi.hoisted(() => ({ owner: true }));
+const session = vi.hoisted(() => ({ owner: true, loaded: true }));
 vi.mock('@inventory-platform/session', () => ({
   useNotify: notify,
   useAuthStore: () => ({ user: { shopId: 's1' } }),
   useShopAccessStore: (select: (state: unknown) => unknown) =>
-    select({ byShopId: { s1: { owner: session.owner } } }),
+    select({ byShopId: session.loaded ? { s1: { owner: session.owner } } : {} }),
 }));
 
 function row(overrides: Partial<BarcodePoolItem>): BarcodePoolItem {
@@ -42,7 +42,11 @@ function row(overrides: Partial<BarcodePoolItem>): BarcodePoolItem {
 
 const UNUSED = row({ code: 'SK-UNUSED' });
 const ATTACHED = row({ code: 'SK-ATTACHED', status: 'ATTACHED', labelName: 'MEDAL 2ND' });
-const ASKED = row({ code: 'SK-ASKED', deleteRequestedAt: '2026-12-21T10:00:00Z' });
+const ASKED = row({
+  code: 'SK-ASKED',
+  deleteRequestedAt: '2026-12-21T10:00:00Z',
+  deleteRequestedByName: 'Ravi',
+});
 const EXISTING = row({
   id: null,
   code: '8901234567890',
@@ -66,6 +70,7 @@ function pick(label: string, option: string) {
 
 beforeEach(() => {
   session.owner = true;
+  session.loaded = true;
   Object.values(api).forEach((fn) => fn.mockReset());
   notify.success.mockReset();
   notify.error.mockReset();
@@ -80,6 +85,26 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe('BarcodesPage', () => {
+  it('offersNoDeleteActionUntilShopAccessHasLoaded', async () => {
+    session.loaded = false;
+    render(<BarcodesPage />);
+    const unused = within(await rowOf('SK-UNUSED'));
+
+    expect(unused.queryByRole('button', { name: 'Delete' })).toBeNull();
+    expect(unused.queryByRole('button', { name: 'Request delete' })).toBeNull();
+  });
+
+  it('switchingTypeClearsTheSelection', async () => {
+    render(<BarcodesPage />);
+    fireEvent.click(within(await rowOf('SK-UNUSED')).getByRole('checkbox'));
+    expect(screen.getByRole('button', { name: 'Print selected (1)' })).toBeTruthy();
+
+    pick('Type', 'Existing');
+
+    await rowOf('8901234567890');
+    expect(screen.getByRole('button', { name: 'Print selected (0)' })).toBeTruthy();
+  });
+
   it('typeFilterDefaultsToGeneratedAndSendsSource', async () => {
     render(<BarcodesPage />);
     await rowOf('SK-UNUSED');
@@ -151,6 +176,7 @@ describe('BarcodesPage', () => {
     render(<BarcodesPage />);
     const asked = within(await rowOf('SK-ASKED'));
     expect(asked.getByText('Delete requested')).toBeTruthy();
+    expect(asked.getByText('Requested by Ravi')).toBeTruthy();
 
     fireEvent.click(asked.getByRole('button', { name: 'Reject' }));
 
