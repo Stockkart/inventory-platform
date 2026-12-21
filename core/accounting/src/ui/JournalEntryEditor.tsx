@@ -253,9 +253,9 @@ export function JournalEntryEditor({
               ) : null}
             </Stack>
             <Box className={accountingChrome.journalLineField}>
-              <span aria-hidden className={accountingChrome.journalLineFieldLabel}>
+              <Text as="span" aria-hidden className={accountingChrome.journalLineFieldLabel}>
                 Debit
-              </span>
+              </Text>
               <Input
                 className={accountingChrome.inputNumRight}
                 type="number"
@@ -275,9 +275,9 @@ export function JournalEntryEditor({
               />
             </Box>
             <Box className={accountingChrome.journalLineField}>
-              <span aria-hidden className={accountingChrome.journalLineFieldLabel}>
+              <Text as="span" aria-hidden className={accountingChrome.journalLineFieldLabel}>
                 Credit
-              </span>
+              </Text>
               <Input
                 className={accountingChrome.inputNumRight}
                 type="number"
@@ -297,9 +297,9 @@ export function JournalEntryEditor({
               />
             </Box>
             <Box className={accountingChrome.journalLineField}>
-              <span aria-hidden className={accountingChrome.journalLineFieldLabel}>
+              <Text as="span" aria-hidden className={accountingChrome.journalLineFieldLabel}>
                 Memo
-              </span>
+              </Text>
               <Input
                 type="text"
                 aria-label="Memo"
