@@ -214,6 +214,7 @@ export function VendorMoneyMisPage() {
   return (
     <Stack gap="md">
       <PageHeader
+        hideTitleOnPhone
         title="Vendor Money"
         description="Vendor purchases, payments, returns, and credit — cash / online / credit split."
         actions={
