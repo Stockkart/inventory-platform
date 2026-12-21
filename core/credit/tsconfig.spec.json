@@ -25,7 +25,6 @@
       "@inventory-platform/session": ["../../platform/session/src/index.ts"],
       "@inventory-platform/ui-kit": ["../../ui-kit/src/index.ts"],
       "@inventory-platform/credit/types": ["./src/model/index.ts"],
-      "@inventory-platform/user/ui": ["../user/src/ui/index.ts"],
       "@inventory-platform/contracts": ["../../platform/contracts/src/index.ts"],
       "@inventory-platform/access": ["../../platform/access/src/index.ts"],
       "@inventory-platform/schema/types": ["../../platform/schema/src/types/index.ts"],

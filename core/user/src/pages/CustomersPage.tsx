@@ -286,7 +286,7 @@ export function CustomersPage() {
                     <TableCell label="Address">{formatAddress(customer.address)}</TableCell>
                     <TableCell label="DL no.">{customer.dlNo || '—'}</TableCell>
                     <TableCell>
-                      <Inline gap="sm" flexWrap>
+                      <Inline gap="sm" flexWrap="phone">
                         <Button
                           type="button"
                           variant="ghost"
