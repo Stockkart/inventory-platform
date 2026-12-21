@@ -89,7 +89,7 @@ export function openOrDownloadPdf(blob: Blob, filename: string): void {
 export async function deliverHrFile(
   file: HrFile,
   kind: 'xlsx' | 'pdf',
-  sharePdf?: (blob: Blob, filename: string) => Promise<void>,
+  sharePdf?: (blob: Blob, filename: string) => Promise<unknown>,
 ): Promise<void> {
   if (kind !== 'pdf') triggerBlobDownload(file.blob, file.filename);
   else if (sharePdf) await sharePdf(file.blob, file.filename);

@@ -33,7 +33,7 @@ import {
 
 function Row({ label, value, tone }: { label: string; value: string; tone?: 'success' }) {
   return (
-    <Inline justify="between" width="full" gap="md" flexWrap>
+    <Inline justify="between" width="full" gap="md" flexWrap="phone">
       <Text variant="caption" color={tone ?? 'secondary'}>
         {label}
       </Text>
@@ -47,7 +47,7 @@ function Row({ label, value, tone }: { label: string; value: string; tone?: 'suc
 function LineRow({ line }: { line: PurchaseLine }) {
   return (
     <Stack gap="xs">
-      <Inline justify="between" width="full" gap="md" flexWrap>
+      <Inline justify="between" width="full" gap="md" flexWrap="phone">
         <Text variant="caption">
           {line.name}
           {line.quantity > 1 ? ` × ${line.quantity}` : ''}
@@ -89,7 +89,7 @@ function PurchaseDetail({ tx }: { tx: PlanTransactionResponse }) {
         <Row label="Wallet credit" value={`−${formatRupees(tx.walletCredit)}`} />
       ) : null}
       {tx.amount != null ? (
-        <Inline justify="between" width="full" gap="md" flexWrap>
+        <Inline justify="between" width="full" gap="md" flexWrap="phone">
           <Text variant="caption" weight="semibold">
             {paidLabel(tx)}
           </Text>

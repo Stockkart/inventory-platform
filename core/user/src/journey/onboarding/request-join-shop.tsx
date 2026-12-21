@@ -206,7 +206,7 @@ export default function RequestJoinShopPage() {
               id="ownerEmail"
               hint="Enter the email address of the shop owner and click Find shops."
             >
-              <Inline gap="sm" width="full" align="stretch" flexWrap>
+              <Inline gap="sm" width="full" align="stretch" flexWrap="phone">
                 <Input
                   id="ownerEmail"
                   type="email"
@@ -284,7 +284,7 @@ export default function RequestJoinShopPage() {
               />
             </FormField>
 
-            <Inline gap="sm" justify="end" width="full" flexWrap>
+            <Inline gap="sm" justify="end" width="full" flexWrap="phone">
               <Button variant="ghost" onClick={handleBack} disabled={isLoading}>
                 Cancel
               </Button>
