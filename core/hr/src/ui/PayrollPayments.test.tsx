@@ -23,7 +23,7 @@ const payrollApi = vi.hoisted(() => ({
   payslipPdf: vi.fn(),
   register: vi.fn(),
 }));
-const download = vi.hoisted(() => ({ deliverHrFile: vi.fn() }));
+const download = vi.hoisted(() => ({ deliverHrFile: vi.fn(), openOrDownloadPdf: vi.fn() }));
 vi.mock('../api/payroll.api', () => ({ payrollApi }));
 vi.mock('../api/download', () => download);
 
@@ -235,7 +235,9 @@ describe('PayrollRunPage payments (run F5)', () => {
     payrollApi.payslipPdf.mockResolvedValue(file);
     renderRun();
     await user.click(await screen.findByRole('button', { name: 'Download payslip for Asha' }));
-    await waitFor(() => expect(download.deliverHrFile).toHaveBeenCalledWith(file, 'pdf'));
+    await waitFor(() =>
+      expect(download.deliverHrFile).toHaveBeenCalledWith(file, 'pdf', expect.any(Function)),
+    );
     expect(payrollApi.payslipPdf).toHaveBeenCalledWith('run-sep', 'l1');
 
     await user.click(screen.getByRole('button', { name: 'Show pay details for Ravi' }));
@@ -284,10 +286,14 @@ describe('PayrollRunPage payments (run F5)', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     await user.click(trigger);
     await user.click(screen.getByRole('menuitem', { name: 'Download Excel' }));
-    await waitFor(() => expect(download.deliverHrFile).toHaveBeenCalledWith(xlsx, 'xlsx'));
+    await waitFor(() =>
+      expect(download.deliverHrFile).toHaveBeenCalledWith(xlsx, 'xlsx', expect.any(Function)),
+    );
     await user.click(screen.getByRole('button', { name: 'Salary register' }));
     await user.click(screen.getByRole('menuitem', { name: 'Open PDF' }));
-    await waitFor(() => expect(download.deliverHrFile).toHaveBeenCalledWith(pdf, 'pdf'));
+    await waitFor(() =>
+      expect(download.deliverHrFile).toHaveBeenCalledWith(pdf, 'pdf', expect.any(Function)),
+    );
     expect(payrollApi.register.mock.calls).toEqual([
       ['run-sep', 'xlsx'],
       ['run-sep', 'pdf'],

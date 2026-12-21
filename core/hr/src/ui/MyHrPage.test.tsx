@@ -34,7 +34,7 @@ const staff = vi.hoisted(() => ({
   leave: { list: vi.fn(), balances: vi.fn(), preview: vi.fn(), record: vi.fn() },
   payroll: { list: vi.fn(), get: vi.fn(), payslipPdf: vi.fn() },
 }));
-const download = vi.hoisted(() => ({ deliverHrFile: vi.fn() }));
+const download = vi.hoisted(() => ({ deliverHrFile: vi.fn(), openOrDownloadPdf: vi.fn() }));
 // `MyPairingCard` (R2.13) reads the linked employee's own pairing; its behaviour is tested in
 // EmployeePairingCard.test.tsx — here it only has to answer instead of hitting the network.
 const pairingApi = vi.hoisted(() => ({ myState: vi.fn(), createMyCode: vi.fn() }));
@@ -255,7 +255,9 @@ describe('MyHrPage', () => {
     await user.click(
       await screen.findByRole('button', { name: 'Download payslip for September 2026' }),
     );
-    await waitFor(() => expect(download.deliverHrFile).toHaveBeenCalledWith(file, 'pdf'));
+    await waitFor(() =>
+      expect(download.deliverHrFile).toHaveBeenCalledWith(file, 'pdf', expect.any(Function)),
+    );
     expect(meApi.payslipPdf).toHaveBeenCalledWith('l9');
     expectNoStaffCalls();
   });

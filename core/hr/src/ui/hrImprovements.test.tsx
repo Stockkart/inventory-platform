@@ -20,7 +20,7 @@ const settingsApi = vi.hoisted(() => ({
   bulkCreateHolidays: vi.fn(),
 }));
 const leaveApi = vi.hoisted(() => ({ balances: vi.fn(), preview: vi.fn(), record: vi.fn() }));
-const download = vi.hoisted(() => ({ triggerBlobDownload: vi.fn() }));
+const download = vi.hoisted(() => ({ triggerBlobDownload: vi.fn(), openOrDownloadPdf: vi.fn() }));
 vi.mock('../api/settings.api', () => ({ hrSettingsApi: settingsApi }));
 vi.mock('../api/leave.api', () => ({ leaveApi }));
 vi.mock('../api/download', () => download);

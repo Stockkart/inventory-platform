@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, DropdownMenu } from '@inventory-platform/ui-kit';
+import { Button, DropdownMenu, useEntryLayout } from '@inventory-platform/ui-kit';
 import type { SalaryRegisterFormat } from '@inventory-platform/hr/types';
 
 export interface SalaryRegisterMenuProps {
@@ -11,6 +11,7 @@ export interface SalaryRegisterMenuProps {
 /** "Salary register" (R12.2, VIEW_SALARIES) as Excel or PDF, from the app's own menu. */
 export function SalaryRegisterMenu({ onDownload, loading }: SalaryRegisterMenuProps) {
   const [open, setOpen] = useState(false);
+  const cards = useEntryLayout() === 'cards';
   return (
     <DropdownMenu
       open={open}
@@ -28,7 +29,11 @@ export function SalaryRegisterMenu({ onDownload, loading }: SalaryRegisterMenuPr
       }
       items={[
         { id: 'xlsx', label: 'Download Excel', onSelect: () => onDownload('xlsx') },
-        { id: 'pdf', label: 'Open PDF', onSelect: () => onDownload('pdf') },
+        {
+          id: 'pdf',
+          label: cards ? 'Share / Print PDF' : 'Open PDF',
+          onSelect: () => onDownload('pdf'),
+        },
       ]}
     />
   );
