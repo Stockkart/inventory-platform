@@ -52,7 +52,7 @@ export function DiscountImpactCard({ data }: DiscountImpactCardProps) {
         </Text>
       </CardHeader>
       <CardBody>
-        <Grid columns={3} gap="md">
+        <Grid columns={3} collapse gap="md">
           <DiscountItem
             label="Total Discount Given"
             value={formatCurrency(data.totalDiscountGiven)}

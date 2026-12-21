@@ -13,6 +13,7 @@ import {
   Stack,
   Text,
   accountingChrome,
+  useSharePdf,
 } from '@inventory-platform/ui-kit';
 import { useNotify } from '@inventory-platform/session';
 import type {
@@ -100,6 +101,7 @@ export function CustomerMoneyMisPage() {
   const [moneyLoading, setMoneyLoading] = useState(true);
   const [salesLoading, setSalesLoading] = useState(false);
   const [downloading, setDownloading] = useState<'excel' | 'pdf' | null>(null);
+  const { sharePdf, pendingShare } = useSharePdf(openOrDownloadPdf);
 
   function setTab(next: CustomerMisTabId) {
     setSearchParams(next === 'sales' ? { tab: 'sales' } : {}, { replace: true });
@@ -195,11 +197,11 @@ export function CustomerMoneyMisPage() {
         notifySuccess('Excel downloaded');
       } else if (tab === 'sales') {
         const result = await misApi.salesPdf({ from: applied.from, to: applied.to });
-        openOrDownloadPdf(result.blob, result.filename);
+        await sharePdf(result.blob, result.filename);
         notifySuccess('PDF ready');
       } else {
         const result = await misApi.customerMoneyPdf(applied);
-        openOrDownloadPdf(result.blob, result.filename);
+        await sharePdf(result.blob, result.filename);
         notifySuccess('PDF ready');
       }
     } catch (e) {
@@ -363,6 +365,7 @@ export function CustomerMoneyMisPage() {
                   onExcel={() => void handleDownload('excel')}
                   onPdf={() => void handleDownload('pdf')}
                 />
+                {pendingShare}
               </Box>
             </Box>
 
