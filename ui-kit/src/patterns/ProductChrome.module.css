@@ -1870,14 +1870,6 @@
   .menuAdminItemGrid {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  .menuAdminPortionRow {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .menuAdminPortionRow > :first-child {
-    grid-column: 1 / -1;
-  }
 }
 
 .menuAdminItem {
@@ -1956,6 +1948,14 @@
   grid-template-columns: minmax(0, 1fr) 6.5rem auto;
   align-items: center;
   gap: 0.4rem;
+}
+
+/* Phone: portion name, price and remove on one row (the base rule is declared after the
+   phone block above, so this must come after it). */
+@media (max-width: 767.98px) {
+  .menuAdminPortionRow {
+    grid-template-columns: minmax(0, 1fr) 5.5rem auto;
+  }
 }
 
 .menuAdminPortionPrice {
