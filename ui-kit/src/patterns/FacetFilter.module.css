@@ -25,7 +25,7 @@
   flex-shrink: 0;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 767.98px) {
   .stripEnd {
     margin-left: 0;
     width: 100%;
