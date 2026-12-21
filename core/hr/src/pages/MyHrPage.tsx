@@ -22,6 +22,7 @@ import {
   TableRow,
   Text,
   hrChrome,
+  useSharePdf,
 } from '@inventory-platform/ui-kit';
 import { useNotify } from '@inventory-platform/session';
 import {
@@ -37,7 +38,7 @@ import {
   type MyPayslipResponse,
 } from '@inventory-platform/hr/types';
 import { useHrAccess } from '../access/useHrAccess';
-import { deliverHrFile } from '../api/download';
+import { deliverHrFile, openOrDownloadPdf } from '../api/download';
 import { meApi } from '../api/me.api';
 import {
   useCancelMyLeaveMutation,
@@ -196,6 +197,7 @@ function PayslipsSection({
   error: Error | null;
 }) {
   const download = useHrDownload();
+  const { sharePdf, pendingShare } = useSharePdf(openOrDownloadPdf);
   const sorted = [...payslips].sort((a, b) => (a.period < b.period ? 1 : -1));
 
   return (
@@ -204,6 +206,7 @@ function PayslipsSection({
         My payslips
       </Text>
       {error ? <Alert variant="danger">{error.message}</Alert> : null}
+      {pendingShare}
       <Table aria-label="My payslips" cards="entry">
         <TableHead>
           <TableRow>
@@ -244,7 +247,7 @@ function PayslipsSection({
                     aria-label={`Download payslip for ${formatMonth(p.period)}`}
                     onClick={() =>
                       void download.run(p.lineId, async () =>
-                        deliverHrFile(await meApi.payslipPdf(p.lineId), 'pdf'),
+                        deliverHrFile(await meApi.payslipPdf(p.lineId), 'pdf', sharePdf),
                       )
                     }
                   >

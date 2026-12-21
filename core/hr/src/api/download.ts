@@ -82,8 +82,16 @@ export function openOrDownloadPdf(blob: Blob, filename: string): void {
   }
 }
 
-/** Excel opens as a download, PDF in a new tab. */
-export function deliverHrFile(file: HrFile, kind: 'xlsx' | 'pdf'): void {
-  if (kind === 'pdf') openOrDownloadPdf(file.blob, file.filename);
-  else triggerBlobDownload(file.blob, file.filename);
+/**
+ * Excel opens as a download, PDF in a new tab. Pass `sharePdf` (ui-kit `useSharePdf`) to share the
+ * PDF on touch layouts instead; it still opens on the grid.
+ */
+export async function deliverHrFile(
+  file: HrFile,
+  kind: 'xlsx' | 'pdf',
+  sharePdf?: (blob: Blob, filename: string) => Promise<void>,
+): Promise<void> {
+  if (kind !== 'pdf') triggerBlobDownload(file.blob, file.filename);
+  else if (sharePdf) await sharePdf(file.blob, file.filename);
+  else openOrDownloadPdf(file.blob, file.filename);
 }
