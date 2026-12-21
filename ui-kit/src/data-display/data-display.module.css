@@ -36,6 +36,12 @@
 
 /* Tablet and phone: first column pinned while the rest scrolls inside .tableWrap. */
 @media (max-width: 1023.98px) {
+  /* Containing block for visually-hidden inputs (Switch) inside cells, so they scroll with the
+     table instead of widening the page. Laptop (>=1024px) keeps its pre-existing behaviour. */
+  .tableWrap {
+    position: relative;
+  }
+
   /* Only real cells: loading/empty status rows (.statusCell) stay untouched. Table has no
      zebra or hover, and sits on bg-elevated, so the pinned cell uses that. */
   .table .td:first-child,
