@@ -202,6 +202,7 @@ export const surfaceChrome = {
   inviteFormLabel: styles.inviteFormLabel,
   inviteSectionTitle: styles.inviteSectionTitle,
   invitePrimaryCell: styles.invitePrimaryCell,
+  invitePrimaryCellCapped: styles.invitePrimaryCellCapped,
   invitePrimaryName: styles.invitePrimaryName,
   invitePrimaryMeta: styles.invitePrimaryMeta,
   inviteDateCell: styles.inviteDateCell,

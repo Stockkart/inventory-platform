@@ -538,7 +538,9 @@ export function AccessControlPage() {
                     return (
                       <TableRow key={member.userId}>
                         <TableCell>
-                          <Box className={surfaceChrome.invitePrimaryCell}>
+                          <Box
+                            className={`${surfaceChrome.invitePrimaryCell} ${surfaceChrome.invitePrimaryCellCapped}`}
+                          >
                             <Text as="p" className={surfaceChrome.invitePrimaryName}>
                               {member.name || member.email}
                             </Text>
