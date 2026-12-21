@@ -1,0 +1,17 @@
+/* Fixed so the held share is visible from any row and sits above drawers (modal 9000). */
+.pendingShare {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--sk-z-toast);
+  display: flex;
+  justify-content: center;
+  padding: var(--sk-space-md) var(--sk-space-md)
+    calc(var(--sk-space-md) + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+
+.pendingShare > * {
+  pointer-events: auto;
+}

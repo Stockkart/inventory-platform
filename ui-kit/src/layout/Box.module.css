@@ -322,6 +322,11 @@
 .flex-wrap {
   flex-wrap: wrap;
 }
+@media (max-width: 767.98px) {
+  .flex-wrap-phone {
+    flex-wrap: wrap;
+  }
+}
 
 .gap-none {
   gap: var(--sk-space-none);
