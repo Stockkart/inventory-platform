@@ -157,6 +157,7 @@ Shared classes:
 - Do not add descendant selectors between chrome classes (`.a .b`). Dominant convention is flat classes. #222 restyled shared `profileHero*` classes through `.profileShopCard .profileHero` and sibling rules; #223 reverted it.
   - Exceptions: 13 class-to-class descendant selectors in `ui-kit/src/patterns/SurfaceChrome.module.css`, each under a parent applied by one view. Do not extend or copy them.
     - 5 `.customersTable :global(tbody) .customers*Cell` rules, used only by `core/user/src/pages/VendorsPage.tsx`.
+      - The phone-block copy `.customersTable :global(tbody) .customersAddressCell` (inside `@media (max-width: 767.98px)`) must repeat the selector to beat the base rule; it is used by `CustomersPage.tsx` and `VendorsPage.tsx`.
     - 8 rules under `invoiceTemplateChipSelected`, `invoiceToggleNested`, `invoicePreviewPaperDotMatrix`, `invoicePreviewPaperThermal`, `invoiceSettingsPreviewExpanded`, applied only by `core/user/src/ui/InvoiceSettingsSection.tsx`. Their child classes are also used by `core/product/src/ui/labelLayout/FieldToggleGroups.tsx`, `core/product/src/ui/labelLayout/LayoutOptionsPanel.tsx` and `core/product/src/ui/labelLayout/LabelPreview.tsx`.
   - Allowed: table rules on tags inside one table class, e.g. `.historyTable :global(tbody) :global(tr)`.
 
