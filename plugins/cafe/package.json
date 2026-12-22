@@ -47,7 +47,8 @@
     "@inventory-platform/schema": "workspace:*",
     "@inventory-platform/session": "workspace:*",
     "@inventory-platform/ui-kit": "workspace:*",
-    "@inventory-platform/contracts": "workspace:*"
+    "@inventory-platform/contracts": "workspace:*",
+    "qrcode.react": "^3.1.0"
   },
   "peerDependencies": {
     "@tanstack/react-query": "^5.90.0",
