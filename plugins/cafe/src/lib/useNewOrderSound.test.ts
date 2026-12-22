@@ -31,7 +31,7 @@ describe('useNewOrderSound', () => {
 
   it('creates and resumes the audio context on the tap that turns sound on', () => {
     vi.stubGlobal('AudioContext', FakeAudioContext);
-    const { result } = renderHook(() => useNewOrderSound(0));
+    const { result } = renderHook(() => useNewOrderSound([]));
     act(() => result.current.setSoundOn(true));
     expect(created).toHaveBeenCalledTimes(1);
     expect(resume).toHaveBeenCalled();
@@ -39,48 +39,59 @@ describe('useNewOrderSound', () => {
 
   it('beeps only when the waiting count rises while on', () => {
     vi.stubGlobal('AudioContext', FakeAudioContext);
-    const { result, rerender } = renderHook(({ n }) => useNewOrderSound(n), {
-      initialProps: { n: 1 },
+    const { result, rerender } = renderHook(({ ids }) => useNewOrderSound(ids), {
+      initialProps: { ids: ['a'] },
     });
-    rerender({ n: 2 });
+    rerender({ ids: ['a', 'b'] });
     expect(start).not.toHaveBeenCalled();
     act(() => result.current.setSoundOn(true));
-    rerender({ n: 3 });
+    rerender({ ids: ['a', 'b', 'c'] });
     expect(start).toHaveBeenCalledTimes(1);
-    rerender({ n: 2 });
+    rerender({ ids: ['a', 'b'] });
     expect(start).toHaveBeenCalledTimes(1);
     expect(created).toHaveBeenCalledTimes(1);
   });
 
   it('stays on when the cashier comes back to the screen', () => {
     vi.stubGlobal('AudioContext', FakeAudioContext);
-    const first = renderHook(() => useNewOrderSound(0));
+    const first = renderHook(() => useNewOrderSound([]));
     act(() => first.result.current.setSoundOn(true));
     first.unmount();
 
-    const { result, rerender } = renderHook(({ n }) => useNewOrderSound(n), {
-      initialProps: { n: 1 },
+    const { result, rerender } = renderHook(({ ids }) => useNewOrderSound(ids), {
+      initialProps: { ids: ['a'] },
     });
     expect(result.current.soundOn).toBe(true);
     // no tap yet on this visit: the first one on the page unlocks the audio
     act(() => void window.dispatchEvent(new Event('pointerdown')));
-    rerender({ n: 2 });
+    rerender({ ids: ['a', 'b'] });
     expect(start).toHaveBeenCalledTimes(1);
   });
 
   it('stays off after the cashier turned it off', () => {
     vi.stubGlobal('AudioContext', FakeAudioContext);
-    const first = renderHook(() => useNewOrderSound(0));
+    const first = renderHook(() => useNewOrderSound([]));
     act(() => first.result.current.setSoundOn(true));
     act(() => first.result.current.setSoundOn(false));
     first.unmount();
 
-    const { result } = renderHook(() => useNewOrderSound(0));
+    const { result } = renderHook(() => useNewOrderSound([]));
     expect(result.current.soundOn).toBe(false);
   });
 
   it('starts off for a browser that never chose', () => {
-    const { result } = renderHook(() => useNewOrderSound(0));
+    const { result } = renderHook(() => useNewOrderSound([]));
     expect(result.current.soundOn).toBe(false);
+  });
+
+  it('beeps for a fresh order even when the same poll took older ones off the list', () => {
+    vi.stubGlobal('AudioContext', FakeAudioContext);
+    const { result, rerender } = renderHook(({ ids }) => useNewOrderSound(ids), {
+      initialProps: { ids: ['a', 'b'] },
+    });
+    act(() => result.current.setSoundOn(true));
+    // the cashier ended the session (a, b rejected) and a guest ordered again (c): count 2 -> 1
+    rerender({ ids: ['c'] });
+    expect(start).toHaveBeenCalledTimes(1);
   });
 });

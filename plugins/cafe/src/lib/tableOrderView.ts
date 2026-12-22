@@ -63,9 +63,13 @@ export function groupByTable(orders: TableOrder[]): { tableName: string; orders:
   return [...out.values()];
 }
 
-/** How many orders are waiting on the cashier (what a new-order sound should count). */
-export function waitingCount(orders: TableOrder[]): number {
-  return orders.filter((o) => o.status !== 'REJECTED' && o.status !== 'SENT').length;
+/**
+ * The orders waiting on the cashier, by id. A new-order sound listens for an id it has not seen,
+ * not for a bigger count: ending a session rejects its orders in the same poll that brings a
+ * guest's fresh one, and the count then stays flat or falls.
+ */
+export function waitingIds(orders: TableOrder[]): string[] {
+  return orders.filter((o) => o.status !== 'REJECTED' && o.status !== 'SENT').map((o) => o.id);
 }
 
 /** Order time as the cafe sees it (IST clock), e.g. "7:21 pm"; empty when the server sent none. */
