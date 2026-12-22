@@ -36,6 +36,8 @@ export interface TableOrder {
   paid: number;
   /** amount - paid. Positive: collect that much more. Negative: return that much. */
   balance: number;
+  /** How `paid` was paid, by mode. Never negative, always sums to `paid`. */
+  paidBreakdown: TableOrderPaidPart[];
   holdState: TableOrderHoldState;
   rejectReason: string | null;
   createdAt: string;
@@ -61,6 +63,24 @@ export interface TableGroup {
 }
 
 export type PaymentMode = 'CASH' | 'UPI' | 'BANK' | 'CARD';
+
+export interface TableOrderPaidPart {
+  mode: PaymentMode;
+  amount: number;
+}
+
+/** One part of a payment: cash, or one online mode. */
+export interface TableOrderPaymentLeg {
+  mode: PaymentMode;
+  amount: number;
+}
+
+/** Add payment: one leg, or cash plus one other mode, saved together. */
+export interface TableOrderPayInput {
+  legs: TableOrderPaymentLeg[];
+  /** Optional: cash the customer handed over for the cash leg. The API works out the change. */
+  cashReceived?: number;
+}
 
 export interface TableOrderPaymentInput {
   mode: PaymentMode;

@@ -3,6 +3,8 @@ import { apiClient } from '@inventory-platform/api-client';
 import type {
   AddToCartDto,
   CartResponse,
+  CashChangeRequest,
+  CashChangeResponse,
   CreateQuotationDto,
   QuotationListResponse,
   UpdateCartChargesDto,
@@ -58,6 +60,15 @@ export const cartApi = {
 
   updateStatus: async (data: UpdateCartStatusDto): Promise<CartResponse> => {
     const response = await apiClient.put<ApiResponse<CartResponse>>(CART_ENDPOINTS.STATUS, data);
+    return response.data;
+  },
+
+  /** The change to hand back for cash on screen; read-only, the sale recomputes it. */
+  previewCashChange: async (request: CashChangeRequest): Promise<CashChangeResponse> => {
+    const response = await apiClient.post<ApiResponse<CashChangeResponse>>(
+      CART_ENDPOINTS.CASH_CHANGE,
+      request,
+    );
     return response.data;
   },
 

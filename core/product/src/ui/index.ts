@@ -2,6 +2,8 @@ export { CustomerSearchPanel } from './CustomerSearchPanel';
 export type { CustomerSearchPanelProps } from './CustomerSearchPanel';
 export { PurchaseCard } from './PurchaseCard';
 export { PurchaseList } from './PurchaseList';
+export { CashReceivedField } from './CashReceivedField';
+export type { CashReceivedFieldProps } from './CashReceivedField';
 export { PaymentMethodSplit } from './PaymentMethodSplit';
 export type { PaymentMethodSplitProps, PaymentMethodSplitValue } from './PaymentMethodSplit';
 export {

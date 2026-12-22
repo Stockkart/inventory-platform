@@ -37,6 +37,12 @@
       "import": "./src/nav.ts",
       "default": "./src/nav.ts"
     },
+    "./cash": {
+      "@inventory-platform/source": "./src/cash.ts",
+      "types": "./dist/cash.d.ts",
+      "import": "./src/cash.ts",
+      "default": "./src/cash.ts"
+    },
     "./print": {
       "@inventory-platform/source": "./src/lib/printDocument.ts",
       "types": "./dist/lib/printDocument.d.ts",

@@ -95,6 +95,7 @@ export const CART_ENDPOINTS = {
   BASE: '/cart',
   ADD: '/cart/upsert',
   STATUS: '/cart/status',
+  CASH_CHANGE: '/cart/cash-change',
   CHARGES: '/cart/charges',
   QUOTATIONS: '/cart/quotations',
   QUOTATION_BY_ID: (purchaseId: string) => `/cart/quotations/${purchaseId}`,

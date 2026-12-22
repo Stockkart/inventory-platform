@@ -31,6 +31,7 @@ import {
   useEntryLayout,
 } from '@inventory-platform/ui-kit';
 import {
+  CashReceivedField,
   PAYMENT_METHODS,
   PaymentMethodSplit,
   defaultPaymentSplit,
@@ -45,6 +46,7 @@ import {
 } from '../ui';
 import { schemeLabel } from '../lib/billedLineLabels';
 import { counterAmounts } from '../lib/counterAmounts';
+import { CASH_RECEIVED_INVALID, parseCashReceived } from '../lib/cashReceived';
 import { usePageGuide, useResolvedSellPath } from '@inventory-platform/routing';
 import { useAuthStore, useNotify, useShopCapabilitiesStore } from '@inventory-platform/session';
 import { usePageShortcuts, type PageShortcut } from '@inventory-platform/shell';
@@ -122,6 +124,8 @@ export function CheckoutPage() {
   const cartLoadedRef = useRef(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | null>(null);
   const [paymentSplit, setPaymentSplit] = useState<PaymentSplit>(() => emptyPaymentSplit());
+  // What the customer handed over, typed by the cashier. Empty = exact cash.
+  const [cashReceived, setCashReceived] = useState('');
 
   const persistCheckoutPurchaseId = useCallback(
     (purchaseId: string) => {
@@ -189,9 +193,19 @@ export function CheckoutPage() {
   // A QR table bill is partly paid at the table: the counter collects only what the API says is due.
   const { hasPrepaid, toCollect, toReturn } = counterAmounts(checkoutData);
   const grandTotalNum = roundMoney(toCollect);
+  const cashReceivedInput = parseCashReceived(cashReceived);
   const paymentValidation = validatePaymentSplit(paymentMethod, paymentSplit, grandTotalNum);
-  const canSubmitPayment = paymentValidation.ok && (grandTotalNum > 0 || hasPrepaid);
+  const canSubmitPayment =
+    paymentValidation.ok &&
+    (grandTotalNum > 0 || hasPrepaid) &&
+    cashReceivedInput.kind !== 'invalid';
   const isCompleted = checkoutData?.status === 'COMPLETED';
+  const cashDueNow = paymentMethod && paymentSplit.cashAmount > 0 ? paymentSplit.cashAmount : 0;
+  const cashReceivedNum = cashReceivedInput.kind === 'amount' ? cashReceivedInput.amount : 0;
+  // A typed amount belongs to the cash on screen: clear it when the tender, the cash or the total changes.
+  useEffect(() => {
+    setCashReceived('');
+  }, [paymentMethod, paymentSplit.cashAmount, grandTotalNum]);
 
   // Keys (spec keyboard-first-counter R3): 1–6 pick the tender in the order shown, Enter (or
   // F10 / Ctrl+Enter) completes, Esc goes back to selling. Handlers are declared below; the
@@ -312,6 +326,10 @@ export function CheckoutPage() {
       notifyError(paymentValidation.message ?? 'Payment split is invalid');
       return;
     }
+    if (cashReceivedInput.kind === 'invalid') {
+      notifyError(CASH_RECEIVED_INVALID);
+      return;
+    }
 
     setIsProcessingPayment(true);
     setError(null);
@@ -337,6 +355,7 @@ export function CheckoutPage() {
               creditPaidAmount: roundMoney(paymentSplit.cashAmount + paymentSplit.onlineAmount),
             }
           : {}),
+        ...(cashDueNow > 0 && cashReceivedNum > 0 ? { cashReceived: cashReceivedNum } : {}),
       };
 
       const completed = await cartApi.updateStatus(statusPayload);
@@ -401,7 +420,11 @@ export function CheckoutPage() {
     pay: () => {
       if (isCompleted || isProcessingPayment || isUpdating) return;
       if (!canSubmitPayment) {
-        notifyError(paymentValidation.message ?? 'Select a payment method to continue.');
+        notifyError(
+          paymentValidation.ok && cashReceivedInput.kind === 'invalid'
+            ? CASH_RECEIVED_INVALID
+            : paymentValidation.message ?? 'Select a payment method to continue.',
+        );
         return;
       }
       void handlePayment();
@@ -473,6 +496,11 @@ export function CheckoutPage() {
             <Text color="secondary" align="center">
               Your payment has been processed successfully.
             </Text>
+            {checkoutData?.changeReturned != null && checkoutData.changeReturned > 0 ? (
+              <Text variant="heading3" weight="bold" align="center">
+                Hand back ₹{checkoutData.changeReturned.toFixed(2)}
+              </Text>
+            ) : null}
           </Stack>
         </Modal.Body>
       </Modal>
@@ -558,6 +586,18 @@ export function CheckoutPage() {
                 ) : null}
                 {checkoutData.customerPan && checkoutData.customerPan.trim() ? (
                   <InfoField label="Customer PAN" value={checkoutData.customerPan} />
+                ) : null}
+                {checkoutData.cashReceived != null && checkoutData.changeReturned != null ? (
+                  <InfoField
+                    label="Customer Paid"
+                    value={<Text weight="semibold">₹{checkoutData.cashReceived.toFixed(2)}</Text>}
+                  />
+                ) : null}
+                {checkoutData.changeReturned != null && checkoutData.changeReturned > 0 ? (
+                  <InfoField
+                    label="Amount Refund"
+                    value={<Text weight="semibold">₹{checkoutData.changeReturned.toFixed(2)}</Text>}
+                  />
                 ) : null}
                 <InfoField
                   label="Payment Method"
@@ -794,6 +834,15 @@ export function CheckoutPage() {
                     disabled={isProcessingPayment || isUpdating}
                   />
                 </Box>
+
+                {cashDueNow > 0 ? (
+                  <CashReceivedField
+                    cashDue={cashDueNow}
+                    value={cashReceived}
+                    onChange={setCashReceived}
+                    disabled={isProcessingPayment || isUpdating}
+                  />
+                ) : null}
 
                 {paymentMethod && isCreditMethod(paymentMethod) && paymentSplit.creditAmount > 0 ? (
                   <Text variant="caption" color="secondary" className={productChrome.helperLine}>

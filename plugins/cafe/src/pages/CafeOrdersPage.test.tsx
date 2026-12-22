@@ -12,6 +12,8 @@ const notify = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('../api/cafe-table-orders.api', () => ({ cafeTableOrdersApi: api }));
 vi.mock('../lib/printKot', () => ({ printKot }));
 vi.mock('@inventory-platform/session', () => ({ useNotify: notify }));
+// The field reaches the shop API; these tests are about the page.
+vi.mock('@inventory-platform/product/cash', () => ({ CashReceivedField: () => null }));
 
 const order: TableOrder = {
   id: 'o1',
@@ -30,6 +32,7 @@ const order: TableOrder = {
   amount: 50,
   paid: 50,
   balance: 0,
+  paidBreakdown: [{ mode: 'CASH', amount: 50 }],
   holdState: 'live',
   rejectReason: null,
   createdAt: '',

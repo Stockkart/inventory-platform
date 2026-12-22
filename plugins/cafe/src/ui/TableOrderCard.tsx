@@ -13,7 +13,15 @@ import {
   Text,
   productChrome,
 } from '@inventory-platform/ui-kit';
-import { HOLD_LABEL, STATUS_LABEL, balanceText, orderTime, rupees } from '../lib/tableOrderView';
+import {
+  HOLD_LABEL,
+  STATUS_LABEL,
+  balanceText,
+  orderTime,
+  owesMoneyBack,
+  paidBreakdownText,
+  rupees,
+} from '../lib/tableOrderView';
 import type { TableOrder } from '../types/tableOrders';
 
 export type TableOrderAction =
@@ -53,11 +61,22 @@ export function TableOrderCard({
   // A SENT order whose bill write failed is still the cashier's: retry the KOT or reject it.
   const open = order.status !== 'REJECTED' && (order.status !== 'SENT' || order.kotPending);
   const act = (action: TableOrderAction) => () => onAction(action, order);
+  // Money to give back is a button. Otherwise it stays one tap away in More while anything is
+  // paid, so a payment saved under the wrong mode can still be taken back and entered again.
+  const handBackButton = order.paid > 0 && owesMoneyBack(order);
+  const paidHow = paidBreakdownText(order);
   const more = [
-    { id: 'move', label: 'Move to another session', onSelect: act('move'), disabled: busy },
-    { id: 'merge', label: 'Merge session', onSelect: act('merge'), disabled: busy },
-    { id: 'reject', label: 'Reject', onSelect: act('reject'), disabled: busy },
-    { id: 'close', label: 'Close session', onSelect: act('close'), disabled: busy },
+    ...(order.paid > 0 && !handBackButton
+      ? [{ id: 'refund', label: 'Hand back money', onSelect: act('refund'), disabled: busy }]
+      : []),
+    ...(open
+      ? [
+          { id: 'move', label: 'Move to another session', onSelect: act('move'), disabled: busy },
+          { id: 'merge', label: 'Merge session', onSelect: act('merge'), disabled: busy },
+          { id: 'reject', label: 'Reject', onSelect: act('reject'), disabled: busy },
+          { id: 'close', label: 'Close session', onSelect: act('close'), disabled: busy },
+        ]
+      : []),
   ];
 
   return (
@@ -115,6 +134,7 @@ export function TableOrderCard({
         </Inline>
         <Text weight="bold">{balanceText(order)}</Text>
       </Box>
+      {paidHow ? <Text variant="caption">Paid by {paidHow}</Text> : null}
       {order.rejectReason ? <Text variant="caption">Reason: {order.rejectReason}</Text> : null}
 
       {order.soldOut && order.status !== 'REJECTED' ? (
@@ -156,12 +176,12 @@ export function TableOrderCard({
             Print ticket again
           </Button>
         ) : null}
-        {order.paid > 0 ? (
+        {handBackButton ? (
           <Button size="sm" variant="outline" disabled={busy} onClick={act('refund')}>
             Hand back money
           </Button>
         ) : null}
-        {open ? (
+        {more.length ? (
           <DropdownMenu
             open={menuOpen}
             onOpenChange={setMenuOpen}

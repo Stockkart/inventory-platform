@@ -1186,6 +1186,10 @@ export interface CartResponse extends SaleChargesFields, QrPrepaidFields {
   onlineAmount?: number | null;
   /** Amount posted to the credit ledger (split-aware). Absent on legacy rows. */
   creditAmount?: number | null;
+  /** Cash the customer handed over, when the cashier entered it; else null. */
+  cashReceived?: number | null;
+  /** Change handed back (cashReceived minus the cash due), computed by the API; else null. */
+  changeReturned?: number | null;
   totalCost?: number | null;
   revenueBeforeTax?: number | null;
   revenueAfterTax?: number | null;
@@ -1316,6 +1320,18 @@ export interface UpdateCartStatusDto {
    * @deprecated use `cashAmount`/`onlineAmount`/`creditAmount` instead.
    */
   creditPaidAmount?: number;
+  /** Optional: cash the customer handed over for the cash leg. The API computes the change. */
+  cashReceived?: number;
+}
+
+/** The cash on screen and what was handed over, for the live Amount Refund line. */
+export interface CashChangeRequest {
+  cashDue: number;
+  cashReceived: number;
+}
+
+export interface CashChangeResponse {
+  changeReturned: number | null;
 }
 
 // Purchase History types

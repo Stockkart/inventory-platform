@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { TableOrder } from '../types/tableOrders';
-import { balanceText, groupByTable, orderTime, rupees, waitingCount } from './tableOrderView';
+import {
+  balanceText,
+  groupByTable,
+  orderTime,
+  owesMoneyBack,
+  paidBreakdownText,
+  rupees,
+  waitingCount,
+} from './tableOrderView';
 
 const order = (over: Partial<TableOrder>): TableOrder => ({
   id: 'o',
@@ -17,6 +25,7 @@ const order = (over: Partial<TableOrder>): TableOrder => ({
   amount: 100,
   paid: 0,
   balance: 100,
+  paidBreakdown: [],
   holdState: 'live',
   rejectReason: null,
   createdAt: '',
@@ -54,6 +63,27 @@ describe('tableOrderView', () => {
         order({ status: 'REJECTED' }),
       ]),
     ).toBe(2);
+  });
+
+  it('lists how an order was paid, in the order the server sent', () => {
+    expect(
+      paidBreakdownText({
+        paidBreakdown: [
+          { mode: 'CASH', amount: 200 },
+          { mode: 'UPI', amount: 260 },
+        ],
+      }),
+    ).toBe('Cash ₹200.00 · UPI ₹260.00');
+    expect(paidBreakdownText({ paidBreakdown: [] })).toBe('');
+  });
+
+  it('flags money to give back only when the order owes it or was rejected or sold out', () => {
+    const base = { balance: 0, paid: 100, status: 'READY' as const, soldOut: false };
+    expect(owesMoneyBack(base)).toBe(false);
+    expect(owesMoneyBack({ ...base, balance: -30 })).toBe(true);
+    expect(owesMoneyBack({ ...base, status: 'REJECTED' })).toBe(true);
+    expect(owesMoneyBack({ ...base, soldOut: true })).toBe(true);
+    expect(owesMoneyBack({ ...base, status: 'REJECTED', paid: 0 })).toBe(false);
   });
 
   it('shows the order time on the IST clock', () => {

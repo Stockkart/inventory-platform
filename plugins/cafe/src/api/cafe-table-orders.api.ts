@@ -6,6 +6,7 @@ import type {
   TableOrder,
   TableOrderEditLine,
   TableOrderKotResult,
+  TableOrderPayInput,
   TableOrderPaymentInput,
 } from '../types/tableOrders';
 
@@ -20,7 +21,7 @@ export const cafeTableOrdersApi = {
   edit: async (orderId: string, lines: TableOrderEditLine[]): Promise<TableOrder> =>
     (await apiClient.patch<ApiResponse<TableOrder>>(E.ORDER(orderId), { lines })).data,
 
-  addPayment: async (orderId: string, input: TableOrderPaymentInput): Promise<TableOrder> =>
+  addPayment: async (orderId: string, input: TableOrderPayInput): Promise<TableOrder> =>
     (await apiClient.post<ApiResponse<TableOrder>>(E.PAYMENTS(orderId), input)).data,
 
   addRefund: async (orderId: string, input: TableOrderPaymentInput): Promise<TableOrder> =>
