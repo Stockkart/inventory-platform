@@ -37,6 +37,8 @@ export const productKeys = {
   searchValues: (field: string, prefix: string) =>
     [...base.all, 'search-values', field, prefix] as const,
   printBridgeStatus: () => [...base.all, 'print-bridge-status'] as const,
+  cashChange: (cashDue: number, cashReceived: number | null) =>
+    [...base.all, 'cash-change', cashDue, cashReceived] as const,
 };
 
 export const PRODUCT_MODULE_VERSION = '0.1.0';

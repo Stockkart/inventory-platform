@@ -36,6 +36,8 @@ export interface InvoiceFieldVisibility {
   showCustomerPan: boolean;
   showCustomerDlNo: boolean;
   showPaymentMethod: boolean;
+  /** Customer Paid and Amount Refund under the payment line, when the cashier entered them. */
+  showCashReceived: boolean;
   showTaxDetails: boolean;
   showAmountInWords: boolean;
   showAmountSaved: boolean;
@@ -205,6 +207,7 @@ export const INVOICE_FIELD_TOGGLES: Array<{
   { key: 'showCustomerPan', label: 'PAN', group: 'parties', parent: 'showBuyerDetails' },
   { key: 'showCustomerDlNo', label: 'D.L. No.', group: 'parties', parent: 'showBuyerDetails' },
   { key: 'showPaymentMethod', label: 'Payment method', group: 'parties' },
+  { key: 'showCashReceived', label: 'Customer paid and amount refund', group: 'money' },
   {
     key: 'showTaxDetails',
     label: 'Tax details (CGST / SGST)',

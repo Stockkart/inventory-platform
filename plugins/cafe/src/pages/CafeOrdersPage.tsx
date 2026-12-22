@@ -31,8 +31,9 @@ import {
 import { printKot } from '../lib/printKot';
 import { groupByTable, rupees, waitingCount } from '../lib/tableOrderView';
 import { useNewOrderSound } from '../lib/useNewOrderSound';
+import { PaymentDialog } from '../ui/PaymentDialog';
 import { TableOrderCard, type TableOrderAction } from '../ui/TableOrderCard';
-import type { PaymentMode, TableOrder } from '../types/tableOrders';
+import type { PaymentMode, TableOrder, TableOrderPayInput } from '../types/tableOrders';
 
 export function meta() {
   return [
@@ -70,8 +71,8 @@ export function CafeOrdersPage() {
   const prepaid = (groups.data ?? []).filter((g) => (g.prepaidAmount ?? 0) > 0);
 
   const kot = useTableOrderKotMutation();
-  const pay = useTableOrderAction((v: { id: string; mode: PaymentMode; amount: number }) =>
-    cafeTableOrdersApi.addPayment(v.id, { mode: v.mode, amount: v.amount }),
+  const pay = useTableOrderAction((v: { id: string; input: TableOrderPayInput }) =>
+    cafeTableOrdersApi.addPayment(v.id, v.input),
   );
   const refund = useTableOrderAction((v: { id: string; mode: PaymentMode; amount: number }) =>
     cafeTableOrdersApi.addRefund(v.id, { mode: v.mode, amount: v.amount }),
@@ -239,17 +240,26 @@ export function CafeOrdersPage() {
         ))}
       </Box>
 
-      {dialog?.action === 'pay' || dialog?.action === 'refund' ? (
+      {dialog?.action === 'pay' ? (
+        <PaymentDialog
+          key={`pay${dialog.order.id}`}
+          order={dialog.order}
+          pending={busy}
+          onClose={() => setDialog(null)}
+          onSubmit={(input) =>
+            attempt(pay.mutateAsync({ id: dialog.order.id, input }), 'Payment saved')
+          }
+        />
+      ) : null}
+      {dialog?.action === 'refund' ? (
         <MoneyDialog
-          key={dialog.action + dialog.order.id}
-          title={dialog.action === 'pay' ? 'Add payment' : 'Hand back money'}
+          key={`refund${dialog.order.id}`}
+          title="Hand back money"
           order={dialog.order}
           pending={busy}
           onClose={() => setDialog(null)}
           onSubmit={(mode, amount) =>
-            dialog.action === 'pay'
-              ? attempt(pay.mutateAsync({ id: dialog.order.id, mode, amount }), 'Payment saved')
-              : attempt(refund.mutateAsync({ id: dialog.order.id, mode, amount }), 'Refund saved')
+            attempt(refund.mutateAsync({ id: dialog.order.id, mode, amount }), 'Refund saved')
           }
         />
       ) : null}

@@ -1,4 +1,9 @@
-import type { TableOrder, TableOrderHoldState, TableOrderStatus } from '../types/tableOrders';
+import type {
+  PaymentMode,
+  TableOrder,
+  TableOrderHoldState,
+  TableOrderStatus,
+} from '../types/tableOrders';
 
 /** Display only: every amount is computed by the server. */
 export function rupees(amount: number): string {
@@ -18,6 +23,27 @@ export const HOLD_LABEL: Record<TableOrderHoldState, string> = {
   expired: 'Stock hold ended',
   none: 'No stock held',
 };
+
+export const MODE_LABEL: Record<PaymentMode, string> = {
+  CASH: 'Cash',
+  UPI: 'UPI',
+  CARD: 'Card',
+  BANK: 'Bank transfer',
+};
+
+/** How an order was paid, e.g. "Cash ₹200.00 · UPI ₹260.00"; empty when nothing is paid. */
+export function paidBreakdownText(order: Pick<TableOrder, 'paidBreakdown'>): string {
+  return (order.paidBreakdown ?? [])
+    .map((part) => `${MODE_LABEL[part.mode] ?? part.mode} ${rupees(part.amount)}`)
+    .join(' · ');
+}
+
+/** Money to give back: the order owes the guest, or it is rejected or sold out with money held. */
+export function owesMoneyBack(
+  order: Pick<TableOrder, 'balance' | 'paid' | 'status' | 'soldOut'>,
+): boolean {
+  return order.balance < 0 || (order.paid > 0 && (order.status === 'REJECTED' || order.soldOut));
+}
 
 /** The line the cashier acts on: collect more, hand back, or settled. */
 export function balanceText(order: Pick<TableOrder, 'balance'>): string {

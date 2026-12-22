@@ -21,6 +21,7 @@ const order = (over: Partial<TableOrder> = {}): TableOrder => ({
   amount: 100,
   paid: 100,
   balance: 0,
+  paidBreakdown: [{ mode: 'CASH', amount: 100 }],
   holdState: 'live',
   rejectReason: null,
   createdAt: '',
@@ -121,6 +122,43 @@ describe('TableOrderCard', () => {
       />,
     );
     expect(screen.getByText('Existing customer: Asha K')).toBeTruthy();
+  });
+
+  it('says how the order was paid', () => {
+    render(
+      <TableOrderCard
+        order={order({
+          paidBreakdown: [
+            { mode: 'CASH', amount: 40 },
+            { mode: 'UPI', amount: 60 },
+          ],
+        })}
+        busy={false}
+        onAction={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Paid by Cash ₹40.00 · UPI ₹60.00')).toBeTruthy();
+  });
+
+  it('keeps Hand back money in More on a settled order, so a wrong mode can be undone', () => {
+    const onAction = vi.fn();
+    render(<TableOrderCard order={order()} busy={false} onAction={onAction} />);
+    expect(screen.queryByRole('button', { name: 'Hand back money' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /more/i }));
+    fireEvent.click(screen.getByText('Hand back money'));
+    expect(onAction).toHaveBeenCalledWith('refund', expect.objectContaining({ id: 'o1' }));
+  });
+
+  it('shows no Hand back money at all while nothing is paid', () => {
+    render(
+      <TableOrderCard
+        order={order({ paid: 0, balance: 100, paidBreakdown: [] })}
+        busy={false}
+        onAction={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText('Hand back money')).toBeNull();
+    expect(screen.queryByText(/Paid by/)).toBeNull();
   });
 
   it('offers only a refund on a rejected order that still holds money', () => {

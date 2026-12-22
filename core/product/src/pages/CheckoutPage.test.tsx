@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { CheckoutPage } from './CheckoutPage';
 
@@ -25,7 +25,7 @@ vi.mock('@inventory-platform/ui-kit', async (importOriginal) => {
     ),
   };
 });
-const cart = vi.hoisted(() => ({ get: vi.fn() }));
+const cart = vi.hoisted(() => ({ get: vi.fn(), updateStatus: vi.fn() }));
 vi.mock('../api/cart.api', () => ({ cartApi: cart }));
 vi.mock('@inventory-platform/session', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@inventory-platform/session')>()),
@@ -46,7 +46,54 @@ vi.mock('@inventory-platform/shell', async (importOriginal) => ({
 // Only the helpers the page reads; the real ui barrel pulls in the whole api layer.
 vi.mock('../ui', () => ({
   PAYMENT_METHODS: ['CASH', 'ONLINE', 'CREDIT'],
-  PaymentMethodSplit: () => null,
+  // Two buttons stand in for the tender chips: Cash takes the whole bill, Online none of it.
+  PaymentMethodSplit: ({
+    total,
+    onChange,
+  }: {
+    total: number;
+    onChange: (v: { method: string; split: Record<string, number> }) => void;
+  }) => (
+    <>
+      <button
+        type="button"
+        onClick={() =>
+          onChange({
+            method: 'CASH',
+            split: { cashAmount: total, onlineAmount: 0, creditAmount: 0 },
+          })
+        }
+      >
+        Pick cash
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          onChange({
+            method: 'ONLINE',
+            split: { cashAmount: 0, onlineAmount: total, creditAmount: 0 },
+          })
+        }
+      >
+        Pick online
+      </button>
+    </>
+  ),
+  CashReceivedField: ({
+    cashDue,
+    value,
+    onChange,
+  }: {
+    cashDue: number;
+    value: string;
+    onChange: (v: string) => void;
+  }) => (
+    <input
+      aria-label={`Customer paid, cash due ${cashDue}`}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  ),
   SaleChargesFields: () => null,
   PrintInvoiceModal: () => null,
   defaultPaymentSplit: () => ({ cashAmount: 0, onlineAmount: 0, creditAmount: 0 }),
@@ -135,5 +182,83 @@ describe('CheckoutPage lines table', () => {
     expect(
       screen.getByTestId('checkout-sticky-bar').querySelector('[data-checkout-complete]'),
     ).not.toBeNull();
+  });
+});
+
+describe('CheckoutPage customer paid', () => {
+  it('shows the box only for a tender with cash, outside the auto-focus area', async () => {
+    cart.get.mockResolvedValue(bill('REGULAR'));
+    const { container } = renderPage();
+    await screen.findByText('Paracetamol');
+    expect(screen.queryByLabelText(/Customer paid/)).toBeNull();
+
+    fireEvent.click(screen.getByText('Pick online'));
+    expect(screen.queryByLabelText(/Customer paid/)).toBeNull();
+
+    fireEvent.click(screen.getByText('Pick cash'));
+    const box = screen.getByLabelText('Customer paid, cash due 105');
+    // pickTender focuses the first input inside [data-payment-split]; this one must not be it,
+    // or "1" then Enter would land in a box that swallows Enter.
+    expect(container.querySelector('[data-payment-split]')?.contains(box)).toBe(false);
+  });
+
+  it('sends what was handed over with the sale', async () => {
+    cart.get.mockResolvedValue(bill('REGULAR'));
+    cart.updateStatus.mockResolvedValue({ purchaseId: 'p1', status: 'COMPLETED' });
+    renderPage();
+    await screen.findByText('Paracetamol');
+    fireEvent.click(screen.getByText('Pick cash'));
+    fireEvent.change(screen.getByLabelText('Customer paid, cash due 105'), {
+      target: { value: '1,550' },
+    });
+    fireEvent.click(screen.getByText('Complete sale'));
+    await waitFor(() => expect(cart.updateStatus).toHaveBeenCalled());
+    expect(cart.updateStatus).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'COMPLETED', cashAmount: 105, cashReceived: 1550 }),
+    );
+  });
+
+  it('sends no cashReceived for an exact cash sale', async () => {
+    cart.get.mockResolvedValue(bill('REGULAR'));
+    cart.updateStatus.mockResolvedValue({ purchaseId: 'p1', status: 'COMPLETED' });
+    renderPage();
+    await screen.findByText('Paracetamol');
+    fireEvent.click(screen.getByText('Pick cash'));
+    fireEvent.click(screen.getByText('Complete sale'));
+    await waitFor(() => expect(cart.updateStatus).toHaveBeenCalled());
+    expect(cart.updateStatus.mock.calls[0][0]).not.toHaveProperty('cashReceived');
+  });
+
+  it('clears a typed amount when the tender changes', async () => {
+    cart.get.mockResolvedValue(bill('REGULAR'));
+    renderPage();
+    await screen.findByText('Paracetamol');
+    fireEvent.click(screen.getByText('Pick cash'));
+    fireEvent.change(screen.getByLabelText('Customer paid, cash due 105'), {
+      target: { value: '500' },
+    });
+    fireEvent.click(screen.getByText('Pick online'));
+    fireEvent.click(screen.getByText('Pick cash'));
+    expect((screen.getByLabelText('Customer paid, cash due 105') as HTMLInputElement).value).toBe(
+      '',
+    );
+  });
+
+  it('tells the cashier how much to hand back once the sale is done', async () => {
+    cart.get.mockResolvedValue(bill('REGULAR'));
+    cart.updateStatus.mockResolvedValue({
+      purchaseId: 'p1',
+      status: 'COMPLETED',
+      cashReceived: 150,
+      changeReturned: 45,
+    });
+    renderPage();
+    await screen.findByText('Paracetamol');
+    fireEvent.click(screen.getByText('Pick cash'));
+    fireEvent.change(screen.getByLabelText('Customer paid, cash due 105'), {
+      target: { value: '150' },
+    });
+    fireEvent.click(screen.getByText('Complete sale'));
+    expect(await screen.findByText('Hand back ₹45.00')).toBeTruthy();
   });
 });
