@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { Input } from '@inventory-platform/ui-kit';
 import { PaymentDialog } from './PaymentDialog';
 import type { TableOrder } from '../types/tableOrders';
 
@@ -15,7 +16,7 @@ vi.mock('@inventory-platform/product/cash', () => ({
     value: string;
     onChange: (v: string) => void;
   }) => (
-    <input
+    <Input
       aria-label={`Customer paid (cash due ${cashDue})`}
       value={value}
       onChange={(e) => onChange(e.target.value)}

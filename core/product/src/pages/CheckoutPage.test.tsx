@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
+import { Button, Input } from '@inventory-platform/ui-kit';
 import { CheckoutPage } from './CheckoutPage';
 
 // jsdom here has no localStorage and the api client reads it on import.
@@ -55,8 +56,7 @@ vi.mock('../ui', () => ({
     onChange: (v: { method: string; split: Record<string, number> }) => void;
   }) => (
     <>
-      <button
-        type="button"
+      <Button
         onClick={() =>
           onChange({
             method: 'CASH',
@@ -65,9 +65,8 @@ vi.mock('../ui', () => ({
         }
       >
         Pick cash
-      </button>
-      <button
-        type="button"
+      </Button>
+      <Button
         onClick={() =>
           onChange({
             method: 'ONLINE',
@@ -76,7 +75,7 @@ vi.mock('../ui', () => ({
         }
       >
         Pick online
-      </button>
+      </Button>
     </>
   ),
   CashReceivedField: ({
@@ -88,7 +87,7 @@ vi.mock('../ui', () => ({
     value: string;
     onChange: (v: string) => void;
   }) => (
-    <input
+    <Input
       aria-label={`Customer paid, cash due ${cashDue}`}
       value={value}
       onChange={(e) => onChange(e.target.value)}
