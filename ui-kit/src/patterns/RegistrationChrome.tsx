@@ -95,8 +95,6 @@ export const registrationChrome = {
   qrLead: styles.qrLead,
   qrStatus: styles.qrStatus,
   qrPollingRow: styles.qrPollingRow,
-  qrPollingLabel: styles.qrPollingLabel,
-  qrStatusHint: styles.qrStatusHint,
   schemeHint: styles.schemeHint,
 } as const;
 
@@ -135,8 +133,6 @@ export const pageStyles = {
   qrLead: registrationChrome.qrLead,
   qrStatus: registrationChrome.qrStatus,
   qrPollingRow: registrationChrome.qrPollingRow,
-  qrPollingLabel: registrationChrome.qrPollingLabel,
-  qrStatusHint: registrationChrome.qrStatusHint,
   schemeHint: registrationChrome.schemeHint,
 } as const;
 
