@@ -446,6 +446,8 @@ export const surfaceChrome = {
   planCheckout: styles.planCheckout,
   planCheckoutMain: styles.planCheckoutMain,
   planCheckoutAside: styles.planCheckoutAside,
+  planCheckoutConsent: styles.planCheckoutConsent,
+  planCheckoutConsentNote: styles.planCheckoutConsentNote,
   planCheckoutPrice: styles.planCheckoutPrice,
   planCheckoutListPrice: styles.planCheckoutListPrice,
   planCheckoutPanel: styles.planCheckoutPanel,

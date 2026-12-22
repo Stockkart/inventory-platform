@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { TERMS_ACCEPTANCE_SENTENCE } from '../checkout/payButton';
@@ -40,7 +40,7 @@ describe('TermsAgreement', () => {
   it('opening a policy link does not tick the box', async () => {
     const onChange = vi.fn();
     render(<TermsAgreement checked={false} onChange={onChange} />);
-    await userEvent.click(screen.getByRole('link', { name: 'Terms' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Terms' }));
     expect(onChange).not.toHaveBeenCalled();
   });
 });

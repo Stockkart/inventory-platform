@@ -415,7 +415,7 @@ export function PlanPaymentPage() {
       >
         {payLabel}
       </Button>
-      <Text variant="caption" color="secondary">
+      <Text variant="caption" color="secondary" align="center">
         {payCaption(quote)}
       </Text>
       {error ? <Alert variant="danger">{error}</Alert> : null}

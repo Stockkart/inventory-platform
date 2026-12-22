@@ -3888,6 +3888,21 @@
     top: var(--sk-space-md);
   }
 }
+.planCheckoutConsent {
+  align-items: flex-start;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.planCheckoutConsent input {
+  flex: none;
+  margin-top: 0.15rem;
+}
+.planCheckoutConsentNote {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  color: var(--sk-color-text-secondary);
+}
 .planCheckoutPrice {
   margin: 0;
   font-size: 1.5rem;

@@ -43,7 +43,7 @@ export function pricedPayLabel({
 /** Line under the Pay button: Razorpay only when there is something left to pay. */
 export function payCaption(quote: QuoteTotals | undefined): string {
   if (!orderFullyCovered(quote)) {
-    return 'Secured by Razorpay. Choose your payment method in the checkout window.';
+    return 'Secured by Razorpay';
   }
   return quote && quote.walletCredit > 0
     ? 'Your wallet credit covers this order; no card or UPI payment is needed.'
