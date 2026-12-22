@@ -115,4 +115,31 @@ describe('KotTicketStrip', () => {
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(opened).toEqual([]);
   });
+
+  it('shows Tap to share when the reprint share tap expired, then shares the held PDF', async () => {
+    const stamped = new Blob(['stamped'], { type: 'application/pdf' });
+    reprint.mockResolvedValue(stamped);
+    window.matchMedia = vi.fn(
+      () =>
+        ({
+          matches: true,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        } as unknown as MediaQueryList),
+    );
+    const share = vi
+      .fn()
+      .mockRejectedValueOnce(Object.assign(new Error('x'), { name: 'NotAllowedError' }))
+      .mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+    Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
+    await renderStrip([{ kot: kot(), state: 'PRINTED' }]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reprint' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Tap to share' }));
+
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(2));
+    expect(opened).toEqual([]);
+    expect(screen.queryByRole('button', { name: 'Tap to share' })).toBeNull();
+  });
 });

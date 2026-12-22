@@ -32,6 +32,9 @@ export const BARCODE_ENDPOINTS = {
   GENERATE: '/barcodes/generate',
   LABELS: '/barcodes/labels',
   ATTACH: (code: string) => `/barcodes/${encodeURIComponent(code)}/attach`,
+  DELETE: '/barcodes/delete',
+  DELETE_REQUESTS: '/barcodes/delete-requests',
+  REJECT_DELETE_REQUESTS: '/barcodes/delete-requests/reject',
 } as const;
 /** Shop barcode label layout (active-shop scoped) paths. */
 export const BARCODE_LABEL_LAYOUT_ENDPOINTS = {

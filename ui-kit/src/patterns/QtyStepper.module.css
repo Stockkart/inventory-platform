@@ -58,3 +58,15 @@
   -webkit-appearance: none;
   margin: 0;
 }
+
+/* Touch: 44px tap targets (CartQtyStepper renders this stepper). */
+@media (pointer: coarse) {
+  .btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .input {
+    height: 44px;
+  }
+}

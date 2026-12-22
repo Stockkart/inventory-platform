@@ -11,6 +11,7 @@ import {
   Text,
   cn,
   surfaceChrome,
+  useSharePdf,
 } from '@inventory-platform/ui-kit';
 import { receiptFilename, triggerBlobDownload } from '../api/download';
 import { plansApi } from '../api/plans.api';
@@ -32,7 +33,7 @@ import {
 
 function Row({ label, value, tone }: { label: string; value: string; tone?: 'success' }) {
   return (
-    <Inline justify="between" width="full" gap="md">
+    <Inline justify="between" width="full" gap="md" flexWrap="phone">
       <Text variant="caption" color={tone ?? 'secondary'}>
         {label}
       </Text>
@@ -46,7 +47,7 @@ function Row({ label, value, tone }: { label: string; value: string; tone?: 'suc
 function LineRow({ line }: { line: PurchaseLine }) {
   return (
     <Stack gap="xs">
-      <Inline justify="between" width="full" gap="md">
+      <Inline justify="between" width="full" gap="md" flexWrap="phone">
         <Text variant="caption">
           {line.name}
           {line.quantity > 1 ? ` × ${line.quantity}` : ''}
@@ -88,7 +89,7 @@ function PurchaseDetail({ tx }: { tx: PlanTransactionResponse }) {
         <Row label="Wallet credit" value={`−${formatRupees(tx.walletCredit)}`} />
       ) : null}
       {tx.amount != null ? (
-        <Inline justify="between" width="full" gap="md">
+        <Inline justify="between" width="full" gap="md" flexWrap="phone">
           <Text variant="caption" weight="semibold">
             {paidLabel(tx)}
           </Text>
@@ -105,6 +106,7 @@ function PurchaseDetail({ tx }: { tx: PlanTransactionResponse }) {
 function ReceiptButton({ tx }: { tx: PlanTransactionResponse }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const { sharePdf, pendingShare } = useSharePdf(triggerBlobDownload);
   if (!tx.receiptAvailable || !tx.paymentOrderId) {
     return null;
   }
@@ -114,7 +116,7 @@ function ReceiptButton({ tx }: { tx: PlanTransactionResponse }) {
     setFailed(false);
     try {
       const pdf = await plansApi.downloadReceipt(orderId);
-      triggerBlobDownload(pdf, receiptFilename(tx.receiptNumber));
+      await sharePdf(pdf, receiptFilename(tx.receiptNumber));
     } catch {
       setFailed(true);
     } finally {
@@ -132,6 +134,7 @@ function ReceiptButton({ tx }: { tx: PlanTransactionResponse }) {
       >
         Receipt
       </Button>
+      {pendingShare}
       {failed ? <Alert variant="danger">Could not download the receipt. Try again.</Alert> : null}
     </Stack>
   );

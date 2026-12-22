@@ -226,6 +226,39 @@ describe('MenuAdminPage portions', () => {
   });
 });
 
+describe('MenuAdminPage GST setting', () => {
+  const gstSwitch = () =>
+    screen.getByRole('checkbox', { name: /prices include gst/i }) as HTMLInputElement;
+
+  it('reads a menu that never chose as GST included, and starts clean', async () => {
+    await renderPage([plainItem]);
+    expect(gstSwitch().checked).toBe(true);
+    expect(saveButton().disabled).toBe(true);
+  });
+
+  it('turning it off makes the menu dirty and saves menuPricesIncludeGst: false', async () => {
+    await renderPage([plainItem]);
+    menuPut.mockImplementation(async (menu: ShopMenu) => menu);
+    fireEvent.click(gstSwitch());
+    expect(saveButton().disabled).toBe(false);
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(menuPut).toHaveBeenCalledTimes(1));
+    expect(menuPut.mock.calls[0][0].menuPricesIncludeGst).toBe(false);
+  });
+
+  it('shows what the server stored', async () => {
+    menuGet.mockResolvedValue({ ...savedMenu([plainItem]), menuPricesIncludeGst: false });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <MenuAdminPage />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(gstSwitch().checked).toBe(false));
+    expect(saveButton().disabled).toBe(true);
+  });
+});
+
 describe('MenuAdminPage linked stock', () => {
   const lassiLot = { id: 'inv-1', name: 'Lassi', currentBaseCount: 8, sellingPrice: 40 };
   const cokeLot = { id: 'inv-2', name: 'Coke', currentBaseCount: 5, sellingPrice: 20 };

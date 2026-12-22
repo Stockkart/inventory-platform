@@ -20,6 +20,7 @@ import {
   Text,
   cn,
   accountingChrome,
+  useSharePdf,
 } from '@inventory-platform/ui-kit';
 import { useNotify } from '@inventory-platform/session';
 import type { MisStockReportParams, MisStockReportResponse } from '@inventory-platform/mis/types';
@@ -63,6 +64,7 @@ export function StockMisPage() {
   const [data, setData] = useState<MisStockReportResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState<'excel' | 'pdf' | null>(null);
+  const { sharePdf, pendingShare } = useSharePdf(openOrDownloadPdf);
 
   useEffect(() => {
     let cancelled = false;
@@ -103,8 +105,8 @@ export function StockMisPage() {
         notifySuccess('Excel downloaded');
       } else {
         const result = await misApi.stockPdf(applied);
-        openOrDownloadPdf(result.blob, result.filename);
-        notifySuccess('PDF ready');
+        const shared = await sharePdf(result.blob, result.filename);
+        if (shared.status === 'shared' || shared.status === 'opened') notifySuccess('PDF ready');
       }
     } catch (e) {
       notifyError(e instanceof Error ? e.message : `Failed to download ${kind.toUpperCase()}`);
@@ -122,7 +124,11 @@ export function StockMisPage() {
 
   return (
     <Stack gap="md">
-      <PageHeader title="Stock" description="On-hand lots, valuation, low stock, and dead stock." />
+      <PageHeader
+        hideTitleOnPhone
+        title="Stock"
+        description="On-hand lots, valuation, low stock, and dead stock."
+      />
 
       <Card>
         <CardBody>
@@ -165,6 +171,7 @@ export function StockMisPage() {
                   onExcel={() => void handleDownload('excel')}
                   onPdf={() => void handleDownload('pdf')}
                 />
+                {pendingShare}
               </Box>
             </Box>
 

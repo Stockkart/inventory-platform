@@ -1538,17 +1538,39 @@ export interface ParsedItemsResponse {
 
 /** Shop barcode pool / label types. */
 export type BarcodePoolStatus = 'UNUSED' | 'ATTACHED';
+/** GENERATED: a pool row (generated here or attached via Attach). EXISTING: a product's own barcode. */
+export type BarcodeSource = 'GENERATED' | 'EXISTING';
+/** List filter: a pool status, or UNUSED codes waiting for the owner's delete decision. */
+export type BarcodeListStatus = BarcodePoolStatus | 'DELETE_REQUESTED';
 
 export interface BarcodePoolItem {
-  id: string;
+  /** Null on EXISTING rows (no pool row); rows are keyed by `code`. */
+  id: string | null;
   code: string;
   status: BarcodePoolStatus;
+  source?: BarcodeSource;
   productId?: string | null;
   batchId?: string | null;
   labelName?: string | null;
   labelCompany?: string | null;
   labelPrice?: number | null;
   createdAt?: string | null;
+  /** EXISTING rows: in-stock products sharing the code; each prints its own sticker. */
+  productCount?: number | null;
+  /** Set while a delete request waits for the owner. */
+  deleteRequestedAt?: string | null;
+  /** Who asked for the delete (their name when they asked). */
+  deleteRequestedByName?: string | null;
+}
+
+export interface DeleteBarcodesResponse {
+  deleted: number;
+  /** Asked-for codes not deleted (attached meanwhile, already gone). */
+  skipped: number;
+}
+
+export interface BarcodeDeleteRequestResponse {
+  requested: number;
 }
 
 export interface GenerateBarcodesRequest {

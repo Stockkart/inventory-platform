@@ -96,6 +96,8 @@
 }
 .mainColumnWithFooter {
   padding-bottom: 2.5rem;
+  /* Read by StickyActionBar so it sits above the key strip instead of covering it. */
+  --sk-shell-footer-height: 2.5rem;
 }
 
 .popover {
@@ -1575,10 +1577,15 @@
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767.98px) {
   .shellHeader,
   .shellFooter {
     left: 0;
+  }
+
+  /* The key strip is hidden on a phone, so nothing to sit above. */
+  .mainColumnWithFooter {
+    --sk-shell-footer-height: 0px;
   }
 
   /* The bell is not at the screen edge on a phone, so a panel aligned to it ran off the left
@@ -1589,6 +1596,36 @@
     left: 0.625rem;
     right: 0.625rem;
     width: auto;
+  }
+
+  /* The floating menu button sits over the header's left edge: keep the page title clear of it. */
+  .headerBar {
+    padding-left: 3.4rem;
+  }
+
+  /* Page title: up to two lines, then an ellipsis (a long name no longer shows as "Credit bala…"). */
+  .headerTitle {
+    font-size: 1rem;
+    line-height: 1.15;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    min-width: 0;
+  }
+
+  /* Avatar only: the name is in the user menu. */
+  .headerUserName {
+    display: none;
+  }
+
+  .headerUserTrigger {
+    padding: 0 0.25rem;
+  }
+
+  /* Keyboard shortcuts and full screen mean nothing on a phone. */
+  .headerIconButton.headerIconDesktopOnly {
+    display: none;
   }
 
   .mobileMenuFloating {
@@ -1627,6 +1664,19 @@
 
   .sidebarClosed {
     transform: translateX(-100%);
+  }
+
+  /* Box's padding-md utility is one class; two classes win without !important. */
+  .mainColumn > .mainContent {
+    padding: 12px;
+  }
+}
+
+/* Touch targets: nav links reach 44px on touch devices; laptops keep the compact rows. */
+@media (pointer: coarse) {
+  .navLink,
+  .navGroup {
+    min-height: 44px;
   }
 }
 

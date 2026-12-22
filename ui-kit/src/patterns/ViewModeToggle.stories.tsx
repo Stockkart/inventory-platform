@@ -1,0 +1,40 @@
+import { useState } from 'react';
+import type { Meta, StoryObj } from '@storybook/react';
+import { ViewModeToggle, type ViewMode } from './ViewModeToggle';
+
+const meta: Meta<typeof ViewModeToggle> = {
+  title: 'Patterns/ViewModeToggle',
+  component: ViewModeToggle,
+  parameters: { layout: 'fullscreen' },
+};
+export default meta;
+type Story = StoryObj<typeof ViewModeToggle>;
+
+const VIEWPORTS = {
+  phone: { name: 'Phone 375', styles: { width: '375px', height: '812px' } },
+  tablet: { name: 'Tablet 768', styles: { width: '768px', height: '1024px' } },
+  laptop: { name: 'Laptop 1280', styles: { width: '1280px', height: '800px' } },
+};
+
+function Demo() {
+  const [mode, setMode] = useState<ViewMode>('list');
+  return <ViewModeToggle value={mode} onChange={setMode} />;
+}
+
+export const Phone375: Story = {
+  render: () => <Demo />,
+  parameters: { viewport: { options: VIEWPORTS } },
+  globals: { viewport: { value: 'phone' } },
+};
+
+export const Tablet768: Story = {
+  render: () => <Demo />,
+  parameters: { viewport: { options: VIEWPORTS } },
+  globals: { viewport: { value: 'tablet' } },
+};
+
+export const Laptop1280: Story = {
+  render: () => <Demo />,
+  parameters: { viewport: { options: VIEWPORTS } },
+  globals: { viewport: { value: 'laptop' } },
+};

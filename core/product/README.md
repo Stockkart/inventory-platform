@@ -181,6 +181,23 @@ Product Search and Scan & Sell call `POST /inventory/search` (`inventoryApi.sear
 - **First add of a lot** sends only a disc the user typed, never the batch's own (`saleDiscountToSend`), and no scheme, so the backend applies the batch's default rule rate (or, without one, the batch's own disc and scheme, as before). Lines already in the cart keep resending their disc as today.
 - Cart errors (400 / 404, such as an unknown rate, a unit switch under one whole unit or a lot missing from the cart) show the server's message in a toast and reload the cart.
 
+### Barcodes page (`pages/BarcodesPage.tsx`)
+
+- **Type: Generated or Existing.** Generated (default) lists the shop's `barcode_pool` codes
+  (made here, or attached with Attach). Existing lists barcodes saved only on products, such as
+  manufacturer codes, for products whose Available is above zero. The API works out Available;
+  the page only sends `source`. Existing rows can be selected and printed, never attached or
+  deleted. "Prints N stickers" shows when a shared code prints one sticker per product.
+- **Status** (Generated only): All, Unused, Attached, Delete requested.
+- **Delete unused codes.** The shop owner deletes for good (`POST /barcodes/delete`) after a
+  confirm that warns printed stickers stop being recognised. Anyone else sends a request
+  (`POST /barcodes/delete-requests`); requested rows show "Delete requested" and who asked, and
+  the owner approves with Delete or turns it down with Reject. Owner-ness comes from
+  `useShopAccessStore` (display only; the API checks it). No delete action shows until shop
+  access has loaded.
+- **Selection.** Rows are keyed by `code`. Switching Type clears the selection. "Delete selected"
+  counts only the selected unused codes on screen.
+
 ### Barcode sticker printing (`lib/renderBarcodeLabelsHtml.ts`, `ui/labelLayout/`)
 
 - **Layout comes from the server.** Profile → Barcode labels edits a draft; the field catalog

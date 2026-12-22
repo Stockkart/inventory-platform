@@ -104,6 +104,7 @@ export const hrChrome = {
   hrJoinRowSkipped: styles.hrJoinRowSkipped,
   /** Notices: a bordered list (people to choose, who read it) that scrolls inside itself. */
   hrNoticePicker: styles.hrNoticePicker,
+  hrNoticeRecipient: styles.hrNoticeRecipient,
   /** Notices: the notice text, line breaks kept. */
   hrNoticeBody: styles.hrNoticeBody,
 } as const;

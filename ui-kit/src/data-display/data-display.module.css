@@ -1,5 +1,6 @@
 .tableWrap {
   width: 100%;
+  max-width: 100%;
   overflow-x: auto;
 }
 
@@ -33,6 +34,301 @@
   color: var(--sk-color-text-secondary);
 }
 
+/* Tablet and phone: first column pinned while the rest scrolls inside .tableWrap. */
+@media (max-width: 1023.98px) {
+  /* Containing block for visually-hidden inputs (Switch) inside cells, so they scroll with the
+     table instead of widening the page. Laptop (>=1024px) keeps its pre-existing behaviour. */
+  .tableWrap {
+    position: relative;
+  }
+
+  /* Only real cells: loading/empty status rows (.statusCell) stay untouched. Table has no
+     zebra or hover, and sits on bg-elevated, so the pinned cell uses that. */
+  .table .td:first-child,
+  .table .th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--sk-color-bg-elevated);
+  }
+
+  .table .th:first-child {
+    z-index: 2;
+    background: var(--sk-color-bg-muted);
+  }
+}
+
+/* Phone, opt-in via <Table cards>: rows become cards, headers stay for screen readers. */
+@media (max-width: 767.98px) {
+  .tableCards :global(thead) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .tableCards,
+  .tableCards :global(tbody),
+  .tableCards :global(tr),
+  .tableCards .td {
+    display: block;
+  }
+
+  .tableCards :global(tbody) :global(tr) {
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--sk-color-border-default);
+    border-radius: var(--sk-radius-md);
+    background: var(--sk-color-bg-elevated);
+    box-shadow: none;
+    overflow: hidden;
+  }
+
+  /* Loading/empty status rows are not records: no card chrome. (:has needs iOS 15.4+; older
+     browsers show them as a bordered card, which is harmless.) */
+  .tableCards :global(tbody) :global(tr):has(> .statusCell) {
+    margin-bottom: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .tableCards .td {
+    display: grid;
+    /* Label above the value (spec 1b): one column, the ::before label is the first row. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 0.4rem 0.75rem;
+    border-bottom: 1px solid var(--sk-color-border-default);
+  }
+
+  .tableCards .td:last-child {
+    border-bottom: 0;
+  }
+
+  .tableCards .td[data-label]::before {
+    content: attr(data-label);
+    font-weight: 600;
+    font-size: 0.72rem;
+    line-height: 1.25;
+    color: var(--sk-color-text-secondary);
+  }
+
+  /* Card cells are not columns: drop the pinned first column. */
+  .tableCards .td:first-child {
+    position: static;
+    background: transparent;
+  }
+}
+
+/* <Table cards="entry">: same card layout as <Table cards>, but under media.entryCards
+   (below 1024px or touch) and obeying the saved Grid/Cards choice on <html>. CSS cannot share
+   declarations across a media query and a plain rule, so the card rules appear twice below:
+   once forced by data-entry-layout="cards" at any width, once inside the media query where
+   data-entry-layout="grid" opts out. Keep the two copies and the phone block above in step.
+   A laptop with a mouse and no saved choice matches neither, so it is unchanged.
+   Selectors use child combinators so a plain Table nested in a card row (an expansion panel) keeps its grid. */
+html[data-entry-layout='cards'] .tableCardsEntry > :global(thead) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+html[data-entry-layout='cards'] .tableCardsEntry,
+html[data-entry-layout='cards'] .tableCardsEntry > :global(tbody),
+html[data-entry-layout='cards'] .tableCardsEntry > :global(tbody) > :global(tr),
+html[data-entry-layout='cards'] .tableCardsEntry > :global(tbody) > :global(tr) > .td {
+  display: block;
+}
+
+/* Beats page chrome that floors the grid width (e.g. productChrome.tableMinWide). */
+html[data-entry-layout='cards'] .tableCardsEntry {
+  min-width: 0;
+}
+
+html[data-entry-layout='cards'] .tableCardsEntry > :global(tbody) > :global(tr) {
+  margin-bottom: 0.75rem;
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-md);
+  background: var(--sk-color-bg-elevated);
+  box-shadow: none;
+  overflow: hidden;
+}
+
+/* Loading/empty status rows are not records: no card chrome. (:has needs iOS 15.4+; older
+   browsers show them as a bordered card, which is harmless.) */
+html[data-entry-layout='cards'] .tableCardsEntry > :global(tbody) > :global(tr):has(> .statusCell) {
+  margin-bottom: 0;
+  border: 0;
+  background: transparent;
+}
+
+html[data-entry-layout='cards'] .tableCardsEntry > :global(tbody) > :global(tr) > .td {
+  display: grid;
+  /* Label above the value (spec 1b): one column, the ::before label is the first row. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  padding: 0.4rem 0.75rem;
+  border-bottom: 1px solid var(--sk-color-border-default);
+}
+
+html[data-entry-layout='cards'] .tableCardsEntry > :global(tbody) > :global(tr) > .td:last-child {
+  border-bottom: 0;
+}
+
+html[data-entry-layout='cards']
+  .tableCardsEntry
+  > :global(tbody)
+  > :global(tr)
+  > .td[data-label]::before {
+  content: attr(data-label);
+  font-weight: 600;
+  font-size: 0.72rem;
+  line-height: 1.25;
+  color: var(--sk-color-text-secondary);
+}
+
+/* Card cells are not columns: drop the pinned first column. */
+html[data-entry-layout='cards'] .tableCardsEntry > :global(tbody) > :global(tr) > .td:first-child {
+  position: static;
+  background: transparent;
+}
+
+/* A full-row cell (TableCell colSpan > 1, e.g. an expansion panel) sits under its card with no card chrome or label. */
+html[data-entry-layout='cards']
+  .tableCardsEntry
+  > :global(tbody)
+  > :global(tr):has(> .td[data-span='full']) {
+  margin: -0.5rem 0 0.75rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+html[data-entry-layout='cards']
+  .tableCardsEntry
+  > :global(tbody)
+  > :global(tr)
+  > .td[data-span='full'] {
+  display: block;
+  border-bottom: 0;
+}
+
+@media (max-width: 1023.98px), (pointer: coarse) {
+  html:not([data-entry-layout='grid']) .tableCardsEntry > :global(thead) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  html:not([data-entry-layout='grid']) .tableCardsEntry,
+  html:not([data-entry-layout='grid']) .tableCardsEntry > :global(tbody),
+  html:not([data-entry-layout='grid']) .tableCardsEntry > :global(tbody) > :global(tr),
+  html:not([data-entry-layout='grid']) .tableCardsEntry > :global(tbody) > :global(tr) > .td {
+    display: block;
+  }
+
+  html:not([data-entry-layout='grid']) .tableCardsEntry {
+    min-width: 0;
+  }
+
+  html:not([data-entry-layout='grid']) .tableCardsEntry > :global(tbody) > :global(tr) {
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--sk-color-border-default);
+    border-radius: var(--sk-radius-md);
+    background: var(--sk-color-bg-elevated);
+    box-shadow: none;
+    overflow: hidden;
+  }
+
+  /* Loading/empty status rows are not records: no card chrome. (:has needs iOS 15.4+; older
+     browsers show them as a bordered card, which is harmless.) */
+  html:not([data-entry-layout='grid'])
+    .tableCardsEntry
+    > :global(tbody)
+    > :global(tr):has(> .statusCell) {
+    margin-bottom: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  html:not([data-entry-layout='grid']) .tableCardsEntry > :global(tbody) > :global(tr) > .td {
+    display: grid;
+    /* Label above the value (spec 1b): one column, the ::before label is the first row. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 0.4rem 0.75rem;
+    border-bottom: 1px solid var(--sk-color-border-default);
+  }
+
+  html:not([data-entry-layout='grid'])
+    .tableCardsEntry
+    > :global(tbody)
+    > :global(tr)
+    > .td:last-child {
+    border-bottom: 0;
+  }
+
+  html:not([data-entry-layout='grid'])
+    .tableCardsEntry
+    > :global(tbody)
+    > :global(tr)
+    > .td[data-label]::before {
+    content: attr(data-label);
+    font-weight: 600;
+    font-size: 0.72rem;
+    line-height: 1.25;
+    color: var(--sk-color-text-secondary);
+  }
+
+  /* Card cells are not columns: drop the pinned first column. */
+  html:not([data-entry-layout='grid'])
+    .tableCardsEntry
+    > :global(tbody)
+    > :global(tr)
+    > .td:first-child {
+    position: static;
+    background: transparent;
+  }
+
+  /* A full-row cell (TableCell colSpan > 1, e.g. an expansion panel) sits under its card with no card chrome or label. */
+  html:not([data-entry-layout='grid'])
+    .tableCardsEntry
+    > :global(tbody)
+    > :global(tr):has(> .td[data-span='full']) {
+    margin: -0.5rem 0 0.75rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+  }
+
+  html:not([data-entry-layout='grid'])
+    .tableCardsEntry
+    > :global(tbody)
+    > :global(tr)
+    > .td[data-span='full'] {
+    display: block;
+    border-bottom: 0;
+  }
+}
+
 .card {
   background: var(--sk-color-bg-elevated);
   border: 1px solid var(--sk-color-border-default);
@@ -49,6 +345,14 @@
 .cardBody,
 .cardFooter {
   padding: var(--sk-space-md) var(--sk-space-lg);
+}
+
+/* Phone: less side padding, so cards nested in cards keep their width for content. */
+@media (max-width: 767.98px) {
+  .cardBody,
+  .cardFooter {
+    padding: var(--sk-space-sm) var(--sk-space-md);
+  }
 }
 
 .cardHeader {

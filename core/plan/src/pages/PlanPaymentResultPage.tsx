@@ -13,6 +13,7 @@ import {
   Text,
   cn,
   surfaceChrome,
+  useSharePdf,
 } from '@inventory-platform/ui-kit';
 import { isApiError } from '@inventory-platform/api-client';
 import { useQueryClient } from '@tanstack/react-query';
@@ -100,6 +101,7 @@ export function PlanPaymentResultPage() {
   const verifyMutation = useVerifyPlanPaymentMutation();
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [receiptError, setReceiptError] = useState<string | null>(null);
+  const { sharePdf, pendingShare } = useSharePdf(triggerBlobDownload);
 
   // Stop showing "checking" once the poll window ends; the query stops refetching on its own.
   useEffect(() => {
@@ -295,7 +297,7 @@ export function PlanPaymentResultPage() {
     setReceiptError(null);
     try {
       const pdf = await plansApi.downloadReceipt(order.orderId);
-      triggerBlobDownload(pdf, receiptFilename(order.receiptNumber));
+      await sharePdf(pdf, receiptFilename(order.receiptNumber));
     } catch {
       setReceiptError('Could not download the receipt. Try again.');
     }
@@ -344,6 +346,7 @@ export function PlanPaymentResultPage() {
               Download receipt
             </Button>
           ) : null}
+          {pendingShare}
           {receiptError ? <Alert variant="danger">{receiptError}</Alert> : null}
         </Stack>
       </Box>

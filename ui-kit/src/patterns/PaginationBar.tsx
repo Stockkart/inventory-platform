@@ -136,9 +136,17 @@ export interface PageHeaderProps {
   description?: string;
   actions?: ReactNode;
   className?: string;
+  /** Phone only: the shell header already names the page, so drop the big repeat (kept for screen readers). */
+  hideTitleOnPhone?: boolean;
 }
 
-export function PageHeader({ title, description, actions, className }: PageHeaderProps) {
+export function PageHeader({
+  title,
+  description,
+  actions,
+  className,
+  hideTitleOnPhone,
+}: PageHeaderProps) {
   if (!title && !description && !actions) {
     return null;
   }
@@ -147,7 +155,11 @@ export function PageHeader({ title, description, actions, className }: PageHeade
     <div className={cn(styles.pageHeader, !title && styles.pageHeaderCompact, className)}>
       {title || description ? (
         <Stack gap="xs">
-          {title ? <Text variant="heading2">{title}</Text> : null}
+          {title ? (
+            <Text variant="heading2" className={hideTitleOnPhone ? styles.phoneHidden : undefined}>
+              {title}
+            </Text>
+          ) : null}
           {description ? (
             <Text color="secondary" variant={title ? 'body' : 'caption'}>
               {description}

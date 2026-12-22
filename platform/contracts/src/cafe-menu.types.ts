@@ -47,6 +47,11 @@ export interface ShopMenu {
   pluginVersion?: string;
   revision?: number;
   sections: MenuSection[];
+  /**
+   * Whether the prices on this menu already contain GST. The server reads a menu that never
+   * chose as true; a save that leaves it out keeps the stored choice.
+   */
+  menuPricesIncludeGst?: boolean;
   updatedAt?: string;
   updatedBy?: string;
 }

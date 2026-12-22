@@ -9,10 +9,25 @@ import { cn } from '../utils/cn';
 import { CenteredLoader } from '../feedback/CenteredLoader';
 import styles from './data-display.module.css';
 
-export function Table({ className, children, ...rest }: TableHTMLAttributes<HTMLTableElement>) {
+export type TableProps = TableHTMLAttributes<HTMLTableElement> & {
+  /**
+   * `true`: phone only (under 768px), each row becomes a card; pair with `label` on each TableCell.
+   * `'entry'`: cards below 1024px or on touch, following the saved Grid/Cards choice (`EntryLayoutSwitch`).
+   */
+  cards?: boolean | 'entry';
+};
+
+export function Table({ className, children, cards, ...rest }: TableProps) {
   return (
     <div className={styles.tableWrap}>
-      <table className={cn(styles.table, className)} {...rest}>
+      <table
+        className={cn(
+          styles.table,
+          cards === 'entry' ? styles.tableCardsEntry : cards && styles.tableCards,
+          className,
+        )}
+        {...rest}
+      >
         {children}
       </table>
     </div>
@@ -35,8 +50,20 @@ export function TableHeaderCell(props: ThHTMLAttributes<HTMLTableCellElement>) {
   return <th className={cn(styles.th, props.className)} {...props} />;
 }
 
-export function TableCell(props: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn(styles.td, props.className)} {...props} />;
+export function TableCell({
+  label,
+  className,
+  ...rest
+}: TdHTMLAttributes<HTMLTableCellElement> & { label?: string }) {
+  // data-span marks a full-row cell (expansion panel) so entry cards can render it without card chrome.
+  return (
+    <td
+      className={cn(styles.td, className)}
+      data-label={label}
+      data-span={rest.colSpan && rest.colSpan > 1 ? 'full' : undefined}
+      {...rest}
+    />
+  );
 }
 
 export interface TableStatusRowProps extends TdHTMLAttributes<HTMLTableCellElement> {

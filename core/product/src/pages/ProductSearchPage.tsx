@@ -436,6 +436,7 @@ export function ProductSearchPage() {
         </Box>
         <Box className={surfaceChrome.searchFilterDivider} aria-hidden />
         <Switch
+          className={surfaceChrome.searchFilterSwitchRow}
           label="Include dump stock"
           checked={search.state.includeZeroStock}
           onChange={(e) => search.changeIncludeZeroStock(e.target.checked)}

@@ -47,38 +47,7 @@ export const contextBalLabelStyle: Record<BalanceTone, CSSProperties> = {
   settled: { color: 'var(--sk-color-text-secondary)', fontWeight: 600 },
 };
 
-export const actionTabStyle = (active: boolean): CSSProperties => ({
-  flex: 1,
-  border: 'none',
-  borderRadius: 8,
-  background: active ? 'var(--sk-color-bg-elevated)' : 'transparent',
-  color: active ? 'var(--sk-color-text-primary)' : 'var(--sk-color-text-secondary)',
-  boxShadow: active ? 'var(--sk-shadow-sm)' : undefined,
-  fontWeight: 600,
-  fontSize: '0.78rem',
-  padding: '0.45rem 0.4rem',
-  cursor: 'pointer',
-});
-
 export const timelineReturnStyle: CSSProperties = {
   borderColor: 'color-mix(in srgb, var(--sk-color-success) 45%, transparent)',
   background: 'color-mix(in srgb, var(--sk-color-success) 6%, transparent)',
 };
-
-export const accountBtnStyle = (active: boolean): CSSProperties => ({
-  width: '100%',
-  textAlign: 'left',
-  justifyContent: 'flex-start',
-  justifyItems: 'start',
-  border: active
-    ? '1px solid var(--sk-color-highlight)'
-    : '1px solid var(--sk-color-border-default)',
-  background: active
-    ? 'color-mix(in srgb, var(--sk-color-highlight) 8%, transparent)'
-    : 'var(--sk-color-bg-elevated)',
-  borderRadius: 10,
-  padding: '0.65rem 0.7rem',
-  cursor: 'pointer',
-  display: 'grid',
-  gap: '0.2rem',
-});

@@ -13,6 +13,7 @@ import {
   AuthInitializer,
   ScrollbarReveal,
   THEME_PRE_PAINT_SCRIPT,
+  ENTRY_LAYOUT_BOOT_SCRIPT,
   themeScope,
 } from '@inventory-platform/shell';
 import { QueryProvider } from '@inventory-platform/query';
@@ -75,6 +76,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Meta />
         <Links />
         <script dangerouslySetInnerHTML={{ __html: THEME_PRE_PAINT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: ENTRY_LAYOUT_BOOT_SCRIPT }} />
       </head>
       <body>
         <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID || ''}>

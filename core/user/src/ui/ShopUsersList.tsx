@@ -167,7 +167,9 @@ export function ShopUsersList({ shopId }: ShopUsersListProps) {
                 {rows.map((user) => (
                   <TableRow key={user.userId}>
                     <TableCell>
-                      <Box className={surfaceChrome.invitePrimaryCell}>
+                      <Box
+                        className={`${surfaceChrome.invitePrimaryCell} ${surfaceChrome.invitePrimaryCellCapped}`}
+                      >
                         <Text as="p" className={surfaceChrome.invitePrimaryName}>
                           {user.name}
                         </Text>
@@ -223,7 +225,9 @@ export function ShopUsersList({ shopId }: ShopUsersListProps) {
                   {workers.map((worker) => (
                     <TableRow key={worker.userId}>
                       <TableCell>
-                        <Box className={surfaceChrome.invitePrimaryCell}>
+                        <Box
+                          className={`${surfaceChrome.invitePrimaryCell} ${surfaceChrome.invitePrimaryCellCapped}`}
+                        >
                           <Text as="p" className={surfaceChrome.invitePrimaryName}>
                             {worker.name}
                           </Text>

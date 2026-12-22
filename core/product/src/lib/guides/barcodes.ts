@@ -19,7 +19,7 @@ export const BARCODES_GUIDE_STEPS: PageGuideStep[] = [
   {
     target: guideTarget(BARCODES_MARKS.find),
     title: 'Find codes',
-    body: 'Show all, unused or attached codes, or search by code or label.',
+    body: 'Generated is codes made here. Existing is barcodes your in-stock products already carry, to reprint. Search by code or label.',
   },
   {
     target: guideTarget(BARCODES_MARKS.print),
@@ -29,6 +29,6 @@ export const BARCODES_GUIDE_STEPS: PageGuideStep[] = [
   {
     target: guideTarget(BARCODES_MARKS.table),
     title: 'Your codes',
-    body: 'Unused codes are not on a product yet; press Attach to link one. Attached codes are already in use.',
+    body: 'Attach links an unused code to a product. The owner can delete unused codes; anyone else asks the owner to.',
   },
 ];

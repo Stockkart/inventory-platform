@@ -1,0 +1,4 @@
+# Public repo: both hold staging shop data. Local machine only.
+har/
+*-snapshots/
+test-results/

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import {
   Alert,
@@ -11,8 +11,10 @@ import {
   EmptyState,
   PageHeader,
   Stack,
+  StickyActionBar,
   Text,
   hrChrome,
+  useEntryLayout,
 } from '@inventory-platform/ui-kit';
 import { useNotify } from '@inventory-platform/session';
 import {
@@ -65,8 +67,18 @@ interface DraftState {
  * MARK_ATTENDANCE get a read-only register. A hand-made mark for an employee who uses the
  * Attendance app asks for a reason first (R7.2, `MarkReasonModal`).
  */
+/** The laptop save row: the old inline toolbar, same markup as before. */
+function HrToolbar({ children, ...rest }: { children: ReactNode; 'data-guide'?: string }) {
+  return (
+    <Box className={hrChrome.hrPageToolbar} {...rest}>
+      <Box className={hrChrome.hrPageToolbarEnd}>{children}</Box>
+    </Box>
+  );
+}
+
 export function AttendanceDailyPage() {
   const navigate = useNavigate();
+  const entryCards = useEntryLayout() === 'cards';
   const { can } = useHrAccess();
   const canView = can('VIEW_ATTENDANCE');
   const canMark = can('MARK_ATTENDANCE');
@@ -200,6 +212,25 @@ export function AttendanceDailyPage() {
       : null,
   );
 
+  // One wrapper carries the tour mark in either layout.
+  const SaveBar = entryCards ? StickyActionBar : HrToolbar;
+  const saveActions = (
+    <>
+      <Button type="button" variant="ghost" onClick={discard} disabled={!dirty || save.isPending}>
+        Discard changes
+      </Button>
+      <Button
+        type="button"
+        variant="solid"
+        onClick={handleSave}
+        loading={save.isPending}
+        disabled={!dirty || save.isPending}
+      >
+        {dirty ? `Save ${changes.length} change${changes.length === 1 ? '' : 's'}` : 'Save'}
+      </Button>
+    </>
+  );
+
   if (!canView) {
     return (
       <Stack gap="md">
@@ -330,27 +361,7 @@ export function AttendanceDailyPage() {
       ) : null}
 
       {editable && rows.length > 0 ? (
-        <Box className={hrChrome.hrPageToolbar} data-guide={HR_ATTENDANCE_MARKS.save}>
-          <Box className={hrChrome.hrPageToolbarEnd}>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={discard}
-              disabled={!dirty || save.isPending}
-            >
-              Discard changes
-            </Button>
-            <Button
-              type="button"
-              variant="solid"
-              onClick={handleSave}
-              loading={save.isPending}
-              disabled={!dirty || save.isPending}
-            >
-              {dirty ? `Save ${changes.length} change${changes.length === 1 ? '' : 's'}` : 'Save'}
-            </Button>
-          </Box>
-        </Box>
+        <SaveBar data-guide={HR_ATTENDANCE_MARKS.save}>{saveActions}</SaveBar>
       ) : null}
 
       <MarkReasonModal

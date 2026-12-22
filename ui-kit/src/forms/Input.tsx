@@ -30,6 +30,12 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       readOnly={readOnly}
       aria-invalid={hasError || undefined}
       {...rest}
+      // Phone keyboards: a decimal pad for number fields unless the caller picked one. The iOS
+      // decimal pad has no minus key, so fields that accept negatives keep the default keyboard.
+      inputMode={
+        rest.inputMode ??
+        (rest.type === 'number' && !(Number(rest.min) < 0) ? 'decimal' : undefined)
+      }
     />
   );
 });

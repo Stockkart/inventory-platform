@@ -87,13 +87,18 @@
   white-space: nowrap;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767.98px) {
   .searchFilterBar {
     padding: 0.5rem;
   }
 
   .searchFilterDivider {
     display: none;
+  }
+
+  /* Dump-stock switch gets its own row under the search box. */
+  .searchFilterSwitchRow {
+    flex: 1 1 100%;
   }
 
   .searchFilterMode,
@@ -274,6 +279,13 @@
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
 }
 
+/* A 280px track is wider than a 320-375px phone's content box; let it shrink to the box. */
+@media (max-width: 767.98px) {
+  .autoGrid280 {
+    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  }
+}
+
 .flexMin0 {
   flex: 1;
   min-width: 0;
@@ -347,6 +359,87 @@
 
 .creditTabTrack {
   background: var(--sk-color-bg-muted);
+}
+
+.creditLayout {
+  grid-template-columns: minmax(0, 20rem) 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+
+/* Doubled classes beat the ghost Button's own rules, as the inline styles did. */
+.creditActionTab.creditActionTab {
+  flex: 1;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sk-color-text-secondary);
+  font-weight: 600;
+  font-size: 0.78rem;
+  padding: 0.45rem 0.4rem;
+  cursor: pointer;
+}
+
+.creditActionTab.creditActionTabActive {
+  background: var(--sk-color-bg-elevated);
+  color: var(--sk-color-text-primary);
+  box-shadow: var(--sk-shadow-sm);
+}
+
+/* The ghost Button's hover and focus rules are (0,3,0); restate the resting look above them. */
+.creditActionTab.creditActionTab:hover:not(:disabled) {
+  background: transparent;
+  color: var(--sk-color-text-secondary);
+}
+
+.creditActionTab.creditActionTabActive:hover:not(:disabled) {
+  background: var(--sk-color-bg-elevated);
+  color: var(--sk-color-text-primary);
+}
+
+/* Active tab never showed the focus ring (its inline shadow won); keep that. */
+.creditActionTab.creditActionTabActive:focus-visible {
+  box-shadow: var(--sk-shadow-sm);
+}
+
+.creditAccountBtn.creditAccountBtn {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  justify-items: start;
+  border: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-elevated);
+  border-radius: 10px;
+  padding: 0.65rem 0.7rem;
+  cursor: pointer;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.creditAccountBtn.creditAccountBtnActive {
+  border-color: var(--sk-color-highlight);
+  background: color-mix(in srgb, var(--sk-color-highlight) 8%, transparent);
+}
+
+.creditAccountBtn.creditAccountBtn:hover:not(:disabled) {
+  background: var(--sk-color-bg-elevated);
+}
+
+.creditAccountBtn.creditAccountBtnActive:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sk-color-highlight) 8%, transparent);
+}
+
+@media (max-width: 767.98px) {
+  .creditLayout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (pointer: coarse) {
+  .creditActionTab.creditActionTab,
+  .creditAccountBtn.creditAccountBtn {
+    min-height: 44px;
+  }
 }
 
 .creditManualCard {
@@ -1132,13 +1225,23 @@
   flex-shrink: 0;
 }
 
+@media (max-width: 767.98px) {
+  .reminderListHeader {
+    flex-direction: column;
+  }
+
+  .reminderListActions {
+    align-items: flex-start;
+  }
+}
+
 .reminderListGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.65rem 1rem;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 767.98px) {
   .reminderListGrid {
     grid-template-columns: 1fr;
   }
@@ -1345,7 +1448,7 @@
   width: 100%;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 767.98px) {
   .stockAlertModalMeta {
     grid-template-columns: 1fr;
   }
@@ -1470,7 +1573,7 @@
   white-space: nowrap;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 767.98px) {
   .accessModuleHeadShort {
     font-size: 0.68rem;
     white-space: normal;
@@ -1754,6 +1857,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Phone cards put the label above the value: right-aligning only the number looks detached. */
+@media (max-width: 767.98px) {
+  .numericCell {
+    text-align: left;
+  }
+}
+
 .pricingMoneyCell {
   text-align: right;
   white-space: nowrap;
@@ -1874,6 +1984,44 @@
 
 .customersActionRow > * {
   flex-shrink: 0;
+}
+
+/* Phone cards: undo the fixed 1120px table so each record fits the screen. The `!important`
+   paddings and the zero-width address cell above would otherwise leak into the card. */
+@media (max-width: 767.98px) {
+  .customersTable {
+    min-width: 0;
+    table-layout: auto;
+  }
+
+  .customersTable :global(th),
+  .customersTable :global(td) {
+    padding: 0.75rem 1rem !important;
+  }
+
+  .customersNameCell,
+  .customersPhoneCell,
+  .customersAddressCell,
+  .customersIdCell,
+  .customersActionCell {
+    width: auto;
+  }
+
+  .customersTable :global(tbody) .customersAddressCell {
+    max-width: none;
+    white-space: normal;
+    overflow: visible;
+  }
+
+  .customersIdCell,
+  .customersActionCell {
+    white-space: normal;
+  }
+
+  .customersActionRow {
+    width: 100%;
+    flex-wrap: wrap;
+  }
 }
 
 .vendorsBusinessCell {
@@ -2352,7 +2500,7 @@
   resize: vertical;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767.98px) {
   .reminderDateGrid {
     grid-template-columns: 1fr;
   }
@@ -2562,7 +2710,7 @@
   word-break: break-word;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 767.98px) {
   .profileDlRow {
     grid-template-columns: 1fr;
     gap: 0.15rem;
@@ -3290,7 +3438,7 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767.98px) {
   .profileFieldGrid {
     grid-template-columns: 1fr;
   }
@@ -3299,7 +3447,9 @@
     flex-direction: column;
     align-items: stretch;
   }
+}
 
+@media (max-width: 640px) {
   .invoiceTemplateRow {
     grid-template-columns: 1fr;
   }
@@ -3738,6 +3888,21 @@
     top: var(--sk-space-md);
   }
 }
+.planCheckoutConsent {
+  align-items: flex-start;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.planCheckoutConsent input {
+  flex: none;
+  margin-top: 0.15rem;
+}
+.planCheckoutConsentNote {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  color: var(--sk-color-text-secondary);
+}
 .planCheckoutPrice {
   margin: 0;
   font-size: 1.5rem;
@@ -3904,4 +4069,40 @@
 
 .planResultHeroWithBadge {
   padding-top: 3.25rem;
+}
+
+@media (pointer: coarse) {
+  .reminderSegmentBtn {
+    min-height: 44px;
+  }
+
+  .accessFieldChip {
+    min-height: 44px !important;
+  }
+
+  .accessFieldGroupAction {
+    min-height: 44px !important;
+  }
+}
+
+/* Only for plain tables with a sticky first column; card layouts keep the full width. */
+@media (max-width: 767.98px) {
+  .invitePrimaryCellCapped {
+    max-width: 10rem;
+  }
+
+  .profileEditActions > * {
+    flex: 1;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .planPageMain {
+    padding-inline: var(--sk-space-md);
+  }
+
+  .planResultItem {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
 }

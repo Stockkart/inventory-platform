@@ -52,3 +52,20 @@
   background: var(--sk-color-bg-elevated);
   color: var(--sk-color-text-primary);
 }
+
+/* Phone: scroll sideways instead of squeezing the buttons. */
+@media (max-width: 767.98px) {
+  .track {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .btn {
+    flex-shrink: 0;
+  }
+}

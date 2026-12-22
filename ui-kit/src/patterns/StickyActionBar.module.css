@@ -1,0 +1,35 @@
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sk-space-sm);
+  flex-wrap: wrap;
+}
+
+/* Laptop with a mouse keeps the plain inline row above; only touch/narrow pins to the bottom. */
+@media (max-width: 1023.98px), (pointer: coarse) {
+  .bar {
+    position: sticky;
+    /* Lifts over the page key strip (set by AppShell, 0 on a phone where the strip is hidden). */
+    bottom: calc(var(--sk-keyboard-inset, 0px) + var(--sk-shell-footer-height, 0px));
+    /* Below the phone drawer (backdrop 150, sidebar 180 in AppShell) so the open drawer covers the bar. */
+    z-index: 140;
+    padding: var(--sk-space-sm) var(--sk-space-md);
+    padding-bottom: calc(var(--sk-space-sm) + env(safe-area-inset-bottom));
+    background: var(--sk-color-bg-elevated);
+    border-top: 1px solid var(--sk-color-border-default);
+  }
+}
+
+/* Phone, `scroll`: a single row that scrolls sideways; buttons keep their size. */
+@media (max-width: 767.98px) {
+  .barScroll {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+  }
+
+  .barScroll > * {
+    flex: 0 0 auto;
+  }
+}

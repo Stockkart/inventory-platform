@@ -16,6 +16,7 @@ import {
   CardBody,
   CenteredLoader,
   EmptyState,
+  EntryLayoutSwitch,
   Inline,
   PageHeader,
   PaginationBar,
@@ -552,7 +553,7 @@ export function VendorInvoicesPage({ embedded = false, filters }: VendorInvoices
 
   const renderStandaloneTable = () => (
     <Stack gap="md">
-      <Table data-guide={VENDOR_INVOICES_MARKS.list}>
+      <Table cards="entry" data-guide={VENDOR_INVOICES_MARKS.list}>
         <TableHead>
           <TableRow>
             <TableHeaderCell>Invoice</TableHeaderCell>
@@ -575,25 +576,26 @@ export function VendorInvoicesPage({ embedded = false, filters }: VendorInvoices
             return (
               <Fragment key={inv.id}>
                 <TableRow>
-                  <TableCell>
+                  <TableCell label="Invoice">
                     <Inline gap="xs" align="center">
                       <Text weight="medium">{inv.invoiceNo}</Text>
                       {inv.synthetic ? <Badge variant="info">Auto</Badge> : null}
                     </Inline>
                   </TableCell>
-                  <TableCell>
+                  <TableCell label="Vendor">
                     <Text weight="semibold">{vendorDisplay(inv)}</Text>
                   </TableCell>
-                  <TableCell>
+                  <TableCell label="Date">
                     <Text color="secondary">{formatDateShort(inv.invoiceDate)}</Text>
                   </TableCell>
-                  <TableCell className={surfaceChrome.numericCell}>
+                  <TableCell label="Lines" className={surfaceChrome.numericCell}>
                     <Text color="secondary">{inv.lineCount}</Text>
                   </TableCell>
-                  <TableCell className={surfaceChrome.numericCell}>
+                  <TableCell label="Total" className={surfaceChrome.numericCell}>
                     <Text weight="semibold">{formatMoney(inv.invoiceTotal)}</Text>
                   </TableCell>
                   <TableCell
+                    label="Actions"
                     className={productChrome.tableCellRight}
                     data-guide={i === 0 ? VENDOR_INVOICES_MARKS.view : undefined}
                   >
@@ -672,7 +674,7 @@ export function VendorInvoicesPage({ embedded = false, filters }: VendorInvoices
 
   return (
     <Stack gap="md" width="full" maxWidth="xl" mx="auto">
-      <PageHeader description={pageDescription} />
+      <PageHeader description={pageDescription} actions={<EntryLayoutSwitch />} />
 
       {error ? <Alert variant="danger">{error}</Alert> : null}
 

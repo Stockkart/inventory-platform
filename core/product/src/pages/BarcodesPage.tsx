@@ -9,6 +9,8 @@ import {
   Card,
   CardBody,
   Checkbox,
+  ConfirmDialog,
+  EntryLayoutSwitch,
   FormField,
   Icon,
   Inline,
@@ -27,14 +29,20 @@ import {
   TableLoadingRow,
   TableRow,
   Text,
+  cn,
   productChrome,
 } from '@inventory-platform/ui-kit';
-import { useNotify } from '@inventory-platform/session';
-import { Barcode, Link2, Printer, RefreshCw, Wand2 } from 'lucide-react';
+import { useAuthStore, useNotify, useShopAccessStore } from '@inventory-platform/session';
+import { Barcode, Link2, Printer, RefreshCw, Trash2, Wand2, X } from 'lucide-react';
 import { barcodesApi } from '../api/barcodes.api';
 import { productApi } from '../api/product.api';
 import { PrintBarcodeLabelsModal } from '../ui/PrintBarcodeLabelsModal';
-import type { BarcodePoolItem, ProductSuggestion } from '../model/types';
+import type {
+  BarcodeListStatus,
+  BarcodePoolItem,
+  BarcodeSource,
+  ProductSuggestion,
+} from '../model/types';
 
 export function meta() {
   return [
@@ -46,12 +54,28 @@ export function meta() {
   ];
 }
 
+type StatusFilter = 'ALL' | BarcodeListStatus;
+
+/** A pending permanent delete (owner) or delete request (anyone else), waiting for confirm. */
+interface DeleteIntent {
+  codes: string[];
+}
+
 export function BarcodesPage() {
-  const { success: notifySuccess, error: notifyError } = useNotify;
+  const { success: notifySuccess, error: notifyError, info: notifyInfo } = useNotify;
+  const { user } = useAuthStore();
+  // Display only: the server enforces owner-only delete and reject. Until shop access has
+  // loaded nobody is known to be the owner, so no delete action is offered yet.
+  const access = useShopAccessStore((s) => (user?.shopId ? s.byShopId[user.shopId] : undefined));
+  const accessLoaded = access != null;
+  const isOwner = access?.owner === true;
   const [error, setError] = useState<string | null>(null);
 
   const [poolItems, setPoolItems] = useState<BarcodePoolItem[]>([]);
-  const [poolStatus, setPoolStatus] = useState<'ALL' | 'UNUSED' | 'ATTACHED'>('ALL');
+  const [poolSource, setPoolSource] = useState<BarcodeSource>('GENERATED');
+  const [poolStatus, setPoolStatus] = useState<StatusFilter>('ALL');
+  const [deleteIntent, setDeleteIntent] = useState<DeleteIntent | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [poolQuery, setPoolQuery] = useState('');
   const [generateCount, setGenerateCount] = useState('10');
   const [batchId, setBatchId] = useState('');
@@ -73,8 +97,11 @@ export function BarcodesPage() {
     setIsLoadingPool(true);
     setError(null);
     try {
+      // Existing rows are product barcodes: always attached, so the status filter does not apply.
+      const status = poolSource === 'GENERATED' && poolStatus !== 'ALL' ? poolStatus : undefined;
       const items = await barcodesApi.list({
-        ...(poolStatus !== 'ALL' ? { status: poolStatus } : {}),
+        source: poolSource,
+        status,
         ...(poolQuery.trim() ? { q: poolQuery.trim() } : {}),
         limit: 200,
       });
@@ -87,7 +114,7 @@ export function BarcodesPage() {
       setIsLoadingPool(false);
       setPoolLoadedOnce(true);
     }
-  }, [notifyError, poolQuery, poolStatus]);
+  }, [notifyError, poolQuery, poolSource, poolStatus]);
 
   useEffect(() => {
     void loadPool();
@@ -151,6 +178,57 @@ export function BarcodesPage() {
     setPrintCodes(codes);
   };
 
+  const deletableSelected = poolItems
+    .filter((i) => i.source !== 'EXISTING' && i.status === 'UNUSED' && selectedCodes.has(i.code))
+    .map((i) => i.code);
+
+  const handleConfirmDelete = async () => {
+    if (!deleteIntent) return;
+    const { codes } = deleteIntent;
+    setIsDeleting(true);
+    try {
+      if (isOwner) {
+        const result = await barcodesApi.deleteCodes(codes);
+        if (result.deleted > 0) notifySuccess(`Deleted ${result.deleted} barcode(s)`);
+        if (result.skipped > 0) {
+          notifyError(
+            result.skipped === 1
+              ? '1 code was attached or already gone and was not deleted'
+              : `${result.skipped} codes were attached or already gone and were not deleted`,
+          );
+        }
+        setSelectedCodes((prev) => {
+          const next = new Set(prev);
+          codes.forEach((c) => next.delete(c));
+          return next;
+        });
+      } else {
+        const result = await barcodesApi.requestDelete(codes);
+        if (result.requested > 0) {
+          notifySuccess(`Sent ${result.requested} barcode(s) to the owner for deletion`);
+        } else {
+          notifyInfo('Already waiting for the owner, or no longer unused');
+        }
+      }
+      setDeleteIntent(null);
+      await loadPool();
+    } catch (err) {
+      notifyError(err instanceof Error ? err.message : 'Failed to delete barcodes');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleReject = async (code: string) => {
+    try {
+      await barcodesApi.rejectDelete([code]);
+      notifySuccess(`Kept ${code}`);
+      await loadPool();
+    } catch (err) {
+      notifyError(err instanceof Error ? err.message : 'Failed to reject the request');
+    }
+  };
+
   const resetAttachModal = () => {
     setAttachCode(null);
     setAttachQuery('');
@@ -197,7 +275,10 @@ export function BarcodesPage() {
 
   return (
     <Stack gap="md" maxWidth="xl" mx="auto">
-      <PageHeader description="Generate shop barcodes, print stickers, and attach codes to products. Stock-in stays on Product Entry." />
+      <PageHeader
+        actions={<EntryLayoutSwitch />}
+        description="Generate shop barcodes, print stickers, and attach codes to products. Stock-in stays on Product Entry."
+      />
 
       {error ? <Alert variant="danger">{error}</Alert> : null}
 
@@ -215,7 +296,9 @@ export function BarcodesPage() {
               </Stack>
 
               <Inline gap="sm" align="end" flexWrap className={productChrome.historyFiltersBar}>
-                <Box className={productChrome.historyFilterField} style={{ maxWidth: 120 }}>
+                <Box
+                  className={cn(productChrome.historyFilterField, productChrome.barcodeCountField)}
+                >
                   <FormField label="How many" htmlFor="generate-count">
                     <Input
                       id="generate-count"
@@ -229,8 +312,7 @@ export function BarcodesPage() {
                   </FormField>
                 </Box>
                 <Box
-                  className={productChrome.historyFilterField}
-                  style={{ minWidth: 180, flex: 1 }}
+                  className={cn(productChrome.historyFilterField, productChrome.barcodeBatchField)}
                 >
                   <FormField label="Batch name" htmlFor="batch-id">
                     <Input
@@ -262,23 +344,41 @@ export function BarcodesPage() {
             <Stack gap="md">
               <Inline gap="sm" align="end" justify="between" flexWrap>
                 <Inline gap="sm" align="end" flexWrap flex="1" data-guide={BARCODES_MARKS.find}>
-                  <Box style={{ minWidth: 140 }}>
-                    <FormField label="Status" htmlFor="pool-status">
+                  <Box className={productChrome.poolStatusField}>
+                    <FormField label="Type" htmlFor="pool-source">
                       <Select
-                        id="pool-status"
-                        value={poolStatus}
-                        onChange={(e) =>
-                          setPoolStatus(e.target.value as 'ALL' | 'UNUSED' | 'ATTACHED')
-                        }
+                        id="pool-source"
+                        value={poolSource}
+                        onChange={(e) => {
+                          setPoolSource(e.target.value as BarcodeSource);
+                          // Rows of the other type leave the screen; do not print them unseen.
+                          setSelectedCodes(new Set());
+                        }}
                         options={[
-                          { value: 'ALL', label: 'All' },
-                          { value: 'UNUSED', label: 'Unused' },
-                          { value: 'ATTACHED', label: 'Attached' },
+                          { value: 'GENERATED', label: 'Generated' },
+                          { value: 'EXISTING', label: 'Existing' },
                         ]}
                       />
                     </FormField>
                   </Box>
-                  <Box style={{ flex: 1, minWidth: 200 }}>
+                  {poolSource === 'GENERATED' ? (
+                    <Box className={productChrome.poolStatusField}>
+                      <FormField label="Status" htmlFor="pool-status">
+                        <Select
+                          id="pool-status"
+                          value={poolStatus}
+                          onChange={(e) => setPoolStatus(e.target.value as StatusFilter)}
+                          options={[
+                            { value: 'ALL', label: 'All' },
+                            { value: 'UNUSED', label: 'Unused' },
+                            { value: 'ATTACHED', label: 'Attached' },
+                            { value: 'DELETE_REQUESTED', label: 'Delete requested' },
+                          ]}
+                        />
+                      </FormField>
+                    </Box>
+                  ) : null}
+                  <Box className={productChrome.poolSearchField}>
                     <FormField label="Search">
                       <SearchInput
                         value={poolQuery}
@@ -299,20 +399,35 @@ export function BarcodesPage() {
                     Refresh
                   </Button>
                 </Inline>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={selectedCodes.size === 0}
-                  data-guide={BARCODES_MARKS.print}
-                  leftIcon={<Icon icon={Printer} size="sm" />}
-                  onClick={handlePrintSelected}
-                >
-                  Print selected ({selectedCodes.size})
-                </Button>
+                <Inline gap="sm" flexWrap>
+                  {poolSource === 'GENERATED' && accessLoaded ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={deletableSelected.length === 0}
+                      leftIcon={<Icon icon={Trash2} size="sm" />}
+                      onClick={() => setDeleteIntent({ codes: deletableSelected })}
+                    >
+                      {isOwner
+                        ? `Delete selected (${deletableSelected.length})`
+                        : `Request delete (${deletableSelected.length})`}
+                    </Button>
+                  ) : null}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={selectedCodes.size === 0}
+                    data-guide={BARCODES_MARKS.print}
+                    leftIcon={<Icon icon={Printer} size="sm" />}
+                    onClick={handlePrintSelected}
+                  >
+                    Print selected ({selectedCodes.size})
+                  </Button>
+                </Inline>
               </Inline>
 
               <Box overflow="auto" data-guide={BARCODES_MARKS.table}>
-                <Table>
+                <Table cards="entry">
                   <TableHead>
                     <TableRow>
                       <TableHeaderCell>
@@ -336,11 +451,15 @@ export function BarcodesPage() {
                     ) : poolItems.length === 0 ? (
                       <TableEmptyRow
                         colSpan={6}
-                        message="No barcodes yet. Generate a batch above."
+                        message={
+                          poolSource === 'EXISTING'
+                            ? 'No in-stock product has its own barcode.'
+                            : 'No barcodes yet. Generate a batch above.'
+                        }
                       />
                     ) : (
                       poolItems.map((item) => (
-                        <TableRow key={item.id}>
+                        <TableRow key={item.code}>
                           <TableCell>
                             <Checkbox
                               label="Select"
@@ -348,7 +467,7 @@ export function BarcodesPage() {
                               onChange={() => toggleCode(item.code)}
                             />
                           </TableCell>
-                          <TableCell>
+                          <TableCell label="Code">
                             <Inline gap="xs" align="center">
                               <Icon icon={Barcode} size="sm" />
                               <Text as="span" weight="medium">
@@ -356,15 +475,35 @@ export function BarcodesPage() {
                               </Text>
                             </Inline>
                           </TableCell>
-                          <TableCell>
-                            <Badge variant={item.status === 'UNUSED' ? 'warning' : 'success'}>
-                              {item.status === 'UNUSED' ? 'Unused' : 'Attached'}
-                            </Badge>
+                          <TableCell label="Status">
+                            {item.source === 'EXISTING' ? (
+                              <Badge variant="info">Existing</Badge>
+                            ) : (
+                              <Inline gap="xs" flexWrap>
+                                <Badge variant={item.status === 'UNUSED' ? 'warning' : 'success'}>
+                                  {item.status === 'UNUSED' ? 'Unused' : 'Attached'}
+                                </Badge>
+                                {item.deleteRequestedAt ? (
+                                  <Badge variant="danger">Delete requested</Badge>
+                                ) : null}
+                                {item.deleteRequestedByName ? (
+                                  <Text as="span" variant="caption" color="secondary">
+                                    Requested by {item.deleteRequestedByName}
+                                  </Text>
+                                ) : null}
+                              </Inline>
+                            )}
                           </TableCell>
-                          <TableCell>
+                          <TableCell label="Label">
                             {[item.labelName, item.labelCompany].filter(Boolean).join(' · ') || '—'}
                           </TableCell>
-                          <TableCell>{item.batchId?.trim() || '—'}</TableCell>
+                          <TableCell label="Batch">
+                            {item.source === 'EXISTING'
+                              ? (item.productCount ?? 1) > 1
+                                ? `Prints ${item.productCount} stickers`
+                                : '—'
+                              : item.batchId?.trim() || '—'}
+                          </TableCell>
                           <TableCell>
                             <Inline gap="xs" justify="end">
                               <Button
@@ -376,7 +515,35 @@ export function BarcodesPage() {
                               >
                                 Print
                               </Button>
-                              {item.status === 'UNUSED' ? (
+                              {item.source !== 'EXISTING' &&
+                              item.status === 'UNUSED' &&
+                              isOwner &&
+                              item.deleteRequestedAt ? (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="ghost"
+                                  leftIcon={<Icon icon={X} size="sm" />}
+                                  onClick={() => void handleReject(item.code)}
+                                >
+                                  Reject
+                                </Button>
+                              ) : null}
+                              {item.source !== 'EXISTING' &&
+                              item.status === 'UNUSED' &&
+                              accessLoaded &&
+                              (isOwner || !item.deleteRequestedAt) ? (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="ghost"
+                                  leftIcon={<Icon icon={Trash2} size="sm" />}
+                                  onClick={() => setDeleteIntent({ codes: [item.code] })}
+                                >
+                                  {isOwner ? 'Delete' : 'Request delete'}
+                                </Button>
+                              ) : null}
+                              {item.source !== 'EXISTING' && item.status === 'UNUSED' ? (
                                 <Button
                                   type="button"
                                   size="sm"
@@ -450,20 +617,15 @@ export function BarcodesPage() {
 
             {attachSuggestions.length > 0 ? (
               <Box>
-                <Text variant="caption" color="secondary" style={{ marginBottom: 6 }}>
+                <Text
+                  variant="caption"
+                  color="secondary"
+                  className={productChrome.barcodeAttachHint}
+                >
                   Results — click one to select
                 </Text>
                 <Box
-                  className={productChrome.typeaheadMenu}
-                  style={{
-                    position: 'relative',
-                    top: 'auto',
-                    left: 'auto',
-                    width: '100%',
-                    maxWidth: '100%',
-                    maxHeight: 240,
-                    boxShadow: 'none',
-                  }}
+                  className={cn(productChrome.typeaheadMenu, productChrome.barcodeAttachList)}
                   role="listbox"
                   aria-label="Product search results"
                 >
@@ -475,19 +637,14 @@ export function BarcodesPage() {
                         as="button"
                         role="option"
                         aria-selected={selected}
-                        className={productChrome.typeaheadItem}
+                        className={cn(
+                          productChrome.typeaheadItem,
+                          selected && productChrome.barcodeAttachItemSelected,
+                        )}
                         onMouseDown={(e) => {
                           e.preventDefault();
                           if (!isAttaching) setAttachProduct(s);
                         }}
-                        style={
-                          selected
-                            ? {
-                                background:
-                                  'color-mix(in srgb, var(--sk-color-accent) 10%, var(--sk-color-bg-elevated))',
-                              }
-                            : undefined
-                        }
                       >
                         <Text as="span" className={productChrome.typeaheadItemName}>
                           {s.name}
@@ -530,6 +687,24 @@ export function BarcodesPage() {
           </Button>
         </Modal.Footer>
       </Modal>
+
+      <ConfirmDialog
+        open={deleteIntent != null}
+        title={isOwner ? 'Delete barcodes' : 'Request delete'}
+        message={
+          isOwner
+            ? `Permanently delete ${
+                deleteIntent?.codes.length ?? 0
+              } unused barcode(s)? Stickers already printed for these codes will no longer be recognised. This cannot be undone.`
+            : `Send ${deleteIntent?.codes.length ?? 0} barcode(s) to the owner for deletion?`
+        }
+        confirmLabel={isOwner ? 'Delete permanently' : 'Send request'}
+        loading={isDeleting}
+        onCancel={() => {
+          if (!isDeleting) setDeleteIntent(null);
+        }}
+        onConfirm={() => void handleConfirmDelete()}
+      />
 
       <PrintBarcodeLabelsModal
         isOpen={printCodes != null && printCodes.length > 0}
