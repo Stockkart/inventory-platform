@@ -7,7 +7,7 @@ import {
   owesMoneyBack,
   paidBreakdownText,
   rupees,
-  waitingCount,
+  waitingIds,
 } from './tableOrderView';
 
 const order = (over: Partial<TableOrder>): TableOrder => ({
@@ -54,15 +54,15 @@ describe('tableOrderView', () => {
     ]);
   });
 
-  it('counts only orders still waiting on the cashier', () => {
+  it('lists only orders still waiting on the cashier', () => {
     expect(
-      waitingCount([
-        order({ status: 'READY' }),
-        order({ status: 'AWAITING_PAYMENT' }),
-        order({ status: 'SENT' }),
-        order({ status: 'REJECTED' }),
+      waitingIds([
+        order({ id: 'a', status: 'READY' }),
+        order({ id: 'b', status: 'AWAITING_PAYMENT' }),
+        order({ id: 'c', status: 'SENT' }),
+        order({ id: 'd', status: 'REJECTED' }),
       ]),
-    ).toBe(2);
+    ).toEqual(['a', 'b']);
   });
 
   it('lists how an order was paid, in the order the server sent', () => {

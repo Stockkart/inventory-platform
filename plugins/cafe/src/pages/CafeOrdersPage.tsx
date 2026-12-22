@@ -29,7 +29,7 @@ import {
   useTableOrderQueueQuery,
 } from '../queries/tableOrders';
 import { printKot } from '../lib/printKot';
-import { groupByTable, rupees, waitingCount } from '../lib/tableOrderView';
+import { groupByTable, rupees, waitingIds } from '../lib/tableOrderView';
 import { useNewOrderSound } from '../lib/useNewOrderSound';
 import { PaymentDialog } from '../ui/PaymentDialog';
 import { TableOrderCard, type TableOrderAction } from '../ui/TableOrderCard';
@@ -62,7 +62,7 @@ export function CafeOrdersPage() {
   const notify = useNotify;
   const queue = useTableOrderQueueQuery();
   const orders = useMemo(() => queue.data ?? [], [queue.data]);
-  const { soundOn, setSoundOn } = useNewOrderSound(queue.data ? waitingCount(orders) : undefined);
+  const { soundOn, setSoundOn } = useNewOrderSound(queue.data ? waitingIds(orders) : undefined);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [closing, setClosing] = useState<TableOrder | null>(null);
   // KOT tickets that were punched but did not print, by order id; "Print ticket again" re-fetches them.

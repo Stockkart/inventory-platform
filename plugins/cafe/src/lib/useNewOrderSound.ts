@@ -19,15 +19,16 @@ function saveChoice(on: boolean): void {
 }
 
 /**
- * A short beep when the number of waiting orders goes up. The cashier's choice is kept in this
+ * A short beep when an order id shows up that was not waiting a moment ago (not when a count
+ * rises: a session closed in the same poll takes its orders off the list and hides the new one). The cashier's choice is kept in this
  * browser, so it is still on when they come back to the screen. Browsers only allow sound after
  * a tap, so the tap that turns it on creates and resumes the one shared AudioContext (iPad and
  * Safari keep a context made later, outside a tap, suspended). When the choice comes back from
  * storage there was no such tap yet, so the first tap or key press on the page does it.
  */
-export function useNewOrderSound(waiting: number | undefined) {
+export function useNewOrderSound(waiting: string[] | undefined) {
   const [enabled, setEnabled] = useState(readChoice);
-  const previous = useRef<number | undefined>(undefined);
+  const previous = useRef<ReadonlySet<string> | undefined>(undefined);
   const context = useRef<AudioContext | null>(null);
 
   const startContext = useCallback(() => {
@@ -59,17 +60,17 @@ export function useNewOrderSound(waiting: number | undefined) {
     };
   }, [enabled, startContext]);
 
+  // The page rebuilds the array every render; the joined ids change only when an order does.
+  const waitingKey = waiting?.join(',');
   useEffect(() => {
-    if (
-      enabled &&
-      waiting !== undefined &&
-      previous.current !== undefined &&
-      waiting > previous.current
-    ) {
+    if (waitingKey === undefined) return;
+    const now = new Set(waitingKey === '' ? [] : waitingKey.split(','));
+    const before = previous.current;
+    if (enabled && before !== undefined && [...now].some((id) => !before.has(id))) {
       beep(context.current);
     }
-    previous.current = waiting;
-  }, [waiting, enabled]);
+    previous.current = now;
+  }, [waitingKey, enabled]);
 
   useEffect(() => () => void context.current?.close().catch(() => undefined), []);
 
