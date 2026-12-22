@@ -1,7 +1,7 @@
 import { isApiError } from '@inventory-platform/api-client';
 import { FormField, Input, Stack, Text, productChrome } from '@inventory-platform/ui-kit';
 import { useCashChangePreview } from '../queries/cashChange.queries';
-import { parseCashReceived } from '../lib/cashReceived';
+import { CASH_RECEIVED_INVALID, parseCashReceived } from '../lib/cashReceived';
 import { formatRupees } from './paymentMethod';
 
 export interface CashReceivedFieldProps {
@@ -23,7 +23,7 @@ export function CashReceivedField({ cashDue, value, onChange, disabled }: CashRe
   const preview = useCashChangePreview(cashDue, received);
   const refund = preview.data?.changeReturned ?? null;
   let problem: string | null = null;
-  if (input.kind === 'invalid') problem = 'Enter the amount as a number, like 1500';
+  if (input.kind === 'invalid') problem = CASH_RECEIVED_INVALID;
   else if (preview.isError) {
     problem = isApiError(preview.error) ? preview.error.message : 'Could not work out the refund';
   }

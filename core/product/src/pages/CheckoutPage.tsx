@@ -46,7 +46,7 @@ import {
 } from '../ui';
 import { schemeLabel } from '../lib/billedLineLabels';
 import { counterAmounts } from '../lib/counterAmounts';
-import { parseCashReceived } from '../lib/cashReceived';
+import { CASH_RECEIVED_INVALID, parseCashReceived } from '../lib/cashReceived';
 import { usePageGuide, useResolvedSellPath } from '@inventory-platform/routing';
 import { useAuthStore, useNotify, useShopCapabilitiesStore } from '@inventory-platform/session';
 import { usePageShortcuts, type PageShortcut } from '@inventory-platform/shell';
@@ -326,6 +326,10 @@ export function CheckoutPage() {
       notifyError(paymentValidation.message ?? 'Payment split is invalid');
       return;
     }
+    if (cashReceivedInput.kind === 'invalid') {
+      notifyError(CASH_RECEIVED_INVALID);
+      return;
+    }
 
     setIsProcessingPayment(true);
     setError(null);
@@ -416,7 +420,11 @@ export function CheckoutPage() {
     pay: () => {
       if (isCompleted || isProcessingPayment || isUpdating) return;
       if (!canSubmitPayment) {
-        notifyError(paymentValidation.message ?? 'Select a payment method to continue.');
+        notifyError(
+          paymentValidation.ok && cashReceivedInput.kind === 'invalid'
+            ? CASH_RECEIVED_INVALID
+            : paymentValidation.message ?? 'Select a payment method to continue.',
+        );
         return;
       }
       void handlePayment();

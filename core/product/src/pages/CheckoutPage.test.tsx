@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
+import { useNotify } from '@inventory-platform/session';
+import { usePageShortcuts } from '@inventory-platform/shell';
 import { Button, Input } from '@inventory-platform/ui-kit';
 import { CheckoutPage } from './CheckoutPage';
 
@@ -231,6 +233,20 @@ describe('CheckoutPage customer paid', () => {
       target: { value: '' },
     });
     expect(complete.disabled).toBe(false);
+  });
+
+  it('says what is wrong with Customer paid when F10 is pressed', async () => {
+    cart.get.mockResolvedValue(bill('REGULAR'));
+    renderPage();
+    await screen.findByText('Paracetamol');
+    fireEvent.click(screen.getByText('Pick cash'));
+    fireEvent.change(screen.getByLabelText('Customer paid, cash due 105'), {
+      target: { value: '15o0' },
+    });
+    const shortcuts = vi.mocked(usePageShortcuts).mock.calls.at(-1)?.[0] ?? [];
+    shortcuts.find((s) => s.id === 'checkout.complete')?.run();
+    expect(useNotify.error).toHaveBeenCalledWith('Enter the amount as a number, like 1500');
+    expect(cart.updateStatus).not.toHaveBeenCalled();
   });
 
   it('sends no cashReceived for an exact cash sale', async () => {

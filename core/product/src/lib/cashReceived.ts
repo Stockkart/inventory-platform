@@ -7,6 +7,9 @@ export type CashReceivedInput =
   | { kind: 'amount'; amount: number }
   | { kind: 'invalid' };
 
+/** Shown beside the box and in the pop-up when the sale is blocked. */
+export const CASH_RECEIVED_INVALID = 'Enter the amount as a number, like 1500';
+
 export function parseCashReceived(raw: string): CashReceivedInput {
   const trimmed = raw.replace(/,/g, '').trim();
   if (trimmed === '') return { kind: 'empty' };
