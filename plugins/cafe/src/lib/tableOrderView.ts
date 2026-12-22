@@ -1,0 +1,53 @@
+import type { TableOrder, TableOrderHoldState, TableOrderStatus } from '../types/tableOrders';
+
+/** Display only: every amount is computed by the server. */
+export function rupees(amount: number): string {
+  return `₹${amount.toFixed(2)}`;
+}
+
+export const STATUS_LABEL: Record<TableOrderStatus, string> = {
+  AWAITING_PAYMENT: 'Waiting for payment',
+  CUSTOMER_SAYS_PAID: 'Guest says paid',
+  READY: 'Ready for kitchen',
+  SENT: 'Sent to kitchen',
+  REJECTED: 'Rejected',
+};
+
+export const HOLD_LABEL: Record<TableOrderHoldState, string> = {
+  live: 'Stock held',
+  expired: 'Stock hold ended',
+  none: 'No stock held',
+};
+
+/** The line the cashier acts on: collect more, hand back, or settled. */
+export function balanceText(order: Pick<TableOrder, 'balance'>): string {
+  if (order.balance > 0) return `Collect ${rupees(order.balance)}`;
+  if (order.balance < 0) return `Return ${rupees(-order.balance)}`;
+  return 'Settled';
+}
+
+/** Orders by table, tables in the order they first appear (oldest order first, as the API sends). */
+export function groupByTable(orders: TableOrder[]): { tableName: string; orders: TableOrder[] }[] {
+  const out = new Map<string, { tableName: string; orders: TableOrder[] }>();
+  for (const order of orders) {
+    const entry = out.get(order.tableId) ?? { tableName: order.tableName, orders: [] };
+    entry.orders.push(order);
+    out.set(order.tableId, entry);
+  }
+  return [...out.values()];
+}
+
+/** How many orders are waiting on the cashier (what a new-order sound should count). */
+export function waitingCount(orders: TableOrder[]): number {
+  return orders.filter((o) => o.status !== 'REJECTED' && o.status !== 'SENT').length;
+}
+
+/** Order time as the cafe sees it (IST clock), e.g. "7:21 pm"; empty when the server sent none. */
+export function orderTime(iso: string): string {
+  if (!iso) return '';
+  return new Date(iso).toLocaleTimeString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}

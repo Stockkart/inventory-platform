@@ -3424,3 +3424,106 @@
   min-width: 100%;
   margin-top: 0.15rem;
 }
+
+/* Cafe Tables & QR and Table orders (cashier screens for QR ordering). */
+.cafeQrLayout {
+  display: grid;
+  gap: var(--sk-space-lg);
+  align-items: start;
+}
+
+@media (min-width: 1100px) {
+  .cafeQrLayout {
+    grid-template-columns: minmax(340px, 440px) minmax(0, 1fr);
+  }
+}
+
+.cafeQrCardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sk-space-sm);
+}
+
+.cafeQrTimingOptions {
+  display: grid;
+  gap: var(--sk-space-sm);
+}
+
+@media (min-width: 560px) {
+  .cafeQrTimingOptions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.cafeQrTimingOption {
+  cursor: pointer;
+  padding: var(--sk-space-md);
+}
+
+.cafeQrTimingOption:focus-visible {
+  outline: 2px solid var(--sk-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.cafeQrNote {
+  padding: var(--sk-space-sm) var(--sk-space-md);
+  border-radius: var(--sk-radius-md);
+  background: color-mix(in srgb, var(--sk-color-accent) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sk-color-accent) 20%, transparent);
+}
+
+.cafeQrTableGrid {
+  display: grid;
+  gap: var(--sk-space-md);
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+}
+
+.cafeQrTableTile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sk-space-sm);
+  padding: var(--sk-space-md);
+}
+
+.cafeQrTableTileOff {
+  opacity: 0.65;
+}
+
+.cafeOrdersGrid {
+  display: grid;
+  gap: var(--sk-space-lg);
+  align-items: start;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+}
+
+.cafeOrderTicket {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sk-space-sm);
+  padding: var(--sk-space-md) 0;
+}
+
+.cafeOrderTicket + .cafeOrderTicket {
+  border-top: 1px dashed var(--sk-color-border-default);
+}
+
+.cafeOrderLines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sk-space-xs);
+}
+
+.cafeOrderTotals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sk-space-sm);
+  padding: var(--sk-space-sm) var(--sk-space-md);
+  border-radius: var(--sk-radius-md);
+  background: var(--sk-color-bg-muted);
+}

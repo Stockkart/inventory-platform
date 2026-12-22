@@ -44,6 +44,7 @@ import {
   validatePaymentSplit,
 } from '../ui';
 import { schemeLabel } from '../lib/billedLineLabels';
+import { counterAmounts } from '../lib/counterAmounts';
 import { usePageGuide, useResolvedSellPath } from '@inventory-platform/routing';
 import { useAuthStore, useNotify, useShopCapabilitiesStore } from '@inventory-platform/session';
 import { usePageShortcuts, type PageShortcut } from '@inventory-platform/shell';
@@ -185,9 +186,11 @@ export function CheckoutPage() {
     }
   }, [loadCart]);
 
-  const grandTotalNum = roundMoney(checkoutData?.grandTotal ?? 0);
+  // A QR table bill is partly paid at the table: the counter collects only what the API says is due.
+  const { hasPrepaid, toCollect, toReturn } = counterAmounts(checkoutData);
+  const grandTotalNum = roundMoney(toCollect);
   const paymentValidation = validatePaymentSplit(paymentMethod, paymentSplit, grandTotalNum);
-  const canSubmitPayment = paymentValidation.ok && grandTotalNum > 0;
+  const canSubmitPayment = paymentValidation.ok && (grandTotalNum > 0 || hasPrepaid);
   const isCompleted = checkoutData?.status === 'COMPLETED';
 
   // Keys (spec keyboard-first-counter R3): 1–6 pick the tender in the order shown, Enter (or
@@ -722,6 +725,18 @@ export function CheckoutPage() {
                   value={`₹${checkoutData.grandTotal.toFixed(2)}`}
                   total
                 />
+                {hasPrepaid ? (
+                  <>
+                    <SummaryRow
+                      label="Paid at the table:"
+                      value={`₹${(checkoutData.prepaidAmount ?? 0).toFixed(2)}`}
+                    />
+                    <SummaryRow label="Balance due:" value={`₹${toCollect.toFixed(2)}`} total />
+                    {toReturn > 0 ? (
+                      <SummaryRow label="Return to guest:" value={`₹${toReturn.toFixed(2)}`} />
+                    ) : null}
+                  </>
+                ) : null}
                 {(checkoutData.totalCost != null ||
                   checkoutData.revenueAfterTax != null ||
                   checkoutData.totalProfit != null ||

@@ -1,4 +1,4 @@
-export { cafeKotKeys, cafeMenuKeys, cafeTableKeys } from './keys';
+export { cafeKotKeys, cafeMenuKeys, cafeTableKeys, cafeTableOrderKeys } from './keys';
 export {
   usePunchMutation,
   useReprintKotMutation,
@@ -16,3 +16,9 @@ export {
   useRegenerateCafeQrMutation,
   useSaveCafeQrSettingsMutation,
 } from './tables';
+export {
+  useTableOrderQueueQuery,
+  useTableGroupsQuery,
+  useTableOrderAction,
+  useTableOrderKotMutation,
+} from './tableOrders';

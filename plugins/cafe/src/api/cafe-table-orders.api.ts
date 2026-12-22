@@ -1,0 +1,46 @@
+import { apiClient } from '@inventory-platform/api-client';
+import type { ApiResponse } from '@inventory-platform/contracts';
+import { CAFE_TABLE_ORDER_ENDPOINTS as E } from './endpoints';
+import type {
+  TableGroup,
+  TableOrder,
+  TableOrderEditLine,
+  TableOrderKotResult,
+  TableOrderPaymentInput,
+} from '../types/tableOrders';
+
+export const cafeTableOrdersApi = {
+  queue: async (): Promise<TableOrder[]> =>
+    (await apiClient.get<ApiResponse<TableOrder[]>>(E.ORDERS)).data,
+
+  groups: async (): Promise<TableGroup[]> =>
+    (await apiClient.get<ApiResponse<TableGroup[]>>(E.GROUPS)).data,
+
+  /** Replaces the order's lines; the server re-prices them and re-takes the stock holds. */
+  edit: async (orderId: string, lines: TableOrderEditLine[]): Promise<TableOrder> =>
+    (await apiClient.patch<ApiResponse<TableOrder>>(E.ORDER(orderId), { lines })).data,
+
+  addPayment: async (orderId: string, input: TableOrderPaymentInput): Promise<TableOrder> =>
+    (await apiClient.post<ApiResponse<TableOrder>>(E.PAYMENTS(orderId), input)).data,
+
+  addRefund: async (orderId: string, input: TableOrderPaymentInput): Promise<TableOrder> =>
+    (await apiClient.post<ApiResponse<TableOrder>>(E.REFUNDS(orderId), input)).data,
+
+  reject: async (orderId: string, reason?: string): Promise<TableOrder> =>
+    (await apiClient.post<ApiResponse<TableOrder>>(E.REJECT(orderId), { reason })).data,
+
+  move: async (orderId: string, groupId: string): Promise<TableOrder> =>
+    (await apiClient.post<ApiResponse<TableOrder>>(E.MOVE(orderId), { groupId })).data,
+
+  /** Puts the order on the session's bill and punches the ticket; the caller prints the tickets. */
+  kot: async (orderId: string): Promise<TableOrderKotResult> =>
+    (await apiClient.post<ApiResponse<TableOrderKotResult>>(E.KOT(orderId))).data,
+
+  mergeGroup: async (groupId: string, intoGroupId: string): Promise<void> => {
+    await apiClient.post<ApiResponse<null>>(E.MERGE(groupId), { groupId: intoGroupId });
+  },
+
+  closeGroup: async (groupId: string): Promise<void> => {
+    await apiClient.post<ApiResponse<null>>(E.CLOSE(groupId));
+  },
+};

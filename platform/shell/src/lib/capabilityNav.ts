@@ -32,6 +32,7 @@ const CAPABILITY_PATH_ICONS: Partial<Record<string, NavIconName>> = {
   '/dashboard/menu': 'clipboard-list',
   '/dashboard/menu-sell': 'shopping-cart',
   '/dashboard/cafe-tables': 'barcode',
+  '/dashboard/cafe-orders': 'receipt',
   '/dashboard/product-search': 'search',
   '/dashboard/scan-sell': 'smartphone',
   '/dashboard/estimates': 'receipt',
