@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CashReceivedField } from '@inventory-platform/product/cash';
+import { CashReceivedField, parseCashReceived } from '@inventory-platform/product/cash';
 import { Button, FormField, Input, Modal, Select, Stack, Text } from '@inventory-platform/ui-kit';
 import { MODE_LABEL, rupees } from '../lib/tableOrderView';
 import type { PaymentMode, TableOrder, TableOrderPayInput } from '../types/tableOrders';
@@ -58,8 +58,13 @@ export function PaymentDialog({ order, pending, onClose, onSubmit }: PaymentDial
   }, [choice, cashAmount]);
 
   const values = amounts.map(parseAmount);
-  const ready = values.length === modes.length && values.every((v) => v > 0);
-  const received = parseAmount(cashReceived);
+  const receivedInput =
+    cashReceived.trim() === '' || cashAmount <= 0 ? null : parseCashReceived(cashReceived);
+  const received = receivedInput?.kind === 'amount' ? receivedInput.amount : 0;
+  const ready =
+    values.length === modes.length &&
+    values.every((v) => v > 0) &&
+    receivedInput?.kind !== 'invalid';
 
   return (
     <Modal open onClose={onClose} size="sm">

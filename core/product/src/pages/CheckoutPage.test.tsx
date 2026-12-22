@@ -217,6 +217,22 @@ describe('CheckoutPage customer paid', () => {
     );
   });
 
+  it('will not complete the sale while Customer paid is not an amount', async () => {
+    cart.get.mockResolvedValue(bill('REGULAR'));
+    renderPage();
+    await screen.findByText('Paracetamol');
+    fireEvent.click(screen.getByText('Pick cash'));
+    fireEvent.change(screen.getByLabelText('Customer paid, cash due 105'), {
+      target: { value: '15o0' },
+    });
+    const complete = screen.getByText('Complete sale').closest('button') as HTMLButtonElement;
+    expect(complete.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Customer paid, cash due 105'), {
+      target: { value: '' },
+    });
+    expect(complete.disabled).toBe(false);
+  });
+
   it('sends no cashReceived for an exact cash sale', async () => {
     cart.get.mockResolvedValue(bill('REGULAR'));
     cart.updateStatus.mockResolvedValue({ purchaseId: 'p1', status: 'COMPLETED' });
@@ -243,21 +259,29 @@ describe('CheckoutPage customer paid', () => {
     );
   });
 
-  it('tells the cashier how much to hand back once the sale is done', async () => {
-    cart.get.mockResolvedValue(bill('REGULAR'));
-    cart.updateStatus.mockResolvedValue({
-      purchaseId: 'p1',
-      status: 'COMPLETED',
-      cashReceived: 150,
-      changeReturned: 45,
-    });
-    renderPage();
-    await screen.findByText('Paracetamol');
-    fireEvent.click(screen.getByText('Pick cash'));
-    fireEvent.change(screen.getByLabelText('Customer paid, cash due 105'), {
-      target: { value: '150' },
-    });
-    fireEvent.click(screen.getByText('Complete sale'));
-    expect(await screen.findByText('Hand back ₹45.00')).toBeTruthy();
-  });
+  it(
+    'tells the cashier how much to hand back once the sale is done',
+    { timeout: 10000 },
+    async () => {
+      cart.get.mockResolvedValue(bill('REGULAR'));
+      cart.updateStatus.mockResolvedValue({
+        purchaseId: 'p1',
+        status: 'COMPLETED',
+        cashReceived: 150,
+        changeReturned: 45,
+      });
+      renderPage();
+      await screen.findByText('Paracetamol');
+      fireEvent.click(screen.getByText('Pick cash'));
+      fireEvent.change(screen.getByLabelText('Customer paid, cash due 105'), {
+        target: { value: '150' },
+      });
+      fireEvent.click(screen.getByText('Complete sale'));
+      expect(await screen.findByText('Hand back ₹45.00')).toBeTruthy();
+      // and it stays on the completed bill after the dialog is gone
+      // (the dialog closes by itself after 3 seconds)
+      expect(await screen.findByText('Amount Refund', {}, { timeout: 5000 })).toBeTruthy();
+      expect(screen.getByText('Customer Paid')).toBeTruthy();
+    },
+  );
 });

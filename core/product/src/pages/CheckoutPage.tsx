@@ -46,6 +46,7 @@ import {
 } from '../ui';
 import { schemeLabel } from '../lib/billedLineLabels';
 import { counterAmounts } from '../lib/counterAmounts';
+import { parseCashReceived } from '../lib/cashReceived';
 import { usePageGuide, useResolvedSellPath } from '@inventory-platform/routing';
 import { useAuthStore, useNotify, useShopCapabilitiesStore } from '@inventory-platform/session';
 import { usePageShortcuts, type PageShortcut } from '@inventory-platform/shell';
@@ -192,11 +193,15 @@ export function CheckoutPage() {
   // A QR table bill is partly paid at the table: the counter collects only what the API says is due.
   const { hasPrepaid, toCollect, toReturn } = counterAmounts(checkoutData);
   const grandTotalNum = roundMoney(toCollect);
+  const cashReceivedInput = parseCashReceived(cashReceived);
   const paymentValidation = validatePaymentSplit(paymentMethod, paymentSplit, grandTotalNum);
-  const canSubmitPayment = paymentValidation.ok && (grandTotalNum > 0 || hasPrepaid);
+  const canSubmitPayment =
+    paymentValidation.ok &&
+    (grandTotalNum > 0 || hasPrepaid) &&
+    cashReceivedInput.kind !== 'invalid';
   const isCompleted = checkoutData?.status === 'COMPLETED';
   const cashDueNow = paymentMethod && paymentSplit.cashAmount > 0 ? paymentSplit.cashAmount : 0;
-  const cashReceivedNum = Number(cashReceived.replace(/,/g, '').trim());
+  const cashReceivedNum = cashReceivedInput.kind === 'amount' ? cashReceivedInput.amount : 0;
   // A typed amount belongs to the cash on screen: clear it when the tender, the cash or the total changes.
   useEffect(() => {
     setCashReceived('');
@@ -573,6 +578,18 @@ export function CheckoutPage() {
                 ) : null}
                 {checkoutData.customerPan && checkoutData.customerPan.trim() ? (
                   <InfoField label="Customer PAN" value={checkoutData.customerPan} />
+                ) : null}
+                {checkoutData.cashReceived != null && checkoutData.changeReturned != null ? (
+                  <InfoField
+                    label="Customer Paid"
+                    value={<Text weight="semibold">₹{checkoutData.cashReceived.toFixed(2)}</Text>}
+                  />
+                ) : null}
+                {checkoutData.changeReturned != null && checkoutData.changeReturned > 0 ? (
+                  <InfoField
+                    label="Amount Refund"
+                    value={<Text weight="semibold">₹{checkoutData.changeReturned.toFixed(2)}</Text>}
+                  />
                 ) : null}
                 <InfoField
                   label="Payment Method"

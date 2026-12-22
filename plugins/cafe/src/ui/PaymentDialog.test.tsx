@@ -7,6 +7,11 @@ import type { TableOrder } from '../types/tableOrders';
 
 // The real field asks the shop API for the refund; here it only has to show what it was given.
 vi.mock('@inventory-platform/product/cash', () => ({
+  parseCashReceived: (raw: string) => {
+    const t = raw.trim();
+    if (t === '') return { kind: 'empty' };
+    return Number(t) > 0 ? { kind: 'amount', amount: Number(t) } : { kind: 'invalid' };
+  },
   CashReceivedField: ({
     cashDue,
     value,
@@ -95,6 +100,14 @@ describe('PaymentDialog', () => {
         { mode: 'UPI', amount: 260 },
       ],
     });
+  });
+
+  it('will not save while Customer paid is not an amount', () => {
+    open();
+    fireEvent.change(screen.getByLabelText('Customer paid (cash due 460)'), {
+      target: { value: '4x0' },
+    });
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('shows no customer paid box for an online-only payment', () => {

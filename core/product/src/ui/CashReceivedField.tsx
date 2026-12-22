@@ -1,6 +1,7 @@
 import { isApiError } from '@inventory-platform/api-client';
 import { FormField, Input, Stack, Text, productChrome } from '@inventory-platform/ui-kit';
 import { useCashChangePreview } from '../queries/cashChange.queries';
+import { parseCashReceived } from '../lib/cashReceived';
 import { formatRupees } from './paymentMethod';
 
 export interface CashReceivedFieldProps {
@@ -12,27 +13,20 @@ export interface CashReceivedFieldProps {
   disabled?: boolean;
 }
 
-function parseAmount(raw: string): number | null {
-  const trimmed = raw.replace(/,/g, '').trim();
-  if (trimmed === '') return null;
-  const n = Number(trimmed);
-  return Number.isFinite(n) && n >= 0 ? n : null;
-}
-
 /**
  * Optional "Customer paid" for the cash part of a sale, with the Amount Refund underneath. The
  * refund is read-only and comes from the API; leave the box empty for exact cash.
  */
 export function CashReceivedField({ cashDue, value, onChange, disabled }: CashReceivedFieldProps) {
-  const received = parseAmount(value);
+  const input = parseCashReceived(value);
+  const received = input.kind === 'amount' ? input.amount : null;
   const preview = useCashChangePreview(cashDue, received);
   const refund = preview.data?.changeReturned ?? null;
-  const problem =
-    received != null && preview.isError
-      ? isApiError(preview.error)
-        ? preview.error.message
-        : 'Could not work out the refund'
-      : null;
+  let problem: string | null = null;
+  if (input.kind === 'invalid') problem = 'Enter the amount as a number, like 1500';
+  else if (preview.isError) {
+    problem = isApiError(preview.error) ? preview.error.message : 'Could not work out the refund';
+  }
 
   return (
     <Stack gap="xs">
@@ -53,9 +47,9 @@ export function CashReceivedField({ cashDue, value, onChange, disabled }: CashRe
           disabled={disabled}
         />
       </FormField>
-      {received != null && refund != null && !problem ? (
+      {received != null && !problem ? (
         <Text weight="semibold" aria-live="polite" className={productChrome.tabularNums}>
-          Amount refund {formatRupees(refund)}
+          Amount refund {preview.waiting || refund == null ? '…' : formatRupees(refund)}
         </Text>
       ) : null}
     </Stack>
