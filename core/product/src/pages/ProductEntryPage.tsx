@@ -22,6 +22,7 @@ import {
   saveProductEntryDraft,
   type ProductEntryDraftScope,
 } from '../lib/productEntryDraft';
+import { qrStatusText } from '../lib/qrStatusText';
 import { PrintBarcodeLabelsModal } from '../ui/PrintBarcodeLabelsModal';
 import { EntryRatePreview } from '../ui/rateRules';
 import { ratePreviewRequest } from '../lib/ratePreviewRequest';
@@ -763,6 +764,7 @@ export function ProductEntryPage() {
   const [uploadUrl, setUploadUrl] = useState<string | null>(null);
   const [uploadStatus, setUploadStatus] = useState<UploadStatus | null>(null);
   const [isPolling, setIsPolling] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [pollingInterval, setPollingInterval] = useState<ReturnType<typeof setInterval> | null>(
     null,
   );
@@ -1819,6 +1821,7 @@ export function ProductEntryPage() {
     try {
       setIsUploading(true);
       setError(null);
+      setUploadError(null);
       const response = await uploadApi.createUploadToken();
       setUploadUrl(response.uploadUrl);
       setUploadStatus('PENDING');
@@ -1870,7 +1873,9 @@ export function ProductEntryPage() {
           clearInterval(interval);
           setIsPolling(false);
           setPollingInterval(null);
-          notifyError(statusResponse.errorMessage || 'Upload failed or token expired.');
+          const message = statusResponse.errorMessage || 'Upload failed or the QR code expired.';
+          setUploadError(message);
+          notifyError(message);
         }
       } catch (err) {
         // Continue polling on error (might be temporary)
@@ -1890,6 +1895,7 @@ export function ProductEntryPage() {
     setShowQrModal(false);
     setUploadUrl(null);
     setUploadStatus(null);
+    setUploadError(null);
   };
 
   // Cleanup polling on unmount
@@ -5552,45 +5558,40 @@ export function ProductEntryPage() {
         <Modal.Header title="Scan QR Code to Upload Invoice" />
         <Modal.Body>
           <Box className={pageStyles.qrModalBody}>
-            {uploadUrl && (
-              <Box className={pageStyles.qrCodeFrame}>
-                <QRCodeSVG value={uploadUrl} size={256} />
-              </Box>
-            )}
-            <Box textAlign="center">
-              <Text className={pageStyles.qrLead}>
-                Scan this QR code with your mobile device to upload one or more invoice photos
-                (multi-page bills).
-              </Text>
-              <Text className={pageStyles.qrStatus}>
-                Status:{' '}
-                <Text as="span" weight="bold">
-                  {uploadStatus || 'PENDING'}
-                </Text>
-              </Text>
-              {isPolling && (
-                <Box className={pageStyles.qrPollingRow}>
-                  <Spinner size="sm" />
-                  <Text as="span" className={pageStyles.qrPollingLabel}>
-                    Waiting for upload...
+            {uploadError ? (
+              <Alert variant="danger">{uploadError}</Alert>
+            ) : (
+              <>
+                {uploadUrl && (
+                  <Box className={pageStyles.qrCodeFrame}>
+                    <QRCodeSVG value={uploadUrl} size={256} />
+                  </Box>
+                )}
+                <Box textAlign="center">
+                  <Text className={pageStyles.qrLead}>
+                    Scan this QR code with your mobile device to upload one or more invoice photos
+                    (multi-page bills).
                   </Text>
+                  <Text className={pageStyles.qrStatus}>{qrStatusText(uploadStatus)}</Text>
+                  {isPolling && (
+                    <Box className={pageStyles.qrPollingRow}>
+                      <Spinner size="sm" />
+                    </Box>
+                  )}
                 </Box>
-              )}
-              {uploadStatus === 'UPLOADING' && (
-                <Text className={pageStyles.qrStatusHint}>
-                  Invoice photo(s) are being uploaded...
-                </Text>
-              )}
-              {uploadStatus === 'PROCESSING' && (
-                <Text className={pageStyles.qrStatusHint}>Processing invoice...</Text>
-              )}
-            </Box>
+              </>
+            )}
           </Box>
         </Modal.Body>
         <Modal.Footer>
           <Button type="button" variant="outline" onClick={handleCloseQrModal}>
-            Cancel
+            {uploadError ? 'Close' : 'Cancel'}
           </Button>
+          {uploadError && (
+            <Button type="button" onClick={handleCreateQrCode} disabled={isUploading}>
+              Try again
+            </Button>
+          )}
         </Modal.Footer>
       </Modal>
 
