@@ -20,7 +20,7 @@ describe('refundRow', () => {
 });
 
 describe('refundLineKey', () => {
-  const naan = (lineRef?: string) => ({ sellableRef: 'menu:naan', lineRef, name: 'Naan' });
+  const naan = (lineRef?: string) => ({ sellableRef: 'menu:naan', lineRef });
 
   it('keeps two lines of one dish apart', () => {
     expect(refundLineKey(naan('qr:a:0'), 0)).not.toBe(refundLineKey(naan('qr:b:0'), 1));
@@ -31,6 +31,6 @@ describe('refundLineKey', () => {
   });
 
   it('falls back to the position when the line names nothing', () => {
-    expect(refundLineKey({ name: 'Loose' }, 3)).toBe('line-3');
+    expect(refundLineKey({}, 3)).toBe('line-3');
   });
 });
