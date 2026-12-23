@@ -98,12 +98,15 @@ describe('<CustomerEditForm> GSTIN first', () => {
     fireEvent.change(screen.getByLabelText('GSTIN'), { target: { value: '27AAPFU0939F1ZV' } });
     await waitFor(() => expect(api.lookup).toHaveBeenCalledTimes(1));
     await screen.findByText('✔ Active');
-    const v = current();
-    expect(v.name).toBe('Sharma Medicals');
-    expect(v.partyType).toBe('RETAILER'); // a GSTIN holder is a business, not a consumer
-    expect(v.postalAddress?.stateCode).toBe('27');
-    expect(v.postalAddress?.city).toBe('MUMBAI');
-    expect(v.address).toBe('UPL HOUSE, BANDRA');
+    // The status text and the form value update in separate renders; wait for the value.
+    await waitFor(() => {
+      const v = current();
+      expect(v.name).toBe('Sharma Medicals');
+      expect(v.partyType).toBe('RETAILER'); // a GSTIN holder is a business, not a consumer
+      expect(v.postalAddress?.stateCode).toBe('27');
+      expect(v.postalAddress?.city).toBe('MUMBAI');
+      expect(v.address).toBe('UPL HOUSE, BANDRA');
+    });
   });
 
   it('clears a state that came from the GSTIN once the GSTIN is edited away', async () => {
