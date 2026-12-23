@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { formatCustomerDisplayName } from '../lib/customerDisplay';
-import { refundRow } from '../lib/refundRow';
+import { refundLineKey, refundRow } from '../lib/refundRow';
 import { useLocation } from 'react-router';
 import { refundsApi } from '@inventory-platform/product/api';
 import type {
@@ -104,10 +104,6 @@ function formatGstRatesLabelForSaleLine(line: CheckoutItemResponse): string {
 }
 
 const roundMoney2 = (n: number) => Math.round(n * 100) / 100;
-
-function refundLineKey(line: CheckoutItemResponse, index: number): string {
-  return lineSellableRef(line) ?? `line-${index}`;
-}
 
 /**
  * Mirrors RefundService: credit = priceToRetail × return qty (per selling unit on the bill).
@@ -381,9 +377,11 @@ export function RefundPage() {
     const itemsToRefund: RefundItem[] = [];
     let hasItems = false;
 
-    Object.entries(refundItems).forEach(([lineKey, item]) => {
-      if (item.quantity > 0) {
-        itemsToRefund.push(refundRow(lineKey, item.quantity));
+    selectedPurchase.items.forEach((line, index) => {
+      const lineKey = refundLineKey(line, index);
+      const quantity = refundItems[lineKey]?.quantity ?? 0;
+      if (quantity > 0) {
+        itemsToRefund.push(refundRow(lineSellableRef(line) ?? lineKey, quantity, line.lineRef));
         hasItems = true;
       }
     });
