@@ -21,6 +21,9 @@ import { MenuAdminPage } from './MenuAdminPage';
 
 const menuGet = vi.fn();
 const menuPut = vi.fn();
+const setAvailability = vi.fn();
+const access = vi.hoisted(() => ({ canApprove: true }));
+const notifyError = vi.fn();
 const catalogGet = vi.fn();
 
 const photoUpload = vi.hoisted(() => ({ on: true }));
@@ -42,6 +45,7 @@ vi.mock('@inventory-platform/product/api', () => ({
   shopMenuApi: {
     get: (...args: unknown[]) => menuGet(...args),
     put: (...args: unknown[]) => menuPut(...args),
+    setAvailability: (...args: unknown[]) => setAvailability(...args),
     uploadPhoto: (...args: unknown[]) => uploadPhoto(...args),
     photoBlob: async () => new Blob(['x']),
   },
@@ -49,10 +53,10 @@ vi.mock('@inventory-platform/product/api', () => ({
 }));
 
 vi.mock('@inventory-platform/session', () => ({
-  useNotify: { success: vi.fn(), error: vi.fn() },
+  useNotify: { success: vi.fn(), error: (...args: unknown[]) => notifyError(...args) },
   useAuthStore: () => ({ user: { shopId: 'shop-1' } }),
   useShopAccessStore: (select: (s: { byShopId: Record<string, unknown> }) => unknown) =>
-    select({ byShopId: { 'shop-1': { stockCorrection: { canApprove: true } } } }),
+    select({ byShopId: { 'shop-1': { stockCorrection: { canApprove: access.canApprove } } } }),
   useVerticalSchemaStore: (select: (s: { fetchShopSchema: unknown }) => unknown) =>
     select({ fetchShopSchema: async () => ({ verticalId: 'cafe' }) }),
 }));
@@ -103,6 +107,9 @@ async function renderPage(items: MenuItem[]) {
 
 beforeEach(() => {
   photoUpload.on = true;
+  access.canApprove = true;
+  setAvailability.mockReset();
+  notifyError.mockReset();
   menuGet.mockReset();
   menuPut.mockReset();
   catalogGet.mockReset();
@@ -443,5 +450,59 @@ describe('MenuAdminPage dish details', () => {
     expect(screen.queryByLabelText('Photo for Masala Chai')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Add photo' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Veg' })).toBeTruthy();
+  });
+});
+
+describe('MenuAdminPage for a cashier', () => {
+  async function renderAsCashier(items: MenuItem[]) {
+    access.canApprove = false;
+    menuGet.mockResolvedValue(savedMenu(items));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <MenuAdminPage />
+      </QueryClientProvider>,
+    );
+    await screen.findByText(/Only the owner or a manager can change the menu/);
+  }
+
+  it('offers no way to edit or save the menu', async () => {
+    await renderAsCashier([plainItem]);
+
+    expect(screen.queryByRole('button', { name: 'Save menu' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '+ Add section' })).toBeNull();
+    expect(screen.getByText('Masala Chai')).toBeTruthy();
+  });
+
+  it('marks a dish sold out through the availability call, not a menu save', async () => {
+    setAvailability.mockResolvedValue({ revision: 4 });
+    await renderAsCashier([plainItem]);
+
+    fireEvent.click(screen.getByLabelText('Masala Chai'));
+
+    await waitFor(() =>
+      expect(setAvailability).toHaveBeenCalledWith([{ id: 'm2', available: false }]),
+    );
+    expect(menuPut).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect((screen.getByLabelText('Masala Chai') as HTMLInputElement).checked).toBe(false),
+    );
+  });
+
+  it('keeps the dish as it was and says so when the change fails', async () => {
+    setAvailability.mockRejectedValue(new Error('Not on the menu any more'));
+    await renderAsCashier([plainItem]);
+
+    fireEvent.click(screen.getByLabelText('Masala Chai'));
+
+    await waitFor(() => expect(notifyError).toHaveBeenCalledWith('Not on the menu any more'));
+    expect((screen.getByLabelText('Masala Chai') as HTMLInputElement).checked).toBe(true);
+  });
+
+  it('a manager still gets the full editor', async () => {
+    await renderPage([plainItem]);
+
+    expect(screen.getByRole('button', { name: 'Save menu' })).toBeTruthy();
+    expect(screen.queryByText(/Only the owner or a manager can change the menu/)).toBeNull();
   });
 });

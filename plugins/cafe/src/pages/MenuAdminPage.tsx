@@ -33,6 +33,7 @@ import { StationSelect, stationsInMenu } from '../ui/StationSelect';
 import { LinkedStockRow } from '../ui/LinkedStockRow';
 import { StockItemPicker } from '../ui/StockItemPicker';
 import { DishDetailsFields } from '../ui/DishDetailsFields';
+import { MenuAvailabilityList } from '../ui/MenuAvailabilityList';
 import { DISH_PHOTO_UPLOAD_ENABLED } from '../lib/dishPhotos';
 import { useSellDirectLotsQuery } from '../queries/sellDirectLots';
 import { usePageGuide } from '@inventory-platform/routing';
@@ -500,6 +501,27 @@ export function MenuAdminPage() {
     return (
       <Stack gap="md" className={productChrome.menuAdminShell}>
         <CenteredLoader label="Loading menu…" />
+      </Stack>
+    );
+  }
+
+  if (!canApprove) {
+    // A cashier cannot save the menu (the API refuses it); they can still mark a dish sold out.
+    return (
+      <Stack gap="md" className={productChrome.menuAdminShell}>
+        <PageHeader description="Mark a dish sold out, or available again." />
+        <MenuAvailabilityList
+          sections={sections.filter((s) => s.items.some((i) => i.name.trim()))}
+          onChanged={(itemId, available, revision) => {
+            setSections((prev) =>
+              prev.map((s) => ({
+                ...s,
+                items: s.items.map((i) => (i.id === itemId ? { ...i, available } : i)),
+              })),
+            );
+            setMenu((prev) => (prev ? { ...prev, revision } : prev));
+          }}
+        />
       </Stack>
     );
   }
