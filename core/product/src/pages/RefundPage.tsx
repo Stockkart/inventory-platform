@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { formatCustomerDisplayName } from '../lib/customerDisplay';
+import { refundRow } from '../lib/refundRow';
 import { useLocation } from 'react-router';
 import { refundsApi } from '@inventory-platform/product/api';
 import type {
@@ -10,7 +11,7 @@ import type {
 } from '@inventory-platform/product/types';
 import type { CustomerResponse } from '@inventory-platform/user/types';
 import type { PaymentMethod, PaymentSplit } from '@inventory-platform/contracts';
-import { inventoryLotIdFromSellableRef, lineSellableRef } from '@inventory-platform/product/types';
+import { lineSellableRef } from '@inventory-platform/product/types';
 import {
   Alert,
   Box,
@@ -382,11 +383,7 @@ export function RefundPage() {
 
     Object.entries(refundItems).forEach(([lineKey, item]) => {
       if (item.quantity > 0) {
-        const inventoryId = inventoryLotIdFromSellableRef(lineKey) ?? lineKey;
-        itemsToRefund.push({
-          inventoryId,
-          quantity: item.quantity,
-        });
+        itemsToRefund.push(refundRow(lineKey, item.quantity));
         hasItems = true;
       }
     });
