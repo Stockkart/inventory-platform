@@ -109,60 +109,62 @@ export function DishDetailsFields({
           >
             {`${description.length}/${MAX_DESCRIPTION}`}
           </Text>
-          <Box className={productChrome.menuAdminDishPhotoRow}>
-            {photo.url ? (
-              <img
-                src={photo.url}
-                alt={`${name} as shown to guests`}
-                className={productChrome.menuAdminDishPhoto}
-              />
-            ) : (
-              <Box className={productChrome.menuAdminDishPhotoEmpty}>
-                {photo.status === 'loading'
-                  ? '…'
-                  : photo.status === 'failed'
-                  ? 'No preview'
-                  : 'No photo'}
-              </Box>
-            )}
-            {canUploadPhoto ? (
-              <>
-                <Input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/png,image/jpeg"
-                  aria-label={`Photo for ${name}`}
-                  className={fileDropzone.fileInput}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    // Cleared so choosing the same file again still fires a change.
-                    e.target.value = '';
-                    if (file) void pick(file);
-                  }}
+          {canUploadPhoto || item.photoKey ? (
+            <Box className={productChrome.menuAdminDishPhotoRow}>
+              {photo.url ? (
+                <img
+                  src={photo.url}
+                  alt={`${name} as shown to guests`}
+                  className={productChrome.menuAdminDishPhoto}
                 />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={uploading}
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  {uploading ? 'Uploading…' : item.photoKey ? 'Change photo' : 'Add photo'}
-                </Button>
-                {item.photoKey ? (
+              ) : (
+                <Box className={productChrome.menuAdminDishPhotoEmpty}>
+                  {photo.status === 'loading'
+                    ? '…'
+                    : photo.status === 'failed'
+                    ? 'No preview'
+                    : 'No photo'}
+                </Box>
+              )}
+              {canUploadPhoto ? (
+                <>
+                  <Input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg"
+                    aria-label={`Photo for ${name}`}
+                    className={fileDropzone.fileInput}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      // Cleared so choosing the same file again still fires a change.
+                      e.target.value = '';
+                      if (file) void pick(file);
+                    }}
+                  />
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
                     disabled={uploading}
-                    onClick={() => onChange({ photoKey: '' })}
+                    onClick={() => fileInputRef.current?.click()}
                   >
-                    Remove photo
+                    {uploading ? 'Uploading…' : item.photoKey ? 'Change photo' : 'Add photo'}
                   </Button>
-                ) : null}
-              </>
-            ) : null}
-          </Box>
+                  {item.photoKey ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={uploading}
+                      onClick={() => onChange({ photoKey: '' })}
+                    >
+                      Remove photo
+                    </Button>
+                  ) : null}
+                </>
+              ) : null}
+            </Box>
+          ) : null}
         </>
       )}
     </Box>

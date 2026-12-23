@@ -150,6 +150,16 @@ describe('DishDetailsFields', () => {
     expect(screen.queryByRole('button', { name: 'Remove photo' })).toBeNull();
   });
 
+  it('noEmptyPhotoBoxWhenNoOneCanAddAPhoto', () => {
+    show({ canUploadPhoto: false });
+    expect(screen.queryByText('No photo')).toBeNull();
+  });
+
+  it('theEmptyPhotoBoxShowsWhenAPhotoCanBeAdded', () => {
+    show({ canUploadPhoto: true });
+    expect(screen.getByText('No photo')).toBeTruthy();
+  });
+
   it('aPlacedStockItemShowsOnlyTheFoodType', () => {
     show({ stockItem: true });
 
