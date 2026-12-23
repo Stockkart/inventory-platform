@@ -365,3 +365,52 @@ describe('CafeSellCatalogPanel linked stock', () => {
     expect(sectionNamed('Beverages').textContent).toContain('Lassi');
   });
 });
+
+describe('food type marks', () => {
+  it('aMarkedDishShowsItsMark', () => {
+    renderPanel(catalogOf({ ...plainItem, foodType: 'VEG' }));
+
+    const mark = within(tile('Masala Chai')).getByRole('img', { name: 'Veg' });
+
+    expect(mark).toBeTruthy();
+  });
+
+  it('anUnmarkedDishShowsNone', () => {
+    renderPanel(catalogOf(plainItem));
+
+    expect(within(tile('Masala Chai')).queryByRole('img')).toBeNull();
+  });
+
+  it('aPlacedStockItemShowsItsMarkToo', () => {
+    const lot = {
+      id: 'lot-1',
+      name: 'Coke',
+      sellingPrice: 40,
+      currentBaseCount: 5,
+    } as InventoryItem;
+    renderPanel({
+      menu: {
+        sections: [
+          {
+            id: 's1',
+            title: 'Drinks',
+            items: [
+              {
+                id: 'st1',
+                name: 'Coke',
+                sellingPrice: null,
+                sellMode: 'direct',
+                inventoryId: 'lot-1',
+                available: true,
+                foodType: 'NON_VEG',
+              },
+            ],
+          },
+        ],
+      },
+      directStock: [lot],
+    });
+
+    expect(within(tile('Coke')).getByRole('img', { name: 'Non-veg' })).toBeTruthy();
+  });
+});

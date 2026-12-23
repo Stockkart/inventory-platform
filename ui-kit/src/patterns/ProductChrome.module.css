@@ -1929,6 +1929,46 @@
   text-transform: uppercase;
 }
 
+/* The Indian veg / non-veg mark: a square outline with a dot (veg, egg) or a triangle (non-veg). */
+.foodMark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 1.5px solid var(--food-mark, #16a34a);
+  border-radius: 0.2rem;
+  background: #fff;
+  vertical-align: middle;
+}
+
+.foodMarkVeg {
+  --food-mark: #16a34a;
+}
+
+.foodMarkEgg {
+  --food-mark: #d97706;
+}
+
+.foodMarkNonVeg {
+  --food-mark: #dc2626;
+}
+
+.foodMarkDot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--food-mark);
+}
+
+.foodMarkTriangle {
+  width: 0;
+  height: 0;
+  border-left: 0.27rem solid transparent;
+  border-right: 0.27rem solid transparent;
+  border-bottom: 0.47rem solid var(--food-mark);
+}
+
 .menuAdminDishDetails {
   display: grid;
   gap: 0.55rem;
