@@ -992,6 +992,8 @@ export interface CreateCheckoutDto {
 
 export interface CheckoutItemResponse {
   sellableRef?: string | null;
+  /** This line's own ref; two lines of one dish (separate QR orders) differ only by it. */
+  lineRef?: string | null;
   stockRef?: string | null;
   /** Derived from {@link sellableRef} / {@link stockRef} for legacy clients. */
   inventoryId?: string | null;
@@ -1454,6 +1456,8 @@ export interface RefundItem {
   inventoryId?: string;
   /** The line's sellable ref, for a cooked dish sold without a stock lot. */
   sellableRef?: string;
+  /** Which line, when the bill holds two of one dish; the API takes the first otherwise. */
+  lineRef?: string;
   quantity: number;
 }
 
