@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import type { InventoryItem } from '@inventory-platform/product/types';
 import type { MenuItem, MenuRate, SellCatalog } from '@inventory-platform/product/types';
+import { FoodTypeMark } from './FoodTypeMark';
 import {
   Box,
   Button,
@@ -36,11 +37,21 @@ type CafeTab = {
 };
 
 /** The words on a tile: name on top, price and an optional note underneath. */
-function TileText({ name, price, hint }: { name: string; price: string; hint?: string }) {
+function TileText({
+  name,
+  price,
+  hint,
+  foodType,
+}: {
+  name: string;
+  price: string;
+  hint?: string;
+  foodType?: MenuItem['foodType'];
+}) {
   return (
     <>
       <Text as="span" weight="semibold" className={productChrome.cafeCatalogTileName}>
-        {name}
+        <FoodTypeMark foodType={foodType} /> {name}
       </Text>
       <Text as="span" className={productChrome.cafeCatalogTileMeta}>
         <Text as="span" weight="semibold" className={productChrome.cafeCatalogTilePrice}>
@@ -346,6 +357,7 @@ export function CafeSellCatalogPanel({
                     >
                       <TileText
                         name={lot?.name || item.name}
+                        foodType={item.foodType}
                         price={lot ? tileMoney(stockPrice(lot)) : '—'}
                         hint={
                           blocked
@@ -373,6 +385,7 @@ export function CafeSellCatalogPanel({
                   >
                     <TileText
                       name={item.name}
+                      foodType={item.foodType}
                       price={
                         isPortioned
                           ? portionPriceRange(portions)

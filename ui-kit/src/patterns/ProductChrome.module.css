@@ -1929,6 +1929,85 @@
   text-transform: uppercase;
 }
 
+/* The Indian veg / non-veg mark: a square outline with a dot (veg, egg) or a triangle (non-veg). */
+.foodMark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 1.5px solid var(--food-mark);
+  border-radius: 0.2rem;
+  background: var(--sk-color-bg-surface);
+  vertical-align: middle;
+}
+
+.foodMarkVeg {
+  --food-mark: var(--sk-color-success);
+}
+
+.foodMarkEgg {
+  --food-mark: var(--sk-color-warning);
+}
+
+.foodMarkNonVeg {
+  --food-mark: var(--sk-color-danger);
+}
+
+.foodMarkDot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--food-mark);
+}
+
+.foodMarkTriangle {
+  width: 0;
+  height: 0;
+  border-left: 0.27rem solid transparent;
+  border-right: 0.27rem solid transparent;
+  border-bottom: 0.47rem solid var(--food-mark);
+}
+
+.menuAdminDishDetails {
+  display: grid;
+  gap: 0.55rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--sk-color-border-default);
+}
+
+.menuAdminDishPhotoRow {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.menuAdminDishPhoto {
+  width: 4rem;
+  height: 4rem;
+  flex: none;
+  object-fit: cover;
+  border-radius: 0.5rem;
+  border: 1px solid var(--sk-color-border-default);
+}
+
+.menuAdminDishPhotoEmpty {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  flex: none;
+  border-radius: 0.5rem;
+  border: 1px dashed var(--sk-color-border-default);
+  color: var(--sk-color-text-secondary);
+  font-size: 0.75rem;
+}
+
+.menuAdminDishCounter {
+  justify-self: end;
+  font-variant-numeric: tabular-nums;
+}
+
 .menuAdminPortionSection {
   display: grid;
   gap: 0.45rem;

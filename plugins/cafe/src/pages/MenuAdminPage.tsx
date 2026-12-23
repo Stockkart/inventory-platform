@@ -8,7 +8,7 @@ import type {
   MenuSection,
   ShopMenu,
 } from '@inventory-platform/plugin-cafe/types';
-import { useNotify } from '@inventory-platform/session';
+import { useAuthStore, useNotify, useShopAccessStore } from '@inventory-platform/session';
 import {
   Alert,
   Badge,
@@ -32,6 +32,8 @@ import {
 import { StationSelect, stationsInMenu } from '../ui/StationSelect';
 import { LinkedStockRow } from '../ui/LinkedStockRow';
 import { StockItemPicker } from '../ui/StockItemPicker';
+import { DishDetailsFields } from '../ui/DishDetailsFields';
+import { DISH_PHOTO_UPLOAD_ENABLED } from '../lib/dishPhotos';
 import { useSellDirectLotsQuery } from '../queries/sellDirectLots';
 import { usePageGuide } from '@inventory-platform/routing';
 import { CAFE_MENU_GUIDE_ID, CAFE_MENU_MARKS, cafeMenuGuideSteps } from '../lib/pageGuides';
@@ -112,6 +114,12 @@ function normalizeSectionsForCompare(sections: MenuSection[]): string {
           // Must be compared too: without it, editing only the station leaves the menu looking
           // unchanged and Save stays disabled.
           department: (i.department ?? '').trim().toUpperCase(),
+          // The four dish details: leave one out and a cashier who only changes it finds Save
+          // greyed out. "Not set" and never set are the same thing: the server never stores NONE.
+          foodType: i.foodType && i.foodType !== 'NONE' ? i.foodType : '',
+          spicy: i.spicy === true,
+          description: (i.description ?? '').trim(),
+          photoKey: i.photoKey ?? '',
           // Same trap, same cost: leave the portions out and a cashier who renames Half or
           // reprices Full finds Save greyed out with their edit sitting on screen.
           rates: namedPortions(i).map((r) => ({
@@ -135,6 +143,18 @@ function menuItemMatchesSearch(item: MenuItem, sectionTitle: string, query: stri
 
 export function MenuAdminPage() {
   const { success: notifySuccess, error: notifyError } = useNotify;
+  const { user } = useAuthStore();
+  // Photos still being uploaded: Save waits, or the menu would be saved without them.
+  const [uploads, setUploads] = useState(0);
+  const trackUpload = useCallback(
+    (uploading: boolean) => setUploads((n) => Math.max(0, n + (uploading ? 1 : -1))),
+    [],
+  );
+  // Same rule as approving a stock correction: owner, admin or manager. Decides who may add photos.
+  const canApprove = useShopAccessStore((s) =>
+    user?.shopId ? s.byShopId[user.shopId]?.stockCorrection?.canApprove ?? false : false,
+  );
+  const canUploadPhoto = DISH_PHOTO_UPLOAD_ENABLED && canApprove;
   const [menu, setMenu] = useState<ShopMenu | null>(null);
   const [sections, setSections] = useState<MenuSection[]>([]);
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
@@ -501,7 +521,7 @@ export function MenuAdminPage() {
             <Button
               type="button"
               variant="solid"
-              disabled={isSaving || !isDirty}
+              disabled={isSaving || !isDirty || uploads > 0}
               onClick={() => void handleSave()}
               loading={isSaving}
             >
@@ -651,6 +671,15 @@ export function MenuAdminPage() {
                               knownStations={knownStations}
                               onChange={(patch) => updateItem(section.id, item.id, patch)}
                               onRemove={() => removeItem(section.id, item.id)}
+                              details={
+                                <DishDetailsFields
+                                  item={item}
+                                  stockItem
+                                  canUploadPhoto={false}
+                                  onChange={(patch) => updateItem(section.id, item.id, patch)}
+                                  onUploadingChange={trackUpload}
+                                />
+                              }
                             />
                           );
                         }
@@ -784,6 +813,14 @@ export function MenuAdminPage() {
                               )}
                             </Box>
 
+                            <DishDetailsFields
+                              item={item}
+                              stockItem={false}
+                              canUploadPhoto={canUploadPhoto}
+                              onChange={(patch) => updateItem(section.id, item.id, patch)}
+                              onUploadingChange={trackUpload}
+                            />
+
                             <Box className={productChrome.menuAdminItemPriceRow}>
                               <Text as="span" className={productChrome.menuAdminItemPricePrefix}>
                                 Station
@@ -828,7 +865,7 @@ export function MenuAdminPage() {
                               variant="solid"
                               size="sm"
                               fullWidth
-                              disabled={isSaving || !isDirty}
+                              disabled={isSaving || !isDirty || uploads > 0}
                               onClick={() => void handleSave()}
                               loading={isSaving}
                             >

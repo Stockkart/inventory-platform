@@ -1,6 +1,12 @@
 export type MenuSellMode = 'menu' | 'direct';
 
 /**
+ * What a dish is, for the veg / non-veg mark. `NONE` is only ever sent, to clear a mark: the
+ * server never stores it, so a saved menu has `VEG`, `EGG`, `NON_VEG` or nothing.
+ */
+export type FoodType = 'VEG' | 'EGG' | 'NON_VEG' | 'NONE';
+
+/**
  * One sellable portion of a menu item — Qtr / Half / Full, each named and priced by the shop.
  *
  * `id` is a slug frozen when the portion is first named and never regenerated, because it is
@@ -31,6 +37,13 @@ export interface MenuItem {
    * way into a cart is by choosing one portion, whose id rides in the sellable ref.
    */
   rates?: MenuRate[];
+  /** Veg / egg / non-veg mark. A save that leaves it out keeps the stored mark; `NONE` clears it. */
+  foodType?: FoodType | null;
+  spicy?: boolean | null;
+  /** Up to 300 characters. Send `""` to clear. */
+  description?: string | null;
+  /** Key from the photo upload. Send `""` to clear. */
+  photoKey?: string | null;
 }
 
 export interface MenuSection {

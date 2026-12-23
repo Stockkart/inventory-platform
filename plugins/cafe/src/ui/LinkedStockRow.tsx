@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { InventoryItem } from '@inventory-platform/product/types';
 import {
   Badge,
@@ -23,6 +24,8 @@ export interface LinkedStockRowProps {
   knownStations: string[];
   onChange: (patch: Partial<MenuItem>) => void;
   onRemove: () => void;
+  /** The veg / non-veg control, owned by the page so the row stays about placement. */
+  details?: ReactNode;
 }
 
 /**
@@ -35,6 +38,7 @@ export function LinkedStockRow({
   knownStations,
   onChange,
   onRemove,
+  details,
 }: LinkedStockRowProps) {
   const isAvailable = item.available !== false;
   const name = lot?.name || item.name;
@@ -67,6 +71,8 @@ export function LinkedStockRow({
           Stock item missing
         </Text>
       )}
+
+      {details}
 
       <Box className={productChrome.menuAdminItemPriceRow}>
         <Text as="span" className={productChrome.menuAdminItemPricePrefix}>
