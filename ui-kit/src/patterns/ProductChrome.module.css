@@ -1929,6 +1929,45 @@
   text-transform: uppercase;
 }
 
+.menuAdminDishDetails {
+  display: grid;
+  gap: 0.55rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--sk-color-border-default);
+}
+
+.menuAdminDishPhotoRow {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.menuAdminDishPhoto {
+  width: 4rem;
+  height: 4rem;
+  flex: none;
+  object-fit: cover;
+  border-radius: 0.5rem;
+  border: 1px solid var(--sk-color-border-default);
+}
+
+.menuAdminDishPhotoEmpty {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  flex: none;
+  border-radius: 0.5rem;
+  border: 1px dashed var(--sk-color-border-default);
+  color: var(--sk-color-text-secondary);
+  font-size: 0.75rem;
+}
+
+.menuAdminDishCounter {
+  justify-self: end;
+  font-variant-numeric: tabular-nums;
+}
+
 .menuAdminPortionSection {
   display: grid;
   gap: 0.45rem;

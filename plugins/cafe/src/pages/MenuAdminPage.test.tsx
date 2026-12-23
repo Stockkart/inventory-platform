@@ -23,16 +23,28 @@ const menuGet = vi.fn();
 const menuPut = vi.fn();
 const catalogGet = vi.fn();
 
+const uploadPhoto = vi.fn();
+const compress = vi.fn();
+
+vi.mock('@inventory-platform/product', () => ({
+  compressInvoiceImage: (...args: unknown[]) => compress(...args),
+}));
+
 vi.mock('@inventory-platform/product/api', () => ({
   shopMenuApi: {
     get: (...args: unknown[]) => menuGet(...args),
     put: (...args: unknown[]) => menuPut(...args),
+    uploadPhoto: (...args: unknown[]) => uploadPhoto(...args),
+    photoBlob: async () => new Blob(['x']),
   },
   sellCatalogApi: { get: (...args: unknown[]) => catalogGet(...args) },
 }));
 
 vi.mock('@inventory-platform/session', () => ({
   useNotify: { success: vi.fn(), error: vi.fn() },
+  useAuthStore: () => ({ user: { shopId: 'shop-1' } }),
+  useShopAccessStore: (select: (s: { byShopId: Record<string, unknown> }) => unknown) =>
+    select({ byShopId: { 'shop-1': { stockCorrection: { canApprove: true } } } }),
   useVerticalSchemaStore: (select: (s: { fetchShopSchema: unknown }) => unknown) =>
     select({ fetchShopSchema: async () => ({ verticalId: 'cafe' }) }),
 }));
@@ -317,5 +329,84 @@ describe('MenuAdminPage linked stock', () => {
     expect(await screen.findByText('Stock item missing')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Remove Old Juice' }));
     expect(screen.queryByText('Stock item missing')).toBeNull();
+  });
+});
+
+describe('MenuAdminPage dish details', () => {
+  it('editingOnlyTheFoodTypeEnablesSave', async () => {
+    await renderPage([plainItem]);
+    expect(saveButton().disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Veg' }));
+
+    expect(saveButton().disabled).toBe(false);
+  });
+
+  it('settingNotSetOnAnUnmarkedDishIsNotAChange', async () => {
+    await renderPage([plainItem]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Not set' }));
+
+    expect(saveButton().disabled).toBe(true);
+  });
+
+  it('editingOnlySpicyEnablesSave', async () => {
+    await renderPage([plainItem]);
+
+    fireEvent.click(screen.getByLabelText('Spicy'));
+
+    expect(saveButton().disabled).toBe(false);
+  });
+
+  it('editingOnlyTheDescriptionEnablesSave', async () => {
+    await renderPage([plainItem]);
+
+    fireEvent.change(screen.getByLabelText('Description for Masala Chai'), {
+      target: { value: 'Strong and sweet' },
+    });
+
+    expect(saveButton().disabled).toBe(false);
+  });
+
+  it('editingOnlyThePhotoEnablesSave', async () => {
+    compress.mockResolvedValue(new File(['s'], 's.jpg', { type: 'image/jpeg' }));
+    uploadPhoto.mockResolvedValue({ photoKey: 'shops/shop-1/menu/dish-new.jpg' });
+    await renderPage([plainItem]);
+
+    fireEvent.change(screen.getByLabelText('Photo for Masala Chai'), {
+      target: { files: [new File(['b'], 'b.png', { type: 'image/png' })] },
+    });
+
+    await waitFor(() => expect(saveButton().disabled).toBe(false));
+  });
+
+  it('theSavedMenuCarriesTheDetails', async () => {
+    menuPut.mockResolvedValue(savedMenu([plainItem]));
+    await renderPage([plainItem]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Non-veg' }));
+    fireEvent.click(saveButton());
+
+    await waitFor(() => expect(menuPut).toHaveBeenCalled());
+    const sent = menuPut.mock.calls[0][0] as ShopMenu;
+    expect(sent.sections[0].items[0].foodType).toBe('NON_VEG');
+  });
+
+  it('aPlacedStockItemCanBeMarked', async () => {
+    const stock: MenuItem = {
+      id: 'st1',
+      name: 'Coke',
+      sellingPrice: null,
+      sellMode: 'direct',
+      inventoryId: 'lot-1',
+      available: true,
+    };
+    await renderPage([stock]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Veg' }));
+
+    expect(saveButton().disabled).toBe(false);
+    expect(screen.queryByLabelText('Description for Coke')).toBeNull();
+    expect(screen.queryByLabelText('Spicy')).toBeNull();
   });
 });

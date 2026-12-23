@@ -16,4 +16,20 @@ export const shopMenuApi = {
     });
     return response.data;
   },
+
+  /** Stores a dish photo (already shrunk) and answers with its key; Save puts it on the dish. */
+  uploadPhoto: async (file: File): Promise<{ photoKey: string }> => {
+    const form = new FormData();
+    form.append('file', file);
+    const response = await apiClient.put<ApiResponse<{ photoKey: string }>>(
+      SHOP_SELL_ENDPOINTS.ME_MENU_PHOTOS,
+      form,
+      { headers: { 'Content-Type': 'multipart/form-data' } },
+    );
+    return response.data;
+  },
+
+  /** The stored photo. It needs the session, so show it from an object URL, not a plain link. */
+  photoBlob: (key: string): Promise<Blob> =>
+    apiClient.getBlob(`${SHOP_SELL_ENDPOINTS.ME_MENU_PHOTOS}?key=${encodeURIComponent(key)}`),
 };

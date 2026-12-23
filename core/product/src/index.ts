@@ -7,6 +7,7 @@ export { estimatesApi } from './api/estimates.api';
 export { stockEntryEstimatesApi } from './api/stockEntryEstimates.api';
 export { checkoutApi } from './api/checkout.api';
 export { shopMenuApi } from './api/menu.api';
+export { compressInvoiceImage } from './lib/invoiceImage';
 export { sellCatalogApi } from './api/sell-catalog.api';
 export {
   INVENTORY_ENDPOINTS,
