@@ -23,6 +23,13 @@ const menuGet = vi.fn();
 const menuPut = vi.fn();
 const catalogGet = vi.fn();
 
+const photoUpload = vi.hoisted(() => ({ on: true }));
+vi.mock('../lib/dishPhotos', () => ({
+  get DISH_PHOTO_UPLOAD_ENABLED() {
+    return photoUpload.on;
+  },
+}));
+
 const uploadPhoto = vi.fn();
 const compress = vi.fn();
 
@@ -95,6 +102,7 @@ async function renderPage(items: MenuItem[]) {
 }
 
 beforeEach(() => {
+  photoUpload.on = true;
   menuGet.mockReset();
   menuPut.mockReset();
   catalogGet.mockReset();
@@ -426,5 +434,14 @@ describe('MenuAdminPage dish details', () => {
     await waitFor(() => expect(saveButton().disabled).toBe(true));
     finish({ photoKey: 'shops/shop-1/menu/dish-new.jpg' });
     await waitFor(() => expect(saveButton().disabled).toBe(false));
+  });
+
+  it('noPhotoButtonsWhileUploadIsSwitchedOff', async () => {
+    photoUpload.on = false;
+    await renderPage([plainItem]);
+
+    expect(screen.queryByLabelText('Photo for Masala Chai')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add photo' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Veg' })).toBeTruthy();
   });
 });

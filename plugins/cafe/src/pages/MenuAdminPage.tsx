@@ -33,6 +33,7 @@ import { StationSelect, stationsInMenu } from '../ui/StationSelect';
 import { LinkedStockRow } from '../ui/LinkedStockRow';
 import { StockItemPicker } from '../ui/StockItemPicker';
 import { DishDetailsFields } from '../ui/DishDetailsFields';
+import { DISH_PHOTO_UPLOAD_ENABLED } from '../lib/dishPhotos';
 import { useSellDirectLotsQuery } from '../queries/sellDirectLots';
 import { usePageGuide } from '@inventory-platform/routing';
 import { CAFE_MENU_GUIDE_ID, CAFE_MENU_MARKS, cafeMenuGuideSteps } from '../lib/pageGuides';
@@ -150,9 +151,10 @@ export function MenuAdminPage() {
     [],
   );
   // Same rule as approving a stock correction: owner, admin or manager. Decides who may add photos.
-  const canUploadPhoto = useShopAccessStore((s) =>
+  const canApprove = useShopAccessStore((s) =>
     user?.shopId ? s.byShopId[user.shopId]?.stockCorrection?.canApprove ?? false : false,
   );
+  const canUploadPhoto = DISH_PHOTO_UPLOAD_ENABLED && canApprove;
   const [menu, setMenu] = useState<ShopMenu | null>(null);
   const [sections, setSections] = useState<MenuSection[]>([]);
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
