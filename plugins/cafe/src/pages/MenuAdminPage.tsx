@@ -33,6 +33,7 @@ import { StationSelect, stationsInMenu } from '../ui/StationSelect';
 import { LinkedStockRow } from '../ui/LinkedStockRow';
 import { StockItemPicker } from '../ui/StockItemPicker';
 import { DishDetailsFields } from '../ui/DishDetailsFields';
+import { MenuAvailabilityList } from '../ui/MenuAvailabilityList';
 import { DISH_PHOTO_UPLOAD_ENABLED } from '../lib/dishPhotos';
 import { useSellDirectLotsQuery } from '../queries/sellDirectLots';
 import { usePageGuide } from '@inventory-platform/routing';
@@ -151,9 +152,14 @@ export function MenuAdminPage() {
     [],
   );
   // Same rule as approving a stock correction: owner, admin or manager. Decides who may add photos.
-  const canApprove = useShopAccessStore((s) =>
-    user?.shopId ? s.byShopId[user.shopId]?.stockCorrection?.canApprove ?? false : false,
-  );
+  const access = useShopAccessStore((s) => (user?.shopId ? s.byShopId[user.shopId] : undefined));
+  const accessError = useShopAccessStore((s) => s.error);
+  const fetchAccess = useShopAccessStore((s) => s.fetchAccess);
+  // Until the permissions arrive nobody is told they cannot edit: absent is not "not a manager".
+  const canApprove = access?.stockCorrection?.canApprove ?? false;
+  useEffect(() => {
+    if (!access && !accessError) void fetchAccess();
+  }, [access, accessError, fetchAccess]);
   const canUploadPhoto = DISH_PHOTO_UPLOAD_ENABLED && canApprove;
   const [menu, setMenu] = useState<ShopMenu | null>(null);
   const [sections, setSections] = useState<MenuSection[]>([]);
@@ -478,28 +484,76 @@ export function MenuAdminPage() {
   useEffect(() => {
     firstSectionId.current = firstSection?.id;
   });
-  usePageGuide({
-    id: CAFE_MENU_GUIDE_ID,
-    ready: !isLoading,
-    steps: cafeMenuGuideSteps({
-      openFirstSection: () => {
-        const id = firstSectionId.current;
-        if (!id) return;
-        setCollapsedSections((prev) => {
-          if (!prev.has(id)) return prev;
-          const next = new Set(prev);
-          next.delete(id);
-          return next;
-        });
-      },
-    }),
-    canAutoStart: () => !isDirty && pickerSectionId === null,
-  });
+  usePageGuide(
+    !canApprove
+      ? null
+      : {
+          id: CAFE_MENU_GUIDE_ID,
+          ready: !isLoading,
+          steps: cafeMenuGuideSteps({
+            openFirstSection: () => {
+              const id = firstSectionId.current;
+              if (!id) return;
+              setCollapsedSections((prev) => {
+                if (!prev.has(id)) return prev;
+                const next = new Set(prev);
+                next.delete(id);
+                return next;
+              });
+            },
+          }),
+          canAutoStart: () => !isDirty && pickerSectionId === null,
+        },
+  );
+
+  if (!access) {
+    return (
+      <Stack gap="md" className={productChrome.menuAdminShell}>
+        {accessError ? (
+          <>
+            <Alert variant="warning">
+              Could not check what you may change on this menu. {accessError}
+            </Alert>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void fetchAccess({ force: true })}
+            >
+              Try again
+            </Button>
+          </>
+        ) : (
+          <CenteredLoader label="Loading menu…" />
+        )}
+      </Stack>
+    );
+  }
 
   if (isLoading) {
     return (
       <Stack gap="md" className={productChrome.menuAdminShell}>
         <CenteredLoader label="Loading menu…" />
+      </Stack>
+    );
+  }
+
+  if (!canApprove) {
+    // A cashier cannot save the menu (the API refuses it); they can still mark a dish sold out.
+    return (
+      <Stack gap="md" className={productChrome.menuAdminShell}>
+        <PageHeader description="Mark a dish sold out, or available again." />
+        <MenuAvailabilityList
+          sections={sections.filter((s) => s.items.some((i) => i.name.trim()))}
+          onChanged={(itemId, available, revision) => {
+            setSections((prev) =>
+              prev.map((s) => ({
+                ...s,
+                items: s.items.map((i) => (i.id === itemId ? { ...i, available } : i)),
+              })),
+            );
+            setMenu((prev) => (prev ? { ...prev, revision } : prev));
+          }}
+        />
       </Stack>
     );
   }

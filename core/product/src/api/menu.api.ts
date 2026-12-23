@@ -17,6 +17,20 @@ export const shopMenuApi = {
     return response.data;
   },
 
+  /**
+   * Marks dishes available or sold out. Open to every member of the shop, unlike `put`; changes
+   * nothing else and answers with the menu's new revision.
+   */
+  setAvailability: async (
+    items: { id: string; available: boolean }[],
+  ): Promise<{ revision: number }> => {
+    const response = await apiClient.patch<ApiResponse<{ revision: number }>>(
+      SHOP_SELL_ENDPOINTS.ME_MENU_AVAILABILITY,
+      { items },
+    );
+    return response.data;
+  },
+
   /** Stores a dish photo (already shrunk) and answers with its key; Save puts it on the dish. */
   uploadPhoto: async (file: File): Promise<{ photoKey: string }> => {
     const form = new FormData();

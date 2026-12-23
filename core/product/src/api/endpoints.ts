@@ -126,6 +126,7 @@ export const CHECKOUT_ENDPOINTS = {
 export const SHOP_SELL_ENDPOINTS = {
   ME_MENU: '/shops/me/menu',
   ME_MENU_PHOTOS: '/shops/me/menu/photos',
+  ME_MENU_AVAILABILITY: '/shops/me/menu/availability',
   ME_SELL_CATALOG: '/shops/me/sell-catalog',
 } as const;
 
