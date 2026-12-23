@@ -413,7 +413,7 @@ describe('MenuAdminPage dish details', () => {
 
   it('saveWaitsForAPhotoThatIsStillUploading', async () => {
     compress.mockResolvedValue(new File(['s'], 's.jpg', { type: 'image/jpeg' }));
-    let finish: (v: { photoKey: string }) => void = () => {};
+    let finish!: (v: { photoKey: string }) => void;
     uploadPhoto.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     await renderPage([plainItem]);
     fireEvent.click(screen.getByRole('button', { name: 'Veg' }));
