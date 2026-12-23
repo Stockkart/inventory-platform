@@ -28,6 +28,7 @@ const compress = vi.fn();
 
 vi.mock('@inventory-platform/product', () => ({
   compressInvoiceImage: (...args: unknown[]) => compress(...args),
+  pickedImageProblem: () => null,
 }));
 
 vi.mock('@inventory-platform/product/api', () => ({
@@ -408,5 +409,22 @@ describe('MenuAdminPage dish details', () => {
     expect(saveButton().disabled).toBe(false);
     expect(screen.queryByLabelText('Description for Coke')).toBeNull();
     expect(screen.queryByLabelText('Spicy')).toBeNull();
+  });
+
+  it('saveWaitsForAPhotoThatIsStillUploading', async () => {
+    compress.mockResolvedValue(new File(['s'], 's.jpg', { type: 'image/jpeg' }));
+    let finish: (v: { photoKey: string }) => void = () => {};
+    uploadPhoto.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    await renderPage([plainItem]);
+    fireEvent.click(screen.getByRole('button', { name: 'Veg' }));
+    expect(saveButton().disabled).toBe(false);
+
+    fireEvent.change(screen.getByLabelText('Photo for Masala Chai'), {
+      target: { files: [new File(['b'], 'b.png', { type: 'image/png' })] },
+    });
+
+    await waitFor(() => expect(saveButton().disabled).toBe(true));
+    finish({ photoKey: 'shops/shop-1/menu/dish-new.jpg' });
+    await waitFor(() => expect(saveButton().disabled).toBe(false));
   });
 });

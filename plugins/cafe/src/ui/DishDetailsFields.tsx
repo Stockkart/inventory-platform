@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { compressInvoiceImage } from '@inventory-platform/product';
+import { compressInvoiceImage, pickedImageProblem } from '@inventory-platform/product';
 import { shopMenuApi } from '@inventory-platform/product/api';
 import { useNotify } from '@inventory-platform/session';
 import {
@@ -32,6 +32,8 @@ export interface DishDetailsFieldsProps {
   /** Owner, admin or manager. The server refuses a photo from anyone else, so the picker is hidden. */
   canUploadPhoto: boolean;
   onChange: (patch: Partial<MenuItem>) => void;
+  /** True while a photo is being shrunk and uploaded, so the page can hold Save until it is done. */
+  onUploadingChange: (uploading: boolean) => void;
 }
 
 /**
@@ -44,6 +46,7 @@ export function DishDetailsFields({
   stockItem,
   canUploadPhoto,
   onChange,
+  onUploadingChange,
 }: DishDetailsFieldsProps) {
   const { error: notifyError } = useNotify;
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -53,7 +56,13 @@ export function DishDetailsFields({
   const description = item.description ?? '';
 
   const pick = async (file: File) => {
+    const problem = pickedImageProblem(file, 'Photo');
+    if (problem) {
+      notifyError(problem);
+      return;
+    }
     setUploading(true);
+    onUploadingChange(true);
     try {
       const shrunk = await compressInvoiceImage(file, { maxSide: 1600, quality: 0.85 });
       const { photoKey } = await shopMenuApi.uploadPhoto(shrunk);
@@ -62,6 +71,7 @@ export function DishDetailsFields({
       notifyError(err instanceof Error ? err.message : 'The photo could not be uploaded');
     } finally {
       setUploading(false);
+      onUploadingChange(false);
     }
   };
 
@@ -87,10 +97,12 @@ export function DishDetailsFields({
             rows={2}
             placeholder="Short description (optional)"
             aria-label={`Description for ${name}`}
+            aria-describedby={`description-count-${item.id}`}
             onChange={(e) => onChange({ description: e.target.value.slice(0, MAX_DESCRIPTION) })}
           />
           <Text
             as="span"
+            id={`description-count-${item.id}`}
             variant="caption"
             color="secondary"
             className={productChrome.menuAdminDishCounter}

@@ -143,6 +143,12 @@ function menuItemMatchesSearch(item: MenuItem, sectionTitle: string, query: stri
 export function MenuAdminPage() {
   const { success: notifySuccess, error: notifyError } = useNotify;
   const { user } = useAuthStore();
+  // Photos still being uploaded: Save waits, or the menu would be saved without them.
+  const [uploads, setUploads] = useState(0);
+  const trackUpload = useCallback(
+    (uploading: boolean) => setUploads((n) => Math.max(0, n + (uploading ? 1 : -1))),
+    [],
+  );
   // Same rule as approving a stock correction: owner, admin or manager. Decides who may add photos.
   const canUploadPhoto = useShopAccessStore((s) =>
     user?.shopId ? s.byShopId[user.shopId]?.stockCorrection?.canApprove ?? false : false,
@@ -513,7 +519,7 @@ export function MenuAdminPage() {
             <Button
               type="button"
               variant="solid"
-              disabled={isSaving || !isDirty}
+              disabled={isSaving || !isDirty || uploads > 0}
               onClick={() => void handleSave()}
               loading={isSaving}
             >
@@ -669,6 +675,7 @@ export function MenuAdminPage() {
                                   stockItem
                                   canUploadPhoto={false}
                                   onChange={(patch) => updateItem(section.id, item.id, patch)}
+                                  onUploadingChange={trackUpload}
                                 />
                               }
                             />
@@ -809,6 +816,7 @@ export function MenuAdminPage() {
                               stockItem={false}
                               canUploadPhoto={canUploadPhoto}
                               onChange={(patch) => updateItem(section.id, item.id, patch)}
+                              onUploadingChange={trackUpload}
                             />
 
                             <Box className={productChrome.menuAdminItemPriceRow}>
@@ -855,7 +863,7 @@ export function MenuAdminPage() {
                               variant="solid"
                               size="sm"
                               fullWidth
-                              disabled={isSaving || !isDirty}
+                              disabled={isSaving || !isDirty || uploads > 0}
                               onClick={() => void handleSave()}
                               loading={isSaving}
                             >

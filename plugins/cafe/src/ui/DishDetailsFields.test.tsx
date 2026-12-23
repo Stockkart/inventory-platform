@@ -17,6 +17,8 @@ vi.mock('@inventory-platform/product/api', () => ({
 }));
 vi.mock('@inventory-platform/product', () => ({
   compressInvoiceImage: (...args: unknown[]) => compress(...args),
+  pickedImageProblem: (file: { type: string }) =>
+    file.type.startsWith('image/') ? null : 'Photo: must be an image file',
 }));
 vi.mock('@inventory-platform/session', () => ({
   useNotify: { success: vi.fn(), error: (...args: unknown[]) => notifyError(...args) },
@@ -39,15 +41,17 @@ function show(
   }> = {},
 ) {
   const onChange = vi.fn();
+  const onUploadingChange = vi.fn();
   render(
     <DishDetailsFields
       item={props.item ?? dish}
       stockItem={props.stockItem ?? false}
       canUploadPhoto={props.canUploadPhoto ?? true}
       onChange={onChange}
+      onUploadingChange={onUploadingChange}
     />,
   );
-  return onChange;
+  return Object.assign(onChange, { onUploadingChange });
 }
 
 beforeEach(() => {
@@ -139,7 +143,7 @@ describe('DishDetailsFields', () => {
   });
 
   it('aCashierSeesThePhotoButCannotPickOne', async () => {
-    show({ item: { ...dish, photoKey: 'shops/s/menu/dish-a.jpg' }, canUploadPhoto: false });
+    show({ item: { ...dish, photoKey: 'shops/s/menu/dish-cashier.jpg' }, canUploadPhoto: false });
 
     await waitFor(() => expect(photoBlob).toHaveBeenCalled());
     expect(screen.queryByLabelText('Photo for Chips')).toBeNull();
@@ -153,5 +157,51 @@ describe('DishDetailsFields', () => {
     expect(screen.queryByLabelText('Spicy')).toBeNull();
     expect(screen.queryByLabelText('Description for Chips')).toBeNull();
     expect(screen.queryByLabelText('Photo for Chips')).toBeNull();
+  });
+
+  it('tellsThePageWhileAPhotoIsUploading', async () => {
+    compress.mockResolvedValue(new File(['s'], 'p.jpg'));
+    uploadPhoto.mockResolvedValue({ photoKey: 'shops/s/menu/dish-new.jpg' });
+    const onChange = show();
+
+    fireEvent.change(screen.getByLabelText('Photo for Chips'), {
+      target: { files: [new File(['b'], 'b.png', { type: 'image/png' })] },
+    });
+
+    await waitFor(() => expect(onChange.onUploadingChange).toHaveBeenLastCalledWith(false));
+    expect(onChange.onUploadingChange).toHaveBeenCalledWith(true);
+  });
+
+  it('aFileThatIsNotAnImageIsRefusedWithItsReason', async () => {
+    const onChange = show();
+
+    fireEvent.change(screen.getByLabelText('Photo for Chips'), {
+      target: { files: [new File(['x'], 'a.pdf', { type: 'application/pdf' })] },
+    });
+
+    await waitFor(() => expect(notifyError).toHaveBeenCalledWith('Photo: must be an image file'));
+    expect(compress).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('theCounterIsLinkedToTheDescription', () => {
+    show({ item: { ...dish, description: 'Crispy' } });
+
+    const box = screen.getByLabelText('Description for Chips');
+    const counter = document.getElementById(box.getAttribute('aria-describedby') ?? '');
+
+    expect(counter?.textContent).toBe('6/300');
+  });
+
+  it('theSamePhotoIsFetchedOnceHoweverOftenItsRowMounts', async () => {
+    const item = { ...dish, photoKey: 'shops/s/menu/dish-cached.jpg' };
+    show({ item });
+    await waitFor(() => expect(photoBlob).toHaveBeenCalledTimes(1));
+    cleanup();
+
+    show({ item });
+
+    await screen.findByRole('img', { name: /Chips/ });
+    expect(photoBlob).toHaveBeenCalledTimes(1);
   });
 });

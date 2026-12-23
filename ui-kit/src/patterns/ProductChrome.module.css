@@ -1936,22 +1936,22 @@
   flex: none;
   width: 0.95rem;
   height: 0.95rem;
-  border: 1.5px solid var(--food-mark, #16a34a);
+  border: 1.5px solid var(--food-mark);
   border-radius: 0.2rem;
-  background: #fff;
+  background: var(--sk-color-bg-surface);
   vertical-align: middle;
 }
 
 .foodMarkVeg {
-  --food-mark: #16a34a;
+  --food-mark: var(--sk-color-success);
 }
 
 .foodMarkEgg {
-  --food-mark: #d97706;
+  --food-mark: var(--sk-color-warning);
 }
 
 .foodMarkNonVeg {
-  --food-mark: #dc2626;
+  --food-mark: var(--sk-color-danger);
 }
 
 .foodMarkDot {
