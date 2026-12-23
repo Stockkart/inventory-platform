@@ -101,14 +101,17 @@ describe('<VendorEditForm> GSTIN first', () => {
     expect(api.lookup.mock.calls[0][0]).toBe('27AAPFU0939F1ZV');
     await screen.findByText('✔ Active');
 
-    const v = current();
-    expect(v.name).toBe('My usual name'); // what the user typed stays
-    expect(v.companyName).toBe('UNITED PHOSPHORUS LIMITED');
-    expect(v.postalAddress?.stateCode).toBe('27');
-    expect(v.postalAddress?.city).toBe('MUMBAI');
-    expect(v.postalAddress?.pincode).toBe('400051');
-    expect(screen.getByLabelText('State')).toBeDisabled();
-    expect(vendorIsPlaceable(v)).toBe(true);
+    // The status text and the form value update in separate renders; wait for the value.
+    await waitFor(() => {
+      const v = current();
+      expect(v.name).toBe('My usual name'); // what the user typed stays
+      expect(v.companyName).toBe('UNITED PHOSPHORUS LIMITED');
+      expect(v.postalAddress?.stateCode).toBe('27');
+      expect(v.postalAddress?.city).toBe('MUMBAI');
+      expect(v.postalAddress?.pincode).toBe('400051');
+      expect(screen.getByLabelText('State')).toBeDisabled();
+      expect(vendorIsPlaceable(current())).toBe(true);
+    });
   });
 
   it('never calls the network for a mistyped GSTIN and says what is wrong', async () => {
