@@ -1450,7 +1450,10 @@ export interface GetCustomerProductHistoryParams {
 
 // Refund types
 export interface RefundItem {
-  inventoryId: string;
+  /** The stock lot, for a line sold from stock. */
+  inventoryId?: string;
+  /** The line's sellable ref, for a cooked dish sold without a stock lot. */
+  sellableRef?: string;
   quantity: number;
 }
 
