@@ -48,6 +48,8 @@ export function MenuAvailabilityList({ sections, onChanged }: MenuAvailabilityLi
           {section.items.map((item) => (
             <Switch
               key={item.id}
+              // The switch names itself from its label, so two dishes called Naan need their own id.
+              id={`available-${item.id}`}
               label={item.name}
               checked={item.available !== false}
               disabled={pending.has(item.id)}
