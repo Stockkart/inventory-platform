@@ -37,7 +37,6 @@ import { StockItemPicker } from '../ui/StockItemPicker';
 import { DishDetailsFields } from '../ui/DishDetailsFields';
 import { ExtraGroupsEditor } from '../ui/ExtraGroupsEditor';
 import { MenuAvailabilityList } from '../ui/MenuAvailabilityList';
-import { DISH_PHOTO_UPLOAD_ENABLED } from '../lib/dishPhotos';
 import { useSellDirectLotsQuery } from '../queries/sellDirectLots';
 import { usePageGuide } from '@inventory-platform/routing';
 import { CAFE_MENU_GUIDE_ID, CAFE_MENU_MARKS, cafeMenuGuideSteps } from '../lib/pageGuides';
@@ -201,7 +200,6 @@ export function MenuAdminPage() {
   useEffect(() => {
     if (!access && !accessError) void fetchAccess();
   }, [access, accessError, fetchAccess]);
-  const canUploadPhoto = DISH_PHOTO_UPLOAD_ENABLED && canApprove;
   const [menu, setMenu] = useState<ShopMenu | null>(null);
   const [sections, setSections] = useState<MenuSection[]>([]);
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
@@ -928,7 +926,7 @@ export function MenuAdminPage() {
                             <DishDetailsFields
                               item={item}
                               stockItem={false}
-                              canUploadPhoto={canUploadPhoto}
+                              canUploadPhoto={canApprove}
                               onChange={(patch) => updateItem(section.id, item.id, patch)}
                               onUploadingChange={trackUpload}
                             />
