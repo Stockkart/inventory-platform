@@ -7,6 +7,7 @@ import type {
 } from '@inventory-platform/product/types';
 import { AmendInvoiceHeaderForm } from './AmendInvoiceHeaderForm';
 import { chargeGstLabel } from '../lib/chargeGst';
+import { formatPurchaseScheme } from '../cardLayout/fieldResolvers';
 import {
   Alert,
   Badge,
@@ -186,6 +187,8 @@ export function VendorInvoiceExpandedBody({
                 <TableHeaderCell>Expiry</TableHeaderCell>
                 <TableHeaderCell>Qty</TableHeaderCell>
                 <TableHeaderCell>Cost</TableHeaderCell>
+                <TableHeaderCell>Scheme</TableHeaderCell>
+                <TableHeaderCell>Discount</TableHeaderCell>
                 <TableHeaderCell>MRP</TableHeaderCell>
                 <TableHeaderCell>PTR</TableHeaderCell>
                 <TableHeaderCell>GST</TableHeaderCell>
@@ -217,6 +220,10 @@ export function VendorInvoiceExpandedBody({
                     <TableCell>{line.count ?? '—'}</TableCell>
                     <TableCell className={surfaceChrome.moneyCell}>
                       {formatMoney(line.costPrice ?? inv?.costPrice)}
+                    </TableCell>
+                    <TableCell>{(inv && formatPurchaseScheme(inv)) || '—'}</TableCell>
+                    <TableCell>
+                      {inv?.purchaseAdditionalDiscount ? `${inv.purchaseAdditionalDiscount}%` : '—'}
                     </TableCell>
                     <TableCell className={surfaceChrome.moneyCell}>
                       {formatMoney(inv?.maximumRetailPrice)}
