@@ -3,12 +3,14 @@ import {
   Button,
   IconButton,
   Input,
+  SegmentedControl,
   Stack,
   Switch,
   Text,
   productChrome,
 } from '@inventory-platform/ui-kit';
-import type { ExtraGroup, ExtraOption } from '../types/menu';
+import { FOOD_TYPES } from '../lib/foodTypes';
+import type { ExtraGroup, ExtraOption, FoodType } from '../types/menu';
 
 /** A new group: optional, up to one pick. The server gives it an id from its name on save. */
 function emptyGroup(): ExtraGroup {
@@ -164,6 +166,17 @@ export function ExtraGroupsEditor({ groups, onChange }: ExtraGroupsEditorProps) 
                           ×
                         </IconButton>
                       </Box>
+                      <SegmentedControl<FoodType>
+                        size="sm"
+                        aria-label={`Food type for ${optionLabel}`}
+                        value={option.foodType ?? 'NONE'}
+                        options={FOOD_TYPES}
+                        onChange={(foodType) =>
+                          updateOption(gi, oi, {
+                            foodType: foodType === 'NONE' ? undefined : foodType,
+                          })
+                        }
+                      />
                       <Switch
                         label={`${optionLabel} available`}
                         checked={option.available !== false}

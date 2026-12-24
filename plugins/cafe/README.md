@@ -74,8 +74,8 @@ card's own button is **Save**, the same save as the header's Save menu.
 
 `ui/ExtraGroupsEditor.tsx` ("Shared extras" on Menu admin, owner, manager or admin only; a cashier still sees only the
 availability list) edits the menu's `extraGroups`: a group has a name, Required (pick exactly one: `min 1, max 1`) or
-optional up to N (`min 0, max N`), and options with a name, a price and an available switch. Each dish card then ticks
-the groups it offers (`extraGroupIds`, in tick order).
+optional up to N (`min 0, max N`), and options with a name, a price, an optional veg / egg / non-veg mark and
+an available switch. Each dish card then ticks the groups it offers (`extraGroupIds`, in tick order).
 
 - **Ids are never made here.** A new group or option is sent without an id and the server derives a frozen slug on
   save; a rename changes only the name, so no ref on a bill breaks. A new group can be ticked on a dish once saved.

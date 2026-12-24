@@ -654,6 +654,23 @@ describe('MenuAdminPage shared extras', () => {
     expect(saveButton().disabled).toBe(false);
   });
 
+  it('changingOnlyAnOptionVegMarkIsDirtyAndSaved', async () => {
+    await renderWithExtras([pizza]);
+    menuPut.mockImplementation(async (menu: ShopMenu) => menu);
+    expect(saveButton().disabled).toBe(true);
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Food type for Thin crust' })).getByRole('button', {
+        name: 'Veg',
+      }),
+    );
+    expect(saveButton().disabled).toBe(false);
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(menuPut).toHaveBeenCalledTimes(1));
+    const options = (menuPut.mock.calls[0][0] as ShopMenu).extraGroups?.[0].options;
+    expect(options?.[0]).toMatchObject({ id: 'thin', foodType: 'VEG' });
+    expect(options?.[1]).not.toHaveProperty('foodType');
+  });
+
   it('deleteGroupInUseShowsTheRefusal', async () => {
     await renderWithExtras([pizza]);
     menuPut.mockRejectedValue(new Error('Remove the extra group "crust" from Margherita first'));

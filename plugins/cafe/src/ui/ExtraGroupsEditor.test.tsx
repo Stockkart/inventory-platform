@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ExtraGroup } from '../types/menu';
 import { ExtraGroupsEditor } from './ExtraGroupsEditor';
 
@@ -110,5 +110,38 @@ describe('ExtraGroupsEditor', () => {
     expect(latest.groups[0].options.map((o) => o.id)).toEqual(['thick']);
     fireEvent.click(screen.getByRole('button', { name: 'Delete group' }));
     expect(latest.groups).toEqual([]);
+  });
+
+  it('choosingAVegMarkPutsItOnTheOption', () => {
+    const latest = renderEditor([crust]);
+    const marks = screen.getByRole('group', { name: 'Food type for Thick crust' });
+    fireEvent.click(within(marks).getByRole('button', { name: 'Non-veg' }));
+    expect(latest.groups[0].options[1]).toEqual({
+      id: 'thick',
+      name: 'Thick crust',
+      price: 0,
+      foodType: 'NON_VEG',
+    });
+    // Back to Not set leaves no mark behind.
+    fireEvent.click(within(marks).getByRole('button', { name: 'Not set' }));
+    expect(latest.groups[0].options[1].foodType).toBeUndefined();
+  });
+
+  it('showsAStoredMarkAndLeavesAnUnmarkedOptionUnmarked', () => {
+    const latest = renderEditor([
+      { ...crust, options: [{ ...crust.options[0], foodType: 'VEG' }, crust.options[1]] },
+    ]);
+    const thin = screen.getByRole('group', { name: 'Food type for Thin crust' });
+    expect(within(thin).getByRole('button', { name: 'Veg' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    const thick = screen.getByRole('group', { name: 'Food type for Thick crust' });
+    expect(
+      within(thick).getByRole('button', { name: 'Not set' }).getAttribute('aria-pressed'),
+    ).toBe('true');
+    fireEvent.change(screen.getByLabelText('Option 2 name in Choose your crust'), {
+      target: { value: 'Thick' },
+    });
+    expect(latest.groups[0].options[1]).toEqual({ id: 'thick', name: 'Thick', price: 0 });
   });
 });

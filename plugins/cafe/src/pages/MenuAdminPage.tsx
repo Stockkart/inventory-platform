@@ -167,6 +167,7 @@ function normalizeGroupsForCompare(groups: ExtraGroup[] | null): string {
         id: o.id ?? '',
         name: o.name,
         price: o.price,
+        foodType: o.foodType ?? 'NONE',
         available: o.available !== false,
       })),
     })),
