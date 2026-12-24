@@ -181,4 +181,28 @@ describe('ScanSellMenuCartLine', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(screen.queryByRole('alert')).toBeNull();
   });
+
+  it('cartLineListsExtrasUnderTheName', () => {
+    renderLine({
+      sellableRef: 'menu:p1@~crust=thin~top=paneer',
+      name: 'Margherita',
+      extras: [
+        {
+          groupId: 'crust',
+          groupName: 'Choose your crust',
+          optionId: 'thin',
+          name: 'Thin crust',
+          price: 0,
+        },
+        {
+          groupId: 'top',
+          groupName: 'Add toppings',
+          optionId: 'paneer',
+          name: 'Paneer',
+          price: 40,
+        },
+      ],
+    });
+    expect(screen.getByText('Thin crust, Paneer')).toBeTruthy();
+  });
 });

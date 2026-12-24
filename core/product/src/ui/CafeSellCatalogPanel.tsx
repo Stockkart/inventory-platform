@@ -1,7 +1,13 @@
 import { useMemo, useRef, useState } from 'react';
 import type { InventoryItem } from '@inventory-platform/product/types';
-import type { MenuItem, MenuRate, SellCatalog } from '@inventory-platform/product/types';
+import type {
+  MenuChoice,
+  MenuItem,
+  MenuRate,
+  SellCatalog,
+} from '@inventory-platform/product/types';
 import { FoodTypeMark } from './FoodTypeMark';
+import { ExtrasDialog, dishExtraGroups, extrasSoldOut } from './ExtrasDialog';
 import {
   Box,
   Button,
@@ -105,10 +111,11 @@ export interface CafeSellCatalogPanelProps {
   disabled?: boolean;
   filterQuery?: string;
   /**
-   * Called with the portion the cashier chose, or with no portion for an unportioned item. A
-   * portioned item never reaches here without one: the picker is the only way in.
+   * Called with the portion the cashier chose, or with no portion for an unportioned item, and
+   * with the extras picked for a dish that carries groups. A portioned item never reaches here
+   * without a portion, nor a dish with groups without its dialog: the pickers are the only way in.
    */
-  onAddMenuItem: (item: MenuItem, rate?: MenuRate) => void;
+  onAddMenuItem: (item: MenuItem, rate?: MenuRate, picks?: MenuChoice[]) => void;
   onAddDirectStock: (item: InventoryItem) => void;
 }
 
@@ -150,6 +157,7 @@ export function CafeSellCatalogPanel({
   onAddDirectStock,
 }: CafeSellCatalogPanelProps) {
   const sections = useMemo(() => catalog?.menu?.sections ?? [], [catalog]);
+  const extraGroups = useMemo(() => catalog?.menu?.extraGroups ?? [], [catalog]);
   const directStock = useMemo(() => catalog?.directStock ?? [], [catalog]);
   const normalizedFilter = filterQuery.trim().toLowerCase();
 
@@ -159,7 +167,11 @@ export function CafeSellCatalogPanel({
         .map((section) => ({
           ...section,
           items: (section.items ?? []).filter((item) => {
-            if (item.available === false || !item.name?.trim()) {
+            if (
+              item.available === false ||
+              !item.name?.trim() ||
+              extrasSoldOut(item, extraGroups)
+            ) {
               return false;
             }
             if (!normalizedFilter) {
@@ -169,7 +181,7 @@ export function CafeSellCatalogPanel({
           }),
         }))
         .filter((section) => section.items.length > 0),
-    [sections, normalizedFilter],
+    [sections, normalizedFilter, extraGroups],
   );
 
   const lotsById = useMemo(
@@ -256,6 +268,14 @@ export function CafeSellCatalogPanel({
   /** The item whose portion picker is open. Null means no picker. */
   const [portionItem, setPortionItem] = useState<MenuItem | null>(null);
   const openPortions = portionItem ? sellablePortions(portionItem) : [];
+  /** The dish (and portion) whose extras dialog is open. */
+  const [extrasFor, setExtrasFor] = useState<{ item: MenuItem; rate?: MenuRate } | null>(null);
+
+  /** A dish with groups goes through the extras dialog; any other is added as it stands. */
+  const addOrAskExtras = (item: MenuItem, rate?: MenuRate) => {
+    if (dishExtraGroups(item, extraGroups).length > 0) setExtrasFor({ item, rate });
+    else onAddMenuItem(item, rate);
+  };
 
   const resolvedTab = tabs.some((tab) => tab.id === activeTab) ? activeTab : 'all';
 
@@ -370,13 +390,14 @@ export function CafeSellCatalogPanel({
                 }
                 const portions = sellablePortions(item);
                 const isPortioned = portions.length > 0;
+                const hasExtras = dishExtraGroups(item, extraGroups).length > 0;
                 return (
                   <Button
                     key={item.id}
                     type="button"
                     variant="outline"
                     disabled={disabled}
-                    onClick={() => (isPortioned ? setPortionItem(item) : onAddMenuItem(item))}
+                    onClick={() => (isPortioned ? setPortionItem(item) : addOrAskExtras(item))}
                     className={
                       isPortioned
                         ? productChrome.cafeCatalogTilePortioned
@@ -391,7 +412,13 @@ export function CafeSellCatalogPanel({
                           ? portionPriceRange(portions)
                           : tileMoney(item.sellingPrice ?? 0)
                       }
-                      hint={isPortioned ? `${portions.length} portions` : undefined}
+                      hint={
+                        isPortioned
+                          ? `${portions.length} portions`
+                          : hasExtras
+                          ? 'Choose extras'
+                          : undefined
+                      }
                     />
                   </Button>
                 );
@@ -458,7 +485,7 @@ export function CafeSellCatalogPanel({
                   if (!portionItem) return;
                   const item = portionItem;
                   setPortionItem(null);
-                  onAddMenuItem(item, rate);
+                  addOrAskExtras(item, rate);
                 }}
               >
                 <Inline justify="between" align="center" width="full" gap="md">
@@ -477,6 +504,19 @@ export function CafeSellCatalogPanel({
           </Button>
         </Modal.Footer>
       </Modal>
+      {extrasFor ? (
+        <ExtrasDialog
+          dish={extrasFor.item}
+          groups={dishExtraGroups(extrasFor.item, extraGroups)}
+          portion={extrasFor.rate ?? null}
+          onCancel={() => setExtrasFor(null)}
+          onConfirm={(picks) => {
+            const { item, rate } = extrasFor;
+            setExtrasFor(null);
+            onAddMenuItem(item, rate, picks);
+          }}
+        />
+      ) : null}
     </Box>
   );
 }

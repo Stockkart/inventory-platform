@@ -116,12 +116,17 @@ import type {
 } from '@inventory-platform/product/types';
 import type { PricingResponse } from '@inventory-platform/contracts';
 import type { CustomerResponse } from '@inventory-platform/user/types';
-import type { MenuItem, MenuRate, SellCatalog } from '@inventory-platform/product/types';
+import type {
+  MenuChoice,
+  MenuItem,
+  MenuRate,
+  SellCatalog,
+} from '@inventory-platform/product/types';
 import {
   inventoryLotIdFromSellableRef,
   inventorySellableRef,
   lineSellableRef,
-  menuSellableRef,
+  menuSellableRefWithChoices,
   menuItemIdFromSellableRef,
 } from '@inventory-platform/product/types';
 import { CartQtyStepper } from '@inventory-platform/ui-kit';
@@ -2976,7 +2981,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
     }
   };
 
-  const handleAddMenuItem = async (item: MenuItem, rate?: MenuRate) => {
+  const handleAddMenuItem = async (item: MenuItem, rate?: MenuRate, picks?: MenuChoice[]) => {
     if (item.available === false) {
       notifyError('This item is unavailable');
       return;
@@ -2989,8 +2994,9 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
       return;
     }
     setShowSearchDropdown(false);
-    // Only the frozen rate id goes on the wire; the price is resolved server-side from the menu.
-    await applyMenuCartDelta(menuSellableRef(item.id, rate?.id), 1);
+    // Only the frozen rate and extra ids go on the wire; the price is resolved server-side from
+    // the menu, and the API refuses a dish whose required extras are missing.
+    await applyMenuCartDelta(menuSellableRefWithChoices(item.id, rate?.id ?? null, picks ?? []), 1);
   };
 
   const handleAddDirectStock = (item: InventoryItem) => {
@@ -3912,7 +3918,9 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                         loading={isLoadingCatalog}
                         disabled={isUpdatingCart || isLoadingCart}
                         filterQuery={searchQuery}
-                        onAddMenuItem={(item, rate) => void handleAddMenuItem(item, rate)}
+                        onAddMenuItem={(item, rate, picks) =>
+                          void handleAddMenuItem(item, rate, picks)
+                        }
                         onAddDirectStock={handleAddDirectStock}
                       />
                     </Box>

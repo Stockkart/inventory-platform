@@ -39,7 +39,8 @@ export interface RadioGroupProps {
   name: string;
   value: string;
   onChange: (value: string) => void;
-  options: Array<{ value: string; label: ReactNode }>;
+  /** An option's own `disabled` greys out that choice alone (a sold-out extra). */
+  options: Array<{ value: string; label: ReactNode; disabled?: boolean }>;
   className?: string;
   disabled?: boolean;
   'aria-labelledby'?: string;
@@ -68,7 +69,7 @@ export function RadioGroup({
             value={option.value}
             checked={value === option.value}
             onChange={() => onChange(option.value)}
-            disabled={disabled}
+            disabled={disabled || option.disabled}
           />
           <span>{option.label}</span>
         </label>

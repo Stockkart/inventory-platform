@@ -990,6 +990,18 @@ export interface CreateCheckoutDto {
   items: CheckoutItem[];
 }
 
+/**
+ * An extra chosen on a cafe line (Thin crust, Paneer), frozen at sale by the API with its names
+ * and price. The price is already inside the line's amount; nothing here adds it again.
+ */
+export interface SaleLineExtra {
+  groupId?: string | null;
+  groupName?: string | null;
+  optionId?: string | null;
+  name: string;
+  price?: number | null;
+}
+
 export interface CheckoutItemResponse {
   sellableRef?: string | null;
   /** This line's own ref; two lines of one dish (separate QR orders) differ only by it. */
@@ -1036,6 +1048,8 @@ export interface CheckoutItemResponse {
   department?: string | null;
   /** Cafe only: preparation instruction printed on the kitchen ticket, e.g. `no onion`. */
   note?: string | null;
+  /** Cafe only: the extras chosen on this line, in group-then-option order; absent when none. */
+  extras?: SaleLineExtra[] | null;
   /** From registration: additional discount % (read-only at sale) */
   purchaseAdditionalDiscount?: number | null;
   /** From registration: scheme (read-only at sale) */

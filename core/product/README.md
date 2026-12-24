@@ -52,6 +52,25 @@ set in cafe Menu admin. `ui/CafeSellCatalogPanel.tsx` is the only place they are
   and Full of one dish are two separate lines with no further arrangement.
 - An unportioned item is unchanged: one price on the tile, one tap, no modal.
 
+### Menu extras on the Sell screen
+
+A dish may carry shared extra groups (crust, toppings) from `menu.extraGroups`, attached by
+`extraGroupIds`. `ui/ExtrasDialog.tsx` is the only place they are chosen, opened by
+`CafeSellCatalogPanel` after the portion picker (or straight from the tile when there is no
+portion).
+
+- One card per group in the dish's own order: radios for a pick-one group, checkboxes up to
+  `max` otherwise; a sold-out option is shown greyed out. "Add to order" stays off until every
+  required group has its picks.
+- The picks ride in the ref (`menuSellableRefWithChoices`): `menu:<itemId>@<portionId>~<groupId>=<optionId>…`,
+  or `menu:<itemId>@~…` with no portion, sorted by (group, option) by code unit exactly as the
+  API's `MenuChoices` sorts them. One choice is one ref, so the cart merges a repeat and a
+  different choice is a new line.
+- No money here: the dialog shows each option's menu price and no total; the cart line the API
+  returns is the total, with its `extras` names listed under the dish.
+- A dish whose required group has fewer available options than it needs is sold out: the API
+  leaves it out of the Sell catalogue, and the panel hides it too (`extrasSoldOut`).
+
 ### Dot matrix printing (local print bridge)
 
 Normal and thermal invoices print from a PDF the server renders. Dot matrix is the exception:

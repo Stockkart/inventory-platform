@@ -4,12 +4,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { Box, productChrome } from '@inventory-platform/ui-kit';
 import type {
+  ExtraGroup,
   InventoryItem,
   MenuItem,
   MenuRate,
   SellCatalog,
 } from '@inventory-platform/product/types';
-import { lineSellableRef, menuSellableRef } from '@inventory-platform/product/types';
+import {
+  lineSellableRef,
+  menuSellableRef,
+  menuSellableRefWithChoices,
+} from '@inventory-platform/product/types';
 import { CafeSellCatalogPanel, sectionTone } from './CafeSellCatalogPanel';
 
 /**
@@ -412,5 +417,147 @@ describe('food type marks', () => {
     });
 
     expect(within(tile('Coke')).getByRole('img', { name: 'Non-veg' })).toBeTruthy();
+  });
+});
+
+describe('CafeSellCatalogPanel extras', () => {
+  const crust: ExtraGroup = {
+    id: 'crust',
+    name: 'Choose your crust',
+    required: true,
+    min: 1,
+    max: 1,
+    options: [
+      { id: 'thin', name: 'Thin crust', price: 0 },
+      { id: 'thick', name: 'Thick crust', price: 0 },
+    ],
+  };
+  const toppings: ExtraGroup = {
+    id: 'top',
+    name: 'Add toppings',
+    required: false,
+    min: 0,
+    max: 3,
+    options: [
+      { id: 'paneer', name: 'Paneer', price: 40 },
+      { id: 'olives', name: 'Olives', price: 30 },
+    ],
+  };
+  const pizza = menuItem({
+    id: 'p1',
+    name: 'Margherita',
+    sellingPrice: 250,
+    rates: undefined,
+    extraGroupIds: ['top', 'crust'],
+  });
+
+  function extrasCatalog(groups: ExtraGroup[], ...items: MenuItem[]): SellCatalog {
+    return {
+      menu: { sections: [{ id: 's1', title: 'Pizza', items }], extraGroups: groups },
+      directStock: [],
+    };
+  }
+
+  /** The Sell screen's cart, keyed by the ref the page builds from the dialog's picks. */
+  function ExtrasCartHarness({ catalog }: { catalog: SellCatalog }) {
+    const [refs, setRefs] = useState<string[]>([]);
+    return (
+      <>
+        <CafeSellCatalogPanel
+          catalog={catalog}
+          onAddMenuItem={(item, rate, picks) => {
+            const ref = menuSellableRefWithChoices(item.id, rate?.id ?? null, picks ?? []);
+            setRefs((prev) => (prev.includes(ref) ? prev : [...prev, ref]));
+          }}
+          onAddDirectStock={() => undefined}
+        />
+        <Box as="ul" aria-label="cart">
+          {refs.map((ref) => (
+            <Box as="li" key={ref} data-ref={ref}>
+              {ref}
+            </Box>
+          ))}
+        </Box>
+      </>
+    );
+  }
+
+  function chooseExtras(...labels: RegExp[]) {
+    fireEvent.click(tile('Margherita'));
+    const dialog = picker();
+    for (const label of labels) {
+      fireEvent.click(within(dialog).getByLabelText(label));
+    }
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add to order' }));
+  }
+
+  it('dishWithGroupsOpensTheDialog', () => {
+    const { onAddMenuItem } = renderPanel(extrasCatalog([crust, toppings], pizza));
+    fireEvent.click(tile('Margherita'));
+    const dialog = picker();
+    // Groups follow the dish's own order.
+    const headings = within(dialog)
+      .getAllByRole('heading', { level: 3 })
+      .map((h) => h.textContent);
+    expect(headings).toEqual(['Add toppings', 'Choose your crust']);
+    expect(onAddMenuItem).not.toHaveBeenCalled();
+  });
+
+  it('addSendsTheCanonicalRef', () => {
+    render(<ExtrasCartHarness catalog={extrasCatalog([crust, toppings], pizza)} />);
+    chooseExtras(/Paneer/, /Thin crust/);
+    expect(cartRows().map((row) => row.getAttribute('data-ref'))).toEqual([
+      'menu:p1@~crust=thin~top=paneer',
+    ]);
+  });
+
+  it('asks for the portion first, then the extras, and sends both', () => {
+    const portioned = {
+      ...pizza,
+      sellingPrice: null,
+      rates: [{ id: 'half', name: 'Half', price: 150 }],
+    };
+    const { onAddMenuItem } = renderPanel(extrasCatalog([crust, toppings], portioned));
+    fireEvent.click(tile('Margherita'));
+    fireEvent.click(within(picker()).getByRole('button', { name: /Half/ }));
+    fireEvent.click(within(picker()).getByLabelText(/Thick crust/));
+    fireEvent.click(within(picker()).getByRole('button', { name: 'Add to order' }));
+    expect(onAddMenuItem).toHaveBeenCalledWith(portioned, portioned.rates[0], [
+      { groupId: 'crust', optionId: 'thick' },
+    ]);
+  });
+
+  it('differentChoiceIsANewLine', () => {
+    render(<ExtrasCartHarness catalog={extrasCatalog([crust, toppings], pizza)} />);
+    chooseExtras(/Thin crust/);
+    chooseExtras(/Thick crust/);
+    chooseExtras(/Thin crust/);
+    expect(cartRows().map((row) => row.getAttribute('data-ref'))).toEqual([
+      'menu:p1@~crust=thin',
+      'menu:p1@~crust=thick',
+    ]);
+  });
+
+  it('soldOutDishCannotBeAdded', () => {
+    const allGone: ExtraGroup = {
+      ...crust,
+      options: crust.options.map((option) => ({ ...option, available: false })),
+    };
+    renderPanel(extrasCatalog([allGone, toppings], pizza, plainItem));
+    expect(screen.queryByRole('button', { name: /Margherita/ })).toBeNull();
+    expect(tile('Masala Chai')).toBeTruthy();
+  });
+
+  it('a dish whose groups are all optional still opens the dialog and adds with no pick', () => {
+    const { onAddMenuItem } = renderPanel(
+      extrasCatalog([toppings], { ...pizza, extraGroupIds: ['top'] }),
+    );
+    fireEvent.click(tile('Margherita'));
+    fireEvent.click(within(picker()).getByRole('button', { name: 'Add to order' }));
+    expect(onAddMenuItem).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'p1' }),
+      undefined,
+      [],
+    );
   });
 });
