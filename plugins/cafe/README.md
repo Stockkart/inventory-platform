@@ -148,6 +148,17 @@ Only the owner, an admin or a manager may open it: `platform/shell` `accessNav.t
 the route unless `stockCorrection.canApprove` (the rule the API applies too). The sidebar item appears only once
 the backend's `CafeUiContributor` lists `/dashboard/cafe-recipes`.
 
+### Recipe suggestions (owner and managers)
+
+The Recipes page has a **Suggestions** tab (`ui/RecipeSuggestionsPanel.tsx`), shown only with
+`stockCorrection.canApprove` and loaded only when opened, because `GET /cafe/recipes/suggestions` reads 90 days
+of counts and sales like Restock. One card per ingredient: the API's `expected` and `realUse` ("Potato: recipe
+10000 g, real use ~5000 g"), the two counts and plates, the API's `note` when the ingredient is in several
+recipes, and each recipe with its `current` and `suggested` amount. Accept (`POST …/suggestions/accept`) and
+Ignore (`POST …/suggestions/ignore`) send `{ countId: closingCountId, target, productId }` for that one recipe;
+a refusal shows the API message on that row and both buttons stay usable. Nothing is applied on its own and no
+amount or ratio is worked out here. Restock shows no usage-based mark: the API sends no flag for it.
+
 ### Throw away (all staff) and stock count (owner and managers)
 
 `pages/CafeThrowAwayPage.tsx` (route `cafe-throw-away`, nav "Throw away") is open to every staff member, cashiers
