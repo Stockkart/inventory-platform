@@ -12,7 +12,7 @@ export function useCafeRecipesQuery(missing: boolean) {
 }
 
 /** Both filters' lists and the missing count change with any write; the server owns them. */
-function useRecipeWrite<TVariables>(write: (variables: TVariables) => Promise<unknown>) {
+function useRecipeWrite<TVariables, TData>(write: (variables: TVariables) => Promise<TData>) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: write,
