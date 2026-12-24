@@ -7,7 +7,7 @@ cafe layout with menu catalog + quotations) — loaded by `verticalId` via the p
 
 ## Owns
 
-- Routes: menu, menu-sell (→ ScanSellPage cafe layout), manual-stock (ingredient search)
+- Routes: menu, menu-sell (→ ScanSellPage cafe layout), manual-stock (ingredient search), cafe-recipes
 - Nav contribution **Cafe** (ingredient registration/search labels, Menu, Sell)
 - Cafe-specific page UI under `pages/` (MenuAdmin, ManualStock; Sell reuses core ScanSellPage)
 - Kitchen tickets (KOT): punch API, print queue (with dedupe), the ticket strip
@@ -130,6 +130,22 @@ own axios client (`api/cafe-guest.api.ts`), never `apiClient`, which would send 
 remembers the guest's name and phone, and the session secret per table (`lib/guestStorage.ts`); a 410 means the cashier closed the
 session, so the secret is dropped. Each order attempt carries one Idempotency-Key until it succeeds. Prices and every total come from
 the API; the cart shows quantities only, and the total appears once the order is placed.
+
+### Recipes (owner and managers)
+
+`pages/CafeRecipesPage.tsx` (route `cafe-recipes`, nav "Recipes") lists every dish portion and extra option from
+`GET /cafe/recipes` in menu order, with its status (Missing recipe, No ingredients to track, Recipe set) and a
+"Missing recipe only" switch that asks the API for `?missing=true`; the missing count comes from the API.
+`ui/RecipeEditor.tsx` edits one slot: ingredients are found with the registration product search
+(`productApi.suggest` from `@inventory-platform/product`), each line takes a whole number per plate in the
+ingredient's base unit, and "No ingredients to track" saves an empty recipe that counts as set. Save is
+`PUT /cafe/recipes`, delete `DELETE /cafe/recipes?target=`; the target (`menu:<item>[@<portion>]`,
+`extra:<group>=<option>`) never goes in the path. Units and amounts are checked by the API only: an ingredient
+counted in kg, L or a pack is refused with the API's message (register it again in g / ml / pcs), shown as is.
+
+Only the owner, an admin or a manager may open it: `platform/shell` `accessNav.ts` hides the nav item and blocks
+the route unless `stockCorrection.canApprove` (the rule the API applies too). The sidebar item appears only once
+the backend's `CafeUiContributor` lists `/dashboard/cafe-recipes`.
 
 ## Does not own
 

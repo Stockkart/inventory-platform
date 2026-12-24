@@ -31,6 +31,13 @@ export const cafeOrdersRoutes: RouteModule = {
   ],
 };
 
+export const cafeRecipesRoutes: RouteModule = {
+  path: 'cafe-recipes',
+  children: [
+    { path: '', file: 'routes/cafe-recipes.tsx', lazy: () => import('./routes/cafe-recipes') },
+  ],
+};
+
 /** The page a table's QR code opens. Public (no login), so it is registered with the public routes. */
 export const tableOrderRoutes: RouteModule = {
   path: 't/:qrToken',
@@ -45,4 +52,5 @@ export const cafeRoutes: RouteModule[] = [
   manualStockRoutes,
   cafeTablesRoutes,
   cafeOrdersRoutes,
+  cafeRecipesRoutes,
 ];

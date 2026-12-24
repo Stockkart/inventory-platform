@@ -31,3 +31,10 @@ export const cafeTableOrderKeys = {
   queue: () => [...ordersBase.all, 'queue'] as const,
   groups: () => [...ordersBase.all, 'groups'] as const,
 };
+
+const recipesBase = createQueryKeyFactory('cafe-recipes');
+
+export const cafeRecipeKeys = {
+  ...recipesBase,
+  list: (missing: boolean) => [...recipesBase.all, 'list', { missing }] as const,
+};
