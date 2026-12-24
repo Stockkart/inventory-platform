@@ -153,7 +153,7 @@ export function CafeCountPage() {
 
       {sheet.isLoading ? (
         <CenteredLoader label="Loading the count sheet…" />
-      ) : sheet.error ? (
+      ) : sheet.error && !sheet.data ? (
         <Alert variant="danger">{errorText(sheet.error)}</Alert>
       ) : lines.length === 0 ? (
         <EmptyState
@@ -164,6 +164,15 @@ export function CafeCountPage() {
         <Card>
           <CardBody>
             <Stack gap="md">
+              {/* A failed reload never hides what is being typed; the next one retries. */}
+              {sheet.error ? (
+                <Alert variant="warning">
+                  {`Stock may be out of date, trying again shortly. ${errorText(sheet.error)}`}
+                </Alert>
+              ) : null}
+              <Text>
+                Best done when the kitchen is quiet. Type each amount right after weighing.
+              </Text>
               <Text variant="caption">
                 Whole grams, millilitres or pieces. Leave a line empty to skip it.
               </Text>

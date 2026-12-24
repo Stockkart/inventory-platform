@@ -213,4 +213,37 @@ describe('CafeCountPage', () => {
       vi.useRealTimers();
     }
   });
+
+  it('a failed reload keeps the sheet and the typed counts, and warns', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      renderPage();
+      fireEvent.change(await screen.findByLabelText('Counted Flour (g)'), {
+        target: { value: '4700' },
+      });
+      api.sheet.mockRejectedValue(new Error('Network Error'));
+      await act(() => vi.advanceTimersByTimeAsync(15_000));
+
+      expect(await screen.findByText(/Stock may be out of date.*Network Error/)).toBeTruthy();
+      expect((screen.getByLabelText('Counted Flour (g)') as HTMLInputElement).value).toBe('4700');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a first load that fails shows only the error, no sheet', async () => {
+    api.sheet.mockRejectedValue(new Error('Network Error'));
+    renderPage();
+    expect(await screen.findByText('Network Error')).toBeTruthy();
+    expect(screen.queryByRole('table', { name: 'Count sheet' })).toBeNull();
+  });
+
+  it('says when and how to count', async () => {
+    renderPage();
+    expect(
+      await screen.findByText(
+        'Best done when the kitchen is quiet. Type each amount right after weighing.',
+      ),
+    ).toBeTruthy();
+  });
 });
