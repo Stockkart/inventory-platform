@@ -300,6 +300,11 @@ export function RefundHistoryList({ refreshTrigger, filters }: RefundHistoryList
                               <Text weight="medium">
                                 {row.name?.trim() ? row.name : row.inventoryId ?? '—'}
                               </Text>
+                              {row.extras?.length ? (
+                                <Text variant="caption" color="secondary">
+                                  {row.extras.join(', ')}
+                                </Text>
+                              ) : null}
                             </TableCell>
                             <TableCell className={surfaceChrome.numericCell}>
                               {row.quantity}
