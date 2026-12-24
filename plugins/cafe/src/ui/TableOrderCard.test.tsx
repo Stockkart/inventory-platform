@@ -172,4 +172,33 @@ describe('TableOrderCard', () => {
     expect(screen.getByRole('button', { name: 'Hand back money' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Print KOT' })).toBeNull();
   });
+
+  it('queueLineShowsExtrasUnderTheName', () => {
+    render(
+      <TableOrderCard
+        order={order({
+          lines: [
+            {
+              sellableRef: 'menu:p@~crust=thin~top=paneer',
+              name: 'Margherita',
+              quantity: 1,
+              unitPrice: 290,
+              lineTotal: 290,
+              note: null,
+              extras: [
+                { name: 'Thin crust', price: 0 },
+                { name: 'Paneer', price: 40 },
+              ],
+            },
+          ],
+        })}
+        busy={false}
+        onAction={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Margherita')).toBeTruthy();
+    expect(screen.getByText('Thin crust, Paneer')).toBeTruthy();
+    // One amount for the whole line; the extras carry none of their own.
+    expect(screen.queryByText('₹40.00')).toBeNull();
+  });
 });

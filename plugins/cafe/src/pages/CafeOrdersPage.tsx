@@ -29,7 +29,7 @@ import {
   useTableOrderQueueQuery,
 } from '../queries/tableOrders';
 import { printKot } from '../lib/printKot';
-import { groupByTable, rupees, waitingIds } from '../lib/tableOrderView';
+import { groupByTable, lineLabel, rupees, waitingIds } from '../lib/tableOrderView';
 import { useNewOrderSound } from '../lib/useNewOrderSound';
 import { PaymentDialog } from '../ui/PaymentDialog';
 import { TableOrderCard, type TableOrderAction } from '../ui/TableOrderCard';
@@ -423,7 +423,7 @@ function EditDialog({ order, pending, onClose, onSubmit }: EditDialogProps) {
           {order.lines.map((line) => (
             <FormField
               key={line.sellableRef}
-              label={line.name}
+              label={lineLabel(line)}
               htmlFor={`edit-${line.sellableRef}`}
               hint="0 removes the item"
             >

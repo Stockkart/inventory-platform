@@ -762,6 +762,13 @@ export function RefundPage() {
                                             <TableRow key={lineKey}>
                                               <TableCell label="Item">
                                                 <Text weight="medium">{item.name}</Text>
+                                                {item.extras?.length ? (
+                                                  <Text variant="caption" color="secondary">
+                                                    {item.extras
+                                                      .map((extra) => extra.name)
+                                                      .join(', ')}
+                                                  </Text>
+                                                ) : null}
                                               </TableCell>
                                               <TableCell label="MRP">
                                                 {formatCurrency(item.maximumRetailPrice)}

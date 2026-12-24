@@ -2,8 +2,20 @@ import type {
   PaymentMode,
   TableOrder,
   TableOrderHoldState,
+  TableOrderLine,
   TableOrderStatus,
 } from '../types/tableOrders';
+
+/** The line's extras as one line of text ("Thin crust, Paneer"); empty when it has none. */
+export function extrasText(line: Pick<TableOrderLine, 'extras'>): string {
+  return (line.extras ?? []).map((extra) => extra.name).join(', ');
+}
+
+/** The dish name with its extras, so two lines of one dish read apart. */
+export function lineLabel(line: Pick<TableOrderLine, 'name' | 'extras'>): string {
+  const extras = extrasText(line);
+  return extras ? `${line.name} (${extras})` : line.name;
+}
 
 /** Display only: every amount is computed by the server. */
 export function rupees(amount: number): string {

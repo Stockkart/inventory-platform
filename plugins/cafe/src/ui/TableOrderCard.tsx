@@ -17,6 +17,7 @@ import {
   HOLD_LABEL,
   STATUS_LABEL,
   balanceText,
+  extrasText,
   orderTime,
   owesMoneyBack,
   paidBreakdownText,
@@ -115,13 +116,16 @@ export function TableOrderCard({
       <Box as="ul" aria-label="Items" className={productChrome.cafeOrderLines}>
         {order.lines.map((line, index) => (
           <Inline as="li" key={`${line.sellableRef}-${index}`} gap="sm" justify="between">
-            <Text>
-              <Text as="span" weight="semibold">
-                {line.quantity} ×
-              </Text>{' '}
-              {line.name}
-              {line.note ? ` (${line.note})` : ''}
-            </Text>
+            <Stack gap="none">
+              <Text>
+                <Text as="span" weight="semibold">
+                  {line.quantity} ×
+                </Text>{' '}
+                {line.name}
+                {line.note ? ` (${line.note})` : ''}
+              </Text>
+              {line.extras?.length ? <Text variant="caption">{extrasText(line)}</Text> : null}
+            </Stack>
             <Text>{rupees(line.lineTotal)}</Text>
           </Inline>
         ))}

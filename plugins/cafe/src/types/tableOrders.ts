@@ -17,6 +17,8 @@ export interface TableOrderLine {
   /** The server's line total; the card never multiplies. */
   lineTotal: number;
   note: string | null;
+  /** Extras chosen on the line, in group-then-option order; their price is inside the line. */
+  extras?: { name: string; price: number }[] | null;
 }
 
 /** One guest order in the cashier's queue. Every amount is the server's. */
