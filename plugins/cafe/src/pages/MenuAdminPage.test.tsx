@@ -682,6 +682,55 @@ describe('MenuAdminPage shared extras', () => {
     expect((menuPut.mock.calls[0][0] as ShopMenu).extraGroups).toEqual([]);
   });
 
+  it('shows the GST choice and the groups the server stored after a save', async () => {
+    await renderWithExtras([pizza]);
+    // A new group comes back with the id the server derived, and can then be ticked on a dish.
+    const toppings = {
+      id: 'toppings',
+      name: 'Toppings',
+      required: false,
+      min: 0,
+      max: 1,
+      options: [{ id: 'cheese', name: 'Cheese', price: 20 }],
+    };
+    menuPut.mockImplementation(async (menu: ShopMenu) => ({
+      ...menu,
+      revision: 4,
+      extraGroups: [crust, toppings],
+    }));
+    const gst = () =>
+      screen.getByRole('checkbox', { name: /prices include gst/i }) as HTMLInputElement;
+    fireEvent.click(gst());
+    fireEvent.click(saveButton());
+
+    expect(await screen.findByRole('checkbox', { name: 'Toppings on Margherita' })).toBeTruthy();
+    expect(gst().checked).toBe(false);
+    expect(saveButton().disabled).toBe(true);
+    // The next save names the new revision, or it would be refused as a conflict.
+    fireEvent.click(gst());
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(menuPut).toHaveBeenCalledTimes(2));
+    expect(menuPut.mock.calls[1][0]).toMatchObject({
+      revision: 4,
+      menuPricesIncludeGst: true,
+      extraGroups: [crust, toppings],
+    });
+  });
+
+  it('a revision conflict is shown and keeps the unsaved edits', async () => {
+    await renderWithExtras([pizza]);
+    const conflict = 'Menu revision conflict — reload the menu and try again (expected revision 9)';
+    menuPut.mockRejectedValue(new Error(conflict));
+    const gst = () =>
+      screen.getByRole('checkbox', { name: /prices include gst/i }) as HTMLInputElement;
+    fireEvent.click(gst());
+    fireEvent.click(saveButton());
+
+    expect(await screen.findByText(conflict)).toBeTruthy();
+    expect(gst().checked).toBe(false);
+    expect(saveButton().disabled).toBe(false);
+  });
+
   it('a cashier sees no shared extras, only the availability list', async () => {
     access.canApprove = false;
     menuGet.mockResolvedValue({ ...savedMenu([pizza]), extraGroups: [crust] });

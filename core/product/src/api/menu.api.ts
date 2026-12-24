@@ -9,10 +9,13 @@ export const shopMenuApi = {
     return response.data;
   },
 
+  /** The API keeps its stored GST choice and extras when these are left out; `[]` clears the extras. */
   put: async (menu: ShopMenu): Promise<ShopMenu> => {
     const response = await apiClient.put<ApiResponse<ShopMenu>>(SHOP_SELL_ENDPOINTS.ME_MENU, {
       revision: menu.revision,
       sections: menu.sections,
+      menuPricesIncludeGst: menu.menuPricesIncludeGst,
+      extraGroups: menu.extraGroups,
     });
     return response.data;
   },
