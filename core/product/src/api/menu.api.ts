@@ -34,7 +34,7 @@ export const shopMenuApi = {
     return response.data;
   },
 
-  /** Stores a dish photo (already shrunk) and answers with its key; Save puts it on the dish. */
+  /** Stores a dish photo (the server shrinks it) and answers with its key; Save puts it on the dish. */
   uploadPhoto: async (file: File): Promise<{ photoKey: string }> => {
     const form = new FormData();
     form.append('file', file);

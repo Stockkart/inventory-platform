@@ -1,7 +1,10 @@
 import { useRef, useState } from 'react';
-import { compressInvoiceImage, pickedImageProblem } from '@inventory-platform/product';
 import { shopMenuApi } from '@inventory-platform/product/api';
 import { useNotify } from '@inventory-platform/session';
+import {
+  INVOICE_BRANDING_ACCEPT,
+  invoiceBrandingFileProblem,
+} from '@inventory-platform/user/types';
 import {
   Box,
   Button,
@@ -26,14 +29,15 @@ export interface DishDetailsFieldsProps {
   /** Owner, admin or manager. The server refuses a photo from anyone else, so the picker is hidden. */
   canUploadPhoto: boolean;
   onChange: (patch: Partial<MenuItem>) => void;
-  /** True while a photo is being shrunk and uploaded, so the page can hold Save until it is done. */
+  /** True while a photo is being uploaded, so the page can hold Save until it is done. */
   onUploadingChange: (uploading: boolean) => void;
 }
 
 /**
  * What a guest sees on a dish besides its name and price: the veg / non-veg mark, spicy, a short
- * description and a photo. A photo is shrunk here, uploaded when it is picked, and put on the dish
- * by the next Save; removing it sends an empty key, which clears it.
+ * description and a photo. A photo follows the shop logo's file rules and is uploaded as picked (the
+ * server shrinks it). The next Save puts it on the dish; removing it sends an empty key, which
+ * clears it.
  */
 export function DishDetailsFields({
   item,
@@ -50,7 +54,7 @@ export function DishDetailsFields({
   const description = item.description ?? '';
 
   const pick = async (file: File) => {
-    const problem = pickedImageProblem(file, 'Photo');
+    const problem = invoiceBrandingFileProblem(file);
     if (problem) {
       notifyError(problem);
       return;
@@ -58,8 +62,7 @@ export function DishDetailsFields({
     setUploading(true);
     onUploadingChange(true);
     try {
-      const shrunk = await compressInvoiceImage(file, { maxSide: 1600, quality: 0.85 });
-      const { photoKey } = await shopMenuApi.uploadPhoto(shrunk);
+      const { photoKey } = await shopMenuApi.uploadPhoto(file);
       onChange({ photoKey });
     } catch (err) {
       notifyError(err instanceof Error ? err.message : 'The photo could not be uploaded');
@@ -125,7 +128,7 @@ export function DishDetailsFields({
                   <Input
                     ref={fileInputRef}
                     type="file"
-                    accept="image/png,image/jpeg"
+                    accept={INVOICE_BRANDING_ACCEPT}
                     aria-label={`Photo for ${name}`}
                     className={fileDropzone.fileInput}
                     onChange={(e) => {

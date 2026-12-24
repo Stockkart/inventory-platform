@@ -4,9 +4,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import type { MenuItem } from '../types/menu';
 import { DishDetailsFields } from './DishDetailsFields';
 
+const MB = 1024 * 1024;
 const uploadPhoto = vi.fn();
 const photoBlob = vi.fn();
-const compress = vi.fn();
 const notifyError = vi.fn();
 
 vi.mock('@inventory-platform/product/api', () => ({
@@ -14,11 +14,6 @@ vi.mock('@inventory-platform/product/api', () => ({
     uploadPhoto: (...args: unknown[]) => uploadPhoto(...args),
     photoBlob: (...args: unknown[]) => photoBlob(...args),
   },
-}));
-vi.mock('@inventory-platform/product', () => ({
-  compressInvoiceImage: (...args: unknown[]) => compress(...args),
-  pickedImageProblem: (file: { type: string }) =>
-    file.type.startsWith('image/') ? null : 'Photo: must be an image file',
 }));
 vi.mock('@inventory-platform/session', () => ({
   useNotify: { success: vi.fn(), error: (...args: unknown[]) => notifyError(...args) },
@@ -113,24 +108,20 @@ describe('DishDetailsFields', () => {
     expect(onChange).toHaveBeenCalledWith({ photoKey: '' });
   });
 
-  it('pickingAPhotoShrinksThenUploads', async () => {
-    const shrunk = new File(['s'], 'p.jpg', { type: 'image/jpeg' });
-    compress.mockResolvedValue(shrunk);
+  it('aPickedPhotoIsUploadedAsItIs', async () => {
     uploadPhoto.mockResolvedValue({ photoKey: 'shops/s/menu/dish-new.jpg' });
     const onChange = show();
-    const picked = new File(['big'], 'big.png', { type: 'image/png' });
+    const picked = new File([new Uint8Array(1.5 * MB)], 'dish.jpg', { type: 'image/jpeg' });
 
     fireEvent.change(screen.getByLabelText('Photo for Chips'), { target: { files: [picked] } });
 
     await waitFor(() =>
       expect(onChange).toHaveBeenCalledWith({ photoKey: 'shops/s/menu/dish-new.jpg' }),
     );
-    expect(compress).toHaveBeenCalledWith(picked, expect.objectContaining({ maxSide: 1600 }));
-    expect(uploadPhoto).toHaveBeenCalledWith(shrunk);
+    expect(uploadPhoto.mock.calls[0][0]).toBe(picked);
   });
 
   it('aFailedUploadLeavesTheItemAloneAndSaysSo', async () => {
-    compress.mockResolvedValue(new File(['s'], 'p.jpg'));
     uploadPhoto.mockRejectedValue(new Error('Only the owner can change dish photos'));
     const onChange = show();
 
@@ -170,7 +161,6 @@ describe('DishDetailsFields', () => {
   });
 
   it('tellsThePageWhileAPhotoIsUploading', async () => {
-    compress.mockResolvedValue(new File(['s'], 'p.jpg'));
     uploadPhoto.mockResolvedValue({ photoKey: 'shops/s/menu/dish-new.jpg' });
     const onChange = show();
 
@@ -182,15 +172,18 @@ describe('DishDetailsFields', () => {
     expect(onChange.onUploadingChange).toHaveBeenCalledWith(true);
   });
 
-  it('aFileThatIsNotAnImageIsRefusedWithItsReason', async () => {
+  it.each([
+    ['a PNG over 2 MB', 'big.png', 'image/png', 3 * MB, 'Image must be at most 2 MB'],
+    ['a GIF', 'a.gif', 'image/gif', 10, 'Image must be a PNG or JPEG'],
+  ])('refuses %s like the shop logo does', async (_, name, type, size, message) => {
     const onChange = show();
 
     fireEvent.change(screen.getByLabelText('Photo for Chips'), {
-      target: { files: [new File(['x'], 'a.pdf', { type: 'application/pdf' })] },
+      target: { files: [new File([new Uint8Array(size)], name, { type })] },
     });
 
-    await waitFor(() => expect(notifyError).toHaveBeenCalledWith('Photo: must be an image file'));
-    expect(compress).not.toHaveBeenCalled();
+    await waitFor(() => expect(notifyError).toHaveBeenCalledWith(message));
+    expect(uploadPhoto).not.toHaveBeenCalled();
     expect(onChange).not.toHaveBeenCalled();
   });
 

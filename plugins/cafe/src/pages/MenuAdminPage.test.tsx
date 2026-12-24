@@ -32,12 +32,6 @@ const notifyError = vi.fn();
 const catalogGet = vi.fn();
 
 const uploadPhoto = vi.fn();
-const compress = vi.fn();
-
-vi.mock('@inventory-platform/product', () => ({
-  compressInvoiceImage: (...args: unknown[]) => compress(...args),
-  pickedImageProblem: () => null,
-}));
 
 vi.mock('@inventory-platform/product/api', () => ({
   shopMenuApi: {
@@ -391,7 +385,6 @@ describe('MenuAdminPage dish details', () => {
   });
 
   it('editingOnlyThePhotoEnablesSave', async () => {
-    compress.mockResolvedValue(new File(['s'], 's.jpg', { type: 'image/jpeg' }));
     uploadPhoto.mockResolvedValue({ photoKey: 'shops/shop-1/menu/dish-new.jpg' });
     await renderPage([plainItem]);
 
@@ -433,7 +426,6 @@ describe('MenuAdminPage dish details', () => {
   });
 
   it('saveWaitsForAPhotoThatIsStillUploading', async () => {
-    compress.mockResolvedValue(new File(['s'], 's.jpg', { type: 'image/jpeg' }));
     let finish!: (v: { photoKey: string }) => void;
     uploadPhoto.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     await renderPage([plainItem]);
@@ -450,7 +442,6 @@ describe('MenuAdminPage dish details', () => {
   });
 
   it('aPickedPhotoIsSavedWithTheMenu', async () => {
-    compress.mockResolvedValue(new File(['s'], 's.jpg', { type: 'image/jpeg' }));
     uploadPhoto.mockResolvedValue({ photoKey: 'shops/shop-1/menu/dish-new.jpg' });
     menuPut.mockResolvedValue(savedMenu([plainItem]));
     await renderPage([plainItem]);
