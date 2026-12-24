@@ -7,7 +7,8 @@ cafe layout with menu catalog + quotations) — loaded by `verticalId` via the p
 
 ## Owns
 
-- Routes: menu, menu-sell (→ ScanSellPage cafe layout), manual-stock (ingredient search), cafe-recipes
+- Routes: menu, menu-sell (→ ScanSellPage cafe layout), manual-stock (ingredient search), cafe-recipes,
+  cafe-throw-away, cafe-count
 - Nav contribution **Cafe** (ingredient registration/search labels, Menu, Sell)
 - Cafe-specific page UI under `pages/` (MenuAdmin, ManualStock; Sell reuses core ScanSellPage)
 - Kitchen tickets (KOT): punch API, print queue (with dedupe), the ticket strip
@@ -146,6 +147,24 @@ counted in kg, L or a pack is refused with the API's message (register it again 
 Only the owner, an admin or a manager may open it: `platform/shell` `accessNav.ts` hides the nav item and blocks
 the route unless `stockCorrection.canApprove` (the rule the API applies too). The sidebar item appears only once
 the backend's `CafeUiContributor` lists `/dashboard/cafe-recipes`.
+
+### Throw away (all staff) and stock count (owner and managers)
+
+`pages/CafeThrowAwayPage.tsx` (route `cafe-throw-away`, nav "Throw away") is open to every staff member, cashiers
+included: find the ingredient (`productApi.suggest`, as in Recipes), a whole quantity in its base unit, a reason
+(Rotten, Spilled, Expired, Other) and an optional note, sent as `POST /cafe/waste`. The `requestId` is made when the
+form opens and kept on every retry, so a double tap or a lost response is stored once; only a stored entry starts a
+new one. The result shows the API's `deducted`, and its `shortfall` when more was thrown away than system stock held.
+
+`pages/CafeCountPage.tsx` (route `cafe-count`, nav "Count") is for the owner, an admin or a manager, gated in
+`platform/shell` `accessNav.ts` like Recipes. It lists `GET /cafe/counts/sheet` with system stock; only the lines
+given a count are sent (`POST /cafe/counts`), each with the system stock shown when that line was first counted, so a
+sheet that reloads mid-count does not change it. Same `requestId` rule as Throw away. The saved count shows the API's
+gap (`loss`, negative = found extra) and stock change (`applied`); nothing is worked out here.
+`ui/CafeStockReportPanel.tsx` compares two of the latest 20 counts (`GET /cafe/counts/report?from=&to=`, count ids,
+the two latest by default): received, recipe estimate used, thrown away and loss per ingredient, read-only.
+
+Both sidebar items appear only once the backend's `CafeUiContributor` lists their paths.
 
 ## Does not own
 
