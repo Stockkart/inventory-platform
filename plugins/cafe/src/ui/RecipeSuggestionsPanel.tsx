@@ -116,7 +116,7 @@ export function RecipeSuggestionsPanel() {
   const suggestions = list.data?.suggestions ?? [];
 
   if (list.isLoading) return <CenteredLoader label="Comparing counts with recipes…" />;
-  if (list.error) {
+  if (list.error && !list.data) {
     return (
       <Alert variant="danger">
         {errorText(list.error, 'Could not load the suggestions. Try again.')}
@@ -127,36 +127,43 @@ export function RecipeSuggestionsPanel() {
     return (
       <EmptyState
         title="No suggestions right now"
-        description="A suggestion shows for an ingredient once it has two stock counts in the last 90 days, at least 20 plates of dishes using it were sold between them, and its real use is more than 15% off what the recipes asked for. None shows while a dish or extra sold in that time without a recipe (No ingredients to track counts as a recipe), or when one of its recipes changed after the dish was sold."
+        description="A suggestion shows for an ingredient once it has two stock counts in the last 90 days, at least 20 plates of dishes using it were sold between them, and its real use is more than 15% off what the recipes asked for. None shows while a dish or extra sold in that time without a recipe (No ingredients to track counts as a recipe), or when one of its recipes changed after the dish was sold. Recipes you already accepted or ignored stay hidden until a newer count of the ingredient, and a time between counts that starts before the shop's first recipe is skipped."
       />
     );
   }
 
   return (
-    <Stack gap="sm" role="list" aria-label="Recipe suggestions">
-      {suggestions.map((s) => {
-        const unit = unitLabel(s.baseUnit);
-        return (
-          <Card key={`${s.productId}|${s.closingCountId}`} role="listitem" aria-label={s.name}>
-            <CardBody>
-              <Stack gap="sm">
-                <Stack gap="none">
-                  <Text variant="title">{`${s.name}: recipe ${s.expected} ${unit}, real use ~${s.realUse} ${unit}`}</Text>
-                  <Text variant="caption">{`Counts of ${day(s.from)} and ${day(s.to)} · ${
-                    s.plates
-                  } plates`}</Text>
+    <Stack gap="sm">
+      {list.error ? (
+        <Alert variant="warning">
+          {errorText(list.error, 'Could not reload the suggestions. Try again.')}
+        </Alert>
+      ) : null}
+      <Stack gap="sm" role="list" aria-label="Recipe suggestions">
+        {suggestions.map((s) => {
+          const unit = unitLabel(s.baseUnit);
+          return (
+            <Card key={`${s.productId}|${s.closingCountId}`} role="listitem" aria-label={s.name}>
+              <CardBody>
+                <Stack gap="sm">
+                  <Stack gap="none">
+                    <Text variant="title">{`${s.name}: recipe ${s.expected} ${unit}, real use ~${s.realUse} ${unit}`}</Text>
+                    <Text variant="caption">{`Counts of ${day(s.from)} and ${day(s.to)} · ${
+                      s.plates
+                    } plates`}</Text>
+                  </Stack>
+                  {s.note ? <Text>{s.note}</Text> : null}
+                  <Stack gap="sm" role="list" aria-label={`Recipes using ${s.name}`}>
+                    {s.lines.map((line) => (
+                      <SuggestionLineRow key={line.target} suggestion={s} line={line} />
+                    ))}
+                  </Stack>
                 </Stack>
-                {s.note ? <Text>{s.note}</Text> : null}
-                <Stack gap="sm" role="list" aria-label={`Recipes using ${s.name}`}>
-                  {s.lines.map((line) => (
-                    <SuggestionLineRow key={line.target} suggestion={s} line={line} />
-                  ))}
-                </Stack>
-              </Stack>
-            </CardBody>
-          </Card>
-        );
-      })}
+              </CardBody>
+            </Card>
+          );
+        })}
+      </Stack>
     </Stack>
   );
 }

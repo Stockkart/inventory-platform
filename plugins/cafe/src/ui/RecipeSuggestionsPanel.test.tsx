@@ -185,5 +185,45 @@ describe('RecipeSuggestionsPanel', () => {
     expect(text).toContain('at least 20 plates');
     expect(text).toContain('more than 15%');
     expect(text).toContain('without a recipe');
+    expect(text).toContain('until a newer count of the ingredient');
+    expect(text).toContain("before the shop's first recipe");
+  });
+
+  it('refusalReloadsTheSuggestions', async () => {
+    api.ignoreSuggestion.mockRejectedValueOnce(
+      new Error('This recipe was removed. Reload the suggestions.'),
+    );
+    renderPanel();
+    fireEvent.click(await screen.findByRole('button', { name: 'Ignore Salad' }));
+    const row = screen.getByRole('listitem', { name: 'Salad' });
+    expect(
+      await within(row).findByText('This recipe was removed. Reload the suggestions.'),
+    ).toBeTruthy();
+    await waitFor(() => expect(api.suggestions).toHaveBeenCalledTimes(2));
+  });
+
+  it('acceptRefusalAlsoReloadsTheSuggestions', async () => {
+    api.acceptSuggestion.mockRejectedValueOnce(
+      new Error('This suggestion is no longer shown. Reload the suggestions.'),
+    );
+    renderPanel();
+    fireEvent.click(await screen.findByRole('button', { name: 'Accept Salad' }));
+    await waitFor(() => expect(api.suggestions).toHaveBeenCalledTimes(2));
+  });
+
+  it('busyReloadKeepsTheCards', async () => {
+    api.acceptSuggestion.mockResolvedValue({
+      target: 'menu:salad',
+      kind: 'PORTION',
+      dishName: 'Salad',
+      status: 'SET',
+      noIngredients: false,
+      lines: [{ productId: 'p-onion', name: 'Onion', baseUnit: 'GMS', quantity: 50 }],
+    });
+    renderPanel();
+    fireEvent.click(await screen.findByRole('button', { name: 'Accept Salad' }));
+    api.suggestions.mockRejectedValue(new Error('Analytics are busy. Try again in a minute.'));
+    expect(await screen.findByText('Analytics are busy. Try again in a minute.')).toBeTruthy();
+    expect(screen.getByRole('listitem', { name: 'Potato' })).toBeTruthy();
   });
 });

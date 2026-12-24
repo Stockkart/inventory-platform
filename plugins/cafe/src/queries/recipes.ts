@@ -37,16 +37,21 @@ export function useRecipeSuggestionsQuery() {
 
 /** Changes a recipe, so the recipe list and the suggestions both reload. */
 export function useAcceptRecipeSuggestionMutation() {
-  return useRecipeWrite((action: CafeRecipeSuggestionAction) =>
-    cafeRecipesApi.acceptSuggestion(action),
-  );
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (action: CafeRecipeSuggestionAction) => cafeRecipesApi.acceptSuggestion(action),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: cafeRecipeKeys.all }),
+    // A refusal means the card is out of date ("Reload the suggestions"), so reload it.
+    onError: () => queryClient.invalidateQueries({ queryKey: cafeRecipeKeys.suggestions() }),
+  });
 }
 
+/** Success or refusal, the list is reloaded: the line is hidden or out of date. */
 export function useIgnoreRecipeSuggestionMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (action: CafeRecipeSuggestionAction) => cafeRecipesApi.ignoreSuggestion(action),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: cafeRecipeKeys.suggestions() }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: cafeRecipeKeys.suggestions() }),
   });
 }
 
