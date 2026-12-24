@@ -3,6 +3,10 @@ import { compressInvoiceImage, pickedImageProblem } from '@inventory-platform/pr
 import { shopMenuApi } from '@inventory-platform/product/api';
 import { useNotify } from '@inventory-platform/session';
 import {
+  INVOICE_BRANDING_ACCEPT,
+  invoiceBrandingFileProblem,
+} from '@inventory-platform/user/types';
+import {
   Box,
   Button,
   Input,
@@ -50,7 +54,10 @@ export function DishDetailsFields({
   const description = item.description ?? '';
 
   const pick = async (file: File) => {
-    const problem = pickedImageProblem(file, 'Photo');
+    // PNG or JPEG like the shop logo, but not its 2 MB cap: a camera photo is shrunk below.
+    const problem =
+      invoiceBrandingFileProblem({ name: file.name, type: file.type, size: 0 }) ??
+      pickedImageProblem(file, 'Photo');
     if (problem) {
       notifyError(problem);
       return;
@@ -58,6 +65,8 @@ export function DishDetailsFields({
     setUploading(true);
     onUploadingChange(true);
     try {
+      // Phone photos are often over the server's 2 MB and 4000 px, and lie sideways with a rotate
+      // tag the server ignores; this makes them small and upright.
       const shrunk = await compressInvoiceImage(file, { maxSide: 1600, quality: 0.85 });
       const { photoKey } = await shopMenuApi.uploadPhoto(shrunk);
       onChange({ photoKey });
@@ -125,7 +134,7 @@ export function DishDetailsFields({
                   <Input
                     ref={fileInputRef}
                     type="file"
-                    accept="image/png,image/jpeg"
+                    accept={INVOICE_BRANDING_ACCEPT}
                     aria-label={`Photo for ${name}`}
                     className={fileDropzone.fileInput}
                     onChange={(e) => {

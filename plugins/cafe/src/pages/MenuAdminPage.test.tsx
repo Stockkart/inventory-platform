@@ -31,18 +31,11 @@ const access = vi.hoisted(() => ({
 const notifyError = vi.fn();
 const catalogGet = vi.fn();
 
-const photoUpload = vi.hoisted(() => ({ on: true }));
-vi.mock('../lib/dishPhotos', () => ({
-  get DISH_PHOTO_UPLOAD_ENABLED() {
-    return photoUpload.on;
-  },
-}));
-
 const uploadPhoto = vi.fn();
-const compress = vi.fn();
 
+// jsdom cannot decode a picture, so the shrink step hands the file on.
 vi.mock('@inventory-platform/product', () => ({
-  compressInvoiceImage: (...args: unknown[]) => compress(...args),
+  compressInvoiceImage: async (file: File) => file,
   pickedImageProblem: () => null,
 }));
 
@@ -117,7 +110,6 @@ async function renderPage(items: MenuItem[]) {
 }
 
 beforeEach(() => {
-  photoUpload.on = true;
   access.canApprove = true;
   access.loaded = true;
   access.error = null;
@@ -399,7 +391,6 @@ describe('MenuAdminPage dish details', () => {
   });
 
   it('editingOnlyThePhotoEnablesSave', async () => {
-    compress.mockResolvedValue(new File(['s'], 's.jpg', { type: 'image/jpeg' }));
     uploadPhoto.mockResolvedValue({ photoKey: 'shops/shop-1/menu/dish-new.jpg' });
     await renderPage([plainItem]);
 
@@ -441,7 +432,6 @@ describe('MenuAdminPage dish details', () => {
   });
 
   it('saveWaitsForAPhotoThatIsStillUploading', async () => {
-    compress.mockResolvedValue(new File(['s'], 's.jpg', { type: 'image/jpeg' }));
     let finish!: (v: { photoKey: string }) => void;
     uploadPhoto.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     await renderPage([plainItem]);
@@ -457,13 +447,20 @@ describe('MenuAdminPage dish details', () => {
     await waitFor(() => expect(saveButton().disabled).toBe(false));
   });
 
-  it('noPhotoButtonsWhileUploadIsSwitchedOff', async () => {
-    photoUpload.on = false;
+  it('aPickedPhotoIsSavedWithTheMenu', async () => {
+    uploadPhoto.mockResolvedValue({ photoKey: 'shops/shop-1/menu/dish-new.jpg' });
+    menuPut.mockResolvedValue(savedMenu([plainItem]));
     await renderPage([plainItem]);
 
-    expect(screen.queryByLabelText('Photo for Masala Chai')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Add photo' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Veg' })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Photo for Masala Chai'), {
+      target: { files: [new File(['b'], 'b.png', { type: 'image/png' })] },
+    });
+    await waitFor(() => expect(saveButton().disabled).toBe(false));
+    fireEvent.click(saveButton());
+
+    await waitFor(() => expect(menuPut).toHaveBeenCalled());
+    const sent = menuPut.mock.calls[0][0] as ShopMenu;
+    expect(sent.sections[0].items[0].photoKey).toBe('shops/shop-1/menu/dish-new.jpg');
   });
 });
 
