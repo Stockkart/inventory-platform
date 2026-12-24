@@ -108,4 +108,36 @@ describe('ExtrasDialog', () => {
     expect(onCancel).toHaveBeenCalled();
     expect(onConfirm).not.toHaveBeenCalled();
   });
+
+  it('optionalPickOneCanBeUntickedBackToNothing', () => {
+    const sauce: ExtraGroup = {
+      id: 'sauce',
+      name: 'Add a dip',
+      required: false,
+      min: 0,
+      max: 1,
+      options: [
+        { id: 'mayo', name: 'Mayo', price: 10 },
+        { id: 'salsa', name: 'Salsa', price: 15 },
+      ],
+    };
+    const onConfirm = vi.fn();
+    render(
+      <ExtrasDialog
+        dish={pizza}
+        groups={[sauce]}
+        portion={null}
+        onConfirm={onConfirm}
+        onCancel={vi.fn()}
+      />,
+    );
+    const mayo = screen.getByRole('checkbox', { name: /Mayo/ });
+    fireEvent.click(mayo);
+    expect(screen.getByRole('checkbox', { name: /Salsa/ })).toBeDisabled();
+    fireEvent.click(mayo);
+    expect(mayo).not.toBeChecked();
+    expect(addButton()).toBeEnabled();
+    fireEvent.click(addButton());
+    expect(onConfirm).toHaveBeenCalledWith([]);
+  });
 });

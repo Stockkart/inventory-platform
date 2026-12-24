@@ -70,8 +70,8 @@ interface ExtrasDialogProps {
 }
 
 /**
- * The cashier picks a dish's extras: radios for a pick-one group, checkboxes up to `max`
- * otherwise. Add stays off until every required group is chosen. It shows each option's menu
+ * The cashier picks a dish's extras: radios for a required pick-one group, checkboxes up to
+ * `max` otherwise. Add stays off until every required group is chosen. It shows each option's menu
  * price and no total: the cart line the API returns is the total.
  */
 export function ExtrasDialog({ dish, groups, portion, onConfirm, onCancel }: ExtrasDialogProps) {
@@ -109,7 +109,8 @@ export function ExtrasDialog({ dish, groups, portion, onConfirm, onCancel }: Ext
                   </Text>
                   <Text variant="caption">{ruleText(group)}</Text>
                 </Inline>
-                {group.max === 1 ? (
+                {/* Radios only where a pick is required: an optional pick must be undoable. */}
+                {group.required && group.max === 1 ? (
                   <RadioGroup
                     name={headingId}
                     aria-labelledby={headingId}
