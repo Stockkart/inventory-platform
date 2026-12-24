@@ -586,3 +586,96 @@ describe('MenuAdminPage for a cashier', () => {
     expect(screen.queryByText(/Only the owner or a manager can change the menu/)).toBeNull();
   });
 });
+
+describe('MenuAdminPage shared extras', () => {
+  const crust = {
+    id: 'crust',
+    name: 'Choose your crust',
+    required: true,
+    min: 1,
+    max: 1,
+    options: [
+      { id: 'thin', name: 'Thin crust', price: 0 },
+      { id: 'thick', name: 'Thick crust', price: 0, available: false },
+    ],
+  };
+  const pizza: MenuItem = {
+    id: 'p1',
+    name: 'Margherita',
+    sellingPrice: 250,
+    sellMode: 'menu',
+    available: true,
+    extraGroupIds: ['crust'],
+  };
+
+  async function renderWithExtras(items: MenuItem[]) {
+    menuGet.mockResolvedValue({ ...savedMenu(items), extraGroups: [crust] });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <MenuAdminPage />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(saveButton()).toBeTruthy());
+  }
+
+  it('saveWithoutTouchingExtrasSendsThemUnchanged', async () => {
+    await renderWithExtras([pizza, plainItem]);
+    menuPut.mockImplementation(async (menu: ShopMenu) => menu);
+    expect(saveButton().disabled).toBe(true);
+    fireEvent.change(screen.getAllByLabelText('Price')[1], { target: { value: '35' } });
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(menuPut).toHaveBeenCalledTimes(1));
+    const sent = menuPut.mock.calls[0][0] as ShopMenu;
+    // A stale or careless save never wipes the groups or a dish's attachment.
+    expect(sent.extraGroups).toEqual([crust]);
+    expect(sent.sections[0].items[0].extraGroupIds).toEqual(['crust']);
+  });
+
+  it('attachingAGroupToADish', async () => {
+    await renderWithExtras([plainItem]);
+    menuPut.mockImplementation(async (menu: ShopMenu) => menu);
+    const tick = screen.getByRole('checkbox', {
+      name: 'Choose your crust on Masala Chai',
+    }) as HTMLInputElement;
+    expect(tick.checked).toBe(false);
+    fireEvent.click(tick);
+    expect(saveButton().disabled).toBe(false);
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(menuPut).toHaveBeenCalledTimes(1));
+    expect((menuPut.mock.calls[0][0] as ShopMenu).sections[0].items[0].extraGroupIds).toEqual([
+      'crust',
+    ]);
+  });
+
+  it('notices an edit to a group: the dirty check includes extraGroups', async () => {
+    await renderWithExtras([pizza]);
+    fireEvent.click(screen.getByLabelText('Thick crust available'));
+    expect(saveButton().disabled).toBe(false);
+  });
+
+  it('deleteGroupInUseShowsTheRefusal', async () => {
+    await renderWithExtras([pizza]);
+    menuPut.mockRejectedValue(new Error('Remove the extra group "crust" from Margherita first'));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete group' }));
+    fireEvent.click(saveButton());
+    expect(
+      await screen.findByText('Remove the extra group "crust" from Margherita first'),
+    ).toBeTruthy();
+    expect((menuPut.mock.calls[0][0] as ShopMenu).extraGroups).toEqual([]);
+  });
+
+  it('a cashier sees no shared extras, only the availability list', async () => {
+    access.canApprove = false;
+    menuGet.mockResolvedValue({ ...savedMenu([pizza]), extraGroups: [crust] });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <MenuAdminPage />
+      </QueryClientProvider>,
+    );
+    await screen.findByText(/Only the owner or a manager can change the menu/);
+    expect(screen.queryByRole('region', { name: 'Shared extras' })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: /Choose your crust/ })).toBeNull();
+  });
+});

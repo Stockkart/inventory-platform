@@ -3,6 +3,7 @@ import { Check, ChevronDown, ChevronRight, Search } from 'lucide-react';
 import { shopMenuApi } from '@inventory-platform/product/api';
 import type { InventoryItem } from '@inventory-platform/product/types';
 import type {
+  ExtraGroup,
   MenuItem,
   MenuRate,
   MenuSection,
@@ -15,6 +16,7 @@ import {
   Box,
   Button,
   CenteredLoader,
+  Checkbox,
   EmptyState,
   Icon,
   IconButton,
@@ -33,6 +35,7 @@ import { StationSelect, stationsInMenu } from '../ui/StationSelect';
 import { LinkedStockRow } from '../ui/LinkedStockRow';
 import { StockItemPicker } from '../ui/StockItemPicker';
 import { DishDetailsFields } from '../ui/DishDetailsFields';
+import { ExtraGroupsEditor } from '../ui/ExtraGroupsEditor';
 import { MenuAvailabilityList } from '../ui/MenuAvailabilityList';
 import { DISH_PHOTO_UPLOAD_ENABLED } from '../lib/dishPhotos';
 import { useSellDirectLotsQuery } from '../queries/sellDirectLots';
@@ -128,7 +131,44 @@ function normalizeSectionsForCompare(sections: MenuSection[]): string {
             name: r.name.trim(),
             price: Number(r.price) || 0,
           })),
+          // Ticking a group on a dish is an edit like any other.
+          extraGroupIds: i.sellMode === 'direct' ? [] : i.extraGroupIds ?? [],
         })),
+    })),
+  );
+}
+
+/**
+ * The groups as they would be saved: names trimmed, unnamed groups and options dropped. Ids are
+ * kept exactly as loaded (a new one has none until the server derives it).
+ */
+function cleanExtraGroups(groups: ExtraGroup[]): ExtraGroup[] {
+  return groups
+    .filter((g) => g.name.trim())
+    .map((g) => ({
+      ...g,
+      name: g.name.trim(),
+      options: g.options
+        .filter((o) => o.name.trim())
+        .map((o) => ({ ...o, name: o.name.trim(), price: Number(o.price) || 0 })),
+    }));
+}
+
+/** Null (the server sent none and nothing was added) compares like an empty list. */
+function normalizeGroupsForCompare(groups: ExtraGroup[] | null): string {
+  return JSON.stringify(
+    cleanExtraGroups(groups ?? []).map((g) => ({
+      id: g.id ?? '',
+      name: g.name,
+      required: g.required,
+      min: g.min,
+      max: g.max,
+      options: g.options.map((o) => ({
+        id: o.id ?? '',
+        name: o.name,
+        price: o.price,
+        available: o.available !== false,
+      })),
     })),
   );
 }
@@ -174,6 +214,12 @@ export function MenuAdminPage() {
   // Whether the menu's prices already contain GST. A menu that never chose is billed that way.
   const [pricesIncludeGst, setPricesIncludeGst] = useState(true);
   const savedPricesIncludeGstRef = useRef(true);
+  // Shared extras. Null while the server has sent none and nothing was added, so a save leaves
+  // them out and the stored groups are kept.
+  const [extraGroups, setExtraGroups] = useState<ExtraGroup[] | null>(null);
+  const savedExtraGroupsRef = useRef(normalizeGroupsForCompare(null));
+  /** Groups a dish can be ticked with: only saved ones have the id a dish points at. */
+  const attachableGroups = useMemo(() => (extraGroups ?? []).filter((g) => g.id), [extraGroups]);
   const knownStations = useMemo(() => stationsInMenu(sections), [sections]);
   const lotsQuery = useSellDirectLotsQuery();
   const lots = useMemo(() => lotsQuery.data ?? [], [lotsQuery.data]);
@@ -217,6 +263,8 @@ export function MenuAdminPage() {
       const includeGst = data.menuPricesIncludeGst !== false;
       setPricesIncludeGst(includeGst);
       savedPricesIncludeGstRef.current = includeGst;
+      setExtraGroups(data.extraGroups ?? null);
+      savedExtraGroupsRef.current = normalizeGroupsForCompare(data.extraGroups ?? null);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to load menu';
       setError(message);
@@ -236,8 +284,9 @@ export function MenuAdminPage() {
   const isDirty = useMemo(
     () =>
       normalizeSectionsForCompare(sections) !== savedSnapshotRef.current ||
-      pricesIncludeGst !== savedPricesIncludeGstRef.current,
-    [sections, pricesIncludeGst],
+      pricesIncludeGst !== savedPricesIncludeGstRef.current ||
+      normalizeGroupsForCompare(extraGroups) !== savedExtraGroupsRef.current,
+    [sections, pricesIncludeGst, extraGroups],
   );
 
   const { totalItems, availableItems } = useMemo(() => {
@@ -455,6 +504,9 @@ export function MenuAdminPage() {
         revision: menu?.revision ?? 0,
         sections: cleaned.length ? cleaned : [emptySection()],
         menuPricesIncludeGst: pricesIncludeGst,
+        // Sent as loaded when untouched (each dish's extraGroupIds rides on the item above), so a
+        // save never depends on the server keeping what it was not sent.
+        ...(extraGroups ? { extraGroups: cleanExtraGroups(extraGroups) } : {}),
       };
 
       const saved = await shopMenuApi.put(payload);
@@ -465,6 +517,9 @@ export function MenuAdminPage() {
       const savedIncludeGst = saved.menuPricesIncludeGst !== false;
       setPricesIncludeGst(savedIncludeGst);
       savedPricesIncludeGstRef.current = savedIncludeGst;
+      const savedGroups = saved.extraGroups ?? payload.extraGroups ?? null;
+      setExtraGroups(savedGroups);
+      savedExtraGroupsRef.current = normalizeGroupsForCompare(savedGroups);
       setSavedMessage('Menu saved successfully.');
       notifySuccess('Menu saved');
     } catch (err) {
@@ -622,6 +677,8 @@ export function MenuAdminPage() {
 
       {error ? <Alert variant="danger">{error}</Alert> : null}
       {savedMessage ? <Alert variant="success">{savedMessage}</Alert> : null}
+
+      <ExtraGroupsEditor groups={extraGroups ?? []} onChange={setExtraGroups} />
 
       <Box className={surfaceChrome.searchFilterBar} data-guide={CAFE_MENU_MARKS.search}>
         <Box className={surfaceChrome.searchFilterGrow}>
@@ -874,6 +931,37 @@ export function MenuAdminPage() {
                               onChange={(patch) => updateItem(section.id, item.id, patch)}
                               onUploadingChange={trackUpload}
                             />
+
+                            {attachableGroups.length > 0 ? (
+                              <Box className={productChrome.menuAdminPortionSection}>
+                                <Text as="span" className={productChrome.menuAdminItemPricePrefix}>
+                                  Extras
+                                </Text>
+                                {attachableGroups.map((group) => {
+                                  const groupId = group.id as string;
+                                  const attached = item.extraGroupIds ?? [];
+                                  const on = attached.includes(groupId);
+                                  return (
+                                    <Checkbox
+                                      key={groupId}
+                                      id={`extra-${item.id}-${groupId}`}
+                                      label={group.name}
+                                      aria-label={`${group.name} on ${
+                                        item.name.trim() || 'this item'
+                                      }`}
+                                      checked={on}
+                                      onChange={() =>
+                                        updateItem(section.id, item.id, {
+                                          extraGroupIds: on
+                                            ? attached.filter((id) => id !== groupId)
+                                            : [...attached, groupId],
+                                        })
+                                      }
+                                    />
+                                  );
+                                })}
+                              </Box>
+                            ) : null}
 
                             <Box className={productChrome.menuAdminItemPriceRow}>
                               <Text as="span" className={productChrome.menuAdminItemPricePrefix}>
