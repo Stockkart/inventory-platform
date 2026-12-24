@@ -37,6 +37,7 @@ const recipesBase = createQueryKeyFactory('cafe-recipes');
 export const cafeRecipeKeys = {
   ...recipesBase,
   list: (missing: boolean) => [...recipesBase.all, 'list', { missing }] as const,
+  suggestions: () => [...recipesBase.all, 'suggestions'] as const,
 };
 
 const stockBase = createQueryKeyFactory('cafe-stock');
