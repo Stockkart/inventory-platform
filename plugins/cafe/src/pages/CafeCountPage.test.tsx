@@ -189,4 +189,28 @@ describe('CafeCountPage', () => {
       ]),
     );
   });
+
+  it('reloads the sheet every 15 s; untyped lines follow it, typed lines keep their entry', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      renderPage();
+      fireEvent.change(await screen.findByLabelText('Counted Flour (g)'), {
+        target: { value: '4700' },
+      });
+      api.sheet.mockResolvedValue({
+        lines: [
+          { ...sheet.lines[0], systemStock: 4800 },
+          { ...sheet.lines[1], systemStock: 1900 },
+          sheet.lines[2],
+        ],
+      });
+      await act(() => vi.advanceTimersByTimeAsync(15_000));
+
+      expect(api.sheet).toHaveBeenCalledTimes(2);
+      expect(await screen.findByText('1900 ml')).toBeTruthy();
+      expect(within(screen.getByRole('row', { name: /Flour/ })).getByText('5000 g')).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

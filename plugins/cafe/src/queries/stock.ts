@@ -12,8 +12,20 @@ export function useThrowAwayMutation() {
   });
 }
 
+/**
+ * Sales go on while counting. A line sends the system stock shown when it was typed, so that
+ * number must be fresh: reload every 15 s while the tab is visible, never serve it from cache.
+ */
+export const countSheetQueryOptions = {
+  queryKey: cafeStockKeys.sheet(),
+  queryFn: () => cafeStockApi.sheet(),
+  refetchInterval: 15_000,
+  refetchIntervalInBackground: false,
+  staleTime: 0,
+};
+
 export function useCountSheetQuery() {
-  return useQuery({ queryKey: cafeStockKeys.sheet(), queryFn: () => cafeStockApi.sheet() });
+  return useQuery(countSheetQueryOptions);
 }
 
 export function useStockCountsQuery() {

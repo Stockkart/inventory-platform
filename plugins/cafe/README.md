@@ -157,7 +157,7 @@ form opens and kept on every retry, so a double tap or a lost response is stored
 new one. The result shows the API's `deducted`, and its `shortfall` when more was thrown away than system stock held.
 
 `pages/CafeCountPage.tsx` (route `cafe-count`, nav "Count") is for the owner, an admin or a manager, gated in
-`platform/shell` `accessNav.ts` like Recipes. It lists `GET /cafe/counts/sheet` with system stock; only the lines
+`platform/shell` `accessNav.ts` like Recipes. It lists `GET /cafe/counts/sheet` with system stock, reloaded every 15 s while the tab is visible; only the lines
 given a count are sent (`POST /cafe/counts`), each with the system stock shown when that line was first counted, so a
 sheet that reloads mid-count does not change it. Same `requestId` rule as Throw away. The saved count shows the API's
 gap (`loss`, negative = found extra) and stock change (`applied`); nothing is worked out here.
