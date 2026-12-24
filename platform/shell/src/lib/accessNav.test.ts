@@ -296,3 +296,32 @@ describe('accessNav for a WORKER login', () => {
     expect(canAccessDashboardPath('/dashboard/accounting', manager, 'MANAGER')).toBe(true);
   });
 });
+
+describe('accessNav cafe recipes', () => {
+  const CAFE_GROUP = {
+    id: 'cafe',
+    label: 'Cafe',
+    icon: 'coffee',
+    items: [
+      { path: '/dashboard/menu', label: 'Menu', icon: 'clipboard-list' },
+      { path: '/dashboard/cafe-recipes', label: 'Recipes', icon: 'book-open' },
+    ],
+  } as DashboardMenuGroup;
+  const cashier = access(null, { role: 'CASHIER' });
+  const manager = access(null, { stockCorrection: { canCreate: true, canApprove: true } });
+
+  it('cashierDoesNotSeeRecipesNav', () => {
+    expect(paths(filterDashboardMenuGroupsByAccess([CAFE_GROUP], cashier))).toEqual([
+      '/dashboard/menu',
+    ]);
+    expect(canAccessDashboardPath('/dashboard/cafe-recipes', cashier)).toBe(false);
+  });
+
+  it('shows Recipes to the owner or a manager, and to nobody before access has loaded', () => {
+    expect(paths(filterDashboardMenuGroupsByAccess([CAFE_GROUP], manager))).toContain(
+      '/dashboard/cafe-recipes',
+    );
+    expect(canAccessDashboardPath('/dashboard/cafe-recipes', manager)).toBe(true);
+    expect(canAccessDashboardPath('/dashboard/cafe-recipes', null)).toBe(false);
+  });
+});

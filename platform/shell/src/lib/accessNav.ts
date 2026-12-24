@@ -9,6 +9,8 @@ const PLAN_PATHS = new Set([
   '/dashboard/referrals',
 ]);
 const HR_PREFIX = '/dashboard/hr';
+/** Cafe recipes: owner, admin or manager only, the stock-correction approval rule the API applies. */
+const CAFE_RECIPES_PATH = '/dashboard/cafe-recipes';
 
 /**
  * The one dashboard page a WORKER login reaches (worker-app R2.1, R2.2). It is allowed even with
@@ -84,6 +86,7 @@ function isRbacGatedPath(path: string): boolean {
   if (path === '/dashboard/invitations') return true;
   if (path === '/dashboard/join-requests') return true;
   if (path === '/dashboard/shop-users') return true;
+  if (path === CAFE_RECIPES_PATH) return true;
   if (isHrPath(path)) return true;
   return false;
 }
@@ -126,6 +129,9 @@ function isPathAllowed(path: string, access: ShopAccess): boolean {
   }
   if (path === '/dashboard/my-invitations') {
     return access.team.viewMyInvitations;
+  }
+  if (path === CAFE_RECIPES_PATH) {
+    return access.stockCorrection?.canApprove ?? false;
   }
   if (isHrPath(path)) {
     return isHrPathAllowed(path, access);
