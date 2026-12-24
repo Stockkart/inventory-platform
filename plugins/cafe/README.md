@@ -70,6 +70,21 @@ card's own button is **Save**, the same save as the header's Save menu.
   button's real disabled state, and the assertion was confirmed to fail when `rates` is dropped
   from the comparison.
 
+### Shared extras
+
+`ui/ExtraGroupsEditor.tsx` ("Shared extras" on Menu admin, owner, manager or admin only; a cashier still sees only the
+availability list) edits the menu's `extraGroups`: a group has a name, Required (pick exactly one: `min 1, max 1`) or
+optional up to N (`min 0, max N`), and options with a name, a price, an optional veg / egg / non-veg mark and
+an available switch. Each dish card then ticks the groups it offers (`extraGroupIds`, in tick order).
+
+- **Ids are never made here.** A new group or option is sent without an id and the server derives a frozen slug on
+  save; a rename changes only the name, so no ref on a bill breaks. A new group can be ticked on a dish once saved.
+- **A save always sends the groups and every dish's `extraGroupIds` as loaded** when they were not touched, so the
+  editor never depends on the server keeping what it was not sent. The dirty check covers both.
+- **Deleting a group a dish still uses is refused by the API**, naming the dishes; the page shows that message.
+- Ship order: this editor goes live only after the guest app and the Sell screen support extras. The old platform guest
+  page (`t/:qrToken`, below) cannot show extras and must not stay reachable once a shop uses required groups.
+
 ### Stock items in menu sections
 
 A sell-direct stock lot (Lassi, Coca-Cola) can be **placed** in a menu section from Menu admin
