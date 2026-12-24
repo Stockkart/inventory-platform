@@ -5,7 +5,9 @@ import type { MenuItem } from '../types/menu';
 import { DishDetailsFields } from './DishDetailsFields';
 
 const MB = 1024 * 1024;
+const shrunk = new File(['s'], 's.jpg', { type: 'image/jpeg' });
 const uploadPhoto = vi.fn();
+const compress = vi.fn();
 const photoBlob = vi.fn();
 const notifyError = vi.fn();
 
@@ -14,6 +16,12 @@ vi.mock('@inventory-platform/product/api', () => ({
     uploadPhoto: (...args: unknown[]) => uploadPhoto(...args),
     photoBlob: (...args: unknown[]) => photoBlob(...args),
   },
+}));
+// Decoding a picture needs a real browser. The size limit has its own test in core/product.
+vi.mock('@inventory-platform/product', () => ({
+  compressInvoiceImage: (...args: unknown[]) => compress(...args),
+  pickedImageProblem: (file: File, label: string) =>
+    file.size > 25 * MB ? `${label} is over 25 MB` : null,
 }));
 vi.mock('@inventory-platform/session', () => ({
   useNotify: { success: vi.fn(), error: (...args: unknown[]) => notifyError(...args) },
@@ -50,6 +58,7 @@ function show(
 }
 
 beforeEach(() => {
+  compress.mockResolvedValue(shrunk);
   URL.createObjectURL = vi.fn(() => 'blob:photo');
   URL.revokeObjectURL = vi.fn();
   photoBlob.mockResolvedValue(new Blob(['x'], { type: 'image/jpeg' }));
@@ -108,17 +117,31 @@ describe('DishDetailsFields', () => {
     expect(onChange).toHaveBeenCalledWith({ photoKey: '' });
   });
 
-  it('aPickedPhotoIsUploadedAsItIs', async () => {
+  it('aPhonePhotoOver2MbIsShrunkThenUploaded', async () => {
     uploadPhoto.mockResolvedValue({ photoKey: 'shops/s/menu/dish-new.jpg' });
     const onChange = show();
-    const picked = new File([new Uint8Array(1.5 * MB)], 'dish.jpg', { type: 'image/jpeg' });
+    const picked = new File([new Uint8Array(3 * MB)], 'dish.png', { type: 'image/png' });
 
     fireEvent.change(screen.getByLabelText('Photo for Chips'), { target: { files: [picked] } });
 
     await waitFor(() =>
       expect(onChange).toHaveBeenCalledWith({ photoKey: 'shops/s/menu/dish-new.jpg' }),
     );
-    expect(uploadPhoto.mock.calls[0][0]).toBe(picked);
+    expect(compress).toHaveBeenCalledWith(picked, { maxSide: 1600, quality: 0.85 });
+    expect(uploadPhoto.mock.calls[0][0]).toBe(shrunk);
+  });
+
+  it('aPhotoThatCannotBeReadIsNotUploaded', async () => {
+    compress.mockRejectedValue(new Error('This photo could not be read.'));
+    const onChange = show();
+
+    fireEvent.change(screen.getByLabelText('Photo for Chips'), {
+      target: { files: [new File(['b'], 'b.png', { type: 'image/png' })] },
+    });
+
+    await waitFor(() => expect(notifyError).toHaveBeenCalledWith('This photo could not be read.'));
+    expect(uploadPhoto).not.toHaveBeenCalled();
+    expect(onChange.onUploadingChange).toHaveBeenLastCalledWith(false);
   });
 
   it('aFailedUploadLeavesTheItemAloneAndSaysSo', async () => {
@@ -173,9 +196,9 @@ describe('DishDetailsFields', () => {
   });
 
   it.each([
-    ['a PNG over 2 MB', 'big.png', 'image/png', 3 * MB, 'Image must be at most 2 MB'],
+    ['a photo over 25 MB', 'big.png', 'image/png', 30 * MB, 'Photo is over 25 MB'],
     ['a GIF', 'a.gif', 'image/gif', 10, 'Image must be a PNG or JPEG'],
-  ])('refuses %s like the shop logo does', async (_, name, type, size, message) => {
+  ])('refuses %s before the upload', async (_, name, type, size, message) => {
     const onChange = show();
 
     fireEvent.change(screen.getByLabelText('Photo for Chips'), {

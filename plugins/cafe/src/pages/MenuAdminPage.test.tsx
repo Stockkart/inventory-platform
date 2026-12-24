@@ -33,6 +33,12 @@ const catalogGet = vi.fn();
 
 const uploadPhoto = vi.fn();
 
+// jsdom cannot decode a picture, so the shrink step hands the file on.
+vi.mock('@inventory-platform/product', () => ({
+  compressInvoiceImage: async (file: File) => file,
+  pickedImageProblem: () => null,
+}));
+
 vi.mock('@inventory-platform/product/api', () => ({
   shopMenuApi: {
     get: (...args: unknown[]) => menuGet(...args),

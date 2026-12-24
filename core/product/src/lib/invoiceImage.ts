@@ -136,6 +136,9 @@ function encodeJpeg(img: HTMLImageElement, attempt: JpegAttempt): Promise<Blob> 
 /**
  * Shrinks a photo to a JPEG of at most `maxSide` px on its longer side and at most
  * {@link MAX_INVOICE_IMAGE_BYTES}, lowering quality and then size until it fits.
+ *
+ * The picture comes out upright: the browser applies a phone's EXIF rotate tag when it draws an
+ * `<img>`, and the server ignores that tag.
  */
 export async function compressInvoiceImage(
   file: File,

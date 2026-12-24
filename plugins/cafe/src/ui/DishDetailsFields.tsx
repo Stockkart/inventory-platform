@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { compressInvoiceImage, pickedImageProblem } from '@inventory-platform/product';
 import { shopMenuApi } from '@inventory-platform/product/api';
 import { useNotify } from '@inventory-platform/session';
 import {
@@ -29,15 +30,14 @@ export interface DishDetailsFieldsProps {
   /** Owner, admin or manager. The server refuses a photo from anyone else, so the picker is hidden. */
   canUploadPhoto: boolean;
   onChange: (patch: Partial<MenuItem>) => void;
-  /** True while a photo is being uploaded, so the page can hold Save until it is done. */
+  /** True while a photo is being shrunk and uploaded, so the page can hold Save until it is done. */
   onUploadingChange: (uploading: boolean) => void;
 }
 
 /**
  * What a guest sees on a dish besides its name and price: the veg / non-veg mark, spicy, a short
- * description and a photo. A photo follows the shop logo's file rules and is uploaded as picked (the
- * server shrinks it). The next Save puts it on the dish; removing it sends an empty key, which
- * clears it.
+ * description and a photo. A photo is shrunk here, uploaded when it is picked, and put on the dish
+ * by the next Save; removing it sends an empty key, which clears it.
  */
 export function DishDetailsFields({
   item,
@@ -54,7 +54,10 @@ export function DishDetailsFields({
   const description = item.description ?? '';
 
   const pick = async (file: File) => {
-    const problem = invoiceBrandingFileProblem(file);
+    // PNG or JPEG like the shop logo, but not its 2 MB cap: a camera photo is shrunk below.
+    const problem =
+      invoiceBrandingFileProblem({ name: file.name, type: file.type, size: 0 }) ??
+      pickedImageProblem(file, 'Photo');
     if (problem) {
       notifyError(problem);
       return;
@@ -62,7 +65,10 @@ export function DishDetailsFields({
     setUploading(true);
     onUploadingChange(true);
     try {
-      const { photoKey } = await shopMenuApi.uploadPhoto(file);
+      // Phone photos are often over the server's 2 MB and 4000 px, and lie sideways with a rotate
+      // tag the server ignores; this makes them small and upright.
+      const shrunk = await compressInvoiceImage(file, { maxSide: 1600, quality: 0.85 });
+      const { photoKey } = await shopMenuApi.uploadPhoto(shrunk);
       onChange({ photoKey });
     } catch (err) {
       notifyError(err instanceof Error ? err.message : 'The photo could not be uploaded');
