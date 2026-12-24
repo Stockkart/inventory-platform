@@ -2,6 +2,7 @@ export {
   cafeKotKeys,
   cafeMenuKeys,
   cafeRecipeKeys,
+  cafeStockKeys,
   cafeTableKeys,
   cafeTableOrderKeys,
 } from './keys';
@@ -34,3 +35,10 @@ export {
   useDeleteCafeRecipeMutation,
   useIngredientSuggestQuery,
 } from './recipes';
+export {
+  useThrowAwayMutation,
+  useCountSheetQuery,
+  useStockCountsQuery,
+  useSaveStockCountMutation,
+  useStockReportQuery,
+} from './stock';

@@ -33,3 +33,10 @@ export const CAFE_TABLE_ORDER_ENDPOINTS = {
 export const CAFE_RECIPE_ENDPOINTS = {
   RECIPES: '/cafe/recipes',
 } as const;
+
+export const CAFE_STOCK_ENDPOINTS = {
+  WASTE: '/cafe/waste',
+  COUNTS: '/cafe/counts',
+  COUNT_SHEET: '/cafe/counts/sheet',
+  COUNT_REPORT: '/cafe/counts/report',
+} as const;
