@@ -108,6 +108,11 @@ export function SaleLineItemsTable({
             <TableRow key={`${item.inventoryId ?? item.name}-${idx}`}>
               <TableCell>
                 <Text weight="medium">{item.name ?? item.inventoryId ?? '—'}</Text>
+                {item.extras?.length ? (
+                  <Text variant="caption" color="secondary">
+                    {item.extras.map((extra) => extra.name).join(', ')}
+                  </Text>
+                ) : null}
               </TableCell>
               <TableCell className={surfaceChrome.numericCell}>
                 {item.quantity}

@@ -648,7 +648,14 @@ export function CheckoutPage() {
                         (item.maximumRetailPrice - item.priceToRetail) * item.quantity;
                       return (
                         <TableRow key={index}>
-                          <TableCell label="Product Name">{item.name}</TableCell>
+                          <TableCell label="Product Name">
+                            <Text weight="medium">{item.name}</Text>
+                            {item.extras?.length ? (
+                              <Text variant="caption" color="secondary">
+                                {item.extras.map((extra) => extra.name).join(', ')}
+                              </Text>
+                            ) : null}
+                          </TableCell>
                           <TableCell label="Quantity">{item.quantity}</TableCell>
                           <TableCell label="MRP">₹{item.maximumRetailPrice.toFixed(2)}</TableCell>
                           <TableCell label="Selling Price">

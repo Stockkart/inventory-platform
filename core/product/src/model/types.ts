@@ -1488,6 +1488,8 @@ export interface CreateRefundDto {
 export interface RefundedItem {
   inventoryId: string;
   name: string;
+  /** Names of the extras the dish was sold with; absent when none. */
+  extras?: string[] | null;
   quantity: number;
   priceToRetail: number;
   itemRefundAmount: number;

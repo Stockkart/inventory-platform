@@ -160,6 +160,19 @@ describe('CheckoutPage lines table', () => {
     expect(cellLabels(container)).toEqual(headerLabels(container));
   });
 
+  it('lists the extras of a dish under its name', async () => {
+    const withExtras = bill('REGULAR');
+    cart.get.mockResolvedValue({
+      ...withExtras,
+      items: [
+        { ...withExtras.items[0], extras: [{ name: 'Extra butter' }, { name: 'Extra egg' }] },
+      ],
+    });
+    renderPage();
+    const extras = await screen.findByText('Extra butter, Extra egg');
+    expect(extras.closest('td')?.textContent).toContain('Paracetamol');
+  });
+
   it('drops the tax columns in BASIC mode', async () => {
     cart.get.mockResolvedValue(bill('BASIC'));
     const { container } = renderPage();
