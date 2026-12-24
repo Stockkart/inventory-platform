@@ -9,7 +9,9 @@ export function unitLabel(baseUnit: string | null | undefined): string {
 }
 
 /** `Pizza · Large`, `Pizza`, or `Crust: Thin` for an extra option. */
-export function recipeSlotLabel(recipe: CafeRecipe): string {
+export function recipeSlotLabel(
+  recipe: Pick<CafeRecipe, 'kind' | 'dishName' | 'portionName' | 'groupName' | 'optionName'>,
+): string {
   if (recipe.kind === 'EXTRA') return `${recipe.groupName ?? ''}: ${recipe.optionName ?? ''}`;
   return recipe.portionName ? `${recipe.dishName} · ${recipe.portionName}` : recipe.dishName ?? '';
 }

@@ -34,6 +34,9 @@ export {
   useSaveCafeRecipeMutation,
   useDeleteCafeRecipeMutation,
   useIngredientSuggestQuery,
+  useRecipeSuggestionsQuery,
+  useAcceptRecipeSuggestionMutation,
+  useIgnoreRecipeSuggestionMutation,
 } from './recipes';
 export {
   useThrowAwayMutation,
