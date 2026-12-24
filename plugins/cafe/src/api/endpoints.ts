@@ -28,3 +28,18 @@ export const CAFE_TABLE_ORDER_ENDPOINTS = {
   MERGE: (groupId: string) => `/cafe/table-groups/${id(groupId)}/merge`,
   CLOSE: (groupId: string) => `/cafe/table-groups/${id(groupId)}/close`,
 } as const;
+
+/** The target goes in the body or the query, never the path: it contains `: @ =`. */
+export const CAFE_RECIPE_ENDPOINTS = {
+  RECIPES: '/cafe/recipes',
+  SUGGESTIONS: '/cafe/recipes/suggestions',
+  SUGGESTION_ACCEPT: '/cafe/recipes/suggestions/accept',
+  SUGGESTION_IGNORE: '/cafe/recipes/suggestions/ignore',
+} as const;
+
+export const CAFE_STOCK_ENDPOINTS = {
+  WASTE: '/cafe/waste',
+  COUNTS: '/cafe/counts',
+  COUNT_SHEET: '/cafe/counts/sheet',
+  COUNT_REPORT: '/cafe/counts/report',
+} as const;
