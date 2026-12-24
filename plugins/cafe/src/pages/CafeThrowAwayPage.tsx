@@ -14,7 +14,9 @@ import {
 } from '@inventory-platform/ui-kit';
 import { useIngredientSuggestQuery } from '../queries/recipes';
 import { useThrowAwayMutation } from '../queries/stock';
-import { newKey } from '../lib/idempotencyAttempt';
+import { keyAfter, newKey } from '../lib/idempotencyAttempt';
+import { outcomeOf } from '../queries/outcome';
+import { isWholeNumber } from '../lib/stockLabels';
 import { unitLabel } from '../lib/recipeLabels';
 import type { CafeWaste, CafeWasteReason } from '../types/stock';
 
@@ -76,6 +78,7 @@ export function CafeThrowAwayPage() {
   const throwAway = useThrowAwayMutation();
   const suggestions = useIngredientSuggestQuery(ingredient ? '' : term);
   const unit = ingredient ? unitLabel(ingredient.baseUnit) : '';
+  const quantityUnreadable = quantity.trim() !== '' && !isWholeNumber(quantity);
 
   const submit = async () => {
     if (!ingredient || !reason) return;
@@ -84,8 +87,7 @@ export function CafeThrowAwayPage() {
       const waste = await throwAway.mutateAsync({
         requestId,
         productId: ingredient.id,
-        // Whole numbers only; the API refuses a decimal with its own message.
-        quantity: Number(quantity),
+        quantity: Number(quantity.trim()),
         reason,
         note: note.trim(),
       });
@@ -99,6 +101,9 @@ export function CafeThrowAwayPage() {
     } catch (err) {
       setSaved(null);
       setError(errorText(err));
+      // Keep the key while the entry may have been stored; after a refusal (409 key reused with
+      // other numbers included) the next tap is a fresh entry.
+      setRequestId(keyAfter(outcomeOf(err), requestId) ?? newKey());
     }
   };
 
@@ -155,14 +160,13 @@ export function CafeThrowAwayPage() {
               label={unit ? `Quantity (${unit})` : 'Quantity'}
               htmlFor="throw-away-quantity"
               hint="A whole number of grams, millilitres or pieces."
+              error={quantityUnreadable ? 'Enter a whole number' : undefined}
               required
             >
               <Input
                 id="throw-away-quantity"
-                type="number"
                 inputMode="numeric"
-                min={1}
-                step={1}
+                hasError={quantityUnreadable}
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
               />
@@ -181,7 +185,7 @@ export function CafeThrowAwayPage() {
             <Inline justify="end">
               <Button
                 loading={throwAway.isPending}
-                disabled={!ingredient || !quantity || !reason}
+                disabled={!ingredient || !isWholeNumber(quantity) || !reason}
                 onClick={() => void submit()}
               >
                 Throw away

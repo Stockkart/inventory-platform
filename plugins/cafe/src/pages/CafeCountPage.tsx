@@ -24,9 +24,10 @@ import {
   useSaveStockCountMutation,
   useStockCountsQuery,
 } from '../queries/stock';
-import { newKey } from '../lib/idempotencyAttempt';
+import { keyAfter, newKey } from '../lib/idempotencyAttempt';
+import { outcomeOf } from '../queries/outcome';
 import { unitLabel } from '../lib/recipeLabels';
-import { formatCountDate, lossLabel } from '../lib/stockLabels';
+import { formatCountDate, isWholeNumber, lossLabel } from '../lib/stockLabels';
 import { CafeStockReportPanel } from '../ui/CafeStockReportPanel';
 import type { CafeStockCount } from '../types/stock';
 
@@ -106,11 +107,13 @@ export function CafeCountPage() {
   const [result, setResult] = useState<CafeStockCount | null>(null);
   const lines = sheet.data?.lines ?? [];
   const counted = lines.filter((l) => entries[l.productId]);
+  // Text that is not a whole number stays on screen, flagged, and blocks the save.
+  const unreadable = counted.some((l) => !isWholeNumber(entries[l.productId].counted));
 
   const enter = (productId: string, systemStock: number, value: string) =>
     setEntries((prev) => {
       const { [productId]: old, ...rest } = prev;
-      if (value === '') return rest;
+      if (value.trim() === '') return rest;
       return {
         ...rest,
         [productId]: { counted: value, systemAtEntry: old?.systemAtEntry ?? systemStock },
@@ -125,8 +128,7 @@ export function CafeCountPage() {
         lines: counted.map((l) => ({
           productId: l.productId,
           systemAtEntry: entries[l.productId].systemAtEntry,
-          // Whole numbers only; the API refuses a decimal with its own message.
-          counted: Number(entries[l.productId].counted),
+          counted: Number(entries[l.productId].counted.trim()),
         })),
       });
       setResult(saved);
@@ -134,6 +136,9 @@ export function CafeCountPage() {
       setRequestId(newKey());
     } catch (err) {
       setError(errorText(err));
+      // Keep the key while the count may have been applied; after a refusal (409 key reused with
+      // other numbers included) the next save is a fresh count. The typed lines stay either way.
+      setRequestId(keyAfter(outcomeOf(err), requestId) ?? newKey());
     }
   };
 
@@ -173,22 +178,32 @@ export function CafeCountPage() {
                 <TableBody>
                   {lines.map((line) => {
                     const unit = unitLabel(line.baseUnit);
+                    const entry = entries[line.productId];
+                    const bad = entry ? !isWholeNumber(entry.counted) : false;
+                    const errorId = `count-${line.productId}-error`;
+                    // A counted line shows the system stock it is sent with, not a later reload.
+                    const system = entry ? entry.systemAtEntry : line.systemStock;
                     return (
                       <TableRow key={line.productId}>
                         <TableCell label="Ingredient">{line.name}</TableCell>
-                        <TableCell label="System stock">{`${line.systemStock} ${unit}`}</TableCell>
+                        <TableCell label="System stock">{`${system} ${unit}`}</TableCell>
                         <TableCell label="Counted">
                           <Input
                             aria-label={`Counted ${line.name} (${unit})`}
-                            type="number"
                             inputMode="numeric"
-                            min={0}
-                            step={1}
-                            value={entries[line.productId]?.counted ?? ''}
+                            hasError={bad}
+                            aria-invalid={bad || undefined}
+                            aria-describedby={bad ? errorId : undefined}
+                            value={entry?.counted ?? ''}
                             onChange={(e) =>
                               enter(line.productId, line.systemStock, e.target.value)
                             }
                           />
+                          {bad ? (
+                            <Text id={errorId} variant="caption" color="danger" role="alert">
+                              Enter a whole number
+                            </Text>
+                          ) : null}
                         </TableCell>
                       </TableRow>
                     );
@@ -198,7 +213,7 @@ export function CafeCountPage() {
               <Inline justify="end">
                 <Button
                   loading={save.isPending}
-                  disabled={counted.length === 0}
+                  disabled={counted.length === 0 || unreadable}
                   onClick={() => void submit()}
                 >
                   Save count

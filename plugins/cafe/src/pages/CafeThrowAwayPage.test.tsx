@@ -97,4 +97,32 @@ describe('CafeThrowAwayPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Throw away' }));
     expect(await screen.findByText(message)).toBeTruthy();
   });
+
+  it('after a refusal the next submit goes out with a new key and keeps the form', async () => {
+    const message = 'This entry was already sent with other numbers. Check them and send again.';
+    api.throwAway
+      .mockRejectedValueOnce(Object.assign(new Error(message), { status: 409 }))
+      .mockResolvedValue(stored);
+    renderPage();
+    await fillForm();
+    fireEvent.click(screen.getByRole('button', { name: 'Throw away' }));
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect((screen.getByLabelText('Quantity (g)') as HTMLInputElement).value).toBe('1000');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Throw away' }));
+    await waitFor(() => expect(api.throwAway).toHaveBeenCalledTimes(2));
+    const [first, second] = api.throwAway.mock.calls.map((c) => c[0]);
+    expect(second.requestId).not.toBe(first.requestId);
+    expect({ ...second, requestId: '' }).toEqual({ ...first, requestId: '' });
+  });
+
+  it('an unreadable quantity is flagged and blocks the submit', async () => {
+    renderPage();
+    await fillForm('1,000');
+    expect(screen.getByText('Enter a whole number')).toBeTruthy();
+    expect((screen.getByLabelText('Quantity (g)') as HTMLInputElement).value).toBe('1,000');
+    expect((screen.getByRole('button', { name: 'Throw away' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+  });
 });

@@ -9,3 +9,8 @@ export function lossLabel(loss: number, unit: string): string {
 export function formatCountDate(iso: string): string {
   return new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
 }
+
+/** A typed amount the API can read: digits only (0 included); blank is not an amount. */
+export function isWholeNumber(text: string): boolean {
+  return /^\d+$/.test(text.trim());
+}
