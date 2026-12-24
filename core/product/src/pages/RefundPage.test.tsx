@@ -121,4 +121,36 @@ describe('RefundPage return-detail table', () => {
     expect(bar.querySelector('button')?.textContent).toBe('Process return');
     expect(screen.getAllByRole('button', { name: 'Process return' })).toHaveLength(1);
   });
+
+  it('returnScreenListsExtrasUnderTheDish', async () => {
+    refunds.searchPurchases.mockResolvedValue({
+      purchases: [
+        {
+          ...sale,
+          items: [
+            {
+              ...sale.items[0],
+              name: 'Margherita',
+              sellableRef: 'menu:p@~crust=thin~top=paneer',
+              extras: [
+                { groupId: 'crust', optionId: 'thin', name: 'Thin crust', price: 0 },
+                { groupId: 'top', optionId: 'paneer', name: 'Paneer', price: 40 },
+              ],
+            },
+          ],
+        },
+      ],
+      totalPages: 1,
+      total: 1,
+    });
+    render(
+      <MemoryRouter>
+        <RefundPage />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Select invoice INV-1' }));
+    await screen.findByText('Select items to return');
+    expect(screen.getByText('Margherita')).toBeTruthy();
+    expect(screen.getByText('Thin crust, Paneer')).toBeTruthy();
+  });
 });

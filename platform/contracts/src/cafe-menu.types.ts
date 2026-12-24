@@ -20,6 +20,36 @@ export interface MenuRate {
   price: number;
 }
 
+/**
+ * One choice inside an {@link ExtraGroup}: Thin crust, Extra cheese. Like {@link MenuRate}, `id`
+ * is frozen once the server derives it and rides in the sellable ref; `name` is display text.
+ */
+export interface ExtraOption {
+  /** Left out on a new option; the server derives it from the name on save. */
+  id?: string;
+  name: string;
+  /** Added to the dish's unit price by the API. Zero or more. */
+  price: number;
+  foodType?: FoodType | null;
+  /** Null reads as available. */
+  available?: boolean | null;
+}
+
+/**
+ * Choices defined once on the menu and attached to many dishes by id ("Choose your crust",
+ * "Add toppings"). Required pick-one is `required: true, min 1, max 1`; optional up-to-N is
+ * `required: false, min 0, max N`.
+ */
+export interface ExtraGroup {
+  /** Left out on a new group; the server derives it from the name on save. */
+  id?: string;
+  name: string;
+  required: boolean;
+  min: number;
+  max: number;
+  options: ExtraOption[];
+}
+
 export interface MenuItem {
   id: string;
   name: string;
@@ -44,6 +74,11 @@ export interface MenuItem {
   description?: string | null;
   /** Key from the photo upload. Send `""` to clear. */
   photoKey?: string | null;
+  /**
+   * Ids of the {@link ExtraGroup}s picked from for this dish, in display order. A save that
+   * leaves it out keeps the stored list; an empty list clears it.
+   */
+  extraGroupIds?: string[] | null;
 }
 
 export interface MenuSection {
@@ -65,6 +100,8 @@ export interface ShopMenu {
    * chose as true; a save that leaves it out keeps the stored choice.
    */
   menuPricesIncludeGst?: boolean;
+  /** Shared extras dishes point at. A save that leaves it out keeps the stored groups. */
+  extraGroups?: ExtraGroup[] | null;
   updatedAt?: string;
   updatedBy?: string;
 }

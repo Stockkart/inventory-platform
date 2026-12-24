@@ -42,13 +42,60 @@ export function menuItemIdFromSellableRef(encoded: string | null | undefined): s
   return at > 0 ? parsed.id.slice(0, at) : parsed.id;
 }
 
-/** The chosen portion's frozen id, or null for an unportioned menu ref. */
-export function menuRateIdFromSellableRef(encoded: string | null | undefined): string | null {
+/** The variant of a menu ref, the part after `@`: portion then `~group=option` choices. */
+function menuVariant(encoded: string | null | undefined): string {
   const parsed = parseSellableRef(encoded);
-  if (parsed?.kind !== SELLABLE_KIND_MENU) return null;
+  if (parsed?.kind !== SELLABLE_KIND_MENU) return '';
   const at = parsed.id.indexOf('@');
-  if (at <= 0 || at >= parsed.id.length - 1) return null;
-  return parsed.id.slice(at + 1);
+  return at > 0 ? parsed.id.slice(at + 1) : '';
+}
+
+/** The chosen portion's frozen id (up to the first `~`), or null for an unportioned menu ref. */
+export function menuRateIdFromSellableRef(encoded: string | null | undefined): string | null {
+  return menuVariant(encoded).split('~')[0] || null;
+}
+
+/** One extra picked on a dish: ids only, never a name or a price. */
+export interface MenuChoice {
+  groupId: string;
+  optionId: string;
+}
+
+/** Plain code-unit order, the same as the API's `String.compareTo`; never `localeCompare`. */
+function byCodeUnit(a: MenuChoice, b: MenuChoice): number {
+  if (a.groupId !== b.groupId) return a.groupId < b.groupId ? -1 : 1;
+  if (a.optionId !== b.optionId) return a.optionId < b.optionId ? -1 : 1;
+  return 0;
+}
+
+/**
+ * A dish's ref with its portion and extras: `menu:<itemId>@<portionId>~<groupId>=<optionId>…`,
+ * or `menu:<itemId>@~<groupId>=<optionId>` with no portion. Picks are sorted by (group, option)
+ * so one choice always gives one ref and the cart merges it into one line; the API
+ * (`MenuChoices`) refuses any other order. Identity only: the price comes from the API.
+ */
+export function menuSellableRefWithChoices(
+  itemId: string,
+  portionId: string | null,
+  picks: MenuChoice[],
+): string {
+  if (picks.length === 0) return menuSellableRef(itemId, portionId);
+  const choices = [...picks]
+    .sort(byCodeUnit)
+    .map((pick) => `~${pick.groupId}=${pick.optionId}`)
+    .join('');
+  return encodeSellableRef(SELLABLE_KIND_MENU, `${itemId}@${portionId?.trim() ?? ''}${choices}`);
+}
+
+/** The extras a menu ref carries, in ref order; empty for a ref without any. */
+export function choicesOfRef(encoded: string | null | undefined): MenuChoice[] {
+  return menuVariant(encoded)
+    .split('~')
+    .slice(1)
+    .map((pair) => {
+      const [groupId, optionId] = pair.split('=');
+      return { groupId, optionId };
+    });
 }
 
 export function inventoryLotIdFromSellableRef(encoded: string | null | undefined): string | null {

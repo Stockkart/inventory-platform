@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { CafeOrdersPage } from './CafeOrdersPage';
 import type { TableGroup, TableOrder } from '../types/tableOrders';
 
-const api = vi.hoisted(() => ({ queue: vi.fn(), groups: vi.fn(), kot: vi.fn() }));
+const api = vi.hoisted(() => ({ queue: vi.fn(), groups: vi.fn(), kot: vi.fn(), edit: vi.fn() }));
 const printKot = vi.hoisted(() => vi.fn());
 const notify = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 
@@ -107,6 +107,35 @@ describe('CafeOrdersPage', () => {
     expect(api.kot).toHaveBeenCalledTimes(1);
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Print ticket again' })).toBeNull(),
+    );
+  });
+
+  it('editOrderKeepsExtras', async () => {
+    const pizza = (crust: string, name: string) => ({
+      sellableRef: `menu:p@~crust=${crust}`,
+      name: 'Margherita',
+      quantity: 1,
+      unitPrice: 250,
+      lineTotal: 250,
+      note: null,
+      extras: [{ name, price: 0 }],
+    });
+    const withExtras = {
+      ...order,
+      lines: [pizza('thin', 'Thin crust'), pizza('thick', 'Thick crust')],
+    };
+    api.queue.mockResolvedValue([withExtras]);
+    api.edit.mockResolvedValue(withExtras);
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    // Two lines of one dish read apart by their extras.
+    fireEvent.change(screen.getByLabelText('Margherita (Thick crust)'), { target: { value: '3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() =>
+      expect(api.edit).toHaveBeenCalledWith('o1', [
+        { sellableRef: 'menu:p@~crust=thin', quantity: 1, note: null },
+        { sellableRef: 'menu:p@~crust=thick', quantity: 3, note: null },
+      ]),
     );
   });
 });

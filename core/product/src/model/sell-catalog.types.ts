@@ -2,6 +2,8 @@ import type { ShopMenu } from '@inventory-platform/contracts';
 import type { InventoryItem } from './types.js';
 
 export type {
+  ExtraGroup,
+  ExtraOption,
   MenuItem,
   MenuRate,
   MenuSection,

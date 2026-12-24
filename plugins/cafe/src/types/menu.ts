@@ -2,6 +2,8 @@ import type { InventoryItem } from '@inventory-platform/product/types';
 import type { ShopMenu } from '@inventory-platform/contracts';
 
 export type {
+  ExtraGroup,
+  ExtraOption,
   FoodType,
   MenuItem,
   MenuRate,

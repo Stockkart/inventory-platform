@@ -157,6 +157,11 @@ export function ScanSellMenuCartLine({
               bought last time is noise the cashier reads past — and it pushed the station badge
               and the price down the line. The hint stays on the inventory lines, where a
               returning customer's last purchase genuinely informs the sale. */}
+          {line.extras?.length ? (
+            <Text variant="caption" className={cartLineMetaStyle}>
+              {line.extras.map((extra) => extra.name).join(', ')}
+            </Text>
+          ) : null}
           <Text variant="caption" className={cartLineMetaStyle}>
             {money(line.priceToRetail)} each
           </Text>

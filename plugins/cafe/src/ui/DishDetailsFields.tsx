@@ -13,17 +13,11 @@ import {
   fileDropzone,
   productChrome,
 } from '@inventory-platform/ui-kit';
+import { FOOD_TYPES } from '../lib/foodTypes';
 import type { FoodType, MenuItem } from '../types/menu';
 import { useMenuPhotoThumbnail } from './useMenuPhotoThumbnail';
 
 export const MAX_DESCRIPTION = 300;
-
-const FOOD_TYPES = [
-  { value: 'VEG', label: 'Veg' },
-  { value: 'EGG', label: 'Egg' },
-  { value: 'NON_VEG', label: 'Non-veg' },
-  { value: 'NONE', label: 'Not set' },
-] as const satisfies readonly { value: FoodType; label: string }[];
 
 export interface DishDetailsFieldsProps {
   item: Pick<MenuItem, 'id' | 'name' | 'foodType' | 'spicy' | 'description' | 'photoKey'>;
