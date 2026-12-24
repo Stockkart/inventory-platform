@@ -18,6 +18,10 @@ export const cafeNav: NavContribution = {
     { path: '/dashboard/menu', label: 'Menu', icon: 'clipboard-list' },
     // Owner / manager only: the shell's access filter hides it from everyone else.
     { path: '/dashboard/cafe-recipes', label: 'Recipes', icon: 'book-open' },
+    // Any staff member.
+    { path: '/dashboard/cafe-throw-away', label: 'Throw away', icon: 'triangle-alert' },
+    // Owner / manager only, like Recipes.
+    { path: '/dashboard/cafe-count', label: 'Count', icon: 'scale' },
     {
       path: '/dashboard/cafe-tables',
       label: 'Tables & QR',

@@ -11,10 +11,13 @@ import {
   PageHeader,
   Stack,
   Switch,
+  Tabs,
   Text,
 } from '@inventory-platform/ui-kit';
+import { useAuthStore, useShopAccessStore } from '@inventory-platform/session';
 import { useCafeRecipesQuery } from '../queries/recipes';
 import { RecipeEditor } from '../ui/RecipeEditor';
+import { RecipeSuggestionsPanel } from '../ui/RecipeSuggestionsPanel';
 import { recipeSlotLabel, unitLabel } from '../lib/recipeLabels';
 import type { CafeRecipe } from '../types/recipes';
 
@@ -39,11 +42,8 @@ function StatusBadge({ recipe }: StatusBadgeProps) {
   return <Badge variant="success">Recipe set</Badge>;
 }
 
-/**
- * Owner / manager only (the shell hides the page from anyone else and the API refuses them).
- * Each dish portion and extra option says which ingredients one plate takes off stock.
- */
-export function CafeRecipesPage() {
+/** Each dish portion and extra option says which ingredients one plate takes off stock. */
+function RecipeList() {
   const [missingOnly, setMissingOnly] = useState(false);
   const [editing, setEditing] = useState<CafeRecipe | null>(null);
   const list = useCafeRecipesQuery(missingOnly);
@@ -51,10 +51,6 @@ export function CafeRecipesPage() {
 
   return (
     <Stack gap="md">
-      <PageHeader
-        title="Recipes"
-        description="What one plate of each dish and extra uses. Selling it takes that off ingredient stock."
-      />
       <Inline gap="sm" flexWrap>
         <Switch
           id="recipes-missing-only"
@@ -120,6 +116,40 @@ export function CafeRecipesPage() {
       )}
 
       {editing ? <RecipeEditor recipe={editing} onClose={() => setEditing(null)} /> : null}
+    </Stack>
+  );
+}
+
+/**
+ * Owner / manager only (the shell hides the page from anyone else and the API refuses them).
+ * Suggestions read 90 days of counts and sales, so they load only when their tab is opened.
+ */
+export function CafeRecipesPage() {
+  const [tab, setTab] = useState('recipes');
+  const { user } = useAuthStore();
+  const canApprove = useShopAccessStore((s) => {
+    const access = user?.shopId ? s.byShopId[user.shopId] : undefined;
+    return access?.stockCorrection?.canApprove ?? false;
+  });
+
+  return (
+    <Stack gap="md">
+      <PageHeader
+        title="Recipes"
+        description="What one plate of each dish and extra uses. Selling it takes that off ingredient stock."
+      />
+      {canApprove ? (
+        <Tabs
+          value={tab}
+          onChange={setTab}
+          items={[
+            { value: 'recipes', label: 'Recipes', panel: <RecipeList /> },
+            { value: 'suggestions', label: 'Suggestions', panel: <RecipeSuggestionsPanel /> },
+          ]}
+        />
+      ) : (
+        <RecipeList />
+      )}
     </Stack>
   );
 }

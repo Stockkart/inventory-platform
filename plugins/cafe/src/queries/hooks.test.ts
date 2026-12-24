@@ -19,4 +19,10 @@ describe('outcomeOf', () => {
   it('classifies a 4xx status as REJECTED', () => {
     expect(outcomeOf({ response: { status: 400 } })).toBe('REJECTED');
   });
+
+  it('reads the status the api client puts on its ApiError', () => {
+    expect(outcomeOf({ status: 409 })).toBe('REJECTED');
+    expect(outcomeOf({ status: 503 })).toBe('SERVER_ERROR');
+    expect(outcomeOf({ status: 0 })).toBe('NETWORK_ERROR');
+  });
 });

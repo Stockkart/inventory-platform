@@ -325,3 +325,33 @@ describe('accessNav cafe recipes', () => {
     expect(canAccessDashboardPath('/dashboard/cafe-recipes', null)).toBe(false);
   });
 });
+
+describe('accessNav cafe throw away and count', () => {
+  const CAFE_GROUP = {
+    id: 'cafe',
+    label: 'Cafe',
+    icon: 'coffee',
+    items: [
+      { path: '/dashboard/cafe-throw-away', label: 'Throw away', icon: 'triangle-alert' },
+      { path: '/dashboard/cafe-count', label: 'Count', icon: 'scale' },
+    ],
+  } as DashboardMenuGroup;
+  const cashier = access(null, { role: 'CASHIER' });
+  const manager = access(null, { stockCorrection: { canCreate: true, canApprove: true } });
+
+  it('throwAwayIsOpenToCashiers', () => {
+    expect(paths(filterDashboardMenuGroupsByAccess([CAFE_GROUP], cashier))).toContain(
+      '/dashboard/cafe-throw-away',
+    );
+    expect(canAccessDashboardPath('/dashboard/cafe-throw-away', cashier)).toBe(true);
+  });
+
+  it('countPageHiddenFromCashiers', () => {
+    expect(paths(filterDashboardMenuGroupsByAccess([CAFE_GROUP], cashier))).toEqual([
+      '/dashboard/cafe-throw-away',
+    ]);
+    expect(canAccessDashboardPath('/dashboard/cafe-count', cashier)).toBe(false);
+    expect(canAccessDashboardPath('/dashboard/cafe-count', null)).toBe(false);
+    expect(canAccessDashboardPath('/dashboard/cafe-count', manager)).toBe(true);
+  });
+});

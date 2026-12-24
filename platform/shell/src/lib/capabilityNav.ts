@@ -34,6 +34,8 @@ const CAPABILITY_PATH_ICONS: Partial<Record<string, NavIconName>> = {
   '/dashboard/cafe-tables': 'barcode',
   '/dashboard/cafe-orders': 'receipt',
   '/dashboard/cafe-recipes': 'book-open',
+  '/dashboard/cafe-throw-away': 'triangle-alert',
+  '/dashboard/cafe-count': 'scale',
   '/dashboard/product-search': 'search',
   '/dashboard/scan-sell': 'smartphone',
   '/dashboard/estimates': 'receipt',
