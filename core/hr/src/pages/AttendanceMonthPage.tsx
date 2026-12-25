@@ -104,12 +104,13 @@ function spoken(name: string, date: string, cell: MonthRegisterCell): string {
 /** Result toast of "Recalculate days": what changed and that hand marks were kept. */
 export function rederiveMessage(r: RederiveAttendanceResponse): string {
   const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
+  const leftAsIs = (n: number) => (n === 1 ? 'was left as it is' : 'were left as they are');
   return [
     r.updated === 0
       ? 'Every day from app punches was already up to date.'
       : `Recalculated ${days(r.updated)} from app punches.`,
-    r.handMarked > 0 ? `${days(r.handMarked)} marked by hand left as they are.` : null,
-    r.skipped > 0 ? `${days(r.skipped)} changed meanwhile and were left as they are.` : null,
+    r.handMarked > 0 ? `${days(r.handMarked)} marked by hand ${leftAsIs(r.handMarked)}.` : null,
+    r.skipped > 0 ? `${days(r.skipped)} changed meanwhile and ${leftAsIs(r.skipped)}.` : null,
   ]
     .filter(Boolean)
     .join(' ');
@@ -343,7 +344,7 @@ export function AttendanceMonthPage() {
                             >
                               <AttendanceMark
                                 status={cell.status}
-                                late={cell.late ?? false}
+                                late={Boolean(cell.late || cell.lateFromBreak)}
                                 source={daySourceIcon(cell)}
                               />
                             </Button>

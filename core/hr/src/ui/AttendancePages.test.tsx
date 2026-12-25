@@ -15,7 +15,7 @@ import {
   type MonthRegisterResponse,
 } from '@inventory-platform/hr/types';
 import { AttendanceDailyPage } from '../pages/AttendanceDailyPage';
-import { AttendanceMonthPage } from '../pages/AttendanceMonthPage';
+import { AttendanceMonthPage, rederiveMessage } from '../pages/AttendanceMonthPage';
 import { AttendanceCalendar } from './AttendanceCalendar';
 import { AttendanceDayDrawer } from './AttendanceDayDrawer';
 
@@ -1550,6 +1550,34 @@ describe('several check-ins a day on the registers (R13, R15)', () => {
     expect(within(drawer).getByText(/late from break/)).toBeInTheDocument();
   });
 
+  it('month register: a day late from break only gets the late dot', async () => {
+    signIn(['VIEW_ATTENDANCE']);
+    attendanceApi.month.mockResolvedValue({
+      ...HOURS_MONTH,
+      rows: [
+        {
+          ...HOURS_MONTH.rows[0],
+          cells: [
+            { status: 'PRESENT', lateFromBreak: true },
+            { status: 'PRESENT' },
+            { status: 'UNMARKED' },
+          ],
+        },
+      ],
+    });
+    renderAt('/dashboard/hr/attendance/month');
+
+    const table = await screen.findByRole('table', { name: /Attendance register/ });
+    const fromBreak = within(table).getByRole('button', {
+      name: /Asha, Thu, 1 Oct: Present, late from break/,
+    });
+    const onTime = within(table).getByRole('button', {
+      name: /Asha, Fri, 2 Oct: Present, by hand\./,
+    });
+    expect(fromBreak.querySelector('[class*="lateDot"]')).not.toBeNull();
+    expect(onTime.querySelector('[class*="lateDot"]')).toBeNull();
+  });
+
   it('employee calendar: hours under each worked day', () => {
     render(
       <AttendanceCalendar
@@ -1597,11 +1625,34 @@ describe('Recalculate days (R16.2)', () => {
     await waitFor(() => expect(attendanceApi.rederive).toHaveBeenCalledWith(currentMonth()));
     await waitFor(() =>
       expect(success).toHaveBeenCalledWith(
-        'Recalculated 14 days from app punches. 2 days marked by hand left as they are.',
+        'Recalculated 14 days from app punches. 2 days marked by hand were left as they are.',
       ),
     );
     // The register is read again with the new hours.
     await waitFor(() => expect(attendanceApi.month.mock.calls.length).toBeGreaterThan(1));
+  });
+
+  it('counts one day in the singular and many in the plural', () => {
+    const result = (updated: number, handMarked: number, skipped: number) => ({
+      period: '2026-10',
+      from: '2026-09-26',
+      to: '2026-10-25',
+      updated,
+      unchanged: 0,
+      handMarked,
+      skipped,
+    });
+    expect(rederiveMessage(result(1, 1, 1))).toBe(
+      'Recalculated 1 day from app punches. 1 day marked by hand was left as it is. ' +
+        '1 day changed meanwhile and was left as it is.',
+    );
+    expect(rederiveMessage(result(3, 2, 4))).toBe(
+      'Recalculated 3 days from app punches. 2 days marked by hand were left as they are. ' +
+        '4 days changed meanwhile and were left as they are.',
+    );
+    expect(rederiveMessage(result(0, 0, 0))).toBe(
+      'Every day from app punches was already up to date.',
+    );
   });
 
   it('shows the server message on 409', async () => {
