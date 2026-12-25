@@ -1221,6 +1221,9 @@ export interface CartResponse extends SaleChargesFields, QrPrepaidFields {
   estimateNo?: string | null;
   convertedToPurchaseId?: string | null;
   sourceEstimateId?: string | null;
+  /** True when the typed email / phone was not saved because the customer already has another. */
+  emailNotSaved?: boolean | null;
+  phoneNotSaved?: boolean | null;
 }
 
 export interface AddToCartDto {
