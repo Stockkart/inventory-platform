@@ -8,6 +8,9 @@ import {
   Text,
 } from '@inventory-platform/ui-kit';
 import {
+  MAX_BREAK_BUFFER_MINUTES,
+  MAX_BREAK_MINUTES,
+  MIN_BREAK_MINUTES,
   PAYMENT_METHOD_LABELS,
   PAY_TYPE_LABELS,
   payAmountLabel,
@@ -157,6 +160,49 @@ export function EmployeeForm({
             type="time"
             value={value.workEnd}
             onChange={(e) => set('workEnd', e.target.value)}
+            disabled={disabled}
+          />
+        </FormField>
+      </FormRow>
+      <FormRow>
+        <FormField
+          label="Own break start"
+          id={id('break-start')}
+          hint="Leave the break fields blank to use the shop's break."
+          error={errors.breakStart}
+        >
+          <Input
+            id={id('break-start')}
+            type="time"
+            value={value.breakStart}
+            hasError={Boolean(errors.breakStart)}
+            onChange={(e) => set('breakStart', e.target.value)}
+            disabled={disabled}
+          />
+        </FormField>
+        <FormField label="Own break length (minutes)" id={id('break-minutes')}>
+          <Input
+            id={id('break-minutes')}
+            type="number"
+            inputMode="numeric"
+            min={MIN_BREAK_MINUTES}
+            max={MAX_BREAK_MINUTES}
+            value={value.breakMinutes}
+            onChange={(e) => set('breakMinutes', e.target.value)}
+            disabled={disabled}
+          />
+        </FormField>
+      </FormRow>
+      <FormRow>
+        <FormField label="Own break buffer (minutes)" id={id('break-buffer')}>
+          <Input
+            id={id('break-buffer')}
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={MAX_BREAK_BUFFER_MINUTES}
+            value={value.breakBufferMinutes}
+            onChange={(e) => set('breakBufferMinutes', e.target.value)}
             disabled={disabled}
           />
         </FormField>

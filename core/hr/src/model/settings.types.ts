@@ -99,6 +99,12 @@ export interface HrSettingsResponse {
   workStart?: string | null;
   workEnd?: string | null;
   graceMinutes?: number | null;
+  /** HH:mm the daily break starts; null = no break (team-app-fixes R14.1). */
+  breakStart?: string | null;
+  /** Break length, 5–180; null = no break. */
+  breakMinutes?: number | null;
+  /** Extra minutes before "Late from break", 0–60; 0 when a break is set without one. */
+  breakBufferMinutes?: number | null;
   halfDayBelowHours?: number | null;
   overtimeEnabled?: boolean | null;
   overtimeMultiplier?: number | null;
@@ -136,6 +142,21 @@ export interface WeeklyOffChange {
 }
 
 /**
+ * `UpdateHrSettingsRequest.BreakTime`: the shop's break, replaced as a whole. `{}` (or all null)
+ * turns the break off.
+ */
+export interface BreakTimeChange {
+  breakStart?: string | null;
+  breakMinutes?: number | null;
+  breakBufferMinutes?: number | null;
+}
+
+/** Server limits (`HrSettingsValidator`). */
+export const MIN_BREAK_MINUTES = 5;
+export const MAX_BREAK_MINUTES = 180;
+export const MAX_BREAK_BUFFER_MINUTES = 60;
+
+/**
  * `UpdateHrSettingsRequest`. Partial: a null/omitted field keeps its current value.
  * `revision` is required once settings have been saved (stale = 409 `HR_CONCURRENT_UPDATE`).
  */
@@ -145,6 +166,8 @@ export interface UpdateHrSettingsRequest {
   workStart?: string | null;
   workEnd?: string | null;
   graceMinutes?: number | null;
+  /** Replaced as a whole; null / left out = break unchanged, `{}` = no break. */
+  breakTime?: BreakTimeChange | null;
   halfDayBelowHours?: number | null;
   overtimeEnabled?: boolean | null;
   overtimeMultiplier?: number | null;

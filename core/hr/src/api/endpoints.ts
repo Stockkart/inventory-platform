@@ -61,6 +61,7 @@ export const HR_ENDPOINTS = {
   ATTENDANCE_DAYS: '/hr/attendance/days',
   ATTENDANCE_MARK_UNMARKED_PRESENT: '/hr/attendance/mark-unmarked-present',
   ATTENDANCE_MONTH: '/hr/attendance/month',
+  ATTENDANCE_REDERIVE: '/hr/attendance/rederive',
   ATTENDANCE_HISTORY: '/hr/attendance/history',
   // Attendance capture: punches.
   ATTENDANCE_PUNCHES: '/hr/attendance/punches',

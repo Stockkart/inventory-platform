@@ -27,7 +27,7 @@ const payrollApi = vi.hoisted(() => ({
   finalise: vi.fn(),
   reopen: vi.fn(),
 }));
-const attendanceApi = vi.hoisted(() => ({ markUnmarkedPresent: vi.fn() }));
+const attendanceApi = vi.hoisted(() => ({ markUnmarkedPresent: vi.fn(), month: vi.fn() }));
 const settingsApi = vi.hoisted(() => ({ getSettings: vi.fn() }));
 vi.mock('../api/payroll.api', () => ({ payrollApi }));
 vi.mock('../api/attendance.api', () => ({ attendanceApi }));
@@ -651,5 +651,66 @@ describe('links and back link (run F9)', () => {
     expect(screen.getAllByRole('button')[0]).toBe(back);
     await user.click(back);
     await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard/hr/payroll'));
+  });
+});
+
+describe('hours per day in the pay details (R15.3)', () => {
+  const salaryLine: PayrollLineResponse = {
+    ...LINE,
+    fromDate: '2026-08-26',
+    toDate: '2026-09-25',
+  };
+  const month = (period: string, dates: string[], minutes: Array<number | undefined>) => ({
+    period,
+    locked: false,
+    dates,
+    rows: [
+      {
+        employeeId: 'e1',
+        code: 'EMP-001',
+        name: 'Asha',
+        cells: dates.map((_, i) =>
+          minutes[i] != null
+            ? { status: 'PRESENT', workedMinutes: minutes[i] }
+            : { status: 'ABSENT' },
+        ),
+        totals: {},
+      },
+    ],
+  });
+
+  it('reads the months the salary period touches only when asked and lists the worked days', async () => {
+    const user = userEvent.setup();
+    signIn(RUNNER);
+    payrollApi.get.mockResolvedValue({ ...DRAFT, lines: [salaryLine] });
+    attendanceApi.month.mockImplementation(async (period: string) =>
+      period === '2026-08'
+        ? month('2026-08', ['2026-08-25', '2026-08-26', '2026-08-27'], [600, 495, undefined])
+        : month('2026-09', ['2026-09-25', '2026-09-26'], [480, 300]),
+    );
+    renderAt('/dashboard/hr/payroll/run-sep');
+    await user.click(await screen.findByRole('button', { name: 'Show pay details for Asha' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Asha' });
+    expect(attendanceApi.month).not.toHaveBeenCalled();
+
+    await user.click(within(drawer).getByRole('button', { name: 'Show hours per day' }));
+    const list = await within(drawer).findByRole('list', { name: 'Hours worked per day' });
+    expect(attendanceApi.month).toHaveBeenCalledWith('2026-08', 'e1');
+    expect(attendanceApi.month).toHaveBeenCalledWith('2026-09', 'e1');
+    // Only days inside 26 Aug – 25 Sep with hours.
+    const rows = within(list)
+      .getAllByRole('listitem')
+      .map((r) => r.textContent);
+    expect(rows).toEqual(['Wed, 26 Aug8 h 15 min', 'Fri, 25 Sep8 h']);
+    expect(within(list).getByText('16 h 15 min')).toBeInTheDocument();
+  });
+
+  it('is not offered without VIEW_ATTENDANCE', async () => {
+    const user = userEvent.setup();
+    signIn(['VIEW_EMPLOYEES', 'VIEW_SALARIES', 'RUN_PAYROLL']);
+    renderAt('/dashboard/hr/payroll/run-sep');
+    await user.click(await screen.findByRole('button', { name: 'Show pay details for Asha' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Asha' });
+    expect(within(drawer).queryByRole('button', { name: 'Show hours per day' })).toBeNull();
   });
 });

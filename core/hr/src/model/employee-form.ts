@@ -4,6 +4,7 @@ import type {
   SaveEmployeeRequest,
 } from './employee.types';
 import { EMPTY_EMPLOYEE_FORM, type EmployeeFormValue } from './employee-validation';
+import { breakDraftFrom, breakValues } from './break-time';
 
 const orNull = (s: string) => (s.trim() ? s.trim() : null);
 
@@ -20,6 +21,7 @@ export function employeeToForm(e: EmployeeResponse): EmployeeFormValue {
     joinDate: e.joinDate ?? '',
     workStart: e.workStart ?? '',
     workEnd: e.workEnd ?? '',
+    ...breakDraftFrom(e),
     payType: e.payType ?? '',
     salaryAmount: e.salaryAmount != null ? String(e.salaryAmount) : '',
     paymentMethod: e.paymentMethod ?? 'CASH',
@@ -76,6 +78,8 @@ export function formToRequest(
     joinDate: v.joinDate || null,
     workStart: v.workStart || null,
     workEnd: v.workEnd || null,
+    // Full replace: always sent, or a save would clear the employee's own break.
+    ...breakValues(v),
     payType: null,
     salaryAmount: null,
     salaryEffectiveFrom: null,

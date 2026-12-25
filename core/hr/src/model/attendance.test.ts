@@ -3,8 +3,12 @@ import type { AttendanceRowResponse } from './attendance.types';
 import {
   buildSaveRows,
   chunkRows,
+  draftChanged,
   draftFromRow,
+  formatSessions,
   markReasonFields,
+  noSessions,
+  rowSessions,
   validateDraft,
   validateMarkReason,
 } from './attendance-draft';
@@ -42,7 +46,7 @@ describe('buildSaveRows', () => {
     const b = row({ employeeId: 'b', status: 'PRESENT', source: 'MARK', inTime: '09:00' });
     const c = row({ employeeId: 'c' });
     const drafts = {
-      a: { ...draftFromRow(a), status: 'PRESENT' as const, inTime: '09:15' },
+      a: { ...draftFromRow(a), status: 'PRESENT' as const, sessions: [{ in: '09:15', out: '' }] },
       b: draftFromRow(b), // untouched copy
     };
     expect(buildSaveRows(D, [a, b, c], drafts)).toEqual([
@@ -54,8 +58,8 @@ describe('buildSaveRows', () => {
     const a = row({ employeeId: 'a', status: 'PRESENT', source: 'MARK', inTime: '09:00' });
     const b = row({ employeeId: 'b', status: 'PRESENT', source: 'MARK', inTime: '09:00' });
     const out = buildSaveRows(D, [a, b], {
-      a: { status: 'UNMARKED', inTime: '', outTime: '', note: '' },
-      b: { status: 'ABSENT', inTime: '09:00', outTime: '', note: ' sick ' },
+      a: { status: 'UNMARKED', sessions: [{ in: '', out: '' }], note: '' },
+      b: { status: 'ABSENT', sessions: [{ in: '09:00', out: '' }], note: ' sick ' },
     });
     expect(out).toEqual([
       { employeeId: 'a', date: D, status: 'UNMARKED', inTime: null, outTime: null, note: null },
@@ -68,8 +72,8 @@ describe('buildSaveRows', () => {
     const other = row({ employeeId: 'b' });
     expect(
       buildSaveRows(D, [onLeave, other], {
-        a: { status: 'PRESENT', inTime: '', outTime: '', note: '' },
-        b: { status: 'LEAVE', inTime: '', outTime: '', note: '' },
+        a: { status: 'PRESENT', sessions: [{ in: '', out: '' }], note: '' },
+        b: { status: 'LEAVE', sessions: [{ in: '', out: '' }], note: '' },
       }),
     ).toEqual([]);
   });
@@ -83,7 +87,7 @@ describe('buildSaveRows', () => {
     });
     expect(draftFromRow(half).status).toBe('UNMARKED');
     expect(
-      buildSaveRows(D, [half], { e1: { status: 'PRESENT', inTime: '', outTime: '', note: '' } }),
+      buildSaveRows(D, [half], { e1: { status: 'PRESENT', sessions: noSessions(), note: '' } }),
     ).toHaveLength(1);
   });
 
@@ -91,15 +95,130 @@ describe('buildSaveRows', () => {
     expect(chunkRows(Array.from({ length: 1001 }, (_, i) => i)).map((c) => c.length)).toEqual([
       500, 500, 1,
     ]);
-    expect(validateDraft({ status: 'PRESENT', inTime: '10:00', outTime: '09:00', note: '' })).toBe(
-      'Out-time must be after in-time on the same day',
-    );
-    expect(validateDraft({ status: 'ABSENT', inTime: '10:00', outTime: '09:00', note: '' })).toBe(
-      null,
-    );
     expect(
-      validateDraft({ status: 'ABSENT', inTime: '', outTime: '', note: 'x'.repeat(201) }),
+      validateDraft({ status: 'PRESENT', sessions: [{ in: '10:00', out: '09:00' }], note: '' }),
+    ).toBe('Out-time must be after in-time on the same day');
+    expect(
+      validateDraft({ status: 'ABSENT', sessions: [{ in: '10:00', out: '09:00' }], note: '' }),
+    ).toBe(null);
+    expect(
+      validateDraft({ status: 'ABSENT', sessions: noSessions(), note: 'x'.repeat(201) }),
     ).toMatch(/200/);
+  });
+});
+
+describe('several check-ins a day (R13.6)', () => {
+  const D = '2026-12-26';
+  const TWO = [
+    { in: '09:02', out: '13:01' },
+    { in: '13:48', out: '18:10' },
+  ];
+
+  it('reads stored sessions, else the one in/out of an older day, else one blank pair', () => {
+    expect(draftFromRow(row({ status: 'PRESENT', sessions: TWO })).sessions).toEqual(TWO);
+    expect(
+      draftFromRow(row({ status: 'PRESENT', sessions: [], inTime: '09:00', outTime: null }))
+        .sessions,
+    ).toEqual([{ in: '09:00', out: '' }]);
+    expect(draftFromRow(row()).sessions).toEqual([{ in: '', out: '' }]);
+    expect(rowSessions(row({ inTime: '09:00', outTime: '18:00' }))).toEqual([
+      { in: '09:00', out: '18:00' },
+    ]);
+  });
+
+  it('formats sessions, an open last one as "from"', () => {
+    expect(formatSessions([...TWO, { in: '19:00', out: null }])).toBe(
+      '09:02–13:01, 13:48–18:10, from 19:00',
+    );
+    expect(formatSessions(null)).toBe('');
+  });
+
+  it('sends several pairs as sessions and one pair as in/out', () => {
+    const a = row({ employeeId: 'a' });
+    const b = row({ employeeId: 'b', status: 'PRESENT', source: 'MARK', sessions: TWO });
+    const out = buildSaveRows(D, [a, b], {
+      a: {
+        status: 'PRESENT',
+        sessions: [
+          { in: '09:00', out: '13:00' },
+          { in: '', out: '' },
+          { in: '13:45', out: '' },
+        ],
+        note: '',
+      },
+      b: { status: 'PRESENT', sessions: [TWO[0]], note: '' },
+    });
+    expect(out).toEqual([
+      {
+        employeeId: 'a',
+        date: D,
+        status: 'PRESENT',
+        inTime: null,
+        outTime: null,
+        note: null,
+        sessions: [
+          { in: '09:00', out: '13:00' },
+          { in: '13:45', out: null },
+        ],
+      },
+      {
+        employeeId: 'b',
+        date: D,
+        status: 'PRESENT',
+        inTime: '09:02',
+        outTime: '13:01',
+        note: null,
+      },
+    ]);
+  });
+
+  it('an added blank pair is not a change', () => {
+    const b = row({ status: 'PRESENT', source: 'MARK', sessions: TWO });
+    expect(draftChanged(b, { ...draftFromRow(b), sessions: [...TWO, { in: '', out: '' }] })).toBe(
+      false,
+    );
+  });
+
+  it('checks the server rules for several sessions', () => {
+    const check = (sessions: { in: string; out: string }[]) =>
+      validateDraft({ status: 'PRESENT', sessions, note: '' });
+    expect(check(TWO)).toBeNull();
+    expect(
+      check([
+        { in: '09:00', out: '13:00' },
+        { in: '13:45', out: '' },
+      ]),
+    ).toBeNull();
+    expect(
+      check([
+        { in: '', out: '13:00' },
+        { in: '13:45', out: '18:00' },
+      ]),
+    ).toBe('Every session needs a check-in time');
+    expect(
+      check([
+        { in: '09:00', out: '' },
+        { in: '13:45', out: '18:00' },
+      ]),
+    ).toBe('Only the last session may be without a check-out time');
+    expect(
+      check([
+        { in: '09:00', out: '13:00' },
+        { in: '12:00', out: '18:00' },
+      ]),
+    ).toBe('Each time must be after the one before (no overnight sessions)');
+    expect(
+      check(
+        Array.from({ length: 11 }, (_, i) => ({
+          in: `${String(i + 8).padStart(2, '0')}:00`,
+          out: `${String(i + 8).padStart(2, '0')}:30`,
+        })),
+      ),
+    ).toBe('A day may have at most 10 sessions');
+    // Sessions only count for Present and Half-day.
+    expect(
+      validateDraft({ status: 'ABSENT', sessions: [{ in: '', out: '13:00' }, TWO[1]], note: '' }),
+    ).toBeNull();
   });
 });
 

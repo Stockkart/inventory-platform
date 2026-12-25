@@ -256,3 +256,56 @@ describe('HrSettingsSection', () => {
     expect(await screen.findByRole('checkbox', { name: 'Run payroll, Admin' })).toBeInTheDocument();
   });
 });
+
+describe('Break card (R14.1)', () => {
+  it('sets a break and sends it as one breakTime object', async () => {
+    const user = userEvent.setup();
+    signIn(['MANAGE_SETTINGS']);
+    api.updateSettings.mockResolvedValue({ ...SETTINGS, revision: 3 });
+    renderSection();
+
+    const start = await screen.findByLabelText('Break starts at');
+    await user.type(start, '13:00');
+    await user.type(screen.getByLabelText('Break length (minutes)'), '45');
+    await user.type(screen.getByLabelText('Buffer (minutes)'), '10');
+    await user.click(screen.getByRole('button', { name: 'Save days and hours' }));
+
+    await waitFor(() => expect(api.updateSettings).toHaveBeenCalledTimes(1));
+    expect(api.updateSettings.mock.calls[0][0]).toMatchObject({
+      breakTime: { breakStart: '13:00', breakMinutes: 45, breakBufferMinutes: 10 },
+    });
+  });
+
+  it('"No break" clears it and sends {}; an unchanged break is not sent', async () => {
+    const user = userEvent.setup();
+    signIn(['MANAGE_SETTINGS']);
+    const withBreak = { ...SETTINGS, breakStart: '13:00', breakMinutes: 45, breakBufferMinutes: 0 };
+    api.getSettings.mockResolvedValue(withBreak);
+    api.updateSettings.mockResolvedValue({ ...withBreak, revision: 3 });
+    renderSection();
+
+    expect(await screen.findByLabelText('Break starts at')).toHaveValue('13:00');
+    await user.click(screen.getByRole('button', { name: 'Save days and hours' }));
+    await waitFor(() => expect(api.updateSettings).toHaveBeenCalledTimes(1));
+    expect(api.updateSettings.mock.calls[0][0].breakTime).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'No break' }));
+    expect(screen.getByLabelText('Break starts at')).toHaveValue('');
+    await user.click(screen.getByRole('button', { name: 'Save days and hours' }));
+    await waitFor(() => expect(api.updateSettings).toHaveBeenCalledTimes(2));
+    expect(api.updateSettings.mock.calls[1][0].breakTime).toEqual({});
+  });
+
+  it('refuses a break without a length, with the server message', async () => {
+    const user = userEvent.setup();
+    signIn(['MANAGE_SETTINGS']);
+    renderSection();
+
+    await user.type(await screen.findByLabelText('Break starts at'), '13:00');
+    await user.click(screen.getByRole('button', { name: 'Save days and hours' }));
+    expect(
+      await screen.findByText('Break length must be between 5 and 180 minutes'),
+    ).toBeInTheDocument();
+    expect(api.updateSettings).not.toHaveBeenCalled();
+  });
+});

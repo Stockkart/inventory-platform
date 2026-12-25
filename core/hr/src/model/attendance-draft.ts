@@ -1,5 +1,6 @@
 import type {
   AttendanceRowResponse,
+  AttendanceSession,
   DayStatus,
   ManualMarkReason,
   SaveAttendanceDayRow,
@@ -8,18 +9,56 @@ import type {
 import {
   MAX_ATTENDANCE_NOTE_LENGTH,
   MAX_ATTENDANCE_ROWS,
+  MAX_DAY_SESSIONS,
   MAX_MARK_REASON_TEXT_LENGTH,
 } from './attendance.types';
 
+/** One check-in / check-out pair as typed; '' = not given. */
+export interface DraftSession {
+  in: string;
+  out: string;
+}
+
 /**
  * Editable copy of one daily-register row. `status` is what the screen shows; it starts as the
- * resolved status and becomes a save status once the user picks one.
+ * resolved status and becomes a save status once the user picks one. `sessions` always has at
+ * least one (possibly blank) pair; a single pair is the old in / out.
  */
 export interface AttendanceDraft {
   status: DayStatus;
-  inTime: string;
-  outTime: string;
+  sessions: DraftSession[];
   note: string;
+}
+
+export const BLANK_SESSION: DraftSession = { in: '', out: '' };
+
+/** A draft with no times: one blank pair. */
+export function noSessions(): DraftSession[] {
+  return [{ ...BLANK_SESSION }];
+}
+
+/**
+ * The day's sessions as stored: `sessions` when the server sends them, else the one
+ * `[inTime, outTime]` (older backends, or a mark with only an in-time). Empty = no times.
+ */
+export function rowSessions(row: {
+  sessions?: AttendanceSession[] | null;
+  inTime?: string | null;
+  outTime?: string | null;
+}): AttendanceSession[] {
+  if (row.sessions && row.sessions.length > 0) return row.sessions;
+  if (row.inTime) return [{ in: row.inTime, out: row.outTime ?? null }];
+  return [];
+}
+
+/** "09:02–13:01, from 13:48"; an open last session reads "from 13:48". '' = no session. */
+export function formatSessions(sessions: readonly AttendanceSession[] | null | undefined): string {
+  return (sessions ?? []).map((s) => (s.out ? `${s.in}–${s.out}` : `from ${s.in}`)).join(', ');
+}
+
+/** Pairs the user actually filled in: blank pairs (an unused "add") are dropped. */
+function filledSessions(sessions: readonly DraftSession[]): DraftSession[] {
+  return sessions.filter((s) => s.in !== '' || s.out !== '');
 }
 
 /** Statuses the daily screen's segmented control can set directly (Leave goes through leave). */
@@ -40,10 +79,10 @@ export function isFullDayLeave(row: AttendanceRowResponse): boolean {
 }
 
 export function draftFromRow(row: AttendanceRowResponse): AttendanceDraft {
+  const stored = rowSessions(row).map((s) => ({ in: s.in, out: s.out ?? '' }));
   return {
     status: markedStatus(row),
-    inTime: row.inTime ?? '',
-    outTime: row.outTime ?? '',
+    sessions: stored.length > 0 ? stored : noSessions(),
     note: row.note ?? '',
   };
 }
@@ -77,16 +116,22 @@ export function draftChanged(row: AttendanceRowResponse, draft: AttendanceDraft)
   const original = draftFromRow(row);
   return (
     original.status !== draft.status ||
-    original.inTime !== draft.inTime ||
-    original.outTime !== draft.outTime ||
+    sessionsKey(original.sessions) !== sessionsKey(draft.sessions) ||
     original.note.trim() !== draft.note.trim()
   );
+}
+
+function sessionsKey(sessions: readonly DraftSession[]): string {
+  return filledSessions(sessions)
+    .map((s) => `${s.in}-${s.out}`)
+    .join(',');
 }
 
 /**
  * Rows to send for a save: only changed, editable rows (full-day leave and Leave/Not-employed
  * drafts are never sent). Times are dropped for statuses that do not take them so a stale
- * in-time from "Present" does not stick to "Absent".
+ * in-time from "Present" does not stick to "Absent". One pair goes as `inTime` / `outTime` as
+ * before; several go as `sessions` (R13.6).
  */
 export function buildSaveRows(
   date: string,
@@ -99,16 +144,21 @@ export function buildSaveRows(
     if (!draft || isFullDayLeave(row) || !draftChanged(row, draft)) continue;
     const status = toSaveStatus(draft.status);
     if (status === null) continue;
-    const times = takesTimes(draft.status);
+    const sessions = takesTimes(draft.status) ? filledSessions(draft.sessions) : [];
     const note = takesNote(draft.status) ? draft.note.trim() : '';
-    out.push({
+    const first = sessions[0];
+    const saved: SaveAttendanceDayRow = {
       employeeId: row.employeeId,
       date,
       status,
-      inTime: times && draft.inTime ? draft.inTime : null,
-      outTime: times && draft.outTime ? draft.outTime : null,
+      inTime: sessions.length === 1 && first.in ? first.in : null,
+      outTime: sessions.length === 1 && first.out ? first.out : null,
       note: note || null,
-    });
+    };
+    if (sessions.length > 1) {
+      saved.sessions = sessions.map((s) => ({ in: s.in, out: s.out || null }));
+    }
+    out.push(saved);
   }
   return out;
 }
@@ -122,11 +172,35 @@ export function chunkRows<T>(rows: readonly T[], size = MAX_ATTENDANCE_ROWS): T[
 
 /** Client copy of `AttendanceDayValidator` checks, so the user sees a reason before saving. */
 export function validateDraft(draft: AttendanceDraft): string | null {
-  if (takesTimes(draft.status) && draft.inTime && draft.outTime && draft.outTime <= draft.inTime) {
-    return 'Out-time must be after in-time on the same day';
+  const sessions = takesTimes(draft.status) ? filledSessions(draft.sessions) : [];
+  if (sessions.length === 1) {
+    const [only] = sessions;
+    if (only.in && only.out && only.out <= only.in) {
+      return 'Out-time must be after in-time on the same day';
+    }
+  } else if (sessions.length > 1) {
+    const problem = validateSessions(sessions);
+    if (problem) return problem;
   }
   if (draft.note.trim().length > MAX_ATTENDANCE_NOTE_LENGTH) {
     return `A note may have at most ${MAX_ATTENDANCE_NOTE_LENGTH} characters`;
+  }
+  return null;
+}
+
+/** Several sessions: the server's `AttendanceDayValidator` rules and messages. */
+function validateSessions(sessions: readonly DraftSession[]): string | null {
+  if (sessions.length > MAX_DAY_SESSIONS) {
+    return `A day may have at most ${MAX_DAY_SESSIONS} sessions`;
+  }
+  if (sessions.some((s) => !s.in)) return 'Every session needs a check-in time';
+  if (sessions.slice(0, -1).some((s) => !s.out)) {
+    return 'Only the last session may be without a check-out time';
+  }
+  const times = sessions.flatMap((s) => (s.out ? [s.in, s.out] : [s.in]));
+  // HH:mm strings compare correctly as text.
+  if (times.some((t, i) => i > 0 && t <= times[i - 1])) {
+    return 'Each time must be after the one before (no overnight sessions)';
   }
   return null;
 }

@@ -72,6 +72,10 @@ export interface EmployeeResponse {
   /** HH:mm own working hours; both or neither. */
   workStart?: string | null;
   workEnd?: string | null;
+  /** Own break (R14.1), each overriding the shop's on its own; null = the shop's value. */
+  breakStart?: string | null;
+  breakMinutes?: number | null;
+  breakBufferMinutes?: number | null;
   /** Pay that applies this month; null when hidden or not set. */
   payType?: PayType | null;
   salaryAmount?: number | null;
@@ -138,6 +142,10 @@ export interface SaveEmployeeRequest {
   joinDate?: string | null;
   workStart?: string | null;
   workEnd?: string | null;
+  /** Full replace like the hours: left out = cleared (the shop's break). */
+  breakStart?: string | null;
+  breakMinutes?: number | null;
+  breakBufferMinutes?: number | null;
   payType?: PayType | null;
   salaryAmount?: number | null;
   /** YYYY-MM; null = the join month. */

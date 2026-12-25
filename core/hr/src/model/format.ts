@@ -204,6 +204,24 @@ export function formatMinutes(minutes: number | null | undefined): string {
   return m === 0 ? `${h} h` : `${h} h ${m} min`;
 }
 
+/** Worked time of a day: 495 → "8 h 15 min", 0 → "0 min" (`formatMinutes` reads 0 as "—"). */
+export function formatWorked(minutes: number): string {
+  return minutes > 0 ? formatMinutes(minutes) : '0 min';
+}
+
+/**
+ * Short hours for tight places (calendar days, register totals): 495 → "8h 15m", 480 → "8h",
+ * 45 → "45m", 0 → "0m"; '' when not known.
+ */
+export function formatHoursShort(minutes: number | null | undefined): string {
+  if (minutes == null || !Number.isFinite(minutes)) return '';
+  const total = Math.max(0, Math.round(minutes));
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (h === 0) return `${m}m`;
+  return m === 0 ? `${h}h` : `${h}h ${m}m`;
+}
+
 const DATE_TIME = new Intl.DateTimeFormat('en-IN', {
   day: 'numeric',
   month: 'short',

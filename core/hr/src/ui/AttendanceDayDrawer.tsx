@@ -17,6 +17,7 @@ import {
   formatClock,
   formatDateTime,
   formatDayShort,
+  formatWorked,
   isBlankFutureCell,
   punchFlagLabel,
   punchSourceLabel,
@@ -122,9 +123,13 @@ export function AttendanceDayDrawer({ day, canSeeHistory, onClose }: AttendanceD
                     ].toLowerCase()})`
                   : ''}
                 {day.cell.late ? ', came in late' : ''}
+                {day.cell.lateFromBreak ? ', late from break' : ''}
               </Text>
             </Inline>
           )}
+          {!blank && day.cell.workedMinutes != null ? (
+            <Text color="secondary">Worked {formatWorked(day.cell.workedMinutes)}</Text>
+          ) : null}
 
           {punches.error ? <Alert variant="danger">{punches.error.message}</Alert> : null}
           {punches.data && punches.data.length > 0 ? (

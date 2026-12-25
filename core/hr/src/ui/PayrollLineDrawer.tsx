@@ -25,6 +25,8 @@ import {
   adjustmentsToRequest,
   formatDate,
   formatDateRange,
+  formatDayShort,
+  formatWorked,
   salaryRange,
   formatDays,
   formatInr,
@@ -41,7 +43,8 @@ import {
   type PayrollDayCounts,
   type PayrollLineResponse,
 } from '@inventory-platform/hr/types';
-import { useSavePayrollAdjustmentsMutation } from '../queries/hooks';
+import { useHrAccess } from '../access/useHrAccess';
+import { useMonthRegisterQuery, useSavePayrollAdjustmentsMutation } from '../queries/hooks';
 import { EmploymentChangeBadges, formatCount } from './PayrollLinesTable';
 
 const KIND_OPTIONS = (['BONUS', 'OTHER_DEDUCTION'] as ManualItemKind[]).map((value) => ({
@@ -64,6 +67,80 @@ const DAY_ROWS: Array<[keyof PayrollDayCounts, string]> = [
   ['paidDays', 'Paid days'],
   ['basisDays', 'Days the monthly pay is divided by'],
 ];
+
+interface LineHoursProps {
+  employeeId: string;
+  from: string;
+  to: string;
+  /** Finalised line: its pay is frozen, the register is worked out with today's settings. */
+  frozen: boolean;
+}
+
+/**
+ * Hours worked on each day of the salary period (R15.3), from the attendance register of the
+ * one or two calendar months the period touches. Behind a button, so the drawer opens without
+ * the extra reads; VIEW_ATTENDANCE only (the register needs it).
+ */
+function LineHours({ employeeId, from, to, frozen }: LineHoursProps) {
+  const [open, setOpen] = useState(false);
+  const firstMonth = from.slice(0, 7);
+  const lastMonth = to.slice(0, 7);
+  const first = useMonthRegisterQuery(firstMonth, employeeId, open);
+  const last = useMonthRegisterQuery(lastMonth, employeeId, open && lastMonth !== firstMonth);
+  const months = lastMonth === firstMonth ? [first] : [first, last];
+  const loading = months.some((m) => m.isLoading);
+  const error = months.find((m) => m.error)?.error;
+  const days = months.flatMap((m) => {
+    const row = m.data?.rows.find((r) => r.employeeId === employeeId);
+    if (!row || !m.data) return [];
+    return m.data.dates
+      .map((date, i) => ({ date, minutes: row.cells[i]?.workedMinutes }))
+      .filter(
+        (d): d is { date: string; minutes: number } =>
+          d.date >= from && d.date <= to && d.minutes != null,
+      );
+  });
+  const total = days.reduce((sum, d) => sum + d.minutes, 0);
+
+  return (
+    <Stack gap="xs">
+      <Inline justify="between" gap="sm" align="center">
+        <Text>Hours worked</Text>
+        <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(!open)}>
+          {open ? 'Hide hours per day' : 'Show hours per day'}
+        </Button>
+      </Inline>
+      {open ? (
+        loading ? (
+          <Text color="muted">Loading hours…</Text>
+        ) : error ? (
+          <Text color="danger">{error.message || 'Could not load the hours'}</Text>
+        ) : days.length === 0 ? (
+          <Text color="muted">No hours worked in this period.</Text>
+        ) : (
+          <Stack gap="xs" role="list" aria-label="Hours worked per day">
+            {days.map((d) => (
+              <Inline key={d.date} justify="between" gap="sm" role="listitem">
+                <Text color="secondary">{formatDayShort(d.date)}</Text>
+                <Text color="secondary">{formatWorked(d.minutes)}</Text>
+              </Inline>
+            ))}
+            <Inline justify="between" gap="sm">
+              <Text weight="semibold">Total</Text>
+              <Text weight="semibold">{formatWorked(total)}</Text>
+            </Inline>
+            {frozen ? (
+              <Text variant="caption" color="muted">
+                From the attendance register as it is today. The pay on this line stays as it was
+                finalised.
+              </Text>
+            ) : null}
+          </Stack>
+        )
+      ) : null}
+    </Stack>
+  );
+}
 
 function AmountRow({ label, amount, strong }: { label: string; amount: number; strong?: boolean }) {
   return (
@@ -269,6 +346,7 @@ export function PayrollLineDrawer({
   payslipPending = false,
 }: PayrollLineDrawerProps) {
   const titleId = useId();
+  const canSeeAttendance = useHrAccess().can('VIEW_ATTENDANCE');
   const snap = line?.employeeSnapshot;
   const counts = line?.dayCounts ?? {};
   const advance = line ? lineAdvanceRecovered(line) : 0;
@@ -344,6 +422,15 @@ export function PayrollLineDrawer({
                 <Text>Overtime</Text>
                 <Text>{formatMinutes(line.overtimeMinutes)}</Text>
               </Inline>
+            ) : null}
+            {canSeeAttendance && range ? (
+              <LineHours
+                key={line.id}
+                employeeId={line.employeeId}
+                from={range.from}
+                to={range.to}
+                frozen={line.frozen === true}
+              />
             ) : null}
           </Stack>
 

@@ -28,6 +28,7 @@ import {
   type LeaveRequestResponse,
   type MarkUnmarkedPresentRequest,
   type MarkUnmarkedPresentResponse,
+  type RederiveAttendanceResponse,
   type RecordLeaveRequest,
   type SaveAttendanceDayRow,
   type EmailPayslipsResponse,
@@ -353,12 +354,18 @@ function invalidateLeave(queryClient: QueryClient, shopId: string) {
   ]);
 }
 
+/** App punches land all day, so the open register reads again every minute and on focus (R15.1). */
+export const DAILY_REGISTER_REFRESH_MS = 60_000;
+
 export function useDailyRegisterQuery(date: string, enabled = true) {
   const shopId = useHrShopId();
   return useQuery({
     queryKey: hrKeys.attendanceDaily(shopId, date),
     queryFn: () => attendanceApi.daily(date),
     enabled: Boolean(shopId) && Boolean(date) && enabled,
+    refetchInterval: DAILY_REGISTER_REFRESH_MS,
+    // Even inside the app-wide 30 s stale time: the owner often checks right after a punch.
+    refetchOnWindowFocus: 'always',
   });
 }
 
@@ -424,6 +431,19 @@ export function useMarkUnmarkedPresentMutation() {
   const queryClient = useQueryClient();
   return useMutation<MarkUnmarkedPresentResponse, Error, MarkUnmarkedPresentRequest>({
     mutationFn: (body) => attendanceApi.markUnmarkedPresent(body),
+    onSuccess: () => void invalidateAttendance(queryClient, shopId),
+  });
+}
+
+/**
+ * MARK_ATTENDANCE: works out a salary month's app-punch days again by today's rules (sessions,
+ * break; R16.2). Hand marks are never changed. 409 for a finalised or closed month.
+ */
+export function useRederiveAttendanceMutation() {
+  const shopId = useHrShopId();
+  const queryClient = useQueryClient();
+  return useMutation<RederiveAttendanceResponse, Error, string>({
+    mutationFn: (period) => attendanceApi.rederive(period),
     onSuccess: () => void invalidateAttendance(queryClient, shopId),
   });
 }

@@ -12,6 +12,7 @@ import type {
   MarkUnmarkedPresentResponse,
   MonthRegisterResponse,
   PunchResponse,
+  RederiveAttendanceResponse,
   SaveAttendanceDaysRequest,
 } from '@inventory-platform/hr/types';
 import { downloadHrBlob, type HrFile } from './download';
@@ -107,6 +108,19 @@ export const attendanceApi = {
       { employeeId, date },
     );
     return response.data ?? [];
+  },
+
+  /**
+   * MARK_ATTENDANCE: work out the punch days of salary month `period` (YYYY-MM) again; hand
+   * marks are left as they are. 409 when the month's payroll is finalised or closed.
+   */
+  rederive: async (period: string): Promise<RederiveAttendanceResponse> => {
+    const response = await apiClient.post<ApiResponse<RederiveAttendanceResponse>>(
+      HR_ENDPOINTS.ATTENDANCE_REDERIVE,
+      undefined,
+      { params: { period } },
+    );
+    return response.data;
   },
 
   /** VIEW_ATTENDANCE: the month register as Excel (may answer 503 "busy" under load). */

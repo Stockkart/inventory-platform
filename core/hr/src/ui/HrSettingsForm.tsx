@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
+  Box,
   Button,
   Card,
   CardBody,
@@ -22,16 +23,26 @@ import {
   DEFAULT_LOCK_REMINDER_DAYS,
   DEFAULT_REVIEW_DAYS,
   LEAVE_YEAR_LABELS,
+  MAX_BREAK_BUFFER_MINUTES,
+  MAX_BREAK_MINUTES,
+  MIN_BREAK_MINUTES,
+  NO_BREAK,
   MAX_LOCK_REMINDER_DAYS,
   MAX_REVIEW_DAYS,
   PER_DAY_BASIS_LABELS,
+  breakDraftFrom,
+  breakTimeChange,
   currentMonth,
   cycleRange,
   cycleTimeline,
   formatDateRange,
   formatDayShort,
   formatMonth,
+  isNoBreak,
   salaryPeriodOf,
+  sameBreak,
+  validateShopBreak,
+  type BreakDraft,
   type CycleTimeline,
   type DayOfWeek,
   type HrSettingsResponse,
@@ -51,6 +62,8 @@ interface SettingsDraft {
   workStart: string;
   workEnd: string;
   graceMinutes: string;
+  /** The daily break (R14.1); all empty = no break. */
+  break: BreakDraft;
   halfDayBelowHours: string;
   overtimeEnabled: boolean;
   overtimeMultiplier: string;
@@ -68,6 +81,7 @@ function draftFrom(s: HrSettingsResponse): SettingsDraft {
     workStart: s.workStart ?? '09:00',
     workEnd: s.workEnd ?? '21:00',
     graceMinutes: String(s.graceMinutes ?? 15),
+    break: breakDraftFrom(s),
     halfDayBelowHours: String(s.halfDayBelowHours ?? 4),
     overtimeEnabled: s.overtimeEnabled ?? false,
     overtimeMultiplier: String(s.overtimeMultiplier ?? 1.5),
@@ -94,6 +108,8 @@ function validate(d: SettingsDraft): string | null {
   if (!Number.isInteger(grace) || grace < 0 || grace > 240) {
     return 'Grace minutes must be between 0 and 240';
   }
+  const breakProblem = validateShopBreak(d.break);
+  if (breakProblem) return breakProblem;
   const half = Number(d.halfDayBelowHours);
   if (!d.halfDayBelowHours.trim() || !Number.isFinite(half) || half <= 0 || half >= 24) {
     return 'Half-day hours must be more than 0 and less than 24';
@@ -209,7 +225,7 @@ export type HrSettingsPart = 'attendance' | 'leave' | 'payroll';
 const PART_TEXT: Record<HrSettingsPart, { title: string; lead: string; save: string }> = {
   attendance: {
     title: 'Shop days and hours',
-    lead: 'Weekly off days, opening hours, late marks and half days.',
+    lead: 'Weekly off days, opening hours, late marks, half days and the break.',
     save: 'Save days and hours',
   },
   leave: {
@@ -266,6 +282,8 @@ export function HrSettingsForm({ settings, readOnly, part }: HrSettingsFormProps
 
   const set = <K extends keyof SettingsDraft>(key: K, value: SettingsDraft[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
+  const setBreak = (patch: Partial<BreakDraft>) =>
+    setDraft((d) => ({ ...d, break: { ...d.break, ...patch } }));
 
   const toggleDay = (day: DayOfWeek) =>
     set(
@@ -287,6 +305,8 @@ export function HrSettingsForm({ settings, readOnly, part }: HrSettingsFormProps
       workStart: draft.workStart,
       workEnd: draft.workEnd,
       graceMinutes: Number(draft.graceMinutes),
+      // Replaced as a whole, so only sent when it changed; `{}` turns the break off.
+      breakTime: sameBreak(draft.break, settings) ? null : breakTimeChange(draft.break),
       halfDayBelowHours: Number(draft.halfDayBelowHours),
       overtimeEnabled: draft.overtimeEnabled,
       overtimeMultiplier: Number(draft.overtimeMultiplier),
@@ -414,6 +434,77 @@ export function HrSettingsForm({ settings, readOnly, part }: HrSettingsFormProps
                   />
                 </FormField>
               </FormRow>
+
+              <Box border rounded="md" padding="md">
+                <Stack gap="sm" as="section" aria-labelledby="hr-break-title">
+                  <Inline gap="sm" justify="between" align="center" flexWrap>
+                    <Text variant="label" as="h4" id="hr-break-title">
+                      Break
+                    </Text>
+                    {!isNoBreak(draft.break) && !readOnly ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        disabled={disabled}
+                        onClick={() => set('break', { ...NO_BREAK })}
+                      >
+                        No break
+                      </Button>
+                    ) : null}
+                  </Inline>
+                  <Text variant="caption" color="muted">
+                    Leave empty for no break. When someone does not check out for the break, its
+                    length is taken off their hours. Coming back later than the break end plus the
+                    buffer shows "Late from break" (pay does not change).
+                  </Text>
+                  <FormRow>
+                    <FormField label="Break starts at" id="hr-break-start">
+                      <Input
+                        id="hr-break-start"
+                        type="time"
+                        value={draft.break.breakStart}
+                        onChange={(e) => setBreak({ breakStart: e.target.value })}
+                        disabled={disabled}
+                      />
+                    </FormField>
+                    <FormField
+                      label="Break length (minutes)"
+                      id="hr-break-minutes"
+                      hint={`${MIN_BREAK_MINUTES} to ${MAX_BREAK_MINUTES} minutes.`}
+                    >
+                      <Input
+                        id="hr-break-minutes"
+                        type="number"
+                        inputMode="numeric"
+                        min={MIN_BREAK_MINUTES}
+                        max={MAX_BREAK_MINUTES}
+                        value={draft.break.breakMinutes}
+                        onChange={(e) => setBreak({ breakMinutes: e.target.value })}
+                        disabled={disabled}
+                      />
+                    </FormField>
+                  </FormRow>
+                  <FormRow>
+                    <FormField
+                      label="Buffer (minutes)"
+                      id="hr-break-buffer"
+                      hint="Extra minutes allowed after the break before it counts as late. Empty = 0."
+                    >
+                      <Input
+                        id="hr-break-buffer"
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={MAX_BREAK_BUFFER_MINUTES}
+                        value={draft.break.breakBufferMinutes}
+                        onChange={(e) => setBreak({ breakBufferMinutes: e.target.value })}
+                        disabled={disabled}
+                      />
+                    </FormField>
+                  </FormRow>
+                </Stack>
+              </Box>
             </>
           ) : null}
 
