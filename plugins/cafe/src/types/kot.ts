@@ -19,6 +19,7 @@ export interface CafeKot {
   department: string;
   roundNo: number;
   kind: CafeKotKind;
+  orderType?: CafeOrderType | null;
   lines: CafeKotLine[];
   /** How many times this ticket has been reprinted. Absent on a ticket just punched. */
   reprintCount?: number | null;

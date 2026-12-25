@@ -154,6 +154,17 @@ describe('CafeKotBar', () => {
       expect(tick().disabled).toBe(false);
     });
 
+    it('tells the take-away ticket apart when one press makes two for a station', async () => {
+      punch.mockResolvedValue([
+        kot({ kotId: 'k1', kotNo: 12, orderType: 'DINE_IN' }),
+        kot({ kotId: 'k2', kotNo: 13, orderType: 'TAKE_AWAY' }),
+      ]);
+      await renderBar();
+      press();
+      expect(await screen.findByText(/^KOT 13 · KITCHEN · Take away · /)).toBeTruthy();
+      expect(screen.getByText(/^KOT 12 · KITCHEN · (?!Dine in|Take away)/)).toBeTruthy();
+    });
+
     it('cannot be ticked before there is a cart', async () => {
       await renderBar({ purchaseId: null });
       expect(tick().disabled).toBe(true);
