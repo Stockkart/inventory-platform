@@ -190,6 +190,7 @@ export function CafeKotBar({ purchaseId, disabled = false }: SellActionSlotProps
           <Inline align="center" gap="sm">
             <Checkbox
               label="Take away"
+              className={productChrome.nowrap}
               checked={takeAway}
               onChange={(e) => setTakeAway(e.target.checked)}
               disabled={disabled || punch.isPending || !purchaseId || parked !== null}
