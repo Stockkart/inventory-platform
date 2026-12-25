@@ -253,6 +253,21 @@ describe('LeavePage — requests to cancel (team-app-fixes R8)', () => {
     );
   });
 
+  it('puts the reason, the note and why cancel on separate lines', async () => {
+    leaveApi.list.mockResolvedValue({
+      items: [{ ...ASKED, reason: 'Wedding', decisionNote: 'Enjoy' }],
+      page: { page: 0, size: 20, totalItems: 1, totalPages: 1 },
+    });
+    signIn(['VIEW_ATTENDANCE']);
+    renderPage('/dashboard/hr/leave?status=CANCEL_REQUESTED');
+    const why = await screen.findByText('Why cancel: Trip cancelled');
+    const reason = screen.getByText('Wedding');
+    const note = screen.getByText('Note: Enjoy');
+    expect(reason.parentElement).toBe(why.parentElement);
+    expect(note.parentElement).toBe(why.parentElement);
+    expect(why.parentElement?.tagName).not.toBe('TD');
+  });
+
   it('approves the cancellation with a note', async () => {
     const user = userEvent.setup();
     leaveApi.decide.mockResolvedValue({ ...ASKED, status: 'CANCELLED' });

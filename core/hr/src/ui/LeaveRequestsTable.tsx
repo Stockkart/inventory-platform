@@ -2,6 +2,7 @@ import {
   Badge,
   Button,
   Inline,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -122,22 +123,24 @@ export function LeaveRequestsTable({
                   ) : null}
                 </TableCell>
                 <TableCell>
-                  {r.reason || '—'}
-                  {r.decisionNote ? (
-                    <Text variant="caption" color="muted">
-                      Note: {r.decisionNote}
-                    </Text>
-                  ) : null}
-                  {r.cancelReason ? (
-                    <Text variant="caption" color="muted">
-                      Why cancel: {r.cancelReason}
-                    </Text>
-                  ) : null}
-                  {r.cancelDecisionNote ? (
-                    <Text variant="caption" color="muted">
-                      Cancellation note: {r.cancelDecisionNote}
-                    </Text>
-                  ) : null}
+                  <Stack gap="xs">
+                    <Text as="span">{r.reason || '—'}</Text>
+                    {r.decisionNote ? (
+                      <Text variant="caption" color="muted">
+                        Note: {r.decisionNote}
+                      </Text>
+                    ) : null}
+                    {r.cancelReason ? (
+                      <Text variant="caption" color="muted">
+                        Why cancel: {r.cancelReason}
+                      </Text>
+                    ) : null}
+                    {r.cancelDecisionNote ? (
+                      <Text variant="caption" color="muted">
+                        Cancellation note: {r.cancelDecisionNote}
+                      </Text>
+                    ) : null}
+                  </Stack>
                 </TableCell>
                 {showActions ? (
                   <TableCell>
