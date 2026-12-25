@@ -76,9 +76,11 @@ On an active paid plan (plan status `canBuyAddOnsAlone`, decided by the API) My 
 
 **Download receipt** (shown when the API says `receiptAvailable`, i.e. the payment went through, so also while a paid order is still being applied) asks the API for the PDF (`GET /plans/orders/{orderId}/receipt`, `plansApi.downloadReceipt`) and saves it as `StockKart-receipt-SKR-2026-27-000123.pdf` (`api/download.ts`; the number comes from the order's `receiptNumber`, the file name header is not readable cross-origin). The receipt, its number and its design belong to the API; the frontend builds nothing. A failed download shows "Could not download the receipt. Try again." There is no Share button. A buyer **reward** line is planned but not built: no buyer reward exists in the API yet.
 
-## Coming soon: SMS and WhatsApp
+## Coming soon: SMS, WhatsApp and CRM + loyalty
 
 StockKart does not send SMS or WhatsApp yet. Every SMS / WhatsApp allowance carries the amber "Coming soon" badge (`surfaceChrome.planComingSoon`): plan card lines (`buildPlanFeatures` returns `{ label, comingSoon }`, rendered by `PlanGrid` and the ui-kit `PlanCard`), the "SMS per month" / "WhatsApp per month" rows of the comparison table, the My Plan usage tiles, and `grantType: 'SMS'` add-ons (shown, but Buy and the checkout checkbox are disabled; the API rejects them with "SMS packs are coming soon").
+
+Plan features that are sold but not live (`COMING_SOON_FEATURES` in `ui/planPricing.ts`: `MARKETING`, `CRM_LOYALTY`) carry the same badge on plan cards, in the comparison table and under "What your plan includes" on My Plan. Remove a feature from that list when it ships.
 
 ## Past purchases
 

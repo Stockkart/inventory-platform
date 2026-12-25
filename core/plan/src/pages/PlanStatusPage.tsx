@@ -22,7 +22,7 @@ import { PlanGrid } from '../ui/PlanGrid';
 import { AddOnTopUpSection } from '../ui/AddOnTopUpSection';
 import { addOnOnlyPaymentPath, canBuyAddOnsAlone, type AddOnOnlyIntent } from '../checkout';
 import { formatPlanDate } from '../ui/planDate';
-import { FEATURE_LABELS, formatRupees } from '../ui/planPricing';
+import { COMING_SOON_FEATURES, FEATURE_LABELS, formatRupees } from '../ui/planPricing';
 import { trialLabel } from '../ui/trialLabel';
 import { boughtScansLeftLabel, isPlanFeature, splitFeatures, usageOfLimit } from '../entitlements';
 import { CampaignBanner } from '../campaign';
@@ -245,6 +245,11 @@ export function PlanStatusPage() {
                 </Box>
                 <Text as="span" className={surfaceChrome.planFeatureLabel}>
                   {FEATURE_LABELS[feature]}
+                  {COMING_SOON_FEATURES.includes(feature) ? (
+                    <Badge variant="warning" className={surfaceChrome.planComingSoon}>
+                      Coming soon
+                    </Badge>
+                  ) : null}
                 </Text>
               </Box>
             ))}
@@ -265,6 +270,11 @@ export function PlanStatusPage() {
                 </Box>
                 <Text as="span" className={surfaceChrome.planFeatureLabel}>
                   {FEATURE_LABELS[feature]}
+                  {COMING_SOON_FEATURES.includes(feature) ? (
+                    <Badge variant="warning" className={surfaceChrome.planComingSoon}>
+                      Coming soon
+                    </Badge>
+                  ) : null}
                 </Text>
                 <Badge variant={feature === lockedFeature ? 'warning' : 'neutral'}>Upgrade</Badge>
               </Box>
