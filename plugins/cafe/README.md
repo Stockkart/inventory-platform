@@ -24,8 +24,9 @@ order it punches — below the Current order card, above the totals — and is m
 package. Process Payment stays the final step and is untouched; estimates are not orders and
 get no bar.
 
-Pressing it punches the whole cart: `POST /cafe/purchases/{purchaseId}/kots` with no body and
-a non-blank `Idempotency-Key`. **The server computes the delta** — everything on the order
+Pressing it punches the whole cart: `POST /cafe/purchases/{purchaseId}/kots` with a
+non-blank `Idempotency-Key`, and `{ orderType: 'TAKE_AWAY' }` as the body only when **Take away** is
+ticked (the slip then prints TAKE AWAY; no body means dine in). **The server computes the delta** — everything on the order
 that the kitchen has not already been sent — so a second press after two more items sends only
 those two, and a press with nothing new creates nothing and says so plainly ("Nothing new to
 send"). A no-op dressed as an error makes a cashier press again.
@@ -40,6 +41,9 @@ send"). A no-op dressed as an error makes a cashier press again.
   says so. The slot is keyed by `purchaseId`, so switching carts remounts the bar and that
   cart's stranded round is picked up in turn — no cart is skipped because another was
   stranded first.
+- **The Take away tick belongs to the cart's next rounds.** It starts off for each cart. While a press
+  has no answer yet it is locked on that press's choice, which is parked with the key: the replay
+  returns that round, so a changed tick would be ignored.
 - **A replayed ticket does not print twice.** One set of already-queued kotIds decides both
   the strip and the print queue: only `/reprint` stamps a slip REPRINT, so a second unstamped
   copy of the same KOT number is exactly what a cook reads as a second order.

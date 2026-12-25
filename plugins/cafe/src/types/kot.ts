@@ -1,3 +1,6 @@
+/** Absent means dine in, everywhere it is read. */
+export type CafeOrderType = 'DINE_IN' | 'TAKE_AWAY';
+
 export interface CafeKotLine {
   lineId: string;
   name: string;

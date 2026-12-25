@@ -44,6 +44,23 @@ describe('TableOrderCard', () => {
     expect(onAction).toHaveBeenCalledWith('kot', expect.objectContaining({ id: 'o1' }));
   });
 
+  it('marks a take-away order, even after its KOT went out', () => {
+    render(
+      <TableOrderCard
+        order={order({ orderType: 'TAKE_AWAY', status: 'SENT' })}
+        busy={false}
+        onAction={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Take away')).toBeTruthy();
+  });
+
+  it.each(['DINE_IN', undefined] as const)('says nothing about the type when it is %s', (type) => {
+    render(<TableOrderCard order={order({ orderType: type })} busy={false} onAction={vi.fn()} />);
+    expect(screen.queryByText('Take away')).toBeNull();
+    expect(screen.queryByText('Dine in')).toBeNull();
+  });
+
   it('shows the line total from the server, not unitPrice times quantity', () => {
     render(<TableOrderCard order={order()} busy={false} onAction={vi.fn()} />);
     expect(screen.getByText('₹99.00')).toBeTruthy();

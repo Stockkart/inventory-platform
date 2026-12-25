@@ -1,4 +1,4 @@
-import type { CafeKot } from './kot';
+import type { CafeKot, CafeOrderType } from './kot';
 
 export type TableOrderStatus =
   | 'AWAITING_PAYMENT'
@@ -28,6 +28,8 @@ export interface TableOrder {
   tableId: string;
   tableName: string;
   groupId: string;
+  /** What the guest chose. Absent from an older API. */
+  orderType?: CafeOrderType;
   status: TableOrderStatus;
   customerName: string;
   customerPhone: string;

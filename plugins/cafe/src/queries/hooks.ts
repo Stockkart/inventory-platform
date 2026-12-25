@@ -9,7 +9,7 @@ import { cafeKotApi } from '../api/cafe-kot.api';
 import { cafeKotKeys } from './keys';
 import { keyAfter, newKey } from '../lib/idempotencyAttempt';
 import { clearPunchKey, readPunchKey, writePunchKey } from '../lib/punchKeyStore';
-import type { CafeKot } from '../types/kot';
+import type { CafeKot, CafeOrderType } from '../types/kot';
 import { outcomeOf } from './outcome';
 
 /**
@@ -78,18 +78,25 @@ function useIdempotentMutation<TData, TVariables>(
   });
 }
 
+/** Parked with the key, so a replay asks for the same type the cashier chose. */
+export interface PunchVariables {
+  orderType: CafeOrderType;
+}
+
 /**
  * Punches the pending round on `purchaseId` to the kitchen, resolving with the tickets the
  * server created (an empty list when the kitchen already has everything — a legitimate
  * no-op, not a failure).
  *
- * Carries no request body: the server derives the delta. Requires the parked-key discipline
+ * Sends no lines, only what the round is for: the server derives the delta. Requires the parked-key discipline
  * of `useIdempotentMutation` — a punch whose response is lost must replay the exact key the
  * server already saw, or the tickets it created become unreachable and nothing ever prints.
  */
-export function usePunchMutation(purchaseId: string): UseMutationResult<CafeKot[], unknown, void> {
-  return useIdempotentMutation<CafeKot[], void>(purchaseId, (key) =>
-    cafeKotApi.punch(purchaseId, key),
+export function usePunchMutation(
+  purchaseId: string,
+): UseMutationResult<CafeKot[], unknown, PunchVariables | void> {
+  return useIdempotentMutation<CafeKot[], PunchVariables | void>(purchaseId, (key, variables) =>
+    cafeKotApi.punch(purchaseId, key, variables?.orderType ?? 'DINE_IN'),
   );
 }
 
