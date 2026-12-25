@@ -58,6 +58,8 @@ import type {
   JoinRequestListParams,
   LeaveTypeResponse,
   PairingCodeResponse,
+  ProfileChangeRequestResponse,
+  ProfileChangeStatus,
   PairingStateResponse,
   SaveEmployeeRequest,
   SaveHolidayRequest,
@@ -79,6 +81,7 @@ import { meApi } from '../api/me.api';
 import { noticesApi } from '../api/notices.api';
 import { pairingApi } from '../api/pairing.api';
 import { payrollApi } from '../api/payroll.api';
+import { profileChangesApi } from '../api/profile-changes.api';
 import { hrSettingsApi } from '../api/settings.api';
 import { hrKeys } from './keys';
 
@@ -808,6 +811,16 @@ export function useCancelMyLeaveMutation() {
   });
 }
 
+/** Take back an own request to cancel approved leave; the leave stays approved. */
+export function useWithdrawMyLeaveCancelMutation() {
+  const shopId = useHrShopId();
+  const queryClient = useQueryClient();
+  return useMutation<LeaveRequestResponse, Error, string>({
+    mutationFn: (id) => meApi.withdrawLeaveCancel(id),
+    onSettled: () => void invalidateMyLeave(queryClient, shopId),
+  });
+}
+
 // ---- Attendance app pairing and health (HR-module spec) ----
 
 /**
@@ -1005,6 +1018,51 @@ export function useRequestProfileMutation() {
   return useMutation<EmployeeResponse, Error, string>({
     mutationFn: (employeeId) => joinRequestsApi.requestProfile(employeeId),
     onSuccess: (saved) => onEmployeeSaved(queryClient, shopId, saved),
+  });
+}
+
+// ---- profile change requests (team-app-fixes R10) ----
+
+/**
+ * ADD_EDIT_EMPLOYEES: workers' name/phone changes in one status (at most 100, newest first). Pass
+ * `enabled=false` without the permission. Re-read on the same 60 s beat as join requests and when
+ * the HR signal says a notification arrived, so the tab count keeps pace with the bell.
+ */
+export function useProfileChangesQuery(status: ProfileChangeStatus, enabled = true) {
+  const shopId = useHrShopId();
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!shopId || !enabled) return undefined;
+    return onServerSignal('HR_NOTIFICATIONS_CHANGED', () => {
+      void queryClient.invalidateQueries({ queryKey: hrKeys.profileChanges(shopId) });
+    });
+  }, [shopId, enabled, queryClient]);
+  return useQuery({
+    queryKey: hrKeys.profileChangeList(shopId, status),
+    queryFn: () => profileChangesApi.list(status),
+    enabled: Boolean(shopId) && enabled,
+    placeholderData: keepPreviousData,
+    refetchInterval: JOIN_REQUESTS_POLL_MS,
+    refetchIntervalInBackground: false,
+  });
+}
+
+/**
+ * Approve (login and employee change together) or reject one request. The new name shows on
+ * employee, register and payroll screens, so the shop's HR cache refreshes, on `onSettled`: a 409
+ * means the worker sent newer values or another approver decided, so the list is stale too.
+ */
+export function useDecideProfileChangeMutation() {
+  const shopId = useHrShopId();
+  const queryClient = useQueryClient();
+  return useMutation<
+    ProfileChangeRequestResponse,
+    Error,
+    { id: string; decision: 'approve' | 'reject'; note?: string | null }
+  >({
+    mutationFn: ({ id, decision, note }) =>
+      profileChangesApi.decide(id, decision, { note: note?.trim() ? note.trim() : null }),
+    onSettled: () => void invalidateShop(queryClient, shopId),
   });
 }
 

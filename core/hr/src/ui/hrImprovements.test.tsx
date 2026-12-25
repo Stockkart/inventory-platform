@@ -150,6 +150,77 @@ describe('LeaveTypesCard mid-year rule (R3)', () => {
   });
 });
 
+describe('LeaveTypesCard max days in a row (team-app-fixes R9)', () => {
+  const CASUAL = {
+    id: 'l1',
+    name: 'Casual',
+    paid: true,
+    yearlyQuotaDays: 12,
+    joinRule: 'MONTHLY',
+    maxConsecutiveDays: 3,
+    active: true,
+  };
+
+  it('shows the limit, keeps it on edit and clears it only when emptied', async () => {
+    settingsApi.listLeaveTypes.mockResolvedValue([
+      CASUAL,
+      { id: 'l3', name: 'Unpaid leave', paid: false, yearlyQuotaDays: null, active: true },
+    ]);
+    settingsApi.updateLeaveType.mockImplementation(async (id, body) => ({ id, ...body }));
+    renderWith(<LeaveTypesCard readOnly={false} />);
+
+    expect(await screen.findByText('3 days')).toBeInTheDocument();
+    expect(screen.getAllByText('No limit').length).toBeGreaterThan(0);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Casual' }));
+    expect(screen.getByLabelText('Max days in a row')).toHaveValue(3);
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(settingsApi.updateLeaveType).toHaveBeenLastCalledWith(
+        'l1',
+        expect.objectContaining({ maxConsecutiveDays: 3 }),
+      ),
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Casual' }));
+    await userEvent.clear(screen.getByLabelText('Max days in a row'));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(settingsApi.updateLeaveType).toHaveBeenLastCalledWith(
+        'l1',
+        expect.objectContaining({ maxConsecutiveDays: null }),
+      ),
+    );
+  });
+
+  it('sends the stored limit when switching a type off', async () => {
+    settingsApi.listLeaveTypes.mockResolvedValue([CASUAL]);
+    settingsApi.updateLeaveType.mockImplementation(async (id, body) => ({ id, ...body }));
+    renderWith(<LeaveTypesCard readOnly={false} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Switch off Casual' }));
+    await waitFor(() =>
+      expect(settingsApi.updateLeaveType).toHaveBeenCalledWith(
+        'l1',
+        expect.objectContaining({ active: false, maxConsecutiveDays: 3 }),
+      ),
+    );
+  });
+
+  it('refuses a limit outside 1–90 without saving', async () => {
+    settingsApi.listLeaveTypes.mockResolvedValue([CASUAL]);
+    renderWith(<LeaveTypesCard readOnly={false} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit Casual' }));
+    const field = screen.getByLabelText('Max days in a row');
+    await userEvent.clear(field);
+    await userEvent.type(field, '91');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(
+      await screen.findByText('Max days in a row must be between 1 and 90, or empty for no limit'),
+    ).toBeInTheDocument();
+    expect(settingsApi.updateLeaveType).not.toHaveBeenCalled();
+  });
+});
+
 describe('RecordLeaveModal leave type dropdown (R5)', () => {
   it("shows the employee's balance left, not the yearly quota", async () => {
     settingsApi.getSettings.mockResolvedValue({ saved: true, leaveYearStartMonth: 'JANUARY' });

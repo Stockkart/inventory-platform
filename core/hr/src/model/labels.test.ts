@@ -7,6 +7,7 @@ import {
   ATTENDANCE_SOURCE_LABELS,
   AUDIT_ACTION_LABELS,
   JOIN_REQUEST_STATUS_LABELS,
+  LEAVE_STATUS_LABELS,
   MANUAL_MARK_REASONS,
   MANUAL_MARK_REASON_LABELS,
   NOTIFICATION_TYPE_LABELS,
@@ -153,11 +154,24 @@ describe('worker join request and notification labels (worker-app R4.2, R4.13, R
         'PAYSLIP_READY',
         'SALARY_PAID',
         'PAY_QUERY',
+        'DEVICE_REPLACED',
+        'LEAVE_CANCEL_REQUESTED',
+        'LEAVE_CANCEL_APPROVED',
+        'LEAVE_CANCEL_KEPT',
+        'PROFILE_CHANGE_REQUESTED',
+        'PROFILE_CHANGE_APPROVED',
+        'PROFILE_CHANGE_REJECTED',
       ].sort(),
     );
-    expect(Object.keys(NOTIFICATION_TYPE_LABELS)).toHaveLength(18);
+    expect(Object.keys(NOTIFICATION_TYPE_LABELS)).toHaveLength(25);
     expect(NOTIFICATION_TYPE_LABELS.JOIN_REQUEST_RECEIVED).toBe('Join request');
     expect(NOTIFICATION_TYPE_LABELS.PROFILE_REQUESTED).toBe('Profile details requested');
+    expect(NOTIFICATION_TYPE_LABELS.LEAVE_CANCEL_REQUESTED).toBe('Leave cancellation requested');
+    expect(NOTIFICATION_TYPE_LABELS.PROFILE_CHANGE_REQUESTED).toBe('Profile change requested');
+  });
+
+  it('calls a leave the employee asked to cancel "Cancellation requested"', () => {
+    expect(LEAVE_STATUS_LABELS.CANCEL_REQUESTED).toBe('Cancellation requested');
   });
 
   it('renders the removed LINK_REQUEST_* types as plain "unknown" text, never throws (D11, R10.2)', () => {

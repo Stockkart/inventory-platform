@@ -15,9 +15,13 @@ import {
 import type { HrNotificationResponse } from '@inventory-platform/hr/types';
 import { HR_INBOX_POLL_MS } from '../queries/hooks';
 import {
+  HR_ATTENDANCE_REQUESTS_PATH,
   HR_JOIN_REQUESTS_PATH,
+  HR_LEAVE_CANCEL_REQUESTS_PATH,
   HR_LEAVE_PATH,
+  HR_PROFILE_CHANGES_PATH,
   MY_HR_PATH,
+  hrNotificationPath,
   useHrHeaderNotifications,
 } from './hrHeaderNotifications';
 
@@ -156,8 +160,8 @@ describe('useHrHeaderNotifications', () => {
     expect(meApi.markNotificationRead).toHaveBeenCalledWith('n1');
   });
 
-  it('does not poll for members who neither approve leave nor are linked', async () => {
-    signIn(['VIEW_ATTENDANCE', 'MARK_ATTENDANCE'], null);
+  it('does not poll for members who neither approve, mark attendance nor are linked', async () => {
+    signIn(['VIEW_ATTENDANCE', 'VIEW_EMPLOYEES'], null);
     const { result } = renderSource();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(HR_INBOX_POLL_MS);
@@ -177,6 +181,55 @@ describe('useHrHeaderNotifications', () => {
       path: HR_JOIN_REQUESTS_PATH,
     });
     expect(HR_JOIN_REQUESTS_PATH).toBe('/dashboard/hr/employees?tab=join-requests');
+  });
+
+  it('polls for attendance markers, who approve attendance requests', async () => {
+    signIn(['VIEW_ATTENDANCE', 'MARK_ATTENDANCE'], null);
+    const asked = {
+      ...JOIN,
+      id: 'n5',
+      type: 'ATTENDANCE_REQUESTED',
+      joinRequestId: null,
+      attendanceRequestId: 'a1',
+      text: 'Asha asked to mark 8 Oct',
+    } as HrNotificationResponse;
+    meApi.notifications.mockResolvedValue({ items: [asked], cursor: T1 });
+    const { result } = renderSource();
+
+    await waitFor(() => expect(result.current.items).toHaveLength(1));
+    expect(result.current.items[0]).toMatchObject({
+      title: 'Attendance request',
+      path: HR_ATTENDANCE_REQUESTS_PATH,
+    });
+  });
+
+  it.each([
+    ['LEAVE_CANCEL_REQUESTED', 'Leave cancellation requested', HR_LEAVE_CANCEL_REQUESTS_PATH],
+    ['LEAVE_CANCEL_APPROVED', 'Leave cancelled', MY_HR_PATH],
+    ['LEAVE_CANCEL_KEPT', 'Leave stays approved', MY_HR_PATH],
+    ['PROFILE_CHANGE_REQUESTED', 'Profile change requested', HR_PROFILE_CHANGES_PATH],
+    ['PROFILE_CHANGE_APPROVED', 'Profile change approved', MY_HR_PATH],
+    ['PROFILE_CHANGE_REJECTED', 'Profile change not approved', MY_HR_PATH],
+    ['DEVICE_REPLACED', 'Attendance moved to a new phone', MY_HR_PATH],
+  ])('gives %s the heading "%s" and its page', async (type, title, path) => {
+    signIn(['VIEW_ATTENDANCE', 'APPROVE_LEAVE', 'ADD_EDIT_EMPLOYEES'], 'e1');
+    const row = {
+      ...JOIN,
+      id: 'n6',
+      type,
+      text: 'Server text',
+    } as unknown as HrNotificationResponse;
+    meApi.notifications.mockResolvedValue({ items: [row], cursor: T1 });
+    const { result } = renderSource();
+
+    await waitFor(() => expect(result.current.items).toHaveLength(1));
+    expect(result.current.items[0]).toMatchObject({ title, message: 'Server text', path });
+    expect(hrNotificationPath(row)).toBe(path);
+  });
+
+  it('opens the leave page on requests to cancel and the Profile changes tab', () => {
+    expect(HR_LEAVE_CANCEL_REQUESTS_PATH).toBe('/dashboard/hr/leave?status=CANCEL_REQUESTED');
+    expect(HR_PROFILE_CHANGES_PATH).toBe('/dashboard/hr/employees?tab=profile-changes');
   });
 
   it('shows a type this build does not know as "HR update", linking to My HR', async () => {

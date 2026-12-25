@@ -63,7 +63,10 @@ export function EmployeeLeaveTab({ employee }: EmployeeLeaveTabProps) {
         loading={requests.isLoading}
         canDecide={canDecide}
         canCancel={canDecide || canMark}
-        onAction={(request, decision) => setTarget({ request, decision })}
+        onAction={(request, action) => {
+          // Staff lists never offer "withdraw" (that is the employee's own action).
+          if (action !== 'withdraw') setTarget({ request, decision: action });
+        }}
         hideEmployee
       />
 

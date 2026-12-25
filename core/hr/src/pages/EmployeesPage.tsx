@@ -51,6 +51,7 @@ import {
   useHrSetupStatusQuery,
   useJoinRequestsQuery,
   useLinkableLoginsQuery,
+  useProfileChangesQuery,
 } from '../queries/hooks';
 import { EmployeeForm } from '../ui/EmployeeForm';
 import { employeePath } from '../ui/EmployeeNameLink';
@@ -58,6 +59,7 @@ import { AppHealthBanner } from '../ui/AppHealthBanner';
 import { HrGetStartedCard } from '../ui/HrGetStartedCard';
 import { TeamLoginPicker } from '../ui/TeamLoginPicker';
 import { JoinRequestsTab } from '../ui/JoinRequestsTab';
+import { ProfileChangesTab, profileChangesTabLabel } from '../ui/ProfileChangesTab';
 import { usePageGuide } from '@inventory-platform/routing';
 import {
   HR_EMPLOYEES_GUIDE_ID,
@@ -87,12 +89,19 @@ function pairedFilterFrom(params: URLSearchParams): PairedFilter {
   return raw === 'true' || raw === 'false' ? raw : 'ALL';
 }
 
-/** The two tabs of the page; the bell links here with `?tab=join-requests` (worker-app R10.5). */
-type PageTab = 'employees' | 'join-requests';
+/**
+ * The tabs of the page; the bell links here with `?tab=join-requests` (worker-app R10.5) or
+ * `?tab=profile-changes` (team-app-fixes R10.3).
+ */
+type PageTab = 'employees' | 'join-requests' | 'profile-changes';
 const JOIN_REQUESTS_TAB: PageTab = 'join-requests';
+const PROFILE_CHANGES_TAB: PageTab = 'profile-changes';
 
 function tabFrom(params: URLSearchParams, canReview: boolean): PageTab {
-  return canReview && params.get('tab') === JOIN_REQUESTS_TAB ? JOIN_REQUESTS_TAB : 'employees';
+  const raw = params.get('tab');
+  return canReview && (raw === JOIN_REQUESTS_TAB || raw === PROFILE_CHANGES_TAB)
+    ? raw
+    : 'employees';
 }
 
 /** "Join requests (3)" / "Join requests" while the count is still loading (R4.1). */
@@ -153,7 +162,7 @@ export function EmployeesPage() {
     setSearchParams(
       (prev) => {
         const out = new URLSearchParams(prev);
-        if (next === JOIN_REQUESTS_TAB) out.set('tab', next);
+        if (next === JOIN_REQUESTS_TAB || next === PROFILE_CHANGES_TAB) out.set('tab', next);
         else out.delete('tab');
         return out;
       },
@@ -163,6 +172,8 @@ export function EmployeesPage() {
   // One cheap read for the tab count (R4.1); the tab itself reads its own pages. Only with the
   // permission: the server answers 403 to anyone else.
   const pendingPage = useJoinRequestsQuery({ status: 'PENDING', page: 0, size: 1 }, canEdit);
+  // At most 100 waiting, so the list length is the count; the tab shares this read.
+  const pendingChanges = useProfileChangesQuery('PENDING', canEdit);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [form, setForm] = useState<EmployeeFormValue>(() => newEmployeeForm());
@@ -464,6 +475,11 @@ export function EmployeesPage() {
                 value: JOIN_REQUESTS_TAB,
                 label: joinRequestsTabLabel(pendingPage.data?.pendingCount),
                 panel: <JoinRequestsTab />,
+              },
+              {
+                value: PROFILE_CHANGES_TAB,
+                label: profileChangesTabLabel(pendingChanges.data?.length),
+                panel: <ProfileChangesTab />,
               },
             ]}
           />

@@ -68,6 +68,10 @@ export function AskLeaveModal({ open, onClose, balances, defaultDate }: AskLeave
       : null;
   const preview = useMyLeavePreviewQuery(previewParams);
   const overBalance = preview.data?.paid === true && preview.data.exceedsBalance;
+  // Over the type's "max days in a row": the server refuses it, in these words.
+  const blockedMessage = preview.data?.blocked
+    ? preview.data.blockedMessage || 'This is more days in a row than this leave type allows.'
+    : null;
   const chosen = balances.find((b) => b.leaveTypeId === leaveTypeId);
 
   const handleSave = () => {
@@ -76,6 +80,7 @@ export function AskLeaveModal({ open, onClose, balances, defaultDate }: AskLeave
     if (reason.length > MAX_LEAVE_TEXT_LENGTH) {
       return setError(`The reason may have at most ${MAX_LEAVE_TEXT_LENGTH} characters.`);
     }
+    if (blockedMessage) return setError(blockedMessage);
     if (overBalance) {
       return setError('Not enough balance for this leave type. Choose an unpaid leave type.');
     }
@@ -196,6 +201,7 @@ export function AskLeaveModal({ open, onClose, balances, defaultDate }: AskLeave
                 : `; ${formatDays(preview.data.available)} left before this.`}
             </Text>
           ) : null}
+          {blockedMessage ? <Alert variant="warning">{blockedMessage}</Alert> : null}
           {overBalance ? (
             <Alert variant="warning">
               This is more than your balance left. Choose an unpaid leave type for the extra days.

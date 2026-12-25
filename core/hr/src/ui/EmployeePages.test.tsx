@@ -36,6 +36,8 @@ vi.mock('../api/me.api', () => ({ meApi }));
 vi.mock('../api/settings.api', () => ({ hrSettingsApi: settingsApi }));
 vi.mock('../api/pairing.api', () => ({ pairingApi }));
 vi.mock('../api/join-requests.api', () => ({ joinRequestsApi }));
+const profileChangesApi = vi.hoisted(() => ({ list: vi.fn(), decide: vi.fn() }));
+vi.mock('../api/profile-changes.api', () => ({ profileChangesApi }));
 
 const SHOP = 'shop-1';
 
@@ -96,6 +98,7 @@ beforeEach(() => {
   employeesApi.linkableLogins.mockResolvedValue([]);
   pairingApi.state.mockResolvedValue({ state: 'NOT_PAIRED' });
   meApi.notifications.mockResolvedValue({ items: [], cursor: null });
+  profileChangesApi.list.mockResolvedValue([]);
   joinRequestsApi.list.mockResolvedValue({
     items: [],
     pendingCount: 0,

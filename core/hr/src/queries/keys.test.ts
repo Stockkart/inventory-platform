@@ -57,6 +57,8 @@ describe('hrKeys', () => {
     ['noticeRecipients', hrKeys.noticeRecipients(SHOP)],
     ['joinRequestList', hrKeys.joinRequestList(SHOP, { status: 'PENDING', page: 0 })],
     ['joinRequest', hrKeys.joinRequest(SHOP, 'r1')],
+    ['profileChanges', hrKeys.profileChanges(SHOP)],
+    ['profileChangeList', hrKeys.profileChangeList(SHOP, 'PENDING')],
   ];
 
   it.each(builders)('%s starts with ["hr", shopId]', (_name, key) => {

@@ -20,6 +20,7 @@ const meApi = vi.hoisted(() => ({
   previewLeave: vi.fn(),
   requestLeave: vi.fn(),
   cancelLeave: vi.fn(),
+  withdrawLeaveCancel: vi.fn(),
   payslips: vi.fn(),
   payslipPdf: vi.fn(),
   notifications: vi.fn(),
@@ -244,6 +245,71 @@ describe('MyHrPage', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Cancel this leave?' });
     await user.click(within(dialog).getByRole('button', { name: 'Cancel leave' }));
     await waitFor(() => expect(meApi.cancelLeave).toHaveBeenCalledWith('r1'));
+  });
+
+  it('asks an approver before cancelling approved leave, and can take that back', async () => {
+    const user = userEvent.setup();
+    const approved = request('r4', {
+      status: 'APPROVED',
+      fromDate: '2026-11-10',
+      toDate: '2026-11-10',
+    });
+    const asked = request('r5', {
+      status: 'CANCEL_REQUESTED',
+      fromDate: '2026-11-12',
+      toDate: '2026-11-12',
+      cancelReason: 'Plans changed',
+    });
+    meApi.leave.mockResolvedValue({ balances: null, requests: [approved, asked] });
+    meApi.cancelLeave.mockResolvedValue({ ...approved, status: 'CANCEL_REQUESTED' });
+    meApi.withdrawLeaveCancel.mockResolvedValue({ ...asked, status: 'APPROVED' });
+    signIn('e1');
+    renderPage();
+    const requests = await screen.findByRole('table', { name: 'Leave requests' });
+    expect(await within(requests).findByText('Cancellation requested')).toBeInTheDocument();
+    // A request to cancel cannot be cancelled again, only taken back.
+    expect(
+      within(requests).queryByRole('button', { name: 'Cancel leave on Thu, 12 Nov' }),
+    ).toBeNull();
+
+    await user.click(within(requests).getByRole('button', { name: 'Cancel leave on Tue, 10 Nov' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Ask to cancel this leave?' });
+    expect(within(dialog).getByText(/Your manager has to approve/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Ask to cancel' }));
+    await waitFor(() => expect(meApi.cancelLeave).toHaveBeenCalledWith('r4'));
+
+    await user.click(
+      within(requests).getByRole('button', { name: 'Keep my leave on Thu, 12 Nov' }),
+    );
+    await waitFor(() => expect(meApi.withdrawLeaveCancel).toHaveBeenCalledWith('r5'));
+    expectNoStaffCalls();
+  });
+
+  it("stops a request over the type's days in a row with the server's words", async () => {
+    const user = userEvent.setup();
+    signIn('e1');
+    meApi.previewLeave.mockResolvedValue({
+      days: 1,
+      paid: true,
+      available: 10,
+      exceedsBalance: false,
+      leaveYear: '2026',
+      maxConsecutiveDays: 3,
+      consecutiveDays: 4,
+      blocked: true,
+      blockedCode: 'HR_LEAVE_MAX_CONSECUTIVE',
+      blockedMessage: 'Casual leave: at most 3 days in a row',
+    });
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Ask for leave' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Ask for leave' });
+    await user.click(within(dialog).getByRole('button', { name: /Leave type/ }));
+    await user.click(await screen.findByRole('option', { name: /Casual/ }));
+    expect(
+      await within(dialog).findByText('Casual leave: at most 3 days in a row'),
+    ).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Send request' }));
+    expect(meApi.requestLeave).not.toHaveBeenCalled();
   });
 
   it('downloads own payslip', async () => {

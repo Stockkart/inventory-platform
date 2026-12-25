@@ -9,6 +9,8 @@ export interface RejectReasonModalProps {
   /** Named when rejecting one request, for the sentence under the title. */
   requesterName?: string | null;
   saving?: boolean;
+  /** Example reason in the empty box; default fits a join request. */
+  placeholder?: string;
   /** Cancel: nothing is rejected. */
   onClose: () => void;
   /** The reason as the server stores it: trimmed, `null` when blank (R4.7, D13). */
@@ -32,6 +34,7 @@ export function RejectReasonModal({
   count,
   requesterName,
   saving = false,
+  placeholder = 'e.g. Wrong shop, or Ask Ramesh to add you',
   onClose,
   onConfirm,
 }: RejectReasonModalProps) {
@@ -76,7 +79,7 @@ export function RejectReasonModal({
               disabled={saving}
               hasError={error != null}
               // Not maxLength: the user should see the over-limit message, not a silent cut.
-              placeholder="e.g. Wrong shop, or Ask Ramesh to add you"
+              placeholder={placeholder}
             />
           </FormField>
         </Stack>

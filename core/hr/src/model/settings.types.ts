@@ -233,6 +233,8 @@ export interface LeaveTypeResponse {
   yearlyQuotaDays?: number | null;
   /** Missing on older backends; a type saved before rules existed reads DAILY. */
   joinRule?: LeaveJoinRule | null;
+  /** Most working days in a row one request (with touching ones) may cover; null = no limit. */
+  maxConsecutiveDays?: number | null;
   active?: boolean | null;
   /** null = made by the shop. */
   systemDefault?: LeaveSystemDefault | null;
@@ -246,6 +248,11 @@ export interface SaveLeaveTypeRequest {
   yearlyQuotaDays?: number | null;
   /** null = MONTHLY on create, unchanged on update. */
   joinRule?: LeaveJoinRule | null;
+  /**
+   * 1–90, null = no limit. A PUT is a full update for this field (like `yearlyQuotaDays`): always
+   * send the current value, or the limit is cleared.
+   */
+  maxConsecutiveDays: number | null;
   /** null = active on create, unchanged on update. */
   active?: boolean | null;
 }

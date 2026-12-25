@@ -4,6 +4,7 @@ export * from './employee.types.js';
 export * from './attendance.types.js';
 export * from './pairing.types.js';
 export * from './join-request.types.js';
+export * from './profile-change.types.js';
 export * from './attendance-app-privacy.js';
 export * from './team-app-privacy.js';
 export * from './leave.types.js';

@@ -7,7 +7,11 @@ import { RouterProvider, createMemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HrPermission, ShopAccess } from '@inventory-platform/access';
 import { useAuthStore, useShopAccessStore } from '@inventory-platform/session';
-import type { AppHealthAlert, EmployeeResponse } from '@inventory-platform/hr/types';
+import type {
+  AppHealthAlert,
+  EmployeeResponse,
+  ProfileChangeRequestResponse,
+} from '@inventory-platform/hr/types';
 import { EmployeesPage } from '../pages/EmployeesPage';
 import { appHealthAlertText, formatFailureRate } from './AppHealthBanner';
 
@@ -25,6 +29,8 @@ vi.mock('../api/employees.api', () => ({ employeesApi }));
 vi.mock('../api/settings.api', () => ({ hrSettingsApi: settingsApi }));
 vi.mock('../api/pairing.api', () => ({ pairingApi }));
 vi.mock('../api/join-requests.api', () => ({ joinRequestsApi }));
+const profileChangesApi = vi.hoisted(() => ({ list: vi.fn(), decide: vi.fn() }));
+vi.mock('../api/profile-changes.api', () => ({ profileChangesApi }));
 vi.mock('../api/me.api', () => ({ meApi }));
 
 const SHOP = 'shop-1';
@@ -98,6 +104,7 @@ beforeEach(() => {
   employeesApi.designations.mockResolvedValue(['Helper']);
   employeesApi.linkableLogins.mockResolvedValue([]);
   pairingApi.health.mockResolvedValue({ alerts: [] });
+  profileChangesApi.list.mockResolvedValue([]);
   joinRequestsApi.list.mockResolvedValue({ items: [], pendingCount: 2, page: 0 });
   meApi.notifications.mockResolvedValue({ items: [], cursor: null });
   settingsApi.getSetupStatus.mockResolvedValue({
@@ -281,5 +288,88 @@ describe('EmployeesPage — Join requests tab (worker-app R4.1)', () => {
     expect(screen.queryByRole('tab')).not.toBeInTheDocument();
     expect(screen.queryByText(/Join requests/)).not.toBeInTheDocument();
     expect(joinRequestsApi.list).not.toHaveBeenCalled();
+  });
+});
+
+// team-app-fixes R10.3: workers' name/phone changes wait on a third tab.
+describe('EmployeesPage — Profile changes tab (team-app-fixes R10.3)', () => {
+  const CHANGE: ProfileChangeRequestResponse = {
+    id: 'pc1',
+    employeeId: 'e1',
+    employeeCode: 'EMP-e1',
+    employeeName: 'Ravi Kumar',
+    requested: { name: 'Ravi K', phone: '9876543210' },
+    before: { name: 'Ravi Kumar', phone: '9876543210' },
+    status: 'PENDING',
+    createdAt: '2026-12-20T05:30:00Z',
+  };
+
+  it('shows "Profile changes (N)", opens from ?tab= and lists before → after', async () => {
+    profileChangesApi.list.mockResolvedValue([CHANGE]);
+    signIn(['VIEW_EMPLOYEES', 'ADD_EDIT_EMPLOYEES']);
+    renderAt('/dashboard/hr/employees?tab=profile-changes');
+    expect(await screen.findByRole('tab', { name: 'Profile changes (1)' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    const table = await screen.findByRole('table', { name: 'Profile changes' });
+    const row = within(table).getAllByRole('row')[1];
+    // The arrow is hidden from screen readers, which hear "changes to".
+    expect(row).toHaveTextContent(/Ravi Kumar → changes to Ravi K/);
+    // An unchanged phone is shown once, without an arrow.
+    expect(within(row).getAllByText('9876543210')).toHaveLength(1);
+    expect(screen.getByText('1 waiting')).toBeInTheDocument();
+    expect(profileChangesApi.list).toHaveBeenCalledWith('PENDING');
+  });
+
+  it('approves a change with one click', async () => {
+    const user = userEvent.setup();
+    profileChangesApi.list.mockResolvedValue([CHANGE]);
+    profileChangesApi.decide.mockResolvedValue({ ...CHANGE, status: 'APPROVED' });
+    signIn(['VIEW_EMPLOYEES', 'ADD_EDIT_EMPLOYEES']);
+    renderAt('/dashboard/hr/employees?tab=profile-changes');
+    await user.click(await screen.findByRole('button', { name: 'Approve change for Ravi Kumar' }));
+    await waitFor(() =>
+      expect(profileChangesApi.decide).toHaveBeenCalledWith('pc1', 'approve', { note: null }),
+    );
+  });
+
+  it('rejects with the reason the worker will see', async () => {
+    const user = userEvent.setup();
+    profileChangesApi.list.mockResolvedValue([CHANGE]);
+    profileChangesApi.decide.mockResolvedValue({ ...CHANGE, status: 'REJECTED' });
+    signIn(['VIEW_EMPLOYEES', 'ADD_EDIT_EMPLOYEES']);
+    renderAt('/dashboard/hr/employees?tab=profile-changes');
+    await user.click(await screen.findByRole('button', { name: 'Reject change for Ravi Kumar' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Reason (optional)'), 'Use your full name');
+    await user.click(within(dialog).getByRole('button', { name: 'Reject' }));
+    await waitFor(() =>
+      expect(profileChangesApi.decide).toHaveBeenCalledWith('pc1', 'reject', {
+        note: 'Use your full name',
+      }),
+    );
+  });
+
+  it('reloads the list when the change was already handled', async () => {
+    const user = userEvent.setup();
+    profileChangesApi.list.mockResolvedValue([CHANGE]);
+    profileChangesApi.decide.mockRejectedValue(new Error('This request was already handled'));
+    signIn(['VIEW_EMPLOYEES', 'ADD_EDIT_EMPLOYEES']);
+    renderAt('/dashboard/hr/employees?tab=profile-changes');
+    await user.click(await screen.findByRole('button', { name: 'Approve change for Ravi Kumar' }));
+    await waitFor(() =>
+      expect(
+        profileChangesApi.list.mock.calls.filter(([s]) => s === 'PENDING').length,
+      ).toBeGreaterThan(1),
+    );
+  });
+
+  it('does not read profile changes without ADD_EDIT_EMPLOYEES', async () => {
+    signIn(['VIEW_EMPLOYEES']);
+    renderAt('/dashboard/hr/employees?tab=profile-changes');
+    await screen.findByRole('button', { name: 'Ravi Kumar' });
+    expect(screen.queryByText(/Profile changes/)).not.toBeInTheDocument();
+    expect(profileChangesApi.list).not.toHaveBeenCalled();
   });
 });
