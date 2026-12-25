@@ -125,3 +125,15 @@ export const customersApi = {
     }
   },
 };
+
+/** What to tell the user when a typed email or phone was not kept; null when all was saved. */
+export function contactNotSavedMessage(saved: {
+  emailNotSaved?: boolean | null;
+  phoneNotSaved?: boolean | null;
+}): string | null {
+  const parts = [
+    saved.emailNotSaved ? "This email couldn't be saved" : null,
+    saved.phoneNotSaved ? "This phone couldn't be saved" : null,
+  ].filter(Boolean);
+  return parts.length ? parts.join('. ') : null;
+}

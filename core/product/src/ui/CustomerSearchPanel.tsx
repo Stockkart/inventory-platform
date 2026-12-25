@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Search, UserRound } from 'lucide-react';
+import { useNotify } from '@inventory-platform/session';
 import {
+  contactNotSavedMessage,
   customersApi,
   customerHasUniqueIdentifier,
   partyNameHasLetters,
@@ -172,6 +174,8 @@ export function CustomerSearchPanel({
         dlNo: form.dlNo?.trim() || undefined,
       });
       onSelect(created);
+      const notSaved = contactNotSavedMessage(created);
+      if (notSaved) useNotify.info(notSaved);
       setShowCreateModal(false);
       setShowDropdown(false);
     } catch (err) {
