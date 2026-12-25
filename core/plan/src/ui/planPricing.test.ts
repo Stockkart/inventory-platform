@@ -133,6 +133,17 @@ describe('buildPlanComparison', () => {
     expect(row).toMatchObject({ group: 'Grow your business', comingSoon: true });
   });
 
+  it('shows CRM + loyalty as coming soon, only on the plan that has it', () => {
+    const plus = plan({ id: 'ep', code: 'ENTERPRISE_PLUS', features: ['CRM_LOYALTY'] });
+    const row = buildPlanComparison([starter, plus]).rows.find((r) => r.key === 'CRM_LOYALTY');
+    expect(row).toMatchObject({
+      label: 'CRM + loyalty',
+      group: 'Grow your business',
+      comingSoon: true,
+    });
+    expect(row?.values.filter(Boolean)).toHaveLength(1);
+  });
+
   it('tags the SMS and WhatsApp limits coming soon, since nothing is sent yet', () => {
     const byKey = Object.fromEntries(
       buildPlanComparison([starter, pro]).rows.map((row) => [row.key, row]),

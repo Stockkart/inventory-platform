@@ -12,7 +12,8 @@ export type PlanFeature =
   | 'ADVANCED_ACCESS_CONTROL'
   | 'SHOP_BRANDING'
   | 'PRIORITY_SUPPORT'
-  | 'CAFE_QR_ORDERING';
+  | 'CAFE_QR_ORDERING'
+  | 'CRM_LOYALTY';
 
 export interface PlanResponse {
   id: string;
