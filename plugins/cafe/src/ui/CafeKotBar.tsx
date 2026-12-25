@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SellActionSlotProps } from '@inventory-platform/routing';
-import { Alert, Box, Button, Inline, Stack, Text, productChrome } from '@inventory-platform/ui-kit';
+import {
+  Alert,
+  Box,
+  Button,
+  Checkbox,
+  Inline,
+  Stack,
+  Text,
+  productChrome,
+} from '@inventory-platform/ui-kit';
 import {
   appendTickets,
   punchFailedNotice,
@@ -14,7 +23,7 @@ import {
 import { printKot } from '../lib/printKot';
 import { createPrintQueue } from '../lib/printQueue';
 import { readParkedAttempt } from '../lib/punchKeyStore';
-import { useBillKotsQuery, usePunchMutation } from '../queries/hooks';
+import { useBillKotsQuery, usePunchMutation, type PunchVariables } from '../queries/hooks';
 import type { CafeKot } from '../types/kot';
 import { KotTicketStrip } from './KotTicketStrip';
 
@@ -26,15 +35,21 @@ import { KotTicketStrip } from './KotTicketStrip';
  * on `type:plugin`.
  *
  * The button punches the open cart; the server derives the delta and answers with the
- * tickets it created, so the request carries no body. Printing starts only once the
- * punch has resolved: a ticket on paper that the server never recorded is worse than no
- * ticket at all.
+ * tickets it created, so the request says only whether the round is take away. Printing
+ * starts only once the punch has resolved: a ticket on paper that the server never recorded
+ * is worse than no ticket at all.
  */
 export function CafeKotBar({ purchaseId, disabled = false }: SellActionSlotProps) {
   const [tickets, setTickets] = useState<KotTicketView[]>([]);
   const [notice, setNotice] = useState<PunchNotice | null>(null);
   const punch = usePunchMutation(purchaseId ?? '');
   const billKots = useBillKotsQuery(purchaseId ?? null);
+  /**
+   * An unsettled press fixes the type: its key replays that round, so a tick changed now would be
+   * ignored without a word. Read on every render, because the store changes as a press settles.
+   */
+  const parked = readParkedAttempt<PunchVariables>(purchaseId ?? '');
+  const [takeAway, setTakeAway] = useState(parked?.variables?.orderType === 'TAKE_AWAY');
   /** Rounds this bill sent before the bar mounted, so a lost slip can still be reprinted. */
   const earlier = useMemo(() => {
     const shown = new Set(tickets.map((ticket) => ticket.kot.kotId));
@@ -103,7 +118,7 @@ export function CafeKotBar({ purchaseId, disabled = false }: SellActionSlotProps
     inFlightRef.current = true;
     setNotice(null);
     try {
-      const punched = await punch.mutateAsync();
+      const punched = await punch.mutateAsync({ orderType: takeAway ? 'TAKE_AWAY' : 'DINE_IN' });
       setNotice(punchedNotice(punched));
       takeFresh(punched);
     } catch (error) {
@@ -111,7 +126,7 @@ export function CafeKotBar({ purchaseId, disabled = false }: SellActionSlotProps
     } finally {
       inFlightRef.current = false;
     }
-  }, [punch, purchaseId, takeFresh]);
+  }, [punch, purchaseId, takeAway, takeFresh]);
 
   /**
    * A punch whose response never arrived leaves its key parked in `sessionStorage`, and
@@ -135,7 +150,8 @@ export function CafeKotBar({ purchaseId, disabled = false }: SellActionSlotProps
   useEffect(() => {
     if (!purchaseId || resumedForRef.current === purchaseId) return;
     resumedForRef.current = purchaseId;
-    if (!readParkedAttempt(purchaseId)) return;
+    const lost = readParkedAttempt<PunchVariables>(purchaseId);
+    if (!lost) return;
     if (inFlightRef.current) return;
     inFlightRef.current = true;
     void (async () => {
@@ -143,7 +159,7 @@ export function CafeKotBar({ purchaseId, disabled = false }: SellActionSlotProps
         // A replay, not a second round: `useIdempotentMutation` picks the parked key back up
         // out of `sessionStorage`, and the server answers a key it has already seen with the
         // tickets it made for it.
-        const punched = await punch.mutateAsync();
+        const punched = await punch.mutateAsync(lost.variables ?? { orderType: 'DINE_IN' });
         setNotice(resumedNotice(takeFresh(punched).length));
       } catch (error) {
         setNotice(resumeFailedNotice(error));
@@ -171,15 +187,24 @@ export function CafeKotBar({ purchaseId, disabled = false }: SellActionSlotProps
           <Text variant="caption" color="secondary">
             Only new items are sent
           </Text>
-          <Button
-            type="button"
-            variant="solid"
-            className={productChrome.nowrap}
-            onClick={() => void handlePunch()}
-            disabled={disabled || punch.isPending || !purchaseId}
-          >
-            {punch.isPending ? 'Sending…' : 'Print KOT'}
-          </Button>
+          <Inline align="center" gap="sm">
+            <Checkbox
+              label="Take away"
+              className={productChrome.nowrap}
+              checked={takeAway}
+              onChange={(e) => setTakeAway(e.target.checked)}
+              disabled={disabled || punch.isPending || !purchaseId || parked !== null}
+            />
+            <Button
+              type="button"
+              variant="solid"
+              className={productChrome.nowrap}
+              onClick={() => void handlePunch()}
+              disabled={disabled || punch.isPending || !purchaseId}
+            >
+              {punch.isPending ? 'Sending…' : 'Print KOT'}
+            </Button>
+          </Inline>
         </Inline>
       </Box>
       {/* Same inset as the cart lines and tickets, so every box in the column is one width. */}

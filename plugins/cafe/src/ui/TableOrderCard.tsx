@@ -61,6 +61,7 @@ export function TableOrderCard({
   const [menuOpen, setMenuOpen] = useState(false);
   // A SENT order whose bill write failed is still the cashier's: retry the KOT or reject it.
   const open = order.status !== 'REJECTED' && (order.status !== 'SENT' || order.kotPending);
+  const takeAway = order.orderType === 'TAKE_AWAY';
   const act = (action: TableOrderAction) => () => onAction(action, order);
   // Money to give back is a button. Otherwise it stays one tap away in More while anything is
   // paid, so a payment saved under the wrong mode can still be taken back and entered again.
@@ -101,8 +102,9 @@ export function TableOrderCard({
         </Inline>
         <Badge variant={badgeVariant(order.status)}>{STATUS_LABEL[order.status]}</Badge>
       </Inline>
-      {order.existingCustomerId || open ? (
+      {order.existingCustomerId || open || takeAway ? (
         <Inline gap="xs" flexWrap>
+          {takeAway ? <Badge variant="warning">Take away</Badge> : null}
           {order.existingCustomerId ? (
             <Badge variant="info">
               Existing customer

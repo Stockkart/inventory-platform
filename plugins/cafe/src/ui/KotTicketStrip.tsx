@@ -119,7 +119,9 @@ function KotTicketRow({
     <Box as="li" border rounded="md" padding="sm">
       <Stack gap="xs" width="full">
         <Inline justify="between" align="center" width="full" gap="sm">
-          <Text>{`KOT ${kot.kotNo} · ${kot.department} · ${label}`}</Text>
+          <Text>{`KOT ${kot.kotNo} · ${kot.department}${
+            kot.orderType === 'TAKE_AWAY' ? ' · Take away' : ''
+          } · ${label}`}</Text>
           {state === 'FAILED' || state === 'READY' ? (
             <Button type="button" variant="solid" size="sm" onClick={() => onRetry(kot.kotId)}>
               {state === 'READY' ? 'Print' : 'Retry'}

@@ -101,6 +101,17 @@ describe('cafeKotApi.punch', () => {
     ).toBe('key-1');
   });
 
+  it('sends the order type only for take away', async () => {
+    mockedApiClient.post.mockResolvedValue({ success: true, data: [] });
+    const { cafeKotApi } = await import('./cafe-kot.api');
+
+    await cafeKotApi.punch('p1', 'key-1', 'TAKE_AWAY');
+    await cafeKotApi.punch('p1', 'key-2', 'DINE_IN');
+
+    expect(mockedApiClient.post.mock.calls[0][1]).toEqual({ orderType: 'TAKE_AWAY' });
+    expect(mockedApiClient.post.mock.calls[1][1]).toBeUndefined();
+  });
+
   it('resolves with the created tickets from the response envelope', async () => {
     const tickets = [{ kotId: 'k1' }, { kotId: 'k2' }];
     mockedApiClient.post.mockResolvedValue({ success: true, data: tickets });

@@ -123,6 +123,89 @@ describe('CafeKotBar', () => {
     expect(await screen.findByText(/Sent 1 kitchen ticket/)).toBeTruthy();
   });
 
+  describe('Take away', () => {
+    const tick = () => screen.getByRole<HTMLInputElement>('checkbox', { name: 'Take away' });
+    const press = () => fireEvent.click(screen.getByRole('button', { name: 'Print KOT' }));
+    const lostAnswer = () =>
+      Object.assign(new Error('Network Error'), { isAxiosError: true, code: 'ERR_NETWORK' });
+    const park = (orderType: string) =>
+      window.sessionStorage.setItem(
+        'cafe.kot.punchKey:p1',
+        JSON.stringify({ key: 'k', variables: { orderType } }),
+      );
+
+    it('is off at first, and an untouched press is dine in', async () => {
+      punch.mockResolvedValue([kot()]);
+      await renderBar();
+      expect(tick().checked).toBe(false);
+      press();
+      await waitFor(() => expect(punch).toHaveBeenCalledTimes(1));
+      expect(punch.mock.calls[0][2]).toBe('DINE_IN');
+    });
+
+    it('sends the round as take away when ticked, and stays on for the next round', async () => {
+      punch.mockResolvedValue([kot()]);
+      await renderBar();
+      fireEvent.click(tick());
+      press();
+      await screen.findByText(/Sent 1 kitchen ticket/);
+      expect(punch.mock.calls[0][2]).toBe('TAKE_AWAY');
+      expect(tick().checked).toBe(true);
+      expect(tick().disabled).toBe(false);
+    });
+
+    it('tells the take-away ticket apart when one press makes two for a station', async () => {
+      punch.mockResolvedValue([
+        kot({ kotId: 'k1', kotNo: 12, orderType: 'DINE_IN' }),
+        kot({ kotId: 'k2', kotNo: 13, orderType: 'TAKE_AWAY' }),
+      ]);
+      await renderBar();
+      press();
+      expect(await screen.findByText(/^KOT 13 · KITCHEN · Take away · /)).toBeTruthy();
+      expect(screen.getByText(/^KOT 12 · KITCHEN · (?!Dine in|Take away)/)).toBeTruthy();
+    });
+
+    it('cannot be ticked before there is a cart', async () => {
+      await renderBar({ purchaseId: null });
+      expect(tick().disabled).toBe(true);
+    });
+
+    it('resumes a lost take-away punch as take away', async () => {
+      park('TAKE_AWAY');
+      punch.mockResolvedValue([kot()]);
+      await renderBar();
+      await waitFor(() => expect(punch).toHaveBeenCalledTimes(1));
+      expect(punch.mock.calls[0]).toEqual(['p1', 'k', 'TAKE_AWAY']);
+    });
+
+    it('keeps the parked choice when the resume fails too', async () => {
+      park('TAKE_AWAY');
+      punch.mockRejectedValueOnce(lostAnswer()).mockResolvedValueOnce([kot()]);
+      await renderBar();
+      await screen.findByRole('alert');
+      expect(tick().checked).toBe(true);
+      expect(tick().disabled).toBe(true);
+      press();
+      await waitFor(() => expect(punch).toHaveBeenCalledTimes(2));
+      expect(punch.mock.calls[1]).toEqual(['p1', 'k', 'TAKE_AWAY']);
+    });
+
+    it('locks the tick after a lost answer, until the retry settles it', async () => {
+      // The first press may have landed: its key replays that round as dine in, so a tick made
+      // now would be silently ignored.
+      punch.mockRejectedValueOnce(lostAnswer()).mockResolvedValueOnce([kot()]);
+      await renderBar();
+      press();
+      await screen.findByRole('alert');
+      expect(tick().checked).toBe(false);
+      expect(tick().disabled).toBe(true);
+      press();
+      await screen.findByText(/Sent 1 kitchen ticket/);
+      expect(punch.mock.calls[1]).toEqual(['p1', punch.mock.calls[0][1], 'DINE_IN']);
+      expect(tick().disabled).toBe(false);
+    });
+  });
+
   it('says plainly that a press with nothing new created nothing', async () => {
     // A no-op that looks like an error makes a cashier press again.
     punch.mockResolvedValue([]);
@@ -205,7 +288,8 @@ describe('CafeKotBar', () => {
     // Same key, same cart — the server replays the tickets it already made rather than
     // cooking the round a second time.
     await waitFor(() => expect(punch).toHaveBeenCalledTimes(1));
-    expect(punch.mock.calls[0]).toEqual(['p1', 'parked-key-1']);
+    // Parked with no choice recorded, so it goes out as dine in.
+    expect(punch.mock.calls[0]).toEqual(['p1', 'parked-key-1', 'DINE_IN']);
 
     // Those tickets reach the printer, and the cashier is told what happened rather than
     // watching paper appear for a round they do not remember pressing.

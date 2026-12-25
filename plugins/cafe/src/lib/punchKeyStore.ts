@@ -7,8 +7,7 @@ const PREFIX = 'cafe.kot.punchKey:';
  * The variables are not decoration. A key alone is enough for the *server* to replay its
  * answer, but not always enough for the client to ask again: a request that carries a body
  * cannot be rebuilt from the key once whatever the cashier chose is out of memory. The punch
- * itself has no body (the server derives the delta), so it parks no variables — but the slot
- * stays, because the retention rule and the store are shared with writes that do.
+ * parks its order type: after a reload nothing else remembers the round was take away.
  */
 export interface ParkedAttempt<TVariables = unknown> {
   key: string;
