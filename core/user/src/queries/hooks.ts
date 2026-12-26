@@ -28,7 +28,8 @@ import { vendorsApi, type VendorsListParams } from '../api/vendors.api';
 import { gstinApi } from '../api/gstin.api';
 import type { GstinLookupResult, GstinSettings } from '../model/gstin-lookup.types';
 import { isValidGstin, normalizeGstin } from '../model/gstin';
-import { userKeys } from './keys';
+import { loyaltyApi } from '../api/loyalty.api';
+import { loyaltyKeys, userKeys } from './keys';
 
 export function useCustomersQuery(
   params: CustomersListParams,
@@ -210,5 +211,26 @@ export function useReverifyGstinMutation() {
       queryClient.setQueryData(userKeys.gstinLookup(result.gstin), result);
       void queryClient.invalidateQueries({ queryKey: userKeys.all });
     },
+  });
+}
+
+export function useLoyaltySettingsQuery() {
+  return useQuery({ queryKey: loyaltyKeys.settings(), queryFn: () => loyaltyApi.settings() });
+}
+
+export function useUpdateLoyaltySettingsMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (enabled: boolean) => loyaltyApi.updateSettings(enabled),
+    onSuccess: (saved) => queryClient.setQueryData(loyaltyKeys.settings(), saved),
+  });
+}
+
+/** Whether this 10 digit phone is a loyalty member of the shop. */
+export function useLoyaltyMemberQuery(phone: string, enabled: boolean) {
+  return useQuery({
+    queryKey: loyaltyKeys.member(phone),
+    queryFn: () => loyaltyApi.lookup(phone),
+    enabled,
   });
 }

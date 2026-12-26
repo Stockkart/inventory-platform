@@ -242,6 +242,7 @@ import {
   SaleChargesFields,
 } from '../ui';
 import { CustomerSearchPanel } from '../ui/CustomerSearchPanel';
+import { LoyaltyMemberBox } from '@inventory-platform/user/ui';
 import { ScanSellQuotationStack } from '../ui/ScanSellQuotationStack';
 import { SchemeInput, type SchemeTypeCart } from '../ui/scheme';
 import { RatePicker } from '../ui/scanSell';
@@ -998,6 +999,7 @@ function CustomerSectionBlock({
   onSelectCustomer,
   onClearCustomer,
   disabled,
+  phone,
 }: {
   idPrefix: string;
   customerSectionOpen: boolean;
@@ -1009,6 +1011,8 @@ function CustomerSectionBlock({
   onSelectCustomer: (customer: CustomerResponse) => void;
   onClearCustomer: () => void;
   disabled?: boolean;
+  /** The phone on the bill, for loyalty membership. */
+  phone: string;
 }) {
   return (
     <Box
@@ -1045,6 +1049,10 @@ function CustomerSectionBlock({
             disabled={disabled}
             walkInName={walkInName}
             onWalkInNameChange={onWalkInNameChange}
+          />
+          <LoyaltyMemberBox
+            phone={selectedCustomer?.phone || phone}
+            name={selectedCustomer?.name || walkInName}
           />
         </Stack>
       ) : null}
@@ -3939,6 +3947,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                     onSelectCustomer={handleSelectCustomer}
                     onClearCustomer={handleClearCustomer}
                     disabled={isUpdatingCart || isLoadingCart}
+                    phone={customerPhone}
                   />
 
                   <Card className={cafeOrderPanelStyle} data-guide={CAFE_SELL_MARKS.order}>
@@ -4787,6 +4796,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                     onSelectCustomer={handleSelectCustomer}
                     onClearCustomer={handleClearCustomer}
                     disabled={isUpdatingCart || isLoadingCart}
+                    phone={customerPhone}
                   />
 
                   <Stack

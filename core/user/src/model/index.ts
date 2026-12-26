@@ -7,3 +7,4 @@ export * from './onboarding.types.js';
 export * from './gstin.js';
 export * from './gst-states.js';
 export * from './gstin-lookup.types.js';
+export * from './loyalty.types.js';

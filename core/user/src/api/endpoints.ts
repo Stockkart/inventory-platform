@@ -56,3 +56,11 @@ export const SHOP_ENDPOINTS = {
 export const USER_ENDPOINTS = {
   SEARCH: '/users/search',
 } as const;
+
+/** Served by the loyalty module. */
+export const LOYALTY_ENDPOINTS = {
+  SETTINGS: '/loyalty/settings',
+  LOOKUP: '/loyalty/members/lookup',
+  JOIN_CODE: '/loyalty/members/code',
+  MEMBERS: '/loyalty/members',
+} as const;

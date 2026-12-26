@@ -52,3 +52,10 @@ Each member's module toggles include `rateRulesEdit` ("Edit rate rules and rates
 ### Onboarding referral code
 
 A referrer shares `/signup?ref=CODE` (built by `core/plan` `referralShareLink`). Sign-up and onboarding keep `?ref=` in `sessionStorage` (`rememberReferralCode`, `journey/onboarding/referral.ts`), because login and shop selection drop the query string; the onboarding referral step prefills from the URL first, then the kept code (`initialReferralCode`), and forgets it once the shop is created. Blocked storage only loses the prefill. The API checks the code; the frontend only normalises case and spaces.
+
+## Loyalty
+
+Served by the API's loyalty module (paid: CRM + Loyalty).
+
+- Profile tab "Loyalty" (`ui/LoyaltySettingsSection`, registered in `plugins/registry/src/profile-tabs.ts`): the owner's on/off switch. Without the add-on it shows what to buy.
+- `ui/LoyaltyMemberBox`, on Sell under the customer: says "Loyalty member", or joins the customer with a code emailed to them. It shows nothing when loyalty is off, unavailable, or the phone is incomplete. The email field always starts empty: it must come from the customer.
