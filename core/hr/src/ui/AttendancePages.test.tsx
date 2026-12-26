@@ -749,9 +749,9 @@ describe('self check-in on the registers', () => {
         employeeId: 'e1',
         at: '2026-10-01T13:12:00Z',
         time: '18:42',
-        direction: 'OUT',
+        direction: 'IN',
         source: 'SELF',
-        counted: false,
+        counted: true,
       },
     ]);
     renderAt('/dashboard/hr/attendance/month');
@@ -767,7 +767,9 @@ describe('self check-in on the registers', () => {
     expect(within(items[0]).getByText('42 m from shop')).toBeInTheDocument();
     expect(within(items[1]).getByText('18:40 · Out')).toBeInTheDocument();
     expect(within(items[1]).getByText('310 m from shop · Outside shop')).toBeInTheDocument();
-    expect(within(items[2]).getByText(/Not counted/)).toBeInTheDocument();
+    // Two minutes after the last punch still counts (team-app-fixes R13.1): nothing greyed out.
+    expect(within(items[2]).getByText('18:42 · In')).toBeInTheDocument();
+    expect(within(list).queryByText(/Not counted/)).toBeNull();
     expect(attendanceApi.punches).toHaveBeenCalledWith('e1', '2026-10-01');
   });
 });
@@ -1098,7 +1100,7 @@ describe('register chips and the "No punch yet" hint (R7.7–R7.8, R8.3–R8.4)'
 });
 
 describe('day drawer punch rows (R8.5–R8.7)', () => {
-  it('shows time, source, distance or "—", every flag, the phone model for app punches, and greys out duplicates', async () => {
+  it('shows time, source, distance or "—", every flag and the phone model for app punches; nothing is greyed out', async () => {
     const user = userEvent.setup();
     signIn(['VIEW_ATTENDANCE']);
     attendanceApi.month.mockResolvedValue({
@@ -1131,10 +1133,10 @@ describe('day drawer punch rows (R8.5–R8.7)', () => {
         employeeId: 'e1',
         at: '2026-10-01T03:44:00Z',
         time: '09:14',
-        direction: 'IN',
+        direction: 'OUT',
         source: 'BIOMETRIC_APP',
         flags: ['FAKE_LOCATION'],
-        counted: false,
+        counted: true,
         deviceModel: 'Redmi Note 11',
       },
       {
@@ -1163,17 +1165,15 @@ describe('day drawer punch rows (R8.5–R8.7)', () => {
     expect(
       within(items[0]).getByText('12 m from shop · Recorded offline · Redmi Note 11'),
     ).toBeInTheDocument();
-    expect(items[0]).toHaveAttribute('data-counted', 'true');
 
-    // A duplicate is listed, greyed out, with "—" for its missing distance and every flag.
-    expect(within(items[1]).getByText('09:14 · In')).toBeInTheDocument();
-    expect(
-      within(items[1]).getByText(
-        '— · Fake location · Redmi Note 11 · Not counted (within 5 minutes of the last one)',
-      ),
-    ).toBeInTheDocument();
-    expect(items[1]).toHaveAttribute('data-counted', 'false');
-    expect(items[1].className).toMatch(/hrPunchDuplicate/);
+    // A punch two minutes later is the check-out, with "—" for its missing distance and every
+    // flag; no row is greyed out (team-app-fixes R13.1).
+    expect(within(items[1]).getByText('09:14 · Out')).toBeInTheDocument();
+    expect(within(items[1]).getByText('— · Fake location · Redmi Note 11')).toBeInTheDocument();
+    for (const item of items) {
+      expect(item.className).not.toMatch(/hrPunchDuplicate/);
+      expect(item).not.toHaveAttribute('data-counted');
+    }
 
     // My HR punch: phone icon and label, no phone model.
     expect(within(items[2]).getByText('My HR')).toBeInTheDocument();

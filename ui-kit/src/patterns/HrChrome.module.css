@@ -329,12 +329,6 @@
   overflow-y: auto;
 }
 
-/* A punch in the day drawer that does not count (within 5 minutes of the last one): greyed out,
-   still listed. */
-.hrPunchDuplicate {
-  opacity: 0.6;
-}
-
 /* Colour key under a calendar or register. */
 .hrLegend {
   display: flex;

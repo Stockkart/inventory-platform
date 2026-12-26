@@ -102,9 +102,8 @@ export interface AttendanceRowResponse extends CaptureMarks {
    */
   markSource?: AttendanceSource | null;
   /**
-   * Source of the day's earliest counted punch (SELF or BIOMETRIC_APP), the register icon when
-   * the day is derived (R8.1–R8.2); null = no counted punch. Daily register only; missing on
-   * older backends.
+   * Source of the day's earliest punch (SELF or BIOMETRIC_APP), the register icon when the day
+   * is derived (R8.1–R8.2); null = no punch. Daily register only; missing on older backends.
    */
   punchSource?: PunchSource | null;
   /**
