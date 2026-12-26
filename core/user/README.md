@@ -59,3 +59,5 @@ Served by the API's loyalty module (paid: CRM + Loyalty).
 
 - Profile tab "Loyalty" (`ui/LoyaltySettingsSection`, registered in `plugins/registry/src/profile-tabs.ts`): the owner's on/off switch. Without the add-on it shows what to buy.
 - `ui/LoyaltyMemberBox`, on Sell under the customer: says "Loyalty member", or joins the customer with a code emailed to them. It shows nothing when loyalty is off, unavailable, or the phone is incomplete. The email field always starts empty: it must come from the customer.
+
+The owner also sets the earning rules on that tab. On Sell a member types their email into `LoyaltyMemberBox` on each bill to earn (`POST /cart/{purchaseId}/loyalty`); the server does all the point maths.

@@ -1,10 +1,12 @@
 import { apiClient } from '@inventory-platform/api-client';
 import type { ApiResponse } from '@inventory-platform/contracts';
 import type {
+  LoyaltyBill,
   LoyaltyJoinCode,
   LoyaltyJoinCodeRequest,
   LoyaltyMember,
   LoyaltySettings,
+  LoyaltySettingsUpdate,
 } from '@inventory-platform/user/types';
 import { LOYALTY_ENDPOINTS } from './endpoints';
 
@@ -14,10 +16,19 @@ export const loyaltyApi = {
     return response.data;
   },
 
-  updateSettings: async (enabled: boolean): Promise<LoyaltySettings> => {
-    const response = await apiClient.put<ApiResponse<LoyaltySettings>>(LOYALTY_ENDPOINTS.SETTINGS, {
-      enabled,
-    });
+  updateSettings: async (data: LoyaltySettingsUpdate): Promise<LoyaltySettings> => {
+    const response = await apiClient.put<ApiResponse<LoyaltySettings>>(
+      LOYALTY_ENDPOINTS.SETTINGS,
+      data,
+    );
+    return response.data;
+  },
+
+  attach: async (purchaseId: string, email: string): Promise<LoyaltyBill> => {
+    const response = await apiClient.post<ApiResponse<LoyaltyBill>>(
+      LOYALTY_ENDPOINTS.BILL(purchaseId),
+      { email },
+    );
     return response.data;
   },
 

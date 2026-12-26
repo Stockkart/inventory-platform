@@ -26,7 +26,28 @@ describe('LoyaltySettingsSection', () => {
 
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Loyalty program is on' }));
 
-    await waitFor(() => expect(api.updateSettings).toHaveBeenCalledWith(true));
+    await waitFor(() => expect(api.updateSettings).toHaveBeenCalledWith({ enabled: true }));
+  });
+
+  it('saves the earning rules', async () => {
+    api.settings.mockResolvedValue({ enabled: true, available: true, earnPerAmount: 100 });
+    api.updateSettings.mockResolvedValue({ enabled: true, available: true });
+    show();
+
+    fireEvent.change(await screen.findByLabelText('Points'), { target: { value: '2' } });
+    fireEvent.change(screen.getByLabelText('Expiry in days (0 for never)'), {
+      target: { value: '0' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save rules' }));
+
+    await waitFor(() =>
+      expect(api.updateSettings).toHaveBeenCalledWith({
+        enabled: true,
+        earnPoints: 2,
+        earnPerAmount: 100,
+        pointsExpiryDays: 0,
+      }),
+    );
   });
 
   it('asks for the add-on when the plan lacks loyalty', async () => {

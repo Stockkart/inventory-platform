@@ -63,4 +63,5 @@ export const LOYALTY_ENDPOINTS = {
   LOOKUP: '/loyalty/members/lookup',
   JOIN_CODE: '/loyalty/members/code',
   MEMBERS: '/loyalty/members',
+  BILL: (purchaseId: string) => `/cart/${encodeURIComponent(purchaseId)}/loyalty`,
 } as const;
