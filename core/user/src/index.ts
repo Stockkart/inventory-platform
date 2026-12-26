@@ -39,6 +39,8 @@ export {
   ShopProfileForm,
   InvoiceSettingsSection,
   AppearanceSection,
+  LoyaltySettingsSection,
+  LoyaltyMemberBox,
   InvoiceSeriesSection,
   InviteForm,
   RoleBadge,

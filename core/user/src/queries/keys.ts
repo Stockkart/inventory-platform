@@ -14,3 +14,8 @@ export const userKeys = {
 };
 
 export const USER_MODULE_VERSION = '0.1.0';
+
+export const loyaltyKeys = {
+  settings: () => [...base.all, 'loyalty-settings'] as const,
+  member: (phone: string) => [...base.all, 'loyalty-member', phone] as const,
+};

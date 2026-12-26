@@ -1,5 +1,9 @@
 import { createElement } from 'react';
-import { AppearanceSection, registerProfileTab } from '@inventory-platform/user';
+import {
+  AppearanceSection,
+  LoyaltySettingsSection,
+  registerProfileTab,
+} from '@inventory-platform/user';
 import {
   BarcodeLabelLayoutSection,
   ProductCardLayoutSection,
@@ -19,6 +23,8 @@ export const BARCODE_LABELS_PROFILE_TAB_ID = 'labels';
 export const PRODUCT_CARDS_PROFILE_TAB_ID = 'cards';
 export const PRODUCT_ENTRY_COLUMNS_PROFILE_TAB_ID = 'entry-columns';
 export const RATE_RULES_PROFILE_TAB_ID = 'rate-rules';
+/** Loyalty switch (`?tab=loyalty`); the section shows the add-on notice when the plan lacks it. */
+export const LOYALTY_PROFILE_TAB_ID = 'loyalty';
 /** HR settings tab (`?tab=hr`); always listed, the section itself handles read-only and access. */
 export const HR_SETTINGS_PROFILE_TAB_ID = 'hr';
 /** Mode and accent for this browser (`?tab=appearance`); always listed, always last. */
@@ -70,6 +76,11 @@ export function registerComposedProfileTabs(): void {
     render: () => createElement(RateRulesSection),
     // Hidden where the API says rate rules are off for the shop's vertical (cafe).
     useVisible: useRateRulesAvailable,
+  });
+  registerProfileTab({
+    id: LOYALTY_PROFILE_TAB_ID,
+    label: 'Loyalty',
+    render: () => createElement(LoyaltySettingsSection),
   });
   // No `after` anchor: HR goes last, after every built-in and product tab.
   registerProfileTab({

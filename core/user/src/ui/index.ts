@@ -9,6 +9,8 @@ export {
 export { ShopProfileForm } from './ShopProfileForm';
 export { InvoiceSettingsSection } from './InvoiceSettingsSection';
 export { AppearanceSection } from './AppearanceSection';
+export { LoyaltySettingsSection } from './LoyaltySettingsSection';
+export { LoyaltyMemberBox } from './LoyaltyMemberBox';
 export { InvoiceSeriesSection } from './InvoiceSeriesSection';
 export {
   ProfileTabPanel,
