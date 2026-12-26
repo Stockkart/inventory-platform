@@ -1000,6 +1000,7 @@ function CustomerSectionBlock({
   onClearCustomer,
   disabled,
   phone,
+  purchaseId,
 }: {
   idPrefix: string;
   customerSectionOpen: boolean;
@@ -1013,6 +1014,7 @@ function CustomerSectionBlock({
   disabled?: boolean;
   /** The phone on the bill, for loyalty membership. */
   phone: string;
+  purchaseId?: string;
 }) {
   return (
     <Box
@@ -1053,6 +1055,7 @@ function CustomerSectionBlock({
           <LoyaltyMemberBox
             phone={selectedCustomer?.phone || phone}
             name={selectedCustomer?.name || walkInName}
+            purchaseId={purchaseId}
           />
         </Stack>
       ) : null}
@@ -3948,6 +3951,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                     onClearCustomer={handleClearCustomer}
                     disabled={isUpdatingCart || isLoadingCart}
                     phone={customerPhone}
+                    purchaseId={cartData?.purchaseId}
                   />
 
                   <Card className={cafeOrderPanelStyle} data-guide={CAFE_SELL_MARKS.order}>
@@ -4797,6 +4801,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                     onClearCustomer={handleClearCustomer}
                     disabled={isUpdatingCart || isLoadingCart}
                     phone={customerPhone}
+                    purchaseId={cartData?.purchaseId}
                   />
 
                   <Stack

@@ -8,14 +8,15 @@ const api = vi.hoisted(() => ({
   lookup: vi.fn(),
   sendJoinCode: vi.fn(),
   join: vi.fn(),
+  attach: vi.fn(),
 }));
 vi.mock('../api/loyalty.api', () => ({ loyaltyApi: api }));
 
-function show(phone: string, name: string) {
+function show(phone: string, name: string, purchaseId?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <LoyaltyMemberBox phone={phone} name={name} />
+      <LoyaltyMemberBox phone={phone} name={name} purchaseId={purchaseId} />
     </QueryClientProvider>,
   );
 }
@@ -48,6 +49,24 @@ describe('LoyaltyMemberBox', () => {
       email: 'priya@example.com',
     });
     expect(api.join).toHaveBeenCalledWith('priya@example.com', '123456');
+  });
+
+  it('uses the email a member gives on this bill, and says when it does not match', async () => {
+    api.lookup.mockResolvedValue({ enabled: true, member: true, name: 'Priya' });
+    api.attach.mockResolvedValue({ status: 'EMAIL_MISMATCH' });
+    show('9876543210', 'Priya', 'p-1');
+
+    const email = await screen.findByLabelText('Email for loyalty');
+    expect((email as HTMLInputElement).value).toBe('');
+    fireEvent.change(email, { target: { value: 'x@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Use loyalty' }));
+    expect(await screen.findByText(/Email does not match/)).toBeTruthy();
+
+    api.attach.mockResolvedValue({ status: 'MATCHED', balance: 12 });
+    fireEvent.change(email, { target: { value: 'priya@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Use loyalty' }));
+    expect(await screen.findByText(/12 points so far/)).toBeTruthy();
+    expect(api.attach).toHaveBeenLastCalledWith('p-1', 'priya@example.com');
   });
 
   it('asks for a real name before joining', async () => {

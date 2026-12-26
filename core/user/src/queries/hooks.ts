@@ -28,6 +28,7 @@ import { vendorsApi, type VendorsListParams } from '../api/vendors.api';
 import { gstinApi } from '../api/gstin.api';
 import type { GstinLookupResult, GstinSettings } from '../model/gstin-lookup.types';
 import { isValidGstin, normalizeGstin } from '../model/gstin';
+import type { LoyaltySettingsUpdate } from '../model/loyalty.types';
 import { loyaltyApi } from '../api/loyalty.api';
 import { loyaltyKeys, userKeys } from './keys';
 
@@ -221,7 +222,7 @@ export function useLoyaltySettingsQuery() {
 export function useUpdateLoyaltySettingsMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (enabled: boolean) => loyaltyApi.updateSettings(enabled),
+    mutationFn: (data: LoyaltySettingsUpdate) => loyaltyApi.updateSettings(data),
     onSuccess: (saved) => queryClient.setQueryData(loyaltyKeys.settings(), saved),
   });
 }
