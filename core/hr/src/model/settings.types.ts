@@ -99,6 +99,12 @@ export interface HrSettingsResponse {
   workStart?: string | null;
   workEnd?: string | null;
   graceMinutes?: number | null;
+  /** HH:mm the daily break starts; null = no break (team-app-fixes R14.1). */
+  breakStart?: string | null;
+  /** Break length, 5–180; null = no break. */
+  breakMinutes?: number | null;
+  /** Extra minutes before "Late from break", 0–60; 0 when a break is set without one. */
+  breakBufferMinutes?: number | null;
   halfDayBelowHours?: number | null;
   overtimeEnabled?: boolean | null;
   overtimeMultiplier?: number | null;
@@ -136,6 +142,21 @@ export interface WeeklyOffChange {
 }
 
 /**
+ * `UpdateHrSettingsRequest.BreakTime`: the shop's break, replaced as a whole. `{}` (or all null)
+ * turns the break off.
+ */
+export interface BreakTimeChange {
+  breakStart?: string | null;
+  breakMinutes?: number | null;
+  breakBufferMinutes?: number | null;
+}
+
+/** Server limits (`HrSettingsValidator`). */
+export const MIN_BREAK_MINUTES = 5;
+export const MAX_BREAK_MINUTES = 180;
+export const MAX_BREAK_BUFFER_MINUTES = 60;
+
+/**
  * `UpdateHrSettingsRequest`. Partial: a null/omitted field keeps its current value.
  * `revision` is required once settings have been saved (stale = 409 `HR_CONCURRENT_UPDATE`).
  */
@@ -145,6 +166,8 @@ export interface UpdateHrSettingsRequest {
   workStart?: string | null;
   workEnd?: string | null;
   graceMinutes?: number | null;
+  /** Replaced as a whole; null / left out = break unchanged, `{}` = no break. */
+  breakTime?: BreakTimeChange | null;
   halfDayBelowHours?: number | null;
   overtimeEnabled?: boolean | null;
   overtimeMultiplier?: number | null;
@@ -233,6 +256,8 @@ export interface LeaveTypeResponse {
   yearlyQuotaDays?: number | null;
   /** Missing on older backends; a type saved before rules existed reads DAILY. */
   joinRule?: LeaveJoinRule | null;
+  /** Most working days in a row one request (with touching ones) may cover; null = no limit. */
+  maxConsecutiveDays?: number | null;
   active?: boolean | null;
   /** null = made by the shop. */
   systemDefault?: LeaveSystemDefault | null;
@@ -246,6 +271,11 @@ export interface SaveLeaveTypeRequest {
   yearlyQuotaDays?: number | null;
   /** null = MONTHLY on create, unchanged on update. */
   joinRule?: LeaveJoinRule | null;
+  /**
+   * 1–90, null = no limit. A PUT is a full update for this field (like `yearlyQuotaDays`): always
+   * send the current value, or the limit is cleared.
+   */
+  maxConsecutiveDays: number | null;
   /** null = active on create, unchanged on update. */
   active?: boolean | null;
 }

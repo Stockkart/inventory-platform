@@ -1,24 +1,37 @@
+import { Plus, X } from 'lucide-react';
 import {
   Avatar,
   Badge,
   Box,
   Button,
+  Icon,
+  IconButton,
+  Inline,
   Input,
   SegmentedControl,
+  Stack,
   Text,
   cn,
   hrChrome,
 } from '@inventory-platform/ui-kit';
 import {
+  BLANK_SESSION,
   DAY_STATUS_LABELS,
   captureChips,
   daySourceIcon,
+  formatMinutes,
+  formatSessions,
+  formatWorked,
   MAX_ATTENDANCE_NOTE_LENGTH,
+  MAX_DAY_SESSIONS,
   isFullDayLeave,
+  noSessions,
+  rowSessions,
   takesNote,
   takesTimes,
   type AttendanceDraft,
   type AttendanceRowResponse,
+  type DraftSession,
 } from '@inventory-platform/hr/types';
 import { AttendanceMark, CaptureSourceIcon } from './AttendanceMark';
 import { AttendanceNotePopover } from './AttendanceNotePopover';
@@ -32,6 +45,81 @@ const MARK_OPTIONS = [
   { value: 'HALF_DAY', label: 'Half-day' },
 ];
 const LEAVE_OPTION = { value: LEAVE_SEGMENT, label: 'Leave' };
+
+/**
+ * "8 h 15 min worked · 45 min break taken off", from the server's numbers for the stored day;
+ * null when the day has no complete session.
+ */
+export function workedSummary(row: AttendanceRowResponse): string | null {
+  if (row.workedMinutes == null) return null;
+  const worked = formatWorked(row.workedMinutes);
+  const deducted = row.breakDeductedMinutes
+    ? ` · ${formatMinutes(row.breakDeductedMinutes)} break taken off`
+    : '';
+  return `${worked} worked${deducted}`;
+}
+
+interface SessionInputsProps {
+  name: string;
+  sessions: DraftSession[];
+  onChange: (sessions: DraftSession[]) => void;
+}
+
+/**
+ * In / out boxes, one pair per check-in (R13.6). The first pair keeps the old labels ("In time,
+ * Asha"); later ones are numbered. "+" adds a pair after the last, "×" removes one.
+ */
+function SessionInputs({ name, sessions, onChange }: SessionInputsProps) {
+  const set = (i: number, patch: Partial<DraftSession>) =>
+    onChange(sessions.map((s, j) => (j === i ? { ...s, ...patch } : s)));
+  const many = sessions.length > 1;
+  return (
+    <Stack gap="xs">
+      {sessions.map((s, i) => {
+        const nth = i === 0 ? '' : ` ${i + 1}`;
+        const last = i === sessions.length - 1;
+        return (
+          <Inline key={i} gap="xs" align="center" flexWrap>
+            <Input
+              type="time"
+              aria-label={`In time${nth}, ${name}`}
+              className={hrChrome.hrTimeInput}
+              value={s.in}
+              onChange={(e) => set(i, { in: e.target.value })}
+            />
+            <Input
+              type="time"
+              aria-label={`Out time${nth}, ${name}`}
+              className={hrChrome.hrTimeInput}
+              value={s.out}
+              onChange={(e) => set(i, { out: e.target.value })}
+            />
+            {many ? (
+              <IconButton
+                size="sm"
+                label={`Remove check-in${nth || ' 1'}, ${name}`}
+                className={hrChrome.hrIconButtonSm}
+                onClick={() => onChange(sessions.filter((_, j) => j !== i))}
+              >
+                <Icon icon={X} size="sm" />
+              </IconButton>
+            ) : null}
+            {last && sessions.length < MAX_DAY_SESSIONS ? (
+              <IconButton
+                size="sm"
+                label={`Add another check-in, ${name}`}
+                className={hrChrome.hrIconButtonSm}
+                onClick={() => onChange([...sessions, { ...BLANK_SESSION }])}
+              >
+                <Icon icon={Plus} size="sm" />
+              </IconButton>
+            ) : null}
+          </Inline>
+        );
+      })}
+    </Stack>
+  );
+}
 
 export interface AttendanceDailyRowProps {
   row: AttendanceRowResponse;
@@ -49,7 +137,8 @@ export interface AttendanceDailyRowProps {
  * One employee on the daily register (R5.2–R5.7). Run F9: one compact line on wide screens —
  * avatar, name and code/designation with small chips | P / A / Half-day / Leave | in/out times
  * (only for Present and Half-day) | note (popover) and Clear — and two tight lines when the list
- * is narrow (phones).
+ * is narrow (phones). Every check-in pair, the hours worked and, on a day marked by hand, the app
+ * punches ("App: 09:02–18:10") are shown in full, never cut off (R15.1–R15.2).
  */
 export function AttendanceDailyRow({
   row,
@@ -68,14 +157,10 @@ export function AttendanceDailyRow({
   const options = row.halfDayLeave ? MARK_OPTIONS : [...MARK_OPTIONS, LEAVE_OPTION];
   const leaveHint = fullDayLeave && editable;
   const meta = [row.code, row.designation].filter(Boolean).join(' · ');
-  const readOnlySummary =
-    [
-      row.inTime ? `In ${row.inTime}` : null,
-      row.outTime ? `Out ${row.outTime}` : null,
-      row.note || null,
-    ]
-      .filter(Boolean)
-      .join(' · ') || '—';
+  const stored = formatSessions(rowSessions(row));
+  const worked = workedSummary(row);
+  const readOnlyTimes = [stored || null, worked].filter(Boolean).join(' · ') || '—';
+  const appPunches = formatSessions(row.punchSessions);
 
   return (
     <Box className={hrChrome.hrDailyRow} role="listitem" aria-label={row.name}>
@@ -91,6 +176,11 @@ export function AttendanceDailyRow({
             {row.late ? (
               <Badge variant="warning" className={hrChrome.hrChip}>
                 Late
+              </Badge>
+            ) : null}
+            {row.lateFromBreak ? (
+              <Badge variant="warning" className={hrChrome.hrChip}>
+                Late from break
               </Badge>
             ) : null}
             {fullDayLeave ? (
@@ -159,8 +249,7 @@ export function AttendanceDailyRow({
               onChange({
                 ...draft,
                 status,
-                inTime: takesTimes(status) ? draft.inTime : '',
-                outTime: takesTimes(status) ? draft.outTime : '',
+                sessions: takesTimes(status) ? draft.sessions : noSessions(),
               });
             }}
           />
@@ -179,23 +268,26 @@ export function AttendanceDailyRow({
       >
         {canEditRow ? (
           // Times only where they mean something: Present and Half-day.
-          times ? (
-            <>
-              <Input
-                type="time"
-                aria-label={`In time, ${row.name}`}
-                className={hrChrome.hrTimeInput}
-                value={draft.inTime}
-                onChange={(e) => onChange({ ...draft, inTime: e.target.value })}
-              />
-              <Input
-                type="time"
-                aria-label={`Out time, ${row.name}`}
-                className={hrChrome.hrTimeInput}
-                value={draft.outTime}
-                onChange={(e) => onChange({ ...draft, outTime: e.target.value })}
-              />
-            </>
+          times || appPunches ? (
+            <Stack gap="xs">
+              {times ? (
+                <SessionInputs
+                  name={row.name}
+                  sessions={draft.sessions}
+                  onChange={(sessions) => onChange({ ...draft, sessions })}
+                />
+              ) : null}
+              {times && worked && !changed ? (
+                <Text as="span" variant="caption" color="secondary">
+                  {worked}
+                </Text>
+              ) : null}
+              {appPunches ? (
+                <Text as="span" variant="caption" color="muted">
+                  App: {appPunches}
+                </Text>
+              ) : null}
+            </Stack>
           ) : null
         ) : leaveHint ? (
           // A sentence, not a value: never truncated; it spans the times and actions columns.
@@ -203,9 +295,22 @@ export function AttendanceDailyRow({
             Change or cancel the leave on the Leave page.
           </Text>
         ) : (
-          <Text as="span" variant="caption" color="secondary" truncate>
-            {readOnlySummary}
-          </Text>
+          // Times wrap instead of being cut off; only the note may be shortened.
+          <Stack gap="xs">
+            <Text as="span" variant="caption" color="secondary">
+              {readOnlyTimes}
+            </Text>
+            {appPunches ? (
+              <Text as="span" variant="caption" color="muted">
+                App: {appPunches}
+              </Text>
+            ) : null}
+            {row.note ? (
+              <Text as="span" variant="caption" color="muted" truncate>
+                {row.note}
+              </Text>
+            ) : null}
+          </Stack>
         )}
       </Box>
 
@@ -226,7 +331,7 @@ export function AttendanceDailyRow({
             size="sm"
             variant="ghost"
             aria-label={`Clear mark for ${row.name}`}
-            onClick={() => onChange({ status: 'UNMARKED', inTime: '', outTime: '', note: '' })}
+            onClick={() => onChange({ status: 'UNMARKED', sessions: noSessions(), note: '' })}
           >
             Clear
           </Button>

@@ -41,6 +41,8 @@ interface LeaveTypeDraft {
   quota: string;
   /** How someone who joins during the leave year gets the quota (hr-improvements R3). */
   joinRule: LeaveJoinRule;
+  /** "Max days in a row"; blank = no limit. */
+  maxInRow: string;
 }
 
 /** A type saved before mid-year rules existed is still worked out by day. */
@@ -59,6 +61,21 @@ function quotaError(raw: string): string | null {
   const n = Number(raw);
   if (!Number.isFinite(n) || n < 0 || n > 366 || !Number.isInteger(n * 2)) {
     return 'Yearly quota must be whole or half days between 0 and 366';
+  }
+  return null;
+}
+
+function inRowLabel(days: number | null | undefined) {
+  if (days == null) return 'No limit';
+  return `${days} day${days === 1 ? '' : 's'}`;
+}
+
+/** Same rule as the backend: whole days 1–90, blank for no limit. */
+function inRowError(raw: string): string | null {
+  if (!raw.trim()) return null;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 1 || n > 90) {
+    return 'Max days in a row must be between 1 and 90, or empty for no limit';
   }
   return null;
 }
@@ -88,7 +105,7 @@ export function LeaveTypesCard({ readOnly }: LeaveTypesCardProps) {
       setDraftError('Leave type name may have at most 50 characters');
       return;
     }
-    const problem = quotaError(draft.quota);
+    const problem = quotaError(draft.quota) ?? inRowError(draft.maxInRow);
     if (problem) {
       setDraftError(problem);
       return;
@@ -99,6 +116,7 @@ export function LeaveTypesCard({ readOnly }: LeaveTypesCardProps) {
       paid: draft.paid,
       yearlyQuotaDays: draft.quota.trim() ? Number(draft.quota) : null,
       joinRule: draft.joinRule,
+      maxConsecutiveDays: draft.maxInRow.trim() ? Number(draft.maxInRow) : null,
       // null keeps "active" as it is on update (and makes new types active).
       active: null,
     };
@@ -124,6 +142,8 @@ export function LeaveTypesCard({ readOnly }: LeaveTypesCardProps) {
           yearlyQuotaDays: lt.yearlyQuotaDays ?? null,
           // null keeps the stored rule
           joinRule: null,
+          // A PUT without the limit clears it: send the stored one.
+          maxConsecutiveDays: lt.maxConsecutiveDays ?? null,
           active,
         },
       },
@@ -136,7 +156,7 @@ export function LeaveTypesCard({ readOnly }: LeaveTypesCardProps) {
   };
 
   const rows = leaveTypes.data ?? [];
-  const colSpan = readOnly ? 5 : 6;
+  const colSpan = readOnly ? 6 : 7;
 
   return (
     <Card>
@@ -158,7 +178,13 @@ export function LeaveTypesCard({ readOnly }: LeaveTypesCardProps) {
                 size="sm"
                 variant="solid"
                 onClick={() => {
-                  setDraft({ name: '', paid: true, quota: '', joinRule: DEFAULT_LEAVE_JOIN_RULE });
+                  setDraft({
+                    name: '',
+                    paid: true,
+                    quota: '',
+                    joinRule: DEFAULT_LEAVE_JOIN_RULE,
+                    maxInRow: '',
+                  });
                   setDraftError(null);
                 }}
               >
@@ -176,6 +202,7 @@ export function LeaveTypesCard({ readOnly }: LeaveTypesCardProps) {
                 <TableHeaderCell>Pay</TableHeaderCell>
                 <TableHeaderCell>Yearly quota</TableHeaderCell>
                 <TableHeaderCell>Joins mid-year</TableHeaderCell>
+                <TableHeaderCell>Max days in a row</TableHeaderCell>
                 <TableHeaderCell>Status</TableHeaderCell>
                 {readOnly ? null : <TableHeaderCell>Actions</TableHeaderCell>}
               </TableRow>
@@ -198,6 +225,7 @@ export function LeaveTypesCard({ readOnly }: LeaveTypesCardProps) {
                           ? '—'
                           : LEAVE_JOIN_RULE_LABELS[ruleOf(lt)].label}
                       </TableCell>
+                      <TableCell>{inRowLabel(lt.maxConsecutiveDays)}</TableCell>
                       <TableCell>
                         <Badge variant={active ? 'success' : 'neutral'}>
                           {active ? 'In use' : 'Switched off'}
@@ -219,6 +247,10 @@ export function LeaveTypesCard({ readOnly }: LeaveTypesCardProps) {
                                   quota:
                                     lt.yearlyQuotaDays == null ? '' : String(lt.yearlyQuotaDays),
                                   joinRule: ruleOf(lt),
+                                  maxInRow:
+                                    lt.maxConsecutiveDays == null
+                                      ? ''
+                                      : String(lt.maxConsecutiveDays),
                                 });
                                 setDraftError(null);
                               }}
@@ -308,6 +340,22 @@ export function LeaveTypesCard({ readOnly }: LeaveTypesCardProps) {
                 </Text>
               </Stack>
             ) : null}
+            <FormField
+              label="Max days in a row"
+              id="hr-leave-type-max-in-row"
+              hint="Leave blank for no limit. Weekly offs and holidays in between are not counted."
+            >
+              <Input
+                id="hr-leave-type-max-in-row"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={90}
+                step={1}
+                value={draft.maxInRow}
+                onChange={(e) => setDraft({ ...draft, maxInRow: e.target.value })}
+              />
+            </FormField>
           </Stack>
         ) : null}
       </EditModal>

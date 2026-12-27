@@ -90,7 +90,9 @@
  * Daily attendance list (run F9): one compact line per employee on wide screens —
  * who | status | in/out times | note + clear — and two tight lines when the list is narrow
  * (phones, < 48rem of list width). Sized from the list, not the window, so a sidebar never
- * pushes the row into a horizontal scrollbar.
+ * pushes the row into a horizontal scrollbar. The times column fits one in/out pair with its
+ * remove and add buttons; more pairs (several check-ins a day) stack in it, and read-only times
+ * wrap rather than being cut off.
  */
 .hrDailyList {
   container-type: inline-size;
@@ -99,7 +101,7 @@
 
 .hrDailyRow {
   display: grid;
-  grid-template-columns: minmax(8rem, 1fr) 12rem 14.25rem minmax(4.5rem, auto);
+  grid-template-columns: minmax(8rem, 1fr) 12rem 19rem minmax(4.5rem, auto);
   grid-template-areas: 'who status times actions';
   align-items: center;
   gap: 0.25rem var(--sk-space-md);
@@ -325,12 +327,6 @@
   height: 100%;
   padding: var(--sk-space-lg);
   overflow-y: auto;
-}
-
-/* A punch in the day drawer that does not count (within 5 minutes of the last one): greyed out,
-   still listed. */
-.hrPunchDuplicate {
-  opacity: 0.6;
 }
 
 /* Colour key under a calendar or register. */

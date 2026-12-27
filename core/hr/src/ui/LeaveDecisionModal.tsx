@@ -14,12 +14,28 @@ const TITLES: Record<LeaveDecision, string> = {
   approve: 'Approve leave',
   reject: 'Reject leave',
   cancel: 'Cancel leave',
+  'approve-cancel': 'Approve cancellation',
+  keep: 'Keep leave',
 };
 const DONE: Record<LeaveDecision, string> = {
   approve: 'Leave approved',
   reject: 'Leave rejected',
   cancel: 'Leave cancelled',
+  'approve-cancel': 'Leave cancelled',
+  keep: 'Leave stays approved',
 };
+
+/** What happens to the days, for the decisions that take back approved leave or keep it. */
+function consequence(decision: LeaveDecision, request: LeaveRequestResponse): string | null {
+  const approved = request.status === 'APPROVED' || request.status === 'CANCEL_REQUESTED';
+  if (decision === 'approve-cancel' || (decision === 'cancel' && approved)) {
+    return 'The days go back to the balance. Attendance for these days is worked out again from the punches.';
+  }
+  if (decision === 'keep') {
+    return 'The leave stays approved and the employee is told.';
+  }
+  return null;
+}
 
 export interface LeaveDecisionModalProps {
   /** null = closed. */
@@ -27,7 +43,10 @@ export interface LeaveDecisionModalProps {
   onClose: () => void;
 }
 
-/** Approve, reject or cancel one request with an optional note (R6.7, R6.11). */
+/**
+ * Approve, reject or cancel one request, or decide an employee's request to cancel approved leave,
+ * with an optional note (R6.7, R6.11, team-app-fixes R8).
+ */
 export function LeaveDecisionModal({ target, onClose }: LeaveDecisionModalProps) {
   const [note, setNote] = useState('');
   const decide = useLeaveDecisionMutation();
@@ -38,6 +57,7 @@ export function LeaveDecisionModal({ target, onClose }: LeaveDecisionModalProps)
 
   if (!target) return null;
   const { request, decision } = target;
+  const outcome = consequence(decision, request);
 
   const handleSave = () => {
     decide.mutate(
@@ -69,9 +89,10 @@ export function LeaveDecisionModal({ target, onClose }: LeaveDecisionModalProps)
           {request.leaveTypeName ?? 'Leave'} · {formatDayRange(request.fromDate, request.toDate)}
           {request.halfDay ? ' (half day)' : ''} · {formatDays(request.days)}
         </Text>
-        {decision === 'cancel' && request.status === 'APPROVED' ? (
+        {request.cancelReason ? <Text>Why cancel: {request.cancelReason}</Text> : null}
+        {outcome ? (
           <Text variant="caption" color="secondary">
-            The days go back to the balance and are cleared from attendance.
+            {outcome}
           </Text>
         ) : null}
         <FormField label="Note (optional)" id="hr-leave-decision-note">

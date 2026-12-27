@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
 import {
   Alert,
   Box,
@@ -53,15 +53,32 @@ const STATUS_FILTERS = [
   { value: 'ALL' as StatusFilter, label: 'All' },
 ];
 
+/** The bell opens the list on one status with `?status=CANCEL_REQUESTED`; anything else is ignored. */
+function statusFrom(params: URLSearchParams): LeaveRequestStatus | null {
+  const raw = params.get('status');
+  return (LEAVE_REQUEST_STATUSES as readonly string[]).includes(raw ?? '')
+    ? (raw as LeaveRequestStatus)
+    : null;
+}
+
 function RequestsTab() {
   const { can } = useHrAccess();
+  const [searchParams] = useSearchParams();
+  const linkedStatus = statusFrom(searchParams);
   const canDecide = can('APPROVE_LEAVE');
   const canMark = can('MARK_ATTENDANCE');
   const canCancel = canDecide || canMark;
   const today = todayIso();
 
-  const [status, setStatus] = useState<StatusFilter>('PENDING');
+  const [status, setStatus] = useState<StatusFilter>(linkedStatus ?? 'PENDING');
   const [page, setPage] = useState(0);
+  // A bell click while the page is open changes only the URL.
+  useEffect(() => {
+    if (linkedStatus) {
+      setStatus(linkedStatus);
+      setPage(0);
+    }
+  }, [linkedStatus]);
   const [size, setSize] = useState(20);
   const [recordOpen, setRecordOpen] = useState(false);
   const [target, setTarget] = useState<{
@@ -118,7 +135,10 @@ function RequestsTab() {
             loading={list.isLoading}
             canDecide={canDecide}
             canCancel={canCancel}
-            onAction={(request, decision) => setTarget({ request, decision })}
+            onAction={(request, action) => {
+              // Staff lists never offer "withdraw" (that is the employee's own action).
+              if (action !== 'withdraw') setTarget({ request, decision: action });
+            }}
           />
         </CardBody>
       </Card>

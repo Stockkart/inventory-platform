@@ -47,6 +47,7 @@ import {
   useMyLeaveQuery,
   useMyPayslipsQuery,
   useMyProfileQuery,
+  useWithdrawMyLeaveCancelMutation,
 } from '../queries/hooks';
 import { AskLeaveModal } from '../ui/AskLeaveModal';
 import { AttendanceCalendar } from '../ui/AttendanceCalendar';
@@ -97,15 +98,22 @@ function AttendanceSection() {
 function LeaveSection({ lockedMonths }: { lockedMonths: ReadonlySet<string> }) {
   const leave = useMyLeaveQuery(null);
   const cancel = useCancelMyLeaveMutation();
+  const withdraw = useWithdrawMyLeaveCancelMutation();
   const [askOpen, setAskOpen] = useState(false);
   const [cancelTarget, setCancelTarget] = useState<LeaveRequestResponse | null>(null);
   const balances = leave.data?.balances ?? null;
+  // Approved leave is not cancelled at once: an approver decides (team-app-fixes R8.2).
+  const asksApprover = cancelTarget?.status === 'APPROVED';
 
   const doCancel = () => {
     if (!cancelTarget) return;
     cancel.mutate(cancelTarget.id, {
-      onSuccess: () => {
-        useNotify.success('Leave cancelled');
+      onSuccess: (saved) => {
+        useNotify.success(
+          saved.status === 'CANCEL_REQUESTED'
+            ? 'Cancellation requested. Your manager will decide.'
+            : 'Leave cancelled',
+        );
         setCancelTarget(null);
       },
       // e.g. "already decided" or "payroll for that month is finalised", as the server says.
@@ -113,6 +121,13 @@ function LeaveSection({ lockedMonths }: { lockedMonths: ReadonlySet<string> }) {
         setCancelTarget(null);
         useNotify.error(err.message || 'Could not cancel the leave');
       },
+    });
+  };
+
+  const keepLeave = (r: LeaveRequestResponse) => {
+    withdraw.mutate(r.id, {
+      onSuccess: () => useNotify.success('Your leave stays approved'),
+      onError: (err) => useNotify.error(err.message || 'Could not keep the leave'),
     });
   };
 
@@ -148,10 +163,11 @@ function LeaveSection({ lockedMonths }: { lockedMonths: ReadonlySet<string> }) {
         loading={leave.isLoading}
         canDecide={false}
         canCancel
+        selfService
         // Own PENDING/APPROVED requests, only while their months' payroll is not finalised.
         isCancellable={(r) => !monthsOf(r).some((m) => lockedMonths.has(m))}
         actionSubject={(r) => `on ${formatDayRange(r.fromDate, r.toDate)}`}
-        onAction={(r) => setCancelTarget(r)}
+        onAction={(r, action) => (action === 'withdraw' ? keepLeave(r) : setCancelTarget(r))}
         hideEmployee
       />
 
@@ -163,21 +179,21 @@ function LeaveSection({ lockedMonths }: { lockedMonths: ReadonlySet<string> }) {
       />
       <ConfirmDialog
         open={cancelTarget != null}
-        title="Cancel this leave?"
+        title={asksApprover ? 'Ask to cancel this leave?' : 'Cancel this leave?'}
         message={
           cancelTarget ? (
             <Text>
               {cancelTarget.leaveTypeName ?? 'Leave'} on{' '}
               {formatDayRange(cancelTarget.fromDate, cancelTarget.toDate)}.
-              {cancelTarget.status === 'APPROVED'
-                ? ' The days go back to your balance.'
+              {asksApprover
+                ? ' Your manager has to approve. Until then the leave stays approved.'
                 : ' The request is withdrawn.'}
             </Text>
           ) : (
             ''
           )
         }
-        confirmLabel="Cancel leave"
+        confirmLabel={asksApprover ? 'Ask to cancel' : 'Cancel leave'}
         cancelLabel="Keep it"
         loading={cancel.isPending}
         onConfirm={doCancel}

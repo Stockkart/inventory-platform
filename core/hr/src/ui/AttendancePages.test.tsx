@@ -1,22 +1,26 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HrPermission, ShopAccess } from '@inventory-platform/access';
 import { useAuthStore, useNotify, useShopAccessStore } from '@inventory-platform/session';
 import {
+  currentMonth,
+  cycleRange,
+  formatDateRange,
   todayIso,
   type AttendanceRowResponse,
   type DailyRegisterResponse,
   type MonthRegisterResponse,
 } from '@inventory-platform/hr/types';
 import { AttendanceDailyPage } from '../pages/AttendanceDailyPage';
-import { AttendanceMonthPage } from '../pages/AttendanceMonthPage';
+import { AttendanceMonthPage, rederiveMessage } from '../pages/AttendanceMonthPage';
 import { AttendanceCalendar } from './AttendanceCalendar';
 import { AttendanceDayDrawer } from './AttendanceDayDrawer';
 
 const attendanceApi = vi.hoisted(() => ({
+  rederive: vi.fn(),
   daily: vi.fn(),
   saveDays: vi.fn(),
   markUnmarkedPresent: vi.fn(),
@@ -39,7 +43,11 @@ const leaveApi = vi.hoisted(() => ({
   decide: vi.fn(),
   balances: vi.fn(),
 }));
-const settingsApi = vi.hoisted(() => ({ listLeaveTypes: vi.fn(), getSetupStatus: vi.fn() }));
+const settingsApi = vi.hoisted(() => ({
+  listLeaveTypes: vi.fn(),
+  getSetupStatus: vi.fn(),
+  getSettings: vi.fn(),
+}));
 vi.mock('../api/attendance.api', () => ({ attendanceApi }));
 vi.mock('../api/leave.api', () => ({ leaveApi }));
 vi.mock('../api/settings.api', () => ({ hrSettingsApi: settingsApi }));
@@ -337,6 +345,7 @@ describe('AttendanceMonthPage', () => {
       ['weekOff', '0'],
       ['holiday', '0'],
       ['unmarked', '1'],
+      ['hours', '0m'],
     ]);
 
     await user.click(
@@ -740,9 +749,9 @@ describe('self check-in on the registers', () => {
         employeeId: 'e1',
         at: '2026-10-01T13:12:00Z',
         time: '18:42',
-        direction: 'OUT',
+        direction: 'IN',
         source: 'SELF',
-        counted: false,
+        counted: true,
       },
     ]);
     renderAt('/dashboard/hr/attendance/month');
@@ -758,7 +767,9 @@ describe('self check-in on the registers', () => {
     expect(within(items[0]).getByText('42 m from shop')).toBeInTheDocument();
     expect(within(items[1]).getByText('18:40 · Out')).toBeInTheDocument();
     expect(within(items[1]).getByText('310 m from shop · Outside shop')).toBeInTheDocument();
-    expect(within(items[2]).getByText(/Not counted/)).toBeInTheDocument();
+    // Two minutes after the last punch still counts (team-app-fixes R13.1): nothing greyed out.
+    expect(within(items[2]).getByText('18:42 · In')).toBeInTheDocument();
+    expect(within(list).queryByText(/Not counted/)).toBeNull();
     expect(attendanceApi.punches).toHaveBeenCalledWith('e1', '2026-10-01');
   });
 });
@@ -1089,7 +1100,7 @@ describe('register chips and the "No punch yet" hint (R7.7–R7.8, R8.3–R8.4)'
 });
 
 describe('day drawer punch rows (R8.5–R8.7)', () => {
-  it('shows time, source, distance or "—", every flag, the phone model for app punches, and greys out duplicates', async () => {
+  it('shows time, source, distance or "—", every flag and the phone model for app punches; nothing is greyed out', async () => {
     const user = userEvent.setup();
     signIn(['VIEW_ATTENDANCE']);
     attendanceApi.month.mockResolvedValue({
@@ -1122,10 +1133,10 @@ describe('day drawer punch rows (R8.5–R8.7)', () => {
         employeeId: 'e1',
         at: '2026-10-01T03:44:00Z',
         time: '09:14',
-        direction: 'IN',
+        direction: 'OUT',
         source: 'BIOMETRIC_APP',
         flags: ['FAKE_LOCATION'],
-        counted: false,
+        counted: true,
         deviceModel: 'Redmi Note 11',
       },
       {
@@ -1154,17 +1165,15 @@ describe('day drawer punch rows (R8.5–R8.7)', () => {
     expect(
       within(items[0]).getByText('12 m from shop · Recorded offline · Redmi Note 11'),
     ).toBeInTheDocument();
-    expect(items[0]).toHaveAttribute('data-counted', 'true');
 
-    // A duplicate is listed, greyed out, with "—" for its missing distance and every flag.
-    expect(within(items[1]).getByText('09:14 · In')).toBeInTheDocument();
-    expect(
-      within(items[1]).getByText(
-        '— · Fake location · Redmi Note 11 · Not counted (within 5 minutes of the last one)',
-      ),
-    ).toBeInTheDocument();
-    expect(items[1]).toHaveAttribute('data-counted', 'false');
-    expect(items[1].className).toMatch(/hrPunchDuplicate/);
+    // A punch two minutes later is the check-out, with "—" for its missing distance and every
+    // flag; no row is greyed out (team-app-fixes R13.1).
+    expect(within(items[1]).getByText('09:14 · Out')).toBeInTheDocument();
+    expect(within(items[1]).getByText('— · Fake location · Redmi Note 11')).toBeInTheDocument();
+    for (const item of items) {
+      expect(item.className).not.toMatch(/hrPunchDuplicate/);
+      expect(item).not.toHaveAttribute('data-counted');
+    }
 
     // My HR punch: phone icon and label, no phone model.
     expect(within(items[2]).getByText('My HR')).toBeInTheDocument();
@@ -1338,5 +1347,349 @@ describe('register filters (R8.10–R8.11)', () => {
     // Hand: both employees have a hand mark (Asha's Present, Ravi's Absent).
     await user.click(screen.getByRole('checkbox', { name: 'Hand' }));
     expect(within(table).getAllByRole('row')).toHaveLength(3);
+  });
+});
+
+describe('several check-ins a day on the registers (R13, R15)', () => {
+  const ASHA_DAY = row({
+    employeeId: 'e1',
+    name: 'Asha',
+    status: 'PRESENT',
+    source: 'MARK',
+    markSource: 'BIOMETRIC_APP',
+    punchSource: 'BIOMETRIC_APP',
+    inTime: '09:02',
+    outTime: '18:10',
+    sessions: [
+      { in: '09:02', out: '13:01' },
+      { in: '13:48', out: '18:10' },
+    ],
+    workedMinutes: 501,
+    breakDeductedMinutes: 0,
+    late: true,
+    lateFromBreak: true,
+  });
+  const RAVI_HAND = row({
+    employeeId: 'e2',
+    name: 'Ravi',
+    code: 'EMP-002',
+    status: 'PRESENT',
+    source: 'MARK',
+    markSource: 'BULK_PRESENT',
+    sessions: [],
+    punchSessions: [{ in: '09:05', out: '18:00' }],
+  });
+  const MEENA_OPEN = row({
+    employeeId: 'e3',
+    name: 'Meena',
+    code: 'EMP-003',
+    status: 'PRESENT',
+    source: 'MARK',
+    markSource: 'BIOMETRIC_APP',
+    inTime: '09:00',
+    outTime: '13:00',
+    sessions: [
+      { in: '09:00', out: '13:00' },
+      { in: '14:00', out: null },
+    ],
+    workedMinutes: 195,
+    breakDeductedMinutes: 45,
+    missingCheckOut: true,
+  });
+
+  it('read-only: lists every session with the hours, the flags and the app punches under a hand mark', async () => {
+    signIn(['VIEW_ATTENDANCE']);
+    attendanceApi.daily.mockResolvedValue(register({ rows: [ASHA_DAY, RAVI_HAND, MEENA_OPEN] }));
+    renderAt('/dashboard/hr/attendance');
+
+    const asha = await screen.findByRole('listitem', { name: 'Asha' });
+    expect(within(asha).getByText('09:02–13:01, 13:48–18:10 · 8 h 21 min worked')).toBeVisible();
+    expect(within(asha).getByText('Late')).toBeInTheDocument();
+    expect(within(asha).getByText('Late from break')).toBeInTheDocument();
+
+    const ravi = screen.getByRole('listitem', { name: 'Ravi' });
+    expect(within(ravi).getByText('App: 09:05–18:00')).toBeInTheDocument();
+
+    const meena = screen.getByRole('listitem', { name: 'Meena' });
+    expect(
+      within(meena).getByText(
+        '09:00–13:00, from 14:00 · 3 h 15 min worked · 45 min break taken off',
+      ),
+    ).toBeInTheDocument();
+    expect(within(meena).getByText('Missing check-out')).toBeInTheDocument();
+  });
+
+  it('times are never cut off: the times line wraps instead of truncating', async () => {
+    signIn(['VIEW_ATTENDANCE']);
+    attendanceApi.daily.mockResolvedValue(register({ rows: [ASHA_DAY] }));
+    renderAt('/dashboard/hr/attendance');
+    const times = await screen.findByText(/09:02–13:01, 13:48–18:10/);
+    expect(times.className).not.toMatch(/truncate/i);
+  });
+
+  it('editable: one pair per check-in, the hours, and the app punches under a hand mark', async () => {
+    signIn(['VIEW_ATTENDANCE', 'MARK_ATTENDANCE']);
+    attendanceApi.daily.mockResolvedValue(register({ rows: [ASHA_DAY, RAVI_HAND] }));
+    renderAt('/dashboard/hr/attendance');
+
+    expect(await screen.findByLabelText('In time, Asha')).toHaveValue('09:02');
+    expect(screen.getByLabelText('Out time, Asha')).toHaveValue('13:01');
+    expect(screen.getByLabelText('In time 2, Asha')).toHaveValue('13:48');
+    expect(screen.getByLabelText('Out time 2, Asha')).toHaveValue('18:10');
+    expect(screen.getByText('8 h 21 min worked')).toBeInTheDocument();
+    // The hand mark has no times of its own; the app punches stay visible under it.
+    expect(screen.getByLabelText('In time, Ravi')).toHaveValue('');
+    expect(screen.getByText('App: 09:05–18:00')).toBeInTheDocument();
+  });
+
+  it('adds a second check-in and saves the day as sessions', async () => {
+    const user = userEvent.setup();
+    signIn(['VIEW_ATTENDANCE', 'MARK_ATTENDANCE']);
+    renderAt('/dashboard/hr/attendance');
+
+    const ravi = await screen.findByRole('listitem', { name: 'Ravi' });
+    await user.type(within(ravi).getByLabelText('Out time, Ravi'), '13:00');
+    await user.click(within(ravi).getByRole('button', { name: 'Add another check-in, Ravi' }));
+    await user.type(within(ravi).getByLabelText('In time 2, Ravi'), '13:45');
+    await user.type(within(ravi).getByLabelText('Out time 2, Ravi'), '18:00');
+    await user.click(screen.getByRole('button', { name: 'Save 1 change' }));
+
+    await waitFor(() => expect(attendanceApi.saveDays).toHaveBeenCalledTimes(1));
+    expect(attendanceApi.saveDays.mock.calls[0][0].rows).toEqual([
+      expect.objectContaining({
+        employeeId: 'e2',
+        status: 'PRESENT',
+        inTime: null,
+        outTime: null,
+        sessions: [
+          { in: '09:00', out: '13:00' },
+          { in: '13:45', out: '18:00' },
+        ],
+      }),
+    ]);
+  });
+
+  it('removing the extra check-in goes back to one in/out, and wrong order is refused', async () => {
+    const user = userEvent.setup();
+    signIn(['VIEW_ATTENDANCE', 'MARK_ATTENDANCE']);
+    attendanceApi.daily.mockResolvedValue(register({ rows: [ASHA_DAY] }));
+    renderAt('/dashboard/hr/attendance');
+
+    const asha = await screen.findByRole('listitem', { name: 'Asha' });
+    const in2 = within(asha).getByLabelText('In time 2, Asha');
+    await user.clear(in2);
+    await user.type(in2, '12:00');
+    expect(
+      await within(asha).findByText(
+        'Each time must be after the one before (no overnight sessions)',
+      ),
+    ).toBeInTheDocument();
+
+    await user.click(within(asha).getByRole('button', { name: 'Remove check-in 2, Asha' }));
+    expect(within(asha).queryByLabelText('In time 2, Asha')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save 1 change' }));
+    await waitFor(() => expect(attendanceApi.saveDays).toHaveBeenCalledTimes(1));
+    expect(attendanceApi.saveDays.mock.calls[0][0].rows[0]).toMatchObject({
+      inTime: '09:02',
+      outTime: '13:01',
+    });
+    expect(attendanceApi.saveDays.mock.calls[0][0].rows[0].sessions).toBeUndefined();
+  });
+
+  it('reads the register again every 60 seconds and when the window gets focus', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      signIn(['VIEW_ATTENDANCE']);
+      renderAt('/dashboard/hr/attendance');
+      await screen.findByRole('listitem', { name: 'Asha' });
+      expect(attendanceApi.daily).toHaveBeenCalledTimes(1);
+
+      await vi.advanceTimersByTimeAsync(60_000);
+      await waitFor(() => expect(attendanceApi.daily).toHaveBeenCalledTimes(2));
+
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+      await waitFor(() => expect(attendanceApi.daily).toHaveBeenCalledTimes(3));
+    } finally {
+      focusManager.setFocused(undefined);
+      vi.useRealTimers();
+    }
+  });
+
+  const HOURS_MONTH: MonthRegisterResponse = {
+    ...MONTH,
+    rows: [
+      {
+        ...MONTH.rows[0],
+        cells: [
+          { status: 'PRESENT', late: true, workedMinutes: 501, lateFromBreak: true },
+          { status: 'LEAVE' },
+          { status: 'UNMARKED' },
+        ],
+        totals: { ...MONTH.rows[0].totals, workedMinutes: 501, lateFromBreakDays: 1 },
+      },
+    ],
+  };
+
+  it('month register: hours in the totals, the cell and the day drawer', async () => {
+    const user = userEvent.setup();
+    signIn(['VIEW_ATTENDANCE']);
+    attendanceApi.month.mockResolvedValue(HOURS_MONTH);
+    renderAt('/dashboard/hr/attendance/month');
+
+    const table = await screen.findByRole('table', { name: /Attendance register/ });
+    expect(within(table).getByRole('columnheader', { name: 'Hours' })).toBeInTheDocument();
+    expect(table.querySelector('[data-total="hours"]')?.textContent).toBe('8h 21m');
+    await user.click(
+      within(table).getByRole('button', {
+        name: /Asha, Thu, 1 Oct: Present, late, late from break, worked 8 h 21 min/,
+      }),
+    );
+    const drawer = await screen.findByRole('dialog');
+    expect(within(drawer).getByText('Worked 8 h 21 min')).toBeInTheDocument();
+    expect(within(drawer).getByText(/late from break/)).toBeInTheDocument();
+  });
+
+  it('month register: a day late from break only gets the late dot', async () => {
+    signIn(['VIEW_ATTENDANCE']);
+    attendanceApi.month.mockResolvedValue({
+      ...HOURS_MONTH,
+      rows: [
+        {
+          ...HOURS_MONTH.rows[0],
+          cells: [
+            { status: 'PRESENT', lateFromBreak: true },
+            { status: 'PRESENT' },
+            { status: 'UNMARKED' },
+          ],
+        },
+      ],
+    });
+    renderAt('/dashboard/hr/attendance/month');
+
+    const table = await screen.findByRole('table', { name: /Attendance register/ });
+    const fromBreak = within(table).getByRole('button', {
+      name: /Asha, Thu, 1 Oct: Present, late from break/,
+    });
+    const onTime = within(table).getByRole('button', {
+      name: /Asha, Fri, 2 Oct: Present, by hand\./,
+    });
+    expect(fromBreak.querySelector('[class*="lateDot"]')).not.toBeNull();
+    expect(onTime.querySelector('[class*="lateDot"]')).toBeNull();
+  });
+
+  it('employee calendar: hours under each worked day', () => {
+    render(
+      <AttendanceCalendar
+        period="2026-10"
+        row={HOURS_MONTH.rows[0]}
+        dates={HOURS_MONTH.dates}
+        caption="October 2026"
+      />,
+    );
+    expect(screen.getByText('8h 21m')).toBeInTheDocument();
+    expect(screen.getByText('worked 8 h 21 min')).toBeInTheDocument();
+    expect(screen.getByText(/Late from break 1 · Worked 8h 21m/)).toBeInTheDocument();
+  });
+});
+
+describe('Recalculate days (R16.2)', () => {
+  it('asks first, says hand marks stay, then shows what changed', async () => {
+    const user = userEvent.setup();
+    signIn(['VIEW_ATTENDANCE', 'MARK_ATTENDANCE']);
+    attendanceApi.month.mockResolvedValue(MONTH);
+    settingsApi.getSettings.mockResolvedValue({ saved: true, payCycleStartDay: 26 });
+    attendanceApi.rederive.mockResolvedValue({
+      period: '2026-10',
+      from: '2026-09-26',
+      to: '2026-10-25',
+      updated: 14,
+      unchanged: 3,
+      handMarked: 2,
+      skipped: 0,
+    });
+    const success = vi.spyOn(useNotify, 'success');
+    renderAt('/dashboard/hr/attendance/month');
+
+    await user.click(await screen.findByRole('button', { name: 'Recalculate days' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Days marked by hand are never changed.')).toBeInTheDocument();
+    // The salary month of the shown month (pay-cycle start day 26).
+    const salary = cycleRange(currentMonth(), 26);
+    expect(
+      await within(dialog).findByText(formatDateRange(salary.from, salary.to), { exact: false }),
+    ).toBeInTheDocument();
+    expect(attendanceApi.rederive).not.toHaveBeenCalled();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Recalculate' }));
+    await waitFor(() => expect(attendanceApi.rederive).toHaveBeenCalledWith(currentMonth()));
+    await waitFor(() =>
+      expect(success).toHaveBeenCalledWith(
+        'Recalculated 14 days from app punches. 2 days marked by hand were left as they are.',
+      ),
+    );
+    // The register is read again with the new hours.
+    await waitFor(() => expect(attendanceApi.month.mock.calls.length).toBeGreaterThan(1));
+  });
+
+  it('counts one day in the singular and many in the plural', () => {
+    const result = (updated: number, handMarked: number, skipped: number) => ({
+      period: '2026-10',
+      from: '2026-09-26',
+      to: '2026-10-25',
+      updated,
+      unchanged: 0,
+      handMarked,
+      skipped,
+    });
+    expect(rederiveMessage(result(1, 1, 1))).toBe(
+      'Recalculated 1 day from app punches. 1 day marked by hand was left as it is. ' +
+        '1 day changed meanwhile and was left as it is.',
+    );
+    expect(rederiveMessage(result(3, 2, 4))).toBe(
+      'Recalculated 3 days from app punches. 2 days marked by hand were left as they are. ' +
+        '4 days changed meanwhile and were left as they are.',
+    );
+    expect(rederiveMessage(result(0, 0, 0))).toBe(
+      'Every day from app punches was already up to date.',
+    );
+  });
+
+  it('shows the server message on 409', async () => {
+    const user = userEvent.setup();
+    signIn(['VIEW_ATTENDANCE', 'MARK_ATTENDANCE']);
+    attendanceApi.month.mockResolvedValue(MONTH);
+    settingsApi.getSettings.mockResolvedValue({ saved: true });
+    attendanceApi.rederive.mockRejectedValue(
+      new Error('Payroll for this month is finalised. Reopen payroll to change attendance.'),
+    );
+    const error = vi.spyOn(useNotify, 'error');
+    renderAt('/dashboard/hr/attendance/month');
+
+    await user.click(await screen.findByRole('button', { name: 'Recalculate days' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Recalculate' }),
+    );
+    await waitFor(() =>
+      expect(error).toHaveBeenCalledWith(
+        'Payroll for this month is finalised. Reopen payroll to change attendance.',
+      ),
+    );
+  });
+
+  it('is not offered for a finalised month', async () => {
+    signIn(['VIEW_ATTENDANCE', 'MARK_ATTENDANCE']);
+    attendanceApi.month.mockResolvedValue({ ...MONTH, locked: true });
+    renderAt('/dashboard/hr/attendance/month');
+    await screen.findByRole('table', { name: /Attendance register/ });
+    expect(screen.queryByRole('button', { name: 'Recalculate days' })).not.toBeInTheDocument();
+  });
+
+  it('is not offered to a viewer', async () => {
+    signIn(['VIEW_ATTENDANCE']);
+    attendanceApi.month.mockResolvedValue(MONTH);
+    renderAt('/dashboard/hr/attendance/month');
+    await screen.findByRole('table', { name: /Attendance register/ });
+    expect(screen.queryByRole('button', { name: 'Recalculate days' })).not.toBeInTheDocument();
   });
 });

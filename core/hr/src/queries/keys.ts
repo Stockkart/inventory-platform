@@ -7,6 +7,7 @@ import type {
   LeaveRequestListParams,
   MyLeavePreviewParams,
   NoticeListParams,
+  ProfileChangeStatus,
 } from '@inventory-platform/hr/types';
 
 /**
@@ -37,6 +38,8 @@ const me = (shopId: string) => [...shop(shopId), 'me'] as const;
  * polls on its own and an employee edit never changes a request.
  */
 const joinRequests = (shopId: string) => [...shop(shopId), 'join-requests'] as const;
+/** Workers' name/phone changes waiting for approval; a decision refreshes these and `employees`. */
+const profileChanges = (shopId: string) => [...shop(shopId), 'profile-changes'] as const;
 const attendanceRequests = (shopId: string) => [...shop(shopId), 'attendance-requests'] as const;
 const notices = (shopId: string) => [...shop(shopId), 'notices'] as const;
 
@@ -126,6 +129,10 @@ export const hrKeys = {
     [...joinRequests(shopId), 'list', params] as const,
   /** One request with its possible match (`['hr', shopId, 'join-requests', 'detail', id]`). */
   joinRequest: (shopId: string, id: string) => [...joinRequests(shopId), 'detail', id] as const,
+  profileChanges,
+  /** One status (`['hr', shopId, 'profile-changes', 'list', status]`). */
+  profileChangeList: (shopId: string, status: ProfileChangeStatus) =>
+    [...profileChanges(shopId), 'list', status] as const,
 };
 
 export const HR_MODULE_VERSION = '0.1.0';

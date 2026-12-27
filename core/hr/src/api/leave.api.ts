@@ -52,7 +52,10 @@ export const leaveApi = {
     return response.data;
   },
 
-  /** approve/reject: APPROVE_LEAVE; cancel: APPROVE_LEAVE or MARK_ATTENDANCE. */
+  /**
+   * approve/reject/approve-cancel/keep: APPROVE_LEAVE; cancel: APPROVE_LEAVE or MARK_ATTENDANCE.
+   * approve-cancel and keep decide an employee's request to cancel approved leave.
+   */
   decide: async (
     id: string,
     decision: LeaveDecision,

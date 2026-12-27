@@ -191,6 +191,16 @@ export function EmployeeProfileTab({ employee }: EmployeeProfileTabProps) {
     employee.workStart && employee.workEnd
       ? `${employee.workStart} to ${employee.workEnd}`
       : "Shop's hours";
+  const ownBreak = [
+    employee.breakStart ? `Starts ${employee.breakStart}` : null,
+    employee.breakMinutes != null ? `${employee.breakMinutes} min` : null,
+    employee.breakBufferMinutes != null ? `buffer ${employee.breakBufferMinutes} min` : null,
+  ].filter(Boolean);
+  // Fields left blank use the shop's value.
+  const breakText =
+    ownBreak.length === 0
+      ? "Shop's break"
+      : `${ownBreak.join(' · ')}${ownBreak.length < 3 ? "; the rest as the shop's" : ''}`;
 
   return (
     <Stack gap="md">
@@ -214,6 +224,7 @@ export function EmployeeProfileTab({ employee }: EmployeeProfileTabProps) {
               <Detail label="Email">{employee.email || '—'}</Detail>
               <Detail label="Joined">{formatDate(employee.joinDate)}</Detail>
               <Detail label="Working hours">{ownHours}</Detail>
+              <Detail label="Break">{breakText}</Detail>
               {employee.status === 'EXITED' ? (
                 <Detail label="Left on">{formatDate(employee.exitDate)}</Detail>
               ) : null}

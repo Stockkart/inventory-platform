@@ -1,6 +1,15 @@
-import { Box, CalendarMonthGrid, Stack, Text, hrChrome } from '@inventory-platform/ui-kit';
+import {
+  Box,
+  CalendarMonthGrid,
+  Stack,
+  Text,
+  VisuallyHidden,
+  hrChrome,
+} from '@inventory-platform/ui-kit';
 import {
   formatDayShort,
+  formatHoursShort,
+  formatWorked,
   isBlankFutureCell,
   type MonthRegisterRow,
 } from '@inventory-platform/hr/types';
@@ -42,6 +51,15 @@ export function AttendanceCalendar({ period, row, dates, caption }: AttendanceCa
                   future={isBlankFutureCell(cell)}
                 />
               ) : null}
+              {/* Hours worked that day (R15.3), short so a phone's narrow day still fits. */}
+              {cell?.workedMinutes != null ? (
+                <Text as="span" variant="micro" color="secondary">
+                  <Box as="span" aria-hidden>
+                    {formatHoursShort(cell.workedMinutes)}
+                  </Box>
+                  <VisuallyHidden>worked {formatWorked(cell.workedMinutes)}</VisuallyHidden>
+                </Text>
+              ) : null}
             </Box>
           );
         }}
@@ -50,6 +68,8 @@ export function AttendanceCalendar({ period, row, dates, caption }: AttendanceCa
         <Text variant="caption" color="secondary">
           Present {t.present} · Half-days {t.halfDays} · Leave {t.leave} · Absent {t.absent} ·
           Week-off {t.weekOff} · Holiday {t.holiday} · Unmarked {t.unmarked} · Late {t.lateDays}
+          {t.lateFromBreakDays ? ` · Late from break ${t.lateFromBreakDays}` : ''} · Worked{' '}
+          {formatHoursShort(t.workedMinutes) || '0m'}
         </Text>
       ) : null}
       <AttendanceLegend />

@@ -121,6 +121,7 @@ export const LEAVE_STATUS_LABELS: Record<LeaveRequestStatus, string> = {
   APPROVED: 'Approved',
   REJECTED: 'Rejected',
   CANCELLED: 'Cancelled',
+  CANCEL_REQUESTED: 'Cancellation requested',
 };
 
 /** History lines on the attendance day detail. */
@@ -292,6 +293,13 @@ export const NOTIFICATION_TYPE_LABELS: Record<HrNotificationType, string> = {
   PAYSLIP_READY: 'Payslip ready',
   SALARY_PAID: 'Salary paid',
   PAY_QUERY: 'Question about pay',
+  DEVICE_REPLACED: 'Attendance moved to a new phone',
+  LEAVE_CANCEL_REQUESTED: 'Leave cancellation requested',
+  LEAVE_CANCEL_APPROVED: 'Leave cancelled',
+  LEAVE_CANCEL_KEPT: 'Leave stays approved',
+  PROFILE_CHANGE_REQUESTED: 'Profile change requested',
+  PROFILE_CHANGE_APPROVED: 'Profile change approved',
+  PROFILE_CHANGE_REJECTED: 'Profile change not approved',
 };
 
 /** Plain words for a join request status; `"unknown"` for one this build does not know. */

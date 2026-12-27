@@ -123,6 +123,13 @@ describe('employee validation mirrors the backend patterns', () => {
       validateEmployeeForm(form({ workStart: '18:00', workEnd: '09:00' }), ALL).workStart,
     ).toMatch(/before/);
   });
+
+  it('checks the own break field by field (R14.1)', () => {
+    expect(validateEmployeeForm(form({ breakStart: '14:00' }), ALL).breakStart).toBeUndefined();
+    expect(validateEmployeeForm(form({ breakMinutes: '3' }), ALL).breakStart).toBe(
+      'Break length must be between 5 and 180 minutes',
+    );
+  });
 });
 
 const employee = (patch: Partial<EmployeeResponse> = {}): EmployeeResponse => ({
@@ -162,6 +169,18 @@ describe('employee request mapping', () => {
       upiId: null,
       bankAccountNumber: null,
       userId: null,
+    });
+  });
+
+  it('always sends the own break, so a save never clears it by accident (full replace)', () => {
+    const stored = employee({ breakStart: '14:00', breakMinutes: null, breakBufferMinutes: 5 });
+    const body = linkRequest(stored, 'u1', false);
+    expect(body).toMatchObject({ breakStart: '14:00', breakMinutes: null, breakBufferMinutes: 5 });
+    const cleared = { ...employeeToForm(stored), breakStart: '', breakBufferMinutes: '' };
+    expect(formToRequest(cleared, { creating: false, withSalaries: false })).toMatchObject({
+      breakStart: null,
+      breakMinutes: null,
+      breakBufferMinutes: null,
     });
   });
 

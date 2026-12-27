@@ -4,11 +4,20 @@
  */
 import type { PageMeta } from './employee.types';
 
-/** `LeaveRequestStatus` (R6.8). */
-export type LeaveRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+/**
+ * `LeaveRequestStatus` (R6.8). `CANCEL_REQUESTED` is approved leave the employee asked to cancel;
+ * it still counts as approved leave until an approver decides.
+ */
+export type LeaveRequestStatus =
+  | 'PENDING'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'CANCELLED'
+  | 'CANCEL_REQUESTED';
 
 export const LEAVE_REQUEST_STATUSES: readonly LeaveRequestStatus[] = [
   'PENDING',
+  'CANCEL_REQUESTED',
   'APPROVED',
   'REJECTED',
   'CANCELLED',
@@ -39,6 +48,12 @@ export interface LeaveRequestResponse {
   decidedByUserId?: string | null;
   leaveYear?: string | null;
   createdAt?: string | null;
+  /** ISO instant; set while CANCEL_REQUESTED and kept on a cancellation that was approved. */
+  cancelRequestedAt?: string | null;
+  /** The employee's note when asking to cancel. */
+  cancelReason?: string | null;
+  /** The approver's note on approving the cancellation or keeping the leave. */
+  cancelDecisionNote?: string | null;
 }
 
 /** `LeaveRequestsPageResponse`. */
@@ -71,7 +86,14 @@ export interface LeaveDecisionRequest {
   note?: string | null;
 }
 
-export type LeaveDecision = 'approve' | 'reject' | 'cancel';
+/**
+ * Staff actions on one request. `approve-cancel` and `keep` decide an employee's request to cancel
+ * approved leave (APPROVE_LEAVE, only from CANCEL_REQUESTED).
+ */
+export type LeaveDecision = 'approve' | 'reject' | 'cancel' | 'approve-cancel' | 'keep';
+
+/** A row action in the leave table: a staff decision, or the employee taking back a cancel request. */
+export type LeaveRowAction = LeaveDecision | 'withdraw';
 
 /** Query of `GET /leave-requests/preview`. */
 export interface LeavePreviewParams {
@@ -90,6 +112,15 @@ export interface LeavePreviewResponse {
   available?: number | null;
   exceedsBalance: boolean;
   leaveYear: string;
+  /** The type's limit; null = no limit (or an older backend). */
+  maxConsecutiveDays?: number | null;
+  /** Working days in a row with the employee's touching requests of the same type. */
+  consecutiveDays?: number | null;
+  /** True when the request would go over the type's "max days in a row"; the server refuses it. */
+  blocked?: boolean | null;
+  blockedCode?: string | null;
+  /** Plain words, e.g. "Casual leave: at most 3 days in a row". */
+  blockedMessage?: string | null;
 }
 
 /** `LeaveBalanceRow.Balance`. */

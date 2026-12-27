@@ -1,4 +1,5 @@
 import type { HrPaymentMethod, PayType } from './employee.types';
+import { validateOwnBreak } from './break-time';
 import { todayIso } from './format';
 
 /*
@@ -30,6 +31,10 @@ export interface EmployeeFormValue {
   joinDate: string;
   workStart: string;
   workEnd: string;
+  /** Own break (R14.1); each empty = the shop's value. */
+  breakStart: string;
+  breakMinutes: string;
+  breakBufferMinutes: string;
   payType: PayType | '';
   salaryAmount: string;
   paymentMethod: HrPaymentMethod;
@@ -53,6 +58,9 @@ export const EMPTY_EMPLOYEE_FORM: EmployeeFormValue = {
   joinDate: '',
   workStart: '',
   workEnd: '',
+  breakStart: '',
+  breakMinutes: '',
+  breakBufferMinutes: '',
   payType: '',
   salaryAmount: '',
   paymentMethod: 'CASH',
@@ -135,6 +143,8 @@ export function validateEmployeeForm(
       errors.workStart = 'Work start must be before work end (no overnight hours)';
     }
   }
+  const breakProblem = validateOwnBreak(v);
+  if (breakProblem) errors.breakStart = breakProblem;
   // Pay is optional on create; it is checked once an amount is typed (the form picks a pay type).
   if (opts.creating && opts.withPay && v.salaryAmount.trim()) {
     if (!v.payType) errors.payType = 'Pay type is required (monthly salary or daily wage)';

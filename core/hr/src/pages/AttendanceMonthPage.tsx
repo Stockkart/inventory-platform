@@ -6,6 +6,7 @@ import {
   Box,
   Button,
   CenteredLoader,
+  ConfirmDialog,
   DenseTable,
   DenseTableCell,
   DenseTableHeaderCell,
@@ -20,25 +21,36 @@ import {
   Text,
   hrChrome,
 } from '@inventory-platform/ui-kit';
+import { useNotify } from '@inventory-platform/session';
 import {
   DAY_STATUS_LABELS,
   NO_REGISTER_FILTERS,
   currentMonth,
+  cycleRange,
   daySourceIcon,
+  formatDateRange,
   formatDayShort,
+  formatHoursShort,
   formatMonth,
+  formatWorked,
   hasRegisterFilters,
   isBlankFutureCell,
   matchesRegisterFilters,
   type MonthRegisterCell,
   type MonthRegisterRow,
   type MonthRegisterTotals,
+  type RederiveAttendanceResponse,
   type RegisterFilters,
 } from '@inventory-platform/hr/types';
 import { useHrAccess } from '../access/useHrAccess';
 import { attendanceApi } from '../api/attendance.api';
 import { deliverHrFile } from '../api/download';
-import { useHrDownload, useMonthRegisterQuery } from '../queries/hooks';
+import {
+  useHrDownload,
+  useHrSettingsQuery,
+  useMonthRegisterQuery,
+  useRederiveAttendanceMutation,
+} from '../queries/hooks';
 import { AttendanceDayDrawer } from '../ui/AttendanceDayDrawer';
 import { EmployeeNameLink } from '../ui/EmployeeNameLink';
 import { RegisterFilterBar } from '../ui/RegisterFilterBar';
@@ -53,7 +65,10 @@ import {
 const WEEKDAY_LETTER = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 /** Totals columns, in the order the owner reads a register (R5.12). */
-const TOTAL_COLUMNS: Array<{ key: keyof MonthRegisterTotals; label: string }> = [
+const TOTAL_COLUMNS: Array<{
+  key: Exclude<keyof MonthRegisterTotals, 'lateFromBreakDays'>;
+  label: string;
+}> = [
   { key: 'present', label: 'Present' },
   { key: 'halfDays', label: 'Half' },
   { key: 'leave', label: 'Leave' },
@@ -73,12 +88,32 @@ function weekdayOf(date: string): number {
   return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 }
 
-/** "Asha, Thu, 1 Oct: Present, late, by Attendance app" (R8.1: the source is spoken too). */
+/**
+ * "Asha, Thu, 1 Oct: Present, late, worked 8 h 15 min, by Attendance app" (R8.1: the source is
+ * spoken too; R15.3: so are the hours).
+ */
 function spoken(name: string, date: string, cell: MonthRegisterCell): string {
   const source = daySourceIcon(cell);
   return `${name}, ${formatDayShort(date)}: ${DAY_STATUS_LABELS[cell.status]}${
     cell.late ? ', late' : ''
+  }${cell.lateFromBreak ? ', late from break' : ''}${
+    cell.workedMinutes != null ? `, worked ${formatWorked(cell.workedMinutes)}` : ''
   }${source ? `, ${ATTENDANCE_SOURCE_META[source].word}` : ''}`;
+}
+
+/** Result toast of "Recalculate days": what changed and that hand marks were kept. */
+export function rederiveMessage(r: RederiveAttendanceResponse): string {
+  const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
+  const leftAsIs = (n: number) => (n === 1 ? 'was left as it is' : 'were left as they are');
+  return [
+    r.updated === 0
+      ? 'Every day from app punches was already up to date.'
+      : `Recalculated ${days(r.updated)} from app punches.`,
+    r.handMarked > 0 ? `${days(r.handMarked)} marked by hand ${leftAsIs(r.handMarked)}.` : null,
+    r.skipped > 0 ? `${days(r.skipped)} changed meanwhile and ${leftAsIs(r.skipped)}.` : null,
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 /**
@@ -93,6 +128,8 @@ function rowMatches(row: MonthRegisterRow, filters: RegisterFilters): boolean {
 /**
  * Month register (R5.11, R5.12): employees × days with totals per employee. A cell opens the day
  * in a side drawer; its change history is shown to MARK_ATTENDANCE users only (R5.15).
+ * "Recalculate days" (MARK_ATTENDANCE, open months only) works the month's app-punch days out
+ * again by today's rules (R16.2).
  */
 export function AttendanceMonthPage() {
   const navigate = useNavigate();
@@ -113,6 +150,11 @@ export function AttendanceMonthPage() {
 
   const month = useMonthRegisterQuery(period, undefined, canView);
   const download = useHrDownload();
+  const [confirmRederive, setConfirmRederive] = useState(false);
+  const rederive = useRederiveAttendanceMutation();
+  // The salary month's dates for the confirm; read only when it opens.
+  const settings = useHrSettingsQuery(confirmRederive);
+  const salaryMonth = settings.data ? cycleRange(period, settings.data.payCycleStartDay) : null;
   const allRows = month.data?.rows;
   const rows = useMemo(
     () => (allRows ?? []).filter((row) => rowMatches(row, filters)),
@@ -174,6 +216,17 @@ export function AttendanceMonthPage() {
           >
             Download Excel
           </Button>
+          {/* Finalised (or closed for this user) months cannot be recalculated (R16.2). */}
+          {canMark && data && !data.locked ? (
+            <Button
+              type="button"
+              variant="outline"
+              loading={rederive.isPending}
+              onClick={() => setConfirmRederive(true)}
+            >
+              Recalculate days
+            </Button>
+          ) : null}
         </Box>
       </Box>
 
@@ -250,6 +303,9 @@ export function AttendanceMonthPage() {
                       {c.label}
                     </DenseTableHeaderCell>
                   ))}
+                  <DenseTableHeaderCell scope="col" className={hrChrome.hrRegisterTotalCell}>
+                    Hours
+                  </DenseTableHeaderCell>
                 </DenseTableRow>
               </TableHead>
               <TableBody>
@@ -288,7 +344,7 @@ export function AttendanceMonthPage() {
                             >
                               <AttendanceMark
                                 status={cell.status}
-                                late={cell.late ?? false}
+                                late={Boolean(cell.late || cell.lateFromBreak)}
                                 source={daySourceIcon(cell)}
                               />
                             </Button>
@@ -305,6 +361,9 @@ export function AttendanceMonthPage() {
                         {formatCount(row.totals[c.key])}
                       </DenseTableCell>
                     ))}
+                    <DenseTableCell className={hrChrome.hrRegisterTotalCell} data-total="hours">
+                      {formatHoursShort(row.totals.workedMinutes) || '0m'}
+                    </DenseTableCell>
                   </DenseTableRow>
                 ))}
               </TableBody>
@@ -317,6 +376,38 @@ export function AttendanceMonthPage() {
       ) : null}
 
       <AttendanceDayDrawer day={open} canSeeHistory={canMark} onClose={() => setOpen(null)} />
+
+      <ConfirmDialog
+        open={confirmRederive}
+        title="Recalculate days?"
+        message={
+          <Stack gap="sm">
+            <Text>
+              The hours of every day in {formatMonth(period)}
+              {salaryMonth ? ` (${formatDateRange(salaryMonth.from, salaryMonth.to)})` : ''} that
+              came from app punches are worked out again: every check-in and check-out counts, and
+              the break is taken off when the person did not check out for it.
+            </Text>
+            <Text>Days marked by hand are never changed.</Text>
+          </Stack>
+        }
+        confirmLabel="Recalculate"
+        loading={rederive.isPending}
+        onCancel={() => setConfirmRederive(false)}
+        onConfirm={() =>
+          rederive.mutate(period, {
+            onSuccess: (r) => {
+              useNotify.success(rederiveMessage(r));
+              setConfirmRederive(false);
+            },
+            // 409: payroll finalised, or closed for the review ("…cannot be changed").
+            onError: (err) => {
+              useNotify.error(err.message || 'Could not recalculate the days');
+              setConfirmRederive(false);
+            },
+          })
+        }
+      />
     </Stack>
   );
 }

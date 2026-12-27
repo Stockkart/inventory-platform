@@ -69,10 +69,22 @@ export const meApi = {
     return response.data;
   },
 
-  /** Cancel an own PENDING or APPROVED request in a month that is not locked. */
+  /**
+   * Cancel an own request in a month that is not locked: PENDING is withdrawn at once, APPROVED
+   * becomes CANCEL_REQUESTED and waits for an approver.
+   */
   cancelLeave: async (id: string): Promise<LeaveRequestResponse> => {
     const response = await apiClient.post<ApiResponse<LeaveRequestResponse>>(
       HR_ENDPOINTS.ME_LEAVE_CANCEL(id),
+      {},
+    );
+    return response.data;
+  },
+
+  /** Take back an own request to cancel approved leave: CANCEL_REQUESTED → APPROVED. */
+  withdrawLeaveCancel: async (id: string): Promise<LeaveRequestResponse> => {
+    const response = await apiClient.post<ApiResponse<LeaveRequestResponse>>(
+      HR_ENDPOINTS.ME_LEAVE_CANCEL_WITHDRAW(id),
       {},
     );
     return response.data;

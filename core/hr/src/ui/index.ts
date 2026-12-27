@@ -62,6 +62,7 @@ export { RequestProfileButton, type RequestProfileButtonProps } from './RequestP
 export { AppHealthBanner, appHealthAlertText, formatFailureRate } from './AppHealthBanner';
 // Worker-app: the manager's Join requests inbox (R4).
 export { JoinRequestsTab, bulkResultText, joinRequestPageMeta } from './JoinRequestsTab';
+export { ProfileChangesTab, profileChangesTabLabel } from './ProfileChangesTab';
 export {
   JoinRequestRow,
   JoinRequestStatusBadge,

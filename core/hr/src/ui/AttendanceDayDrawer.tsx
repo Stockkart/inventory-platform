@@ -17,6 +17,7 @@ import {
   formatClock,
   formatDateTime,
   formatDayShort,
+  formatWorked,
   isBlankFutureCell,
   punchFlagLabel,
   punchSourceLabel,
@@ -55,14 +56,13 @@ function describeEvent(e: AuditEventResponse): string {
 /**
  * Second line of a punch row (R8.5–R8.6): the distance in whole metres ("—" when the punch has
  * none), every flag in plain words (two flags with the same words read once), the phone model for
- * Attendance app punches (nothing for My HR), and why a duplicate is greyed out.
+ * Attendance app punches (nothing for My HR).
  */
 export function punchDetail(p: PunchResponse): string {
   const distance = p.distanceMetres != null ? `${Math.round(p.distanceMetres)} m from shop` : '—';
   const flags = [...new Set((p.flags ?? []).map((f) => punchFlagLabel(f)))];
   const model = p.deviceModel?.trim() || null;
-  const duplicate = p.counted === false ? 'Not counted (within 5 minutes of the last one)' : null;
-  return [distance, ...flags, model, duplicate].filter(Boolean).join(' · ');
+  return [distance, ...flags, model].filter(Boolean).join(' · ');
 }
 
 /**
@@ -122,9 +122,13 @@ export function AttendanceDayDrawer({ day, canSeeHistory, onClose }: AttendanceD
                     ].toLowerCase()})`
                   : ''}
                 {day.cell.late ? ', came in late' : ''}
+                {day.cell.lateFromBreak ? ', late from break' : ''}
               </Text>
             </Inline>
           )}
+          {!blank && day.cell.workedMinutes != null ? (
+            <Text color="secondary">Worked {formatWorked(day.cell.workedMinutes)}</Text>
+          ) : null}
 
           {punches.error ? <Alert variant="danger">{punches.error.message}</Alert> : null}
           {punches.data && punches.data.length > 0 ? (
@@ -133,34 +137,26 @@ export function AttendanceDayDrawer({ day, canSeeHistory, onClose }: AttendanceD
                 Check-ins
               </Text>
               <Stack as="ul" gap="sm" aria-label="Check-ins on this day">
-                {/* Every punch of the day, duplicates included and greyed out (R8.5, R8.7). */}
-                {punches.data.map((p, i) => {
-                  const duplicate = p.counted === false;
-                  return (
-                    <Box
-                      as="li"
-                      key={`${p.at}-${i}`}
-                      className={duplicate ? hrChrome.hrPunchDuplicate : undefined}
-                      data-counted={duplicate ? 'false' : 'true'}
-                    >
-                      <Inline gap="xs" align="center">
-                        <Text as="span" color={duplicate ? 'muted' : undefined}>
-                          {p.time ?? formatClock(p.at)} · {p.direction === 'IN' ? 'In' : 'Out'}
-                        </Text>
-                        <Text as="span" color="muted" aria-hidden>
-                          ·
-                        </Text>
-                        <CaptureSourceIcon source={sourceOfPunch(p.source)} decorative />
-                        <Text as="span" color={duplicate ? 'muted' : 'secondary'}>
-                          {punchSourceLabel(p.source)}
-                        </Text>
-                      </Inline>
-                      <Text variant="caption" color="muted">
-                        {punchDetail(p)}
+                {/* Every punch of the day; every one counts (R8.5, team-app-fixes R13.1). */}
+                {punches.data.map((p, i) => (
+                  <Box as="li" key={`${p.at}-${i}`}>
+                    <Inline gap="xs" align="center">
+                      <Text as="span">
+                        {p.time ?? formatClock(p.at)} · {p.direction === 'IN' ? 'In' : 'Out'}
                       </Text>
-                    </Box>
-                  );
-                })}
+                      <Text as="span" color="muted" aria-hidden>
+                        ·
+                      </Text>
+                      <CaptureSourceIcon source={sourceOfPunch(p.source)} decorative />
+                      <Text as="span" color="secondary">
+                        {punchSourceLabel(p.source)}
+                      </Text>
+                    </Inline>
+                    <Text variant="caption" color="muted">
+                      {punchDetail(p)}
+                    </Text>
+                  </Box>
+                ))}
               </Stack>
             </Stack>
           ) : null}

@@ -46,14 +46,14 @@ function signIn(permissions: HrPermission[]) {
   });
 }
 
-function renderPage() {
+function renderPage(path = '/dashboard/hr/leave') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createMemoryRouter(
     [
       { path: '/dashboard/hr/leave', element: <LeavePage /> },
       { path: '/dashboard/hr/employees/:employeeId', element: <>Employee detail page</> },
     ],
-    { initialEntries: ['/dashboard/hr/leave'] },
+    { initialEntries: [path] },
   );
   render(
     <QueryClientProvider client={client}>
@@ -219,6 +219,91 @@ describe('LeavePage', () => {
     await user.click(screen.getByRole('button', { name: 'Download Excel' }));
     await waitFor(() => expect(download.deliverHrFile).toHaveBeenCalledWith(file, 'xlsx'));
     expect(leaveApi.balancesExport).toHaveBeenCalledWith('2026');
+  });
+});
+
+// team-app-fixes R8: approved leave the employee asked to cancel.
+describe('LeavePage — requests to cancel (team-app-fixes R8)', () => {
+  const ASKED: LeaveRequestResponse = {
+    ...PENDING,
+    id: 'r2',
+    status: 'CANCEL_REQUESTED',
+    cancelRequestedAt: '2026-12-20T05:30:00Z',
+    cancelReason: 'Trip cancelled',
+  };
+
+  beforeEach(() => {
+    leaveApi.list.mockResolvedValue({
+      items: [ASKED],
+      page: { page: 0, size: 20, totalItems: 1, totalPages: 1 },
+    });
+  });
+
+  it('shows "Cancellation requested" with the reason, and opens on it from ?status=', async () => {
+    signIn(['VIEW_ATTENDANCE']);
+    renderPage('/dashboard/hr/leave?status=CANCEL_REQUESTED');
+    expect(await screen.findByText('Why cancel: Trip cancelled')).toBeInTheDocument();
+    expect(screen.getAllByText('Cancellation requested').length).toBeGreaterThan(0);
+    expect(leaveApi.list).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'CANCEL_REQUESTED' }),
+    );
+    expect(screen.getByRole('button', { name: 'Cancellation requested' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('puts the reason, the note and why cancel on separate lines', async () => {
+    leaveApi.list.mockResolvedValue({
+      items: [{ ...ASKED, reason: 'Wedding', decisionNote: 'Enjoy' }],
+      page: { page: 0, size: 20, totalItems: 1, totalPages: 1 },
+    });
+    signIn(['VIEW_ATTENDANCE']);
+    renderPage('/dashboard/hr/leave?status=CANCEL_REQUESTED');
+    const why = await screen.findByText('Why cancel: Trip cancelled');
+    const reason = screen.getByText('Wedding');
+    const note = screen.getByText('Note: Enjoy');
+    expect(reason.parentElement).toBe(why.parentElement);
+    expect(note.parentElement).toBe(why.parentElement);
+    expect(why.parentElement?.tagName).not.toBe('TD');
+  });
+
+  it('approves the cancellation with a note', async () => {
+    const user = userEvent.setup();
+    leaveApi.decide.mockResolvedValue({ ...ASKED, status: 'CANCELLED' });
+    signIn(['VIEW_ATTENDANCE', 'APPROVE_LEAVE']);
+    renderPage();
+    await user.click(
+      await screen.findByRole('button', { name: 'Approve cancellation of leave for Asha' }),
+    );
+    expect(screen.getByText(/worked out again from the punches/)).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Note (optional)'), 'Fine');
+    await user.click(screen.getByRole('button', { name: 'Approve cancellation' }));
+    await waitFor(() =>
+      expect(leaveApi.decide).toHaveBeenCalledWith('r2', 'approve-cancel', { note: 'Fine' }),
+    );
+    // Only Approve cancellation / Keep leave on such a row, not the plain Cancel.
+    expect(screen.queryByRole('button', { name: 'Cancel leave for Asha' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the leave', async () => {
+    const user = userEvent.setup();
+    leaveApi.decide.mockResolvedValue({ ...ASKED, status: 'APPROVED' });
+    signIn(['VIEW_ATTENDANCE', 'APPROVE_LEAVE']);
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Keep leave for Asha' }));
+    await user.click(screen.getByRole('button', { name: 'Keep leave' }));
+    await waitFor(() => expect(leaveApi.decide).toHaveBeenCalledWith('r2', 'keep', { note: null }));
+  });
+
+  it('lets MARK_ATTENDANCE without APPROVE_LEAVE cancel it, not decide', async () => {
+    signIn(['VIEW_ATTENDANCE', 'MARK_ATTENDANCE']);
+    renderPage();
+    expect(
+      await screen.findByRole('button', { name: 'Cancel leave for Asha' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Approve cancellation/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Keep leave/ })).not.toBeInTheDocument();
   });
 });
 

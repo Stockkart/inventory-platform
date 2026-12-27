@@ -2,6 +2,7 @@ import {
   Badge,
   Button,
   Inline,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -17,9 +18,9 @@ import {
   LEAVE_STATUS_LABELS,
   formatDayRange,
   formatDays,
-  type LeaveDecision,
   type LeaveRequestResponse,
   type LeaveRequestStatus,
+  type LeaveRowAction,
 } from '@inventory-platform/hr/types';
 import { EmployeeNameLink } from './EmployeeNameLink';
 
@@ -28,16 +29,22 @@ const STATUS_VARIANT: Record<LeaveRequestStatus, BadgeVariant> = {
   APPROVED: 'success',
   REJECTED: 'danger',
   CANCELLED: 'neutral',
+  CANCEL_REQUESTED: 'warning',
 };
 
 export interface LeaveRequestsTableProps {
   requests: readonly LeaveRequestResponse[];
   loading?: boolean;
-  /** APPROVE_LEAVE: approve/reject pending requests. */
+  /** APPROVE_LEAVE: approve/reject pending requests and decide requests to cancel. */
   canDecide: boolean;
   /** APPROVE_LEAVE or MARK_ATTENDANCE: cancel pending or approved requests. */
   canCancel: boolean;
-  onAction: (request: LeaveRequestResponse, decision: LeaveDecision) => void;
+  onAction: (request: LeaveRequestResponse, action: LeaveRowAction) => void;
+  /**
+   * The employee's own list (My HR): Cancel on approved leave asks an approver, and a request to
+   * cancel can be taken back ("Keep my leave").
+   */
+  selfService?: boolean;
   /** Hide the employee column (employee detail page). */
   hideEmployee?: boolean;
   /**
@@ -59,6 +66,7 @@ export function LeaveRequestsTable({
   hideEmployee = false,
   isCancellable,
   actionSubject,
+  selfService = false,
 }: LeaveRequestsTableProps) {
   const showActions = canDecide || canCancel;
   const cols = 5 + (hideEmployee ? 0 : 1) + (showActions ? 1 : 0);
@@ -84,8 +92,12 @@ export function LeaveRequestsTable({
           requests.map((r) => {
             const who = r.employeeName ?? r.employeeCode ?? 'Employee';
             const pending = r.status === 'PENDING';
+            const cancelAsked = r.status === 'CANCEL_REQUESTED';
+            // Staff without APPROVE_LEAVE can still cancel leave the employee asked to cancel.
             const cancellable =
-              (r.status === 'PENDING' || r.status === 'APPROVED') &&
+              (r.status === 'PENDING' ||
+                r.status === 'APPROVED' ||
+                (cancelAsked && !selfService && !canDecide)) &&
               (isCancellable ? isCancellable(r) : true);
             const subject = actionSubject ? actionSubject(r) : `for ${who}`;
             return (
@@ -111,12 +123,24 @@ export function LeaveRequestsTable({
                   ) : null}
                 </TableCell>
                 <TableCell>
-                  {r.reason || '—'}
-                  {r.decisionNote ? (
-                    <Text variant="caption" color="muted">
-                      Note: {r.decisionNote}
-                    </Text>
-                  ) : null}
+                  <Stack gap="xs">
+                    <Text as="span">{r.reason || '—'}</Text>
+                    {r.decisionNote ? (
+                      <Text variant="caption" color="muted">
+                        Note: {r.decisionNote}
+                      </Text>
+                    ) : null}
+                    {r.cancelReason ? (
+                      <Text variant="caption" color="muted">
+                        Why cancel: {r.cancelReason}
+                      </Text>
+                    ) : null}
+                    {r.cancelDecisionNote ? (
+                      <Text variant="caption" color="muted">
+                        Cancellation note: {r.cancelDecisionNote}
+                      </Text>
+                    ) : null}
+                  </Stack>
                 </TableCell>
                 {showActions ? (
                   <TableCell>
@@ -142,6 +166,39 @@ export function LeaveRequestsTable({
                             Reject
                           </Button>
                         </>
+                      ) : null}
+                      {canDecide && cancelAsked && !selfService ? (
+                        <>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="solid"
+                            aria-label={`Approve cancellation of leave ${subject}`}
+                            onClick={() => onAction(r, 'approve-cancel')}
+                          >
+                            Approve cancellation
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            aria-label={`Keep leave ${subject}`}
+                            onClick={() => onAction(r, 'keep')}
+                          >
+                            Keep leave
+                          </Button>
+                        </>
+                      ) : null}
+                      {selfService && cancelAsked ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          aria-label={`Keep my leave ${subject}`}
+                          onClick={() => onAction(r, 'withdraw')}
+                        >
+                          Keep my leave
+                        </Button>
                       ) : null}
                       {canCancel && cancellable ? (
                         <Button

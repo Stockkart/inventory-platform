@@ -8,6 +8,7 @@
  * "unknown", never thrown on: use the `*Label()` helpers in `labels.ts`, not the `Record`s.
  */
 import type {
+  AttendanceSession,
   AttendanceSource,
   ManualMarkReason,
   PunchDirection,
@@ -17,6 +18,7 @@ import type {
 } from '@inventory-platform/attendance-protocol';
 
 export type {
+  AttendanceSession,
   AttendanceSource,
   ManualMarkReason,
   PunchDirection,
@@ -70,7 +72,22 @@ export interface AttendanceRowResponse extends CaptureMarks {
   late: boolean;
   inTime?: string | null;
   outTime?: string | null;
+  /**
+   * The stored mark's check-in → check-out stretches, oldest first (team-app-fixes R13.2); a day
+   * stored before sessions reads as its one `[inTime, outTime]`. Empty or missing = none.
+   */
+  sessions?: AttendanceSession[] | null;
+  /** Sum of the complete sessions after the break rule; null = no complete session. */
   workedMinutes?: number | null;
+  /** Minutes the break rule took off (R14.2); 0 or missing = none. */
+  breakDeductedMinutes?: number | null;
+  /** Came back from the break later than break end + buffer (R14.3); display only. */
+  lateFromBreak?: boolean | null;
+  /**
+   * The app punches of a day marked by hand (`MANUAL` / `BULK_PRESENT`), paired into sessions,
+   * shown under the mark (R15.2). Empty otherwise.
+   */
+  punchSessions?: AttendanceSession[] | null;
   overtimeMinutes: number;
   autoHalfDay: boolean;
   note?: string | null;
@@ -85,9 +102,8 @@ export interface AttendanceRowResponse extends CaptureMarks {
    */
   markSource?: AttendanceSource | null;
   /**
-   * Source of the day's earliest counted punch (SELF or BIOMETRIC_APP), the register icon when
-   * the day is derived (R8.1–R8.2); null = no counted punch. Daily register only; missing on
-   * older backends.
+   * Source of the day's earliest punch (SELF or BIOMETRIC_APP), the register icon when the day
+   * is derived (R8.1–R8.2); null = no punch. Daily register only; missing on older backends.
    */
   punchSource?: PunchSource | null;
   /**
@@ -119,6 +135,11 @@ export interface SaveAttendanceDayRow {
   inTime?: string | null;
   /** HH:mm; optional, after inTime. */
   outTime?: string | null;
+  /**
+   * Several check-ins on the day (R13.6): 1–{@link MAX_DAY_SESSIONS}, in order, only the last
+   * without `out`. When non-empty the server ignores `inTime` / `outTime`.
+   */
+  sessions?: AttendanceSession[] | null;
   note?: string | null;
   /**
    * Why the day is marked by hand (R7.2–R7.3). The server requires it only when the row's
@@ -160,6 +181,10 @@ export interface MonthRegisterCell extends CaptureMarks {
   /** Where the stored mark came from when it is not a hand-made one; left out otherwise. */
   markSource?: AttendanceSource | null;
   late?: boolean | null;
+  /** Worked days only (Present, Half-day, the worked half of half-day leave); left out otherwise. */
+  workedMinutes?: number | null;
+  /** Came back late from the break (R14.3); left out when false. */
+  lateFromBreak?: boolean | null;
   halfDayLeave?: boolean | null;
   /** Half-day leave only. */
   otherHalf?: DayStatus | null;
@@ -180,6 +205,8 @@ export interface MonthRegisterTotals {
   holiday: number;
   unmarked: number;
   lateDays: number;
+  /** Missing on older backends. */
+  lateFromBreakDays?: number | null;
   workedMinutes: number;
   overtimeMinutes: number;
 }
@@ -212,6 +239,8 @@ export interface MonthRegisterResponse {
 export type HrAuditAction =
   | 'ATTENDANCE_SET'
   | 'ATTENDANCE_BULK_SET'
+  /** A salary month's punch days worked out again (`POST /attendance/rederive`, R16.2). */
+  | 'ATTENDANCE_REDERIVED'
   | 'LEAVE_APPROVED'
   | 'LEAVE_REJECTED'
   | 'LEAVE_CANCELLED'
@@ -266,8 +295,27 @@ export interface AttendanceHistoryResponse {
   events?: AuditEventResponse[] | null;
 }
 
+/** `RederiveAttendanceResponse`: what "Recalculate days" did to one salary month (R16.2). */
+export interface RederiveAttendanceResponse {
+  /** Salary month, YYYY-MM. */
+  period: string;
+  /** First and last date of the salary month, yyyy-MM-dd. */
+  from: string;
+  to: string;
+  /** Days from app punches that were worked out again (hours or status may have changed). */
+  updated: number;
+  /** Days from app punches that already matched. */
+  unchanged: number;
+  /** Days marked by hand that also have punches; never changed. */
+  handMarked: number;
+  /** Days that changed while this ran; left as they were. */
+  skipped: number;
+}
+
 /** `AttendanceDayValidator` limits. */
 export const MAX_ATTENDANCE_ROWS = 500;
+/** Most sessions one day may have (`AttendanceDayValidator`). */
+export const MAX_DAY_SESSIONS = 10;
 export const MAX_ATTENDANCE_NOTE_LENGTH = 200;
 /** Free-text reason limit of the hand-mark prompt (R7.3). */
 export const MAX_MARK_REASON_TEXT_LENGTH = 200;

@@ -47,6 +47,11 @@ export const HR_ENDPOINTS = {
   JOIN_REQUEST_DECISION: (id: string, decision: 'approve' | 'reject') =>
     `/hr/join-requests/${encodeURIComponent(id)}/${decision}`,
   JOIN_REQUESTS_BULK: (decision: 'approve' | 'reject') => `/hr/join-requests/bulk/${decision}`,
+  // Workers' name/phone changes waiting for approval (`ProfileChangeController`,
+  // ADD_EDIT_EMPLOYEES).
+  PROFILE_CHANGES: '/hr/profile-changes',
+  PROFILE_CHANGE_DECISION: (id: string, decision: 'approve' | 'reject') =>
+    `/hr/profile-changes/${encodeURIComponent(id)}/${decision}`,
   // Attendance app health alerts (`AttendanceAppController`; Bearer chain, VIEW_ATTENDANCE) and
   // the consent text the privacy note is built from (public, no shop data).
   ATTENDANCE_APP_HEALTH: '/hr/attendance-app/health',
@@ -56,13 +61,23 @@ export const HR_ENDPOINTS = {
   ATTENDANCE_DAYS: '/hr/attendance/days',
   ATTENDANCE_MARK_UNMARKED_PRESENT: '/hr/attendance/mark-unmarked-present',
   ATTENDANCE_MONTH: '/hr/attendance/month',
+  ATTENDANCE_REDERIVE: '/hr/attendance/rederive',
   ATTENDANCE_HISTORY: '/hr/attendance/history',
   // Attendance capture: punches.
   ATTENDANCE_PUNCHES: '/hr/attendance/punches',
   LEAVE_REQUESTS: '/hr/leave-requests',
   LEAVE_PREVIEW: '/hr/leave-requests/preview',
-  LEAVE_DECISION: (id: string, decision: 'approve' | 'reject' | 'cancel') =>
-    `/hr/leave-requests/${encodeURIComponent(id)}/${decision}`,
+  LEAVE_DECISION: (
+    id: string,
+    decision: 'approve' | 'reject' | 'cancel' | 'approve-cancel' | 'keep',
+  ) =>
+    `/hr/leave-requests/${encodeURIComponent(id)}/${
+      decision === 'approve-cancel'
+        ? 'cancel/approve'
+        : decision === 'keep'
+        ? 'cancel/keep'
+        : decision
+    }`,
   LEAVE_BALANCES: '/hr/leave-balances',
   // Run F4: advances and payroll (`AdvanceController`, `PayrollController`).
   ADVANCES: '/hr/advances',
@@ -95,6 +110,8 @@ export const HR_ENDPOINTS = {
   ME_LEAVE_PREVIEW: '/hr/me/leave/preview',
   ME_LEAVE_REQUESTS: '/hr/me/leave-requests',
   ME_LEAVE_CANCEL: (id: string) => `/hr/me/leave-requests/${encodeURIComponent(id)}/cancel`,
+  ME_LEAVE_CANCEL_WITHDRAW: (id: string) =>
+    `/hr/me/leave-requests/${encodeURIComponent(id)}/cancel/withdraw`,
   ME_PAYSLIPS: '/hr/me/payslips',
   ME_PUNCHES: '/hr/me/punches',
   // The linked employee's own Attendance app pairing (R2.13); `pairedBy` comes back as "self".

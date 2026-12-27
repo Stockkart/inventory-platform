@@ -61,8 +61,6 @@ export const hrChrome = {
   hrSourceIcon: styles.hrSourceIcon,
   /** Day detail drawer body: padded, scrolls on its own. */
   hrDayDrawer: styles.hrDayDrawer,
-  /** A duplicate punch row in the day drawer: greyed out, never hidden. */
-  hrPunchDuplicate: styles.hrPunchDuplicate,
   /** Colour key for attendance marks. */
   hrLegend: styles.hrLegend,
   hrLegendItem: styles.hrLegendItem,
