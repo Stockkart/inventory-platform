@@ -1,4 +1,7 @@
 import JsBarcode from 'jsbarcode';
+import { useNotify } from '@inventory-platform/session';
+import { barcodeLabelLayoutApi } from '../api/barcodeLabelLayout.api';
+import { canPrintOnDevice, printHtmlOnDevice } from './printOnDevice';
 import { fitBarcodeSvgToDots, usableWidthMmOf } from './barcodeDots';
 import { labelLayoutSession } from './labelLayoutSession';
 import {
@@ -29,6 +32,12 @@ export function openBarcodeLabelPrintWindow(
   layout?: EffectiveLabelLayout | null,
   opts?: RenderOptions,
 ): void {
+  if (canPrintOnDevice()) {
+    printLabelsOnDevice(labels, layout ?? labelLayoutSession.get(), opts).catch((err: unknown) =>
+      useNotify.error(err instanceof Error ? err.message : 'Failed to print labels'),
+    );
+    return;
+  }
   const effective: EffectiveLabelLayout = layout ?? labelLayoutSession.get() ?? DEFAULT_LAYOUT;
   const result = renderBarcodeLabelsHtml(labels, effective, opts);
   if (!result.ok) {
@@ -47,25 +56,7 @@ export function openBarcodeLabelPrintWindow(
   const printed = repeatLabels(labels, opts?.copies);
   const draw = () => {
     try {
-      const nodes = win.document.querySelectorAll<SVGSVGElement>('svg.bars[data-idx]');
-      nodes.forEach((node) => {
-        const idx = Number(node.getAttribute('data-idx'));
-        const code = node.dataset.code || printed[idx]?.code;
-        if (!code) return;
-        // One CSS px per module so the svg's width attribute is the module count;
-        // the height is a placeholder because the sticker CSS stretches the bars.
-        JsBarcode(node, code, {
-          format: 'CODE128',
-          displayValue: false,
-          margin: 0,
-          height: 50,
-          width: 1,
-        });
-        // Thermal printers rasterise on a fixed dot grid: pin every module to a
-        // whole number of dots or the bars print 1-or-2 dots wide and never scan.
-        const usable = usableWidthMmOf(node, win);
-        if (usable !== null) fitBarcodeSvgToDots(node, usable);
-      });
+      drawBars(win, printed);
       win.focus();
       win.print();
     } catch (err) {
@@ -75,6 +66,70 @@ export function openBarcodeLabelPrintWindow(
   };
 
   setTimeout(draw, 50);
+}
+
+/** Draws Code128 bars into each `svg.bars[data-idx]` of a rendered sticker document. */
+function drawBars(view: Window, printed: LabelData[]): void {
+  const nodes = view.document.querySelectorAll<SVGSVGElement>('svg.bars[data-idx]');
+  nodes.forEach((node) => {
+    const idx = Number(node.getAttribute('data-idx'));
+    const code = node.dataset.code || printed[idx]?.code;
+    if (!code) return;
+    // One CSS px per module so the svg's width attribute is the module count;
+    // the height is a placeholder because the sticker CSS stretches the bars.
+    JsBarcode(node, code, {
+      format: 'CODE128',
+      displayValue: false,
+      margin: 0,
+      height: 50,
+      width: 1,
+    });
+    // Thermal printers rasterise on a fixed dot grid: pin every module to a
+    // whole number of dots or the bars print 1-or-2 dots wide and never scan.
+    const usable = usableWidthMmOf(node, view);
+    if (usable !== null) fitBarcodeSvgToDots(node, usable);
+  });
+}
+
+/**
+ * The desktop app prints without a window: the stickers are laid out in a hidden frame, the bars
+ * drawn there (their width depends on the layout) and the finished page handed to the printer.
+ */
+async function printLabelsOnDevice(
+  labels: LabelData[],
+  known: EffectiveLabelLayout | null | undefined,
+  opts?: RenderOptions,
+): Promise<void> {
+  const layout = known ?? (await barcodeLabelLayoutApi.get());
+  const spec = layout.printMedia === 'SHEET' ? layout.sheetSpec : layout.rollSpec;
+  if (!spec) {
+    throw new Error(
+      'Set the label roll size in Profile, Barcode labels (or ask the shop owner to set it).',
+    );
+  }
+  const result = renderBarcodeLabelsHtml(labels, layout, opts);
+  if (!result.ok) throw new Error(result.error);
+
+  const frame = document.createElement('iframe');
+  frame.setAttribute('aria-hidden', 'true');
+  frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:220mm;height:300mm;border:0';
+  document.body.appendChild(frame);
+  try {
+    const view = frame.contentWindow;
+    if (!view) throw new Error('Failed to render barcodes');
+    view.document.open();
+    view.document.write(result.html);
+    view.document.close();
+    drawBars(view, repeatLabels(labels, opts?.copies));
+    printHtmlOnDevice(
+      'label',
+      `<!DOCTYPE html>${view.document.documentElement.outerHTML}`,
+      `Labels ${labels[0]?.code ?? ''}`.trim(),
+      { widthMm: spec.pageWidthMm, heightMm: spec.pageHeightMm },
+    );
+  } finally {
+    frame.remove();
+  }
 }
 
 /**

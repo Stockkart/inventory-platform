@@ -20,6 +20,7 @@ import {
   surfaceChrome,
 } from '@inventory-platform/ui-kit';
 import { useSharePdf } from './useSharePdf';
+import { useSkipPrintOptions } from './useSkipPrintOptions';
 
 export type { PrinterType };
 
@@ -77,12 +78,16 @@ export function PrintInvoiceModal({
   onInfo,
 }: PrintInvoiceModalProps) {
   const [printerType, setPrinterType] = useState<PrinterType>('NORMAL');
-  const [shopDefault, setShopDefault] = useState<PrinterType | null>(null);
+  const [shopDefault, setShopDefault] = useState<PrinterType | null>();
   const [isGenerating, setIsGenerating] = useState(false);
   const sharer = useSharePdf(onClose, isOpen);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      // Forgotten so the next opening waits for the current default.
+      setShopDefault(undefined);
+      return;
+    }
     let cancelled = false;
     (async () => {
       try {
@@ -103,18 +108,20 @@ export function PrintInvoiceModal({
     };
   }, [isOpen]);
 
-  const handlePreviewPdf = async () => {
+  const handlePreviewPdf = async (print = true) => {
     setIsGenerating(true);
     try {
       const pdfBlob = await cartApi.getInvoicePdf(purchaseId, printerType);
       const slug = documentLabel.toLowerCase().replace(/\s+/g, '-');
-      await sharer.share(pdfBlob, `${slug}-${invoiceNo || purchaseId}.pdf`);
+      await sharer.share(pdfBlob, `${slug}-${invoiceNo || purchaseId}.pdf`, print);
+      return true;
     } catch (err) {
       const message =
         err instanceof Error
           ? err.message
           : `Failed to download ${documentLabel.toLowerCase()} PDF`;
       onError?.(message);
+      return false;
     } finally {
       setIsGenerating(false);
     }
@@ -131,11 +138,18 @@ export function PrintInvoiceModal({
     onInfo,
     onError,
   });
+  const { hidden } = useSkipPrintOptions({
+    isOpen,
+    shopDefault,
+    tapPending: Boolean(sharer.tapToShare),
+    documentLabel: documentLabel,
+    print: handlePreviewPdf,
+  });
   const isBusy = isGenerating || dotMatrix.isPrinting;
   const handleClose = isBusy ? undefined : onClose;
 
   return (
-    <Modal open={isOpen} onClose={handleClose} size="sm">
+    <Modal open={isOpen && !hidden} onClose={handleClose} size="sm">
       <Modal.Header title={`Print ${documentLabel}`} onClose={handleClose} />
       <Modal.Body>
         <Stack gap="md">
@@ -200,7 +214,7 @@ export function PrintInvoiceModal({
           <Button
             type="button"
             variant="outline"
-            onClick={() => void handlePreviewPdf()}
+            onClick={() => void handlePreviewPdf(false)}
             disabled={isBusy}
           >
             {isGenerating ? (

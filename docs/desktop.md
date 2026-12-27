@@ -154,6 +154,20 @@ Help → About (and in `<meta name="build-sha">`).
 - API: `CLIENT_URL` becomes a comma-separated list that includes `app://stockkart`.
 - Nothing else for phase 1. Code signing (below) comes later.
 
+## Printing (Windows)
+
+The app prints without a dialog. Screens ask `getDevice().printing` (`platform/device`); when it
+is absent (browser, Mac build) they print as before.
+
+- `apps/desktop/src/main/print/`: printer choice and state, one job at a time per printer, a hidden
+  window per job, choices saved in `printers.json` in the app's data folder (per Windows login).
+- `apps/desktop/src/print-page/`: draws a PDF's pages for the printer. Narrow rolls are printed
+  black and white with the blank top and bottom trimmed.
+- **Profile → Printers** picks a printer per document type; an unset type asks at its first print.
+
+Not built yet: dot matrix (stays as in the browser), auto-print after a sale, and the REPRINT stamp
+for a kitchen ticket Windows was holding (retrying it after the printer returns can print twice).
+
 ## Known limits of phase 1
 
 - **Unsigned builds.** Windows shows a SmartScreen "unrecognised app" notice on first install
@@ -171,5 +185,5 @@ Help → About (and in `<meta name="build-sha">`).
   button is hidden on the desktop (`device.externalSignIn`). A system-browser flow needs a backend
   change and is a separate piece of work.
 - **Online only.** The window opens without internet, but every screen needs the API.
-- Printing, cash drawer and weighing scale (phase 2) and the keyboard-first billing screen
-  (phase 3) have their own specs.
+- Cash drawer and weighing scale (phase 2) and the keyboard-first billing screen (phase 3) have
+  their own specs.

@@ -1,3 +1,4 @@
+import { canPrintOnDevice, printHtmlOnDevice } from './printOnDevice';
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -88,6 +89,10 @@ export function openStockCountSheetPrintWindow(args: {
 </body>
 </html>`;
 
+  if (canPrintOnDevice()) {
+    printHtmlOnDevice('sheet', html, 'Stock count sheet');
+    return;
+  }
   const win = window.open('', '_blank');
   if (!win) {
     throw new Error('Pop-up blocked. Allow pop-ups to print the count sheet.');

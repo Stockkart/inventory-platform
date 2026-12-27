@@ -7,6 +7,8 @@ import {
   RateRulesSection,
   ShopLayoutColumnsSection,
   useRateRulesAvailable,
+  PrintersSection,
+  canPrintOnDevice,
 } from '@inventory-platform/product';
 import { HrSettingsSection } from '@inventory-platform/hr';
 
@@ -21,6 +23,8 @@ export const PRODUCT_ENTRY_COLUMNS_PROFILE_TAB_ID = 'entry-columns';
 export const RATE_RULES_PROFILE_TAB_ID = 'rate-rules';
 /** HR settings tab (`?tab=hr`); always listed, the section itself handles read-only and access. */
 export const HR_SETTINGS_PROFILE_TAB_ID = 'hr';
+/** Printers of this computer (`?tab=printers`); listed only in the desktop app. */
+export const PRINTERS_PROFILE_TAB_ID = 'printers';
 /** Mode and accent for this browser (`?tab=appearance`); always listed, always last. */
 export const APPEARANCE_PROFILE_TAB_ID = 'appearance';
 
@@ -70,6 +74,13 @@ export function registerComposedProfileTabs(): void {
     render: () => createElement(RateRulesSection),
     // Hidden where the API says rate rules are off for the shop's vertical (cafe).
     useVisible: useRateRulesAvailable,
+  });
+  registerProfileTab({
+    id: PRINTERS_PROFILE_TAB_ID,
+    label: 'Printers',
+    after: 'invoice',
+    render: () => createElement(PrintersSection),
+    useVisible: canPrintOnDevice,
   });
   // No `after` anchor: HR goes last, after every built-in and product tab.
   registerProfileTab({

@@ -7,7 +7,7 @@
 // (electron-builder.yml lists only dist/ and build/client/). The preload must be CommonJS: it runs
 // in a sandboxed renderer where only `require('electron')` exists.
 import { build, context } from 'esbuild';
-import { readFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -51,6 +51,23 @@ const targets = [
   { ...common, entryPoints: ['src/main/index.ts'], outfile: 'dist/main/index.cjs' },
   { ...common, entryPoints: ['src/preload/index.ts'], outfile: 'dist/preload/index.cjs' },
 ];
+
+targets.push({
+  bundle: true,
+  platform: 'browser',
+  format: 'iife',
+  target: 'chrome140',
+  entryPoints: ['src/print-page/index.ts'],
+  outfile: 'dist/print-page/index.js',
+  absWorkingDir: appDir,
+  logLevel: 'info',
+  minify: !watch,
+});
+mkdirSync(resolve(appDir, 'dist/print-page'), { recursive: true });
+copyFileSync(
+  resolve(appDir, 'src/print-page/index.html'),
+  resolve(appDir, 'dist/print-page/index.html'),
+);
 
 if (watch) {
   for (const options of targets) {

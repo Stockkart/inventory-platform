@@ -1,3 +1,4 @@
+import { canPrintOnDevice, printHtmlOnDevice } from './printOnDevice';
 import type { OrderLine } from './purchaseSuggestions';
 
 function escapeHtml(value: string): string {
@@ -77,6 +78,10 @@ export function restockOrderHtml(args: {
 export function openRestockOrderPrintWindow(args: Parameters<typeof restockOrderHtml>[0]): void {
   if (!args.lines.length) {
     throw new Error('Nothing to order for this vendor');
+  }
+  if (canPrintOnDevice()) {
+    printHtmlOnDevice('sheet', restockOrderHtml(args), 'Restock order');
+    return;
   }
   const win = window.open('', '_blank');
   if (!win) {

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { sharePdf } from '@inventory-platform/product/print';
+import { canPrintOnDevice, sharePdf } from '@inventory-platform/product/print';
+import { openForPrinting } from '../lib/printKot';
 import {
   Alert,
   Box,
@@ -56,6 +57,10 @@ function ReprintButton({
     onFailed(false);
     try {
       const blob = await reprint.mutateAsync();
+      if (canPrintOnDevice()) {
+        await openForPrinting(blob, `kot_${kotId}_reprint.pdf`);
+        return;
+      }
       const result = await sharePdf(blob, `kot_${kotId}_reprint.pdf`);
       if (result.status === 'needs-tap') setPendingShare(() => result.share);
     } catch {
