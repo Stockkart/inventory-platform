@@ -2,7 +2,7 @@
   "name": "@inventory-platform/desktop",
   "productName": "StockKart",
   "description": "StockKart for Windows and Mac",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "main": "dist/main/index.cjs",
@@ -30,6 +30,7 @@
     "electron-builder": "26.18.0",
     "electron-updater": "6.8.11",
     "esbuild": "^0.25.0",
+    "pdfjs-dist": "4.10.38",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router": "^7.2.0"

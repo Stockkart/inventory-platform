@@ -20,6 +20,7 @@ import {
   surfaceChrome,
 } from '@inventory-platform/ui-kit';
 import { useSharePdf } from './useSharePdf';
+import { useSkipPrintOptions } from './useSkipPrintOptions';
 
 export type { PrinterType, CreditNoteSource };
 
@@ -73,12 +74,16 @@ export function PrintCreditNoteModal({
   onInfo,
 }: PrintCreditNoteModalProps) {
   const [printerType, setPrinterType] = useState<PrinterType>('NORMAL');
-  const [shopDefault, setShopDefault] = useState<PrinterType | null>(null);
+  const [shopDefault, setShopDefault] = useState<PrinterType | null>();
   const [isGenerating, setIsGenerating] = useState(false);
   const sharer = useSharePdf(onClose, isOpen);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      // Forgotten so the next opening waits for the current default.
+      setShopDefault(undefined);
+      return;
+    }
     let cancelled = false;
     (async () => {
       try {
@@ -101,14 +106,15 @@ export function PrintCreditNoteModal({
 
   const filePrefix = source === 'vendor' ? 'debit-note' : 'credit-note';
 
-  const handlePreviewPdf = async () => {
+  const handlePreviewPdf = async (print = true) => {
     setIsGenerating(true);
     try {
       const pdfBlob =
         source === 'customer'
           ? await creditNoteApi.getCustomerCreditNotePdf(documentId, printerType)
           : await creditNoteApi.getVendorCreditNotePdf(documentId, printerType);
-      await sharer.share(pdfBlob, `${filePrefix}-${creditNoteNo || documentId}.pdf`);
+      await sharer.share(pdfBlob, `${filePrefix}-${creditNoteNo || documentId}.pdf`, print);
+      return true;
     } catch (err) {
       const message =
         err instanceof Error
@@ -117,6 +123,7 @@ export function PrintCreditNoteModal({
           ? 'Failed to download debit note PDF'
           : 'Failed to download credit note PDF';
       onError?.(message);
+      return false;
     } finally {
       setIsGenerating(false);
     }
@@ -133,6 +140,13 @@ export function PrintCreditNoteModal({
     onInfo,
     onError,
   });
+  const { hidden } = useSkipPrintOptions({
+    isOpen,
+    shopDefault,
+    tapPending: Boolean(sharer.tapToShare),
+    documentLabel: source === 'vendor' ? 'debit note' : 'credit note',
+    print: handlePreviewPdf,
+  });
   const isBusy = isGenerating || dotMatrix.isPrinting;
   const handleClose = isBusy ? undefined : onClose;
   const modalTitle = source === 'vendor' ? 'Print Debit Note' : 'Print Credit Note';
@@ -142,7 +156,7 @@ export function PrintCreditNoteModal({
       : 'Choose a print layout for this credit note.';
 
   return (
-    <Modal open={isOpen} onClose={handleClose} size="sm">
+    <Modal open={isOpen && !hidden} onClose={handleClose} size="sm">
       <Modal.Header title={modalTitle} onClose={handleClose} />
       <Modal.Body>
         <Stack gap="md">
@@ -205,7 +219,7 @@ export function PrintCreditNoteModal({
           <Button
             type="button"
             variant="outline"
-            onClick={() => void handlePreviewPdf()}
+            onClick={() => void handlePreviewPdf(false)}
             disabled={isBusy || !documentId}
           >
             {isGenerating ? (

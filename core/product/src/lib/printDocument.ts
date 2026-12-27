@@ -1,5 +1,7 @@
 import { getEntryLayout, sharePdfOrOpen, type ShareResult } from '@inventory-platform/ui-kit';
 
+export { canPrintOnDevice, printHtmlOnDevice, printPdfOnDevice } from './printOnDevice';
+
 /**
  * How a printed document leaves the browser: a file saved to disk, or a PDF the server rendered
  * opened in a tab for the operator to print (dot matrix alone goes through the print bridge;

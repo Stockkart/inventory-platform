@@ -13,6 +13,7 @@ import { startUpdater, type UpdaterHandle } from './updater';
 import { registerIpc, sendMenuKey } from './ipc';
 import type { AppInfo } from '../shared/bridge.types';
 import { runSmoke } from './smoke';
+import { registerPrinting } from './print';
 
 declare const __BUILD_SHA__: string;
 declare const __RELEASES_URL__: string;
@@ -61,6 +62,14 @@ if (!app.requestSingleInstanceLock()) {
       info,
       updater,
       downloadUrl: __RELEASES_URL__,
+    });
+
+    // Updates install on quit, so quitting waits for a job that is being sent.
+    const printing = registerPrinting(ipcMain);
+    app.on('before-quit', (event) => {
+      if (!printing.busy()) return;
+      event.preventDefault();
+      void printing.idle().then(() => app.quit());
     });
 
     const openWindow = () => {
@@ -124,6 +133,7 @@ if (!app.requestSingleInstanceLock()) {
     });
   });
 
+  // The hidden print window counts as a window, so closing the app window quits by itself.
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit();
   });

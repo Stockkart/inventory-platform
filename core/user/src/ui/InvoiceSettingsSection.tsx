@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { FileText, Maximize2, Minimize2, Printer, Receipt } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useNotify } from '@inventory-platform/session';
+import { getSkipPrintOptions, setSkipPrintOptions, useNotify } from '@inventory-platform/session';
 import {
   Alert,
   Box,
@@ -219,6 +219,7 @@ function paperClassForPrinter(printerType: InvoicePrinterType): string {
 }
 
 export function InvoiceSettingsSection() {
+  const [skipPrintOptions, setSkipOnThisDevice] = useState(getSkipPrintOptions);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -583,6 +584,31 @@ export function InvoiceSettingsSection() {
               onImageChange={handleBrandingImageChange}
             />
           ) : null}
+
+          <Box className={surfaceChrome.invoiceTogglePanel}>
+            <Box className={surfaceChrome.invoiceToggleGroup}>
+              <Text as="p" className={surfaceChrome.profileSectionLabel}>
+                Print button
+              </Text>
+              <Switch
+                id="skip-print-options"
+                className={surfaceChrome.invoiceToggleItem}
+                label={
+                  <>
+                    Skip print options
+                    <Text variant="caption" className={surfaceChrome.invoiceToggleHint}>
+                      Prints the default layout. This device only; dot matrix still asks.
+                    </Text>
+                  </>
+                }
+                checked={skipPrintOptions}
+                onChange={(e) => {
+                  setSkipPrintOptions(e.target.checked);
+                  setSkipOnThisDevice(e.target.checked);
+                }}
+              />
+            </Box>
+          </Box>
 
           <Box className={surfaceChrome.invoiceSettingsBlock}>
             <Text as="p" className={surfaceChrome.profileSectionLabel}>

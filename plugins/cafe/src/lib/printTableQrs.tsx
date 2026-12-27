@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QRCodeSVG } from 'qrcode.react';
+import { canPrintOnDevice, printHtmlOnDevice } from '@inventory-platform/product/print';
 import type { CafeTable } from '../types/tables';
 
 /** Stockkart's own credit, on every printed document and never behind a shop setting. */
@@ -56,6 +57,10 @@ export function buildTableQrSheetHtml(tables: CafeTable[], shopName: string | nu
 export function printTableQrs(tables: CafeTable[], shopName: string | null): void {
   if (!tables.length) {
     throw new Error('Add a table before printing its QR code');
+  }
+  if (canPrintOnDevice()) {
+    printHtmlOnDevice('sheet', buildTableQrSheetHtml(tables, shopName), 'Table QR codes');
+    return;
   }
   const win = window.open('', '_blank');
   if (!win) {

@@ -1,4 +1,9 @@
-import { openPdfPreview, sharePdf } from '@inventory-platform/product/print';
+import {
+  canPrintOnDevice,
+  openPdfPreview,
+  printPdfOnDevice,
+  sharePdf,
+} from '@inventory-platform/product/print';
 import { cafeKotApi } from '../api/cafe-kot.api';
 
 export type PrintHandoff = (blob: Blob, fileName: string) => void | Promise<void>;
@@ -20,6 +25,8 @@ export type PrintHandoff = (blob: Blob, fileName: string) => void | Promise<void
  * printers it fires at whichever happens to be default rather than the kitchen roll.
  */
 export const openForPrinting: PrintHandoff = async (blob, fileName) => {
+  // The desktop app sends straight to the kitchen printer; a rejection marks the ticket FAILED.
+  if (canPrintOnDevice()) return printPdfOnDevice('kitchen', blob, fileName);
   const result = await sharePdf(blob, fileName);
   if (result.status === 'needs-tap') openPdfPreview(blob, fileName);
 };

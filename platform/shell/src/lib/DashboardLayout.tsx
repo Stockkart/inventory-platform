@@ -106,6 +106,7 @@ import { ContextualHelpPanel } from './ContextualHelpPanel';
 import { NavIcon } from './NavIcon';
 import { RouteChunkPreloader } from './RouteChunkPreloader';
 import { UpdateNotice } from './UpdateNotice';
+import { PrinterPrompt } from './PrinterPrompt';
 import { PageKeyStrip } from './PageKeyStrip';
 import { PageGuideHost } from './PageGuideHost';
 import { SHELL_GUIDE_MARKS } from '@inventory-platform/routing';
@@ -1324,6 +1325,8 @@ export function DashboardLayout({
           {lockedFeature && renderPlanLocked ? renderPlanLocked(lockedFeature) : children}
         </Box>
       </AppShell>
+
+      <PrinterPrompt />
 
       <Modal open={editModalOpen} onClose={closeEditModal}>
         <Modal.Header title="Edit tagline & location" onClose={closeEditModal} />

@@ -22,6 +22,8 @@ const expectedBridgeKeys = [
   'installUpdate',
   'onUpdateStatus',
   'openUpdateDownload',
+  // Silent printing is offered on Windows only.
+  ...(process.platform === 'win32' ? ['printing'] : []),
 ];
 
 // A deep route proves the SPA fallback of app://stockkart (no such file as /login exists).

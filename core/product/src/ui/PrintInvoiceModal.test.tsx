@@ -16,10 +16,11 @@ vi.hoisted(() => {
 
 const getInvoicePdf = vi.hoisted(() => vi.fn());
 const sharePdf = vi.hoisted(() => vi.fn());
+const getSettings = vi.hoisted(() => vi.fn());
 
 vi.mock('../api/cart.api', () => ({ cartApi: { getInvoicePdf } }));
 vi.mock('../api/invoice-settings.api', () => ({
-  invoiceSettingsApi: { get: vi.fn().mockResolvedValue({ defaultPrinterType: 'NORMAL' }) },
+  invoiceSettingsApi: { get: getSettings },
 }));
 vi.mock('./useDotMatrixPrint', () => ({
   useDotMatrixPrint: () => ({
@@ -52,6 +53,8 @@ describe('PrintInvoiceModal share / print', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getInvoicePdf.mockResolvedValue(new Blob(['%PDF']));
+    getSettings.mockResolvedValue({ defaultPrinterType: 'NORMAL' });
+    localStorage.removeItem('sk_skip_print_options');
   });
   afterEach(cleanup);
 
@@ -90,5 +93,43 @@ describe('PrintInvoiceModal share / print', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(share).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('button', { name: 'Tap to share' })).toBeNull();
+  });
+});
+
+describe('PrintInvoiceModal with "skip print options"', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    stubLayout(false);
+    getInvoicePdf.mockResolvedValue(new Blob(['%PDF']));
+    sharePdf.mockResolvedValue({ status: 'shared' });
+    localStorage.setItem('sk_skip_print_options', '1');
+  });
+  afterEach(() => {
+    cleanup();
+    localStorage.removeItem('sk_skip_print_options');
+  });
+
+  it('prints the shop default once without showing the box', async () => {
+    getSettings.mockResolvedValue({ defaultPrinterType: 'THERMAL_3INCH' });
+    const onClose = renderModal();
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(getInvoicePdf).toHaveBeenCalledTimes(1);
+    expect(getInvoicePdf).toHaveBeenCalledWith('p1', 'THERMAL_3INCH');
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+  });
+
+  it('shows the box for dot matrix and prints nothing by itself', async () => {
+    getSettings.mockResolvedValue({ defaultPrinterType: 'DOT_MATRIX' });
+    renderModal();
+    expect(await screen.findByRole('radiogroup')).toBeTruthy();
+    expect(getInvoicePdf).not.toHaveBeenCalled();
+  });
+
+  it('shows the box again when printing fails', async () => {
+    getSettings.mockResolvedValue({ defaultPrinterType: 'NORMAL' });
+    getInvoicePdf.mockRejectedValue(new Error('offline'));
+    renderModal();
+    expect(await screen.findByRole('radiogroup')).toBeTruthy();
+    expect(getInvoicePdf).toHaveBeenCalledTimes(1);
   });
 });

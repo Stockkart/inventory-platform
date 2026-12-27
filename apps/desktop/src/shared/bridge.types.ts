@@ -3,7 +3,7 @@
  * exactly `StockkartDeviceBridge` as `window.stockkartDevice`; main handles exactly these IPC
  * channels. Anything not listed here cannot cross the boundary.
  */
-import type { UpdateStatus } from '@inventory-platform/device';
+import type { DevicePrinting, UpdateStatus } from '@inventory-platform/device';
 
 export type { UpdateStatus };
 
@@ -31,6 +31,10 @@ export const IPC = {
   updateCheck: 'update:check',
   updateInstall: 'update:install',
   updateOpenDownload: 'update:openDownload',
+  printJob: 'print:job',
+  printPrinters: 'print:printers',
+  printSettings: 'print:settings',
+  printSave: 'print:save',
 } as const;
 
 /** Main → renderer (send/on). */
@@ -46,6 +50,8 @@ export interface StockkartDeviceBridge {
   checkForUpdates(): void;
   installUpdate(): void;
   openUpdateDownload(): void;
+  /** Windows only: the Mac build prints as a browser does. */
+  printing?: DevicePrinting;
 }
 
 export const BRIDGE_KEYS: ReadonlyArray<keyof StockkartDeviceBridge> = [

@@ -36,5 +36,6 @@ export function createDesktopDevice(
     canCapture: (key) => !isReservedKey(key, SHELL_RESERVED_KEYS),
     externalSignIn: false,
     updates,
+    printing: bridge.printing,
   };
 }

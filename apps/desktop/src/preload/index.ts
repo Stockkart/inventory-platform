@@ -28,6 +28,15 @@ const bridge: StockkartDeviceBridge = {
   openUpdateDownload: () => ipcRenderer.send(IPC.updateOpenDownload),
 };
 
+if (process.platform === 'win32') {
+  bridge.printing = {
+    print: (request) => ipcRenderer.invoke(IPC.printJob, request),
+    printers: () => ipcRenderer.invoke(IPC.printPrinters),
+    settings: () => ipcRenderer.invoke(IPC.printSettings),
+    save: (type, selection) => ipcRenderer.invoke(IPC.printSave, type, selection),
+  };
+}
+
 // Guard against the bridge and its type drifting apart: every declared key must be implemented.
 for (const key of BRIDGE_KEYS) {
   if (typeof bridge[key] !== 'function') {
