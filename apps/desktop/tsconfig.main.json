@@ -16,7 +16,12 @@
       "@inventory-platform/shell/hotkeys": ["../../platform/shell/src/lib/dashboardHotkeys.ts"]
     }
   },
-  "include": ["src/main/**/*.ts", "src/preload/**/*.ts", "src/shared/**/*.ts"],
+  "include": [
+    "src/main/**/*.ts",
+    "src/preload/**/*.ts",
+    "src/shared/**/*.ts",
+    "src/print-page/**/*.ts"
+  ],
   "exclude": ["src/**/*.test.ts"],
   "references": [
     {

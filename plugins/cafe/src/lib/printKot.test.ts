@@ -5,7 +5,12 @@ const openForPrinting = vi.fn();
 const sharePdf = vi.fn();
 const openPdfPreview = vi.fn();
 
-vi.mock('@inventory-platform/product/print', () => ({ sharePdf, openPdfPreview }));
+vi.mock('@inventory-platform/product/print', () => ({
+  sharePdf,
+  openPdfPreview,
+  canPrintOnDevice: () => false,
+  printPdfOnDevice: vi.fn(),
+}));
 
 vi.mock('../api/cafe-kot.api', () => ({ cafeKotApi: { getKotPdf } }));
 

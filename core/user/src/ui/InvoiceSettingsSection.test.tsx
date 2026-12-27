@@ -24,7 +24,11 @@ const api = vi.hoisted(() => ({
 }));
 const notify = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('../api/shops.api', () => ({ shopsApi: api }));
-vi.mock('@inventory-platform/session', () => ({ useNotify: notify }));
+vi.mock('@inventory-platform/session', () => ({
+  useNotify: notify,
+  getSkipPrintOptions: () => false,
+  setSkipPrintOptions: vi.fn(),
+}));
 // The trimming step itself is tested in ui-kit; here it is two buttons around the picked file.
 vi.mock('@inventory-platform/ui-kit', async (original) => {
   const kit = await original<typeof import('@inventory-platform/ui-kit')>();

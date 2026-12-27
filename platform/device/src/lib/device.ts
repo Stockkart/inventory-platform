@@ -7,6 +7,8 @@
  * `apps/desktop` installs its own before the first render (see `installDevice`).
  */
 
+import type { DevicePrinting } from './printing';
+
 export type DeviceHost = 'web' | 'desktop';
 
 /**
@@ -51,6 +53,8 @@ export interface Device {
   readonly externalSignIn: boolean;
   /** Present only on hosts that update themselves. */
   readonly updates?: DeviceUpdates;
+  /** Present only on hosts that print without a dialog. */
+  readonly printing?: DevicePrinting;
 }
 
 let installed: Device | null = null;

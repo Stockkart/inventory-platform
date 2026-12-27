@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button, useEntryLayout, type ShareResult } from '@inventory-platform/ui-kit';
-import { sharePdf } from '../lib/printDocument';
+import { downloadBlob, sharePdf } from '../lib/printDocument';
+import { canPrintOnDevice, printPdfOnDevice } from '../lib/printOnDevice';
 
 /**
  * The share-or-print step both print modals end with: label by layout, share the PDF, and when
@@ -15,7 +16,11 @@ export function useSharePdf(
   pdfLabel: string;
   /** Label for a secondary preview button, which also shares on cards. */
   previewLabel: string;
-  share: (blob: Blob, filename: string) => Promise<void>;
+  /**
+   * `print: false` is the preview button. In the desktop app `print` goes to the bill printer
+   * (rejecting with the reason) and a preview only saves the file.
+   */
+  share: (blob: Blob, filename: string, print?: boolean) => Promise<void>;
   tapToShare: ReactNode;
 } {
   const layout = useEntryLayout();
@@ -26,7 +31,13 @@ export function useSharePdf(
     if (!isOpen) setPending(null);
   }, [isOpen]);
 
-  const share = async (blob: Blob, filename: string) => {
+  const share = async (blob: Blob, filename: string, print = true) => {
+    if (canPrintOnDevice()) {
+      if (print) await printPdfOnDevice('bill', blob, filename);
+      else downloadBlob(blob, filename);
+      onDone();
+      return;
+    }
     const result = await sharePdf(blob, filename);
     if (result.status === 'needs-tap') setPending(() => result.share);
     else onDone();
@@ -46,9 +57,12 @@ export function useSharePdf(
     </Button>
   ) : null;
 
+  const device = canPrintOnDevice();
+  const shareLabel = cards ? 'Share / Print PDF' : null;
+
   return {
-    pdfLabel: cards ? 'Share / Print PDF' : 'Generate PDF',
-    previewLabel: cards ? 'Share / Print PDF' : 'Preview PDF',
+    pdfLabel: device ? 'Print' : shareLabel ?? 'Generate PDF',
+    previewLabel: device ? 'Save PDF' : shareLabel ?? 'Preview PDF',
     share,
     tapToShare,
   };
