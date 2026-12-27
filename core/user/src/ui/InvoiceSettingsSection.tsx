@@ -585,21 +585,29 @@ export function InvoiceSettingsSection() {
             />
           ) : null}
 
-          <Box className={surfaceChrome.invoiceSettingsBlock}>
-            <Text as="p" className={surfaceChrome.profileSectionLabel}>
-              Print button
-            </Text>
-            <Switch
-              label="Skip the print options and use the default printer layout"
-              checked={skipPrintOptions}
-              onChange={(e) => {
-                setSkipPrintOptions(e.target.checked);
-                setSkipOnThisDevice(e.target.checked);
-              }}
-            />
-            <Text as="p" className={surfaceChrome.invoiceToggleHint}>
-              Saved at once, for this device only. Dot matrix still shows the options.
-            </Text>
+          <Box className={surfaceChrome.invoiceTogglePanel}>
+            <Box className={surfaceChrome.invoiceToggleGroup}>
+              <Text as="p" className={surfaceChrome.profileSectionLabel}>
+                Print button
+              </Text>
+              <Switch
+                id="skip-print-options"
+                className={surfaceChrome.invoiceToggleItem}
+                label={
+                  <>
+                    Skip print options
+                    <Text variant="caption" className={surfaceChrome.invoiceToggleHint}>
+                      Prints the default layout. This device only; dot matrix still asks.
+                    </Text>
+                  </>
+                }
+                checked={skipPrintOptions}
+                onChange={(e) => {
+                  setSkipPrintOptions(e.target.checked);
+                  setSkipOnThisDevice(e.target.checked);
+                }}
+              />
+            </Box>
           </Box>
 
           <Box className={surfaceChrome.invoiceSettingsBlock}>

@@ -548,7 +548,7 @@
 .checkboxLabel,
 .switchLabel {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--sk-space-sm);
   cursor: pointer;
   color: var(--sk-color-text-primary);
@@ -556,6 +556,10 @@
 
 .switch {
   appearance: none;
+  /* A long label must not squeeze the track, which pushes the thumb outside it. */
+  flex-shrink: 0;
+  /* The browser's checkbox margin would set it off the label's centre line. */
+  margin: 0;
   width: 2.5rem;
   height: 1.35rem;
   border-radius: var(--sk-radius-full);
@@ -583,6 +587,16 @@
 
 .switch:checked::after {
   transform: translateX(1.1rem);
+}
+
+.switch:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* The first line of the label is as tall as the track, so the two line up even when it wraps. */
+.switchLabel > span {
+  line-height: 1.35rem;
 }
 
 /* Modal + legacy form-styles aliases */
