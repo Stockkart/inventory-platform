@@ -18,12 +18,24 @@ import { voucherApi } from '../api/voucher.api';
 import { useShopVoucherMutation, useShopVouchersQuery } from '../queries/hooks';
 import type { NewShopVoucher, ShopVoucher } from '../model/voucher.types';
 
+/** The Vouchers profile tab shows only where the API says the viewer can manage them. */
+export function useVouchersTabVisible(): boolean {
+  return useShopVouchersQuery().data?.manageable === true;
+}
+
 /** The owner's vouchers: make one, switch it off, delete it while unused. */
 export function ShopVoucherSettings() {
   const vouchers = useShopVouchersQuery();
 
   if (vouchers.isPending) return <CenteredLoader />;
   if (vouchers.isError) return <Alert variant="danger">{vouchers.error.message}</Alert>;
+  if (!vouchers.data.manageable) {
+    return (
+      <Alert variant="info">
+        Vouchers are for the owner of a cafe with table QR ordering switched on.
+      </Alert>
+    );
+  }
   if (!vouchers.data.available) {
     return (
       <Alert variant="info">

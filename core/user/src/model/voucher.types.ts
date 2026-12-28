@@ -19,6 +19,8 @@ export interface ShopVoucher {
 export interface ShopVoucherList {
   /** False when the shop's plan does not include vouchers. */
   available: boolean;
+  /** The viewer owns a cafe with table QR ordering: only then is there a Vouchers tab. */
+  manageable: boolean;
   vouchers: ShopVoucher[];
 }
 

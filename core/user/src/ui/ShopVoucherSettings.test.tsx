@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { Text } from '@inventory-platform/ui-kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ShopVoucherSettings } from './ShopVoucherSettings';
+import { ShopVoucherSettings, useVouchersTabVisible } from './ShopVoucherSettings';
 
 const api = vi.hoisted(() => ({
   list: vi.fn(),
@@ -36,7 +37,7 @@ const type = (label: string, value: string) =>
 describe('ShopVoucherSettings', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    api.list.mockResolvedValue({ available: true, vouchers: [used] });
+    api.list.mockResolvedValue({ available: true, manageable: true, vouchers: [used] });
     api.create.mockResolvedValue(used);
     api.setActive.mockResolvedValue(used);
   });
@@ -74,10 +75,32 @@ describe('ShopVoucherSettings', () => {
   });
 
   it('shows a shop without the module what to buy', async () => {
-    api.list.mockResolvedValue({ available: false, vouchers: [] });
+    api.list.mockResolvedValue({ available: false, manageable: true, vouchers: [] });
     show();
 
     expect(await screen.findByText(/CRM \+ Loyalty add-on/)).toBeTruthy();
     expect(screen.queryByLabelText('Code')).toBeNull();
+  });
+
+  it('shows nothing to make for anyone but the owner of a QR cafe', async () => {
+    api.list.mockResolvedValue({ available: true, manageable: false, vouchers: [] });
+    show();
+
+    expect(await screen.findByText(/owner of a cafe/)).toBeTruthy();
+    expect(screen.queryByLabelText('Code')).toBeNull();
+  });
+
+  it('lists the profile tab only for the owner of a QR cafe', async () => {
+    function Tab() {
+      return <Text>{useVouchersTabVisible() ? 'tab shown' : 'tab hidden'}</Text>;
+    }
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <Tab />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText('tab hidden')).toBeTruthy();
+    expect(await screen.findByText('tab shown')).toBeTruthy();
   });
 });

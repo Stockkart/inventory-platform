@@ -40,6 +40,7 @@ export {
   InvoiceSettingsSection,
   AppearanceSection,
   ShopVoucherSettings,
+  useVouchersTabVisible,
   InvoiceSeriesSection,
   InviteForm,
   RoleBadge,

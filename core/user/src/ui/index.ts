@@ -9,7 +9,7 @@ export {
 export { ShopProfileForm } from './ShopProfileForm';
 export { InvoiceSettingsSection } from './InvoiceSettingsSection';
 export { AppearanceSection } from './AppearanceSection';
-export { ShopVoucherSettings } from './ShopVoucherSettings';
+export { ShopVoucherSettings, useVouchersTabVisible } from './ShopVoucherSettings';
 export { InvoiceSeriesSection } from './InvoiceSeriesSection';
 export {
   ProfileTabPanel,
