@@ -57,8 +57,8 @@ export const USER_ENDPOINTS = {
   SEARCH: '/users/search',
 } as const;
 
-/** Served by the API's loyalty module. */
+/** Served by the API's shopvoucher module. */
 export const VOUCHER_ENDPOINTS = {
-  BASE: '/loyalty/vouchers',
-  ONE: (code: string) => `/loyalty/vouchers/${encodeURIComponent(code)}`,
+  BASE: '/shop-vouchers',
+  ONE: (code: string) => `/shop-vouchers/${encodeURIComponent(code)}`,
 } as const;
