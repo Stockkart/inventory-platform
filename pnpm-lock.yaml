@@ -362,6 +362,9 @@ importers:
       '@inventory-platform/contracts':
         specifier: workspace:*
         version: link:../../platform/contracts
+      '@inventory-platform/credit':
+        specifier: workspace:*
+        version: link:../credit
       '@inventory-platform/product':
         specifier: workspace:*
         version: link:../product
@@ -374,6 +377,9 @@ importers:
       '@inventory-platform/ui-kit':
         specifier: workspace:*
         version: link:../../ui-kit
+      '@inventory-platform/user':
+        specifier: workspace:*
+        version: link:../user
       '@tanstack/react-query':
         specifier: ^5.90.0
         version: 5.101.2(react@19.2.0)
@@ -611,6 +617,9 @@ importers:
       '@inventory-platform/contracts':
         specifier: workspace:*
         version: link:../../platform/contracts
+      '@inventory-platform/credit':
+        specifier: workspace:*
+        version: link:../credit
       '@inventory-platform/device':
         specifier: workspace:*
         version: link:../../platform/device

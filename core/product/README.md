@@ -33,6 +33,14 @@ It is its own subpath rather than part of the barrel because the barrel pulls in
 `apiClient`, which reads `localStorage` at module load — importing it from a plugin (or a test)
 that only wants to print would drag a session dependency along with it.
 
+### Open balance on the Sell screen
+
+`ui/CustomerBalanceTag.tsx` shows the picked customer's open balance beside their name ("Due" or
+"Advance", nothing at zero or without the plan feature) and opens a modal with it. A balance that
+fails to load says so, because an empty space would read as nothing due. In cafe the modal also
+lists the customer's last 3 bills, with "See more" to Customer Analytics for logins that may open
+it, and the tag reads "Past purchases" when nothing is due. Cafe order lines still carry no history.
+
 ### Menu portions on the Sell screen
 
 A menu item may be sold in named portions — Qtr / Half / Full, each with its own name and price,

@@ -1,9 +1,11 @@
-import { apiClient } from '@inventory-platform/api-client';
+import { apiClient, isApiError } from '@inventory-platform/api-client';
+import type { ApiResponse } from '@inventory-platform/contracts';
 import type {
   CreateCreditEntryDto,
   CreditAccountResponse,
   CreditEntriesPageResponse,
   CreditEntryResponse,
+  CustomerBalance,
 } from '@inventory-platform/credit/types';
 import { CREDIT_ENDPOINTS } from './endpoints';
 
@@ -52,6 +54,19 @@ export const creditApi = {
     return Array.isArray(inner)
       ? inner.map((a) => normalizeAccount(a as CreditAccountResponse))
       : [];
+  },
+
+  /** Null when the shop's plan has no credit balances, so callers show nothing. */
+  customerBalance: async (customerId: string): Promise<CustomerBalance | null> => {
+    try {
+      const response = await apiClient.get<ApiResponse<CustomerBalance>>(
+        CREDIT_ENDPOINTS.CUSTOMER_BALANCE(customerId),
+      );
+      return response.data;
+    } catch (error) {
+      if (isApiError(error) && error.code === 'FEATURE_NOT_IN_PLAN') return null;
+      throw error;
+    }
   },
 
   entries: async (accountId: string, page = 0, size = 20): Promise<CreditEntriesPageResponse> => {

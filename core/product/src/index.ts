@@ -139,6 +139,7 @@ export {
 } from './ui/shopLayoutGrid/ShopLayoutGrid';
 export { cardLayoutApi } from './api/cardLayout.api';
 export * from './queries/cardLayout.queries';
+export { useCustomerBillsQuery, type CustomerBillsParams } from './queries/customerBills.queries';
 export { gridLayoutApi } from './api/gridLayout.api';
 export * from './queries/gridLayout.queries';
 export * from './model/gridLayout.types';

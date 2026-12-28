@@ -15,6 +15,13 @@ export interface CreditAccountResponse {
   lastEntryAt?: string;
 }
 
+/** One customer's open balance: `amount` is never negative, `status` says who owes. */
+export interface CustomerBalance {
+  customerId: string;
+  status: CreditBalanceStatus;
+  amount: number;
+}
+
 export interface CreditEntryResponse {
   id: string;
   accountId: string;
