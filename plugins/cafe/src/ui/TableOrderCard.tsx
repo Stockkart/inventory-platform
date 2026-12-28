@@ -140,6 +140,11 @@ export function TableOrderCard({
         </Inline>
         <Text weight="bold">{balanceText(order)}</Text>
       </Box>
+      {order.voucherCode ? (
+        <Text variant="caption">
+          Voucher {order.voucherCode}: {rupees(order.voucherDiscount ?? 0)} off
+        </Text>
+      ) : null}
       {paidHow ? <Text variant="caption">Paid by {paidHow}</Text> : null}
       {order.rejectReason ? <Text variant="caption">Reason: {order.rejectReason}</Text> : null}
 

@@ -55,4 +55,4 @@ A referrer shares `/signup?ref=CODE` (built by `core/plan` `referralShareLink`).
 
 ## Shop vouchers
 
-Paid (CRM + Loyalty). `ui/ShopVoucherSettings` is the "Vouchers" profile tab; `core/product` `ui/VoucherBox` applies one on Sell and Checkout. The server prices the bill.
+Paid (CRM + Loyalty). `ui/ShopVoucherSettings` is the "Vouchers" profile tab. Customers apply vouchers on the cafe QR order page; the cashier does not.

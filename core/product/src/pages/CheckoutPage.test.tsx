@@ -29,8 +29,6 @@ vi.mock('@inventory-platform/ui-kit', async (importOriginal) => {
   };
 });
 const cart = vi.hoisted(() => ({ get: vi.fn(), updateStatus: vi.fn() }));
-// the voucher box has its own test
-vi.mock('../ui/VoucherBox', () => ({ VoucherBox: () => null }));
 vi.mock('../api/cart.api', () => ({ cartApi: cart }));
 vi.mock('@inventory-platform/session', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@inventory-platform/session')>()),

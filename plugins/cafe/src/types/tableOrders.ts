@@ -23,6 +23,9 @@ export interface TableOrderLine {
 
 /** One guest order in the cashier's queue. Every amount is the server's. */
 export interface TableOrder {
+  /** The voucher the customer applied, and what it takes off (already out of `amount`). */
+  voucherCode?: string | null;
+  voucherDiscount?: number | null;
   id: string;
   orderNo: number;
   tableId: string;

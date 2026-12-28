@@ -97,7 +97,6 @@ export const CART_ENDPOINTS = {
   STATUS: '/cart/status',
   CASH_CHANGE: '/cart/cash-change',
   CHARGES: '/cart/charges',
-  VOUCHER: (purchaseId: string) => `/cart/${encodeURIComponent(purchaseId)}/voucher`,
   QUOTATIONS: '/cart/quotations',
   QUOTATION_BY_ID: (purchaseId: string) => `/cart/quotations/${purchaseId}`,
 } as const;

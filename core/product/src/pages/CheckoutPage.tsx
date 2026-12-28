@@ -51,7 +51,6 @@ import { usePageGuide, useResolvedSellPath } from '@inventory-platform/routing';
 import { useAuthStore, useNotify, useShopCapabilitiesStore } from '@inventory-platform/session';
 import { usePageShortcuts, type PageShortcut } from '@inventory-platform/shell';
 import { CHECKOUT_GUIDE_ID, CHECKOUT_GUIDE_STEPS, CHECKOUT_MARKS } from '../lib/pageGuides';
-import { VoucherBox } from '../ui/VoucherBox';
 
 export function meta() {
   return [
@@ -719,27 +718,15 @@ export function CheckoutPage() {
                     ) : null}
                   </>
                 ) : (
-                  <>
-                    {checkoutData.documentType !== 'ESTIMATE' ? (
-                      <VoucherBox
-                        key={`voucher-${checkoutData.purchaseId}`}
-                        purchaseId={checkoutData.purchaseId}
-                        applied={checkoutData.voucher}
-                        onSaved={setCheckoutData}
-                        onError={notifyError}
-                        disabled={isProcessingPayment || isUpdating}
-                      />
-                    ) : null}
-                    <SaleChargesFields
-                      key={checkoutData.purchaseId}
-                      purchaseId={checkoutData.purchaseId}
-                      bill={checkoutData}
-                      onSaved={setCheckoutData}
-                      onError={notifyError}
-                      disabled={isProcessingPayment || isUpdating}
-                      estimate={checkoutData.documentType === 'ESTIMATE'}
-                    />
-                  </>
+                  <SaleChargesFields
+                    key={checkoutData.purchaseId}
+                    purchaseId={checkoutData.purchaseId}
+                    bill={checkoutData}
+                    onSaved={setCheckoutData}
+                    onError={notifyError}
+                    disabled={isProcessingPayment || isUpdating}
+                    estimate={checkoutData.documentType === 'ESTIMATE'}
+                  />
                 )}
                 {checkoutData.sgstAmount !== undefined && checkoutData.sgstAmount > 0 ? (
                   <SummaryRow

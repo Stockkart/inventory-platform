@@ -44,6 +44,17 @@ describe('TableOrderCard', () => {
     expect(onAction).toHaveBeenCalledWith('kot', expect.objectContaining({ id: 'o1' }));
   });
 
+  it('shows the voucher the customer applied', () => {
+    render(
+      <TableOrderCard
+        order={order({ voucherCode: 'SAVE10', voucherDiscount: 10 })}
+        busy={false}
+        onAction={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/Voucher SAVE10: .*10.* off/)).toBeTruthy();
+  });
+
   it('marks a take-away order, even after its KOT went out', () => {
     render(
       <TableOrderCard

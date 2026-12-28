@@ -40,8 +40,8 @@ export function ShopVoucherSettings() {
             Vouchers
           </Text>
           <Text color="secondary">
-            A voucher lowers the bill and its GST. The cashier applies it on Sell. Customers see the
-            ones you show on the QR menu.
+            Customers apply a voucher themselves when they order from the table QR. It lowers what
+            they pay and its GST.
           </Text>
           {vouchers.data.vouchers.map((voucher) => (
             <VoucherRow key={voucher.code} voucher={voucher} />
