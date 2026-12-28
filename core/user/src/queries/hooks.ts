@@ -28,7 +28,8 @@ import { vendorsApi, type VendorsListParams } from '../api/vendors.api';
 import { gstinApi } from '../api/gstin.api';
 import type { GstinLookupResult, GstinSettings } from '../model/gstin-lookup.types';
 import { isValidGstin, normalizeGstin } from '../model/gstin';
-import { userKeys } from './keys';
+import { voucherApi } from '../api/voucher.api';
+import { userKeys, voucherKeys } from './keys';
 
 export function useCustomersQuery(
   params: CustomersListParams,
@@ -210,5 +211,18 @@ export function useReverifyGstinMutation() {
       queryClient.setQueryData(userKeys.gstinLookup(result.gstin), result);
       void queryClient.invalidateQueries({ queryKey: userKeys.all });
     },
+  });
+}
+
+export function useShopVouchersQuery() {
+  return useQuery({ queryKey: voucherKeys.list(), queryFn: () => voucherApi.list() });
+}
+
+/** Any change to a voucher reads the list again. */
+export function useShopVoucherMutation<T>(change: (input: T) => Promise<unknown>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: change,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: voucherKeys.list() }),
   });
 }

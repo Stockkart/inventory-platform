@@ -1146,6 +1146,8 @@ export type SaleChargeGstSource = 'STATED' | 'SHOP' | 'DEFAULT';
  * are before GST; `chargesTax` is their GST, already inside `taxTotal` and the heads.
  */
 export interface SaleChargesFields {
+  /** The shop voucher on the bill; `discount` is what it takes off, GST included. */
+  voucher?: { code: string; discount?: number | null } | null;
   deliveryCharge?: number | null;
   otherCharges?: number | null;
   deliveryChargeGst?: ChargeGst | null;

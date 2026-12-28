@@ -259,6 +259,7 @@ import {
 } from '../lib/scanSellRatePick';
 import type { CustomerPartyType } from '@inventory-platform/user/types';
 import { GUEST_CUSTOMER_LABEL, isDefaultGuestCustomerName } from '../lib/customerDisplay';
+import { VoucherBox } from '../ui/VoucherBox';
 
 export function meta() {
   return [
@@ -4817,6 +4818,16 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                               }
                             />
                           )}
+                        {cartData?.purchaseId && cartData.documentType !== 'ESTIMATE' ? (
+                          <VoucherBox
+                            key={`voucher-${cartData.purchaseId}`}
+                            purchaseId={cartData.purchaseId}
+                            applied={cartData.voucher}
+                            onSaved={setCartData}
+                            onError={notifyError}
+                            disabled={isUpdatingCart}
+                          />
+                        ) : null}
                         {cartData?.purchaseId ? (
                           <SaleChargesFields
                             key={cartData.purchaseId}

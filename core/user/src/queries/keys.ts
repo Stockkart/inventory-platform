@@ -14,3 +14,7 @@ export const userKeys = {
 };
 
 export const USER_MODULE_VERSION = '0.1.0';
+
+export const voucherKeys = {
+  list: () => [...base.all, 'shop-vouchers'] as const,
+};

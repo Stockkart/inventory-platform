@@ -58,6 +58,15 @@ export const cartApi = {
     return response.data;
   },
 
+  /** Puts a shop voucher on an open bill; an empty code takes it off. */
+  setVoucher: async (purchaseId: string, code: string): Promise<CartResponse> => {
+    const response = await apiClient.put<ApiResponse<CartResponse>>(
+      CART_ENDPOINTS.VOUCHER(purchaseId),
+      { code },
+    );
+    return response.data;
+  },
+
   updateStatus: async (data: UpdateCartStatusDto): Promise<CartResponse> => {
     const response = await apiClient.put<ApiResponse<CartResponse>>(CART_ENDPOINTS.STATUS, data);
     return response.data;
