@@ -1414,6 +1414,8 @@ export interface SearchPurchasesParams {
    * appended.
    */
   customer?: string;
+  /** One exact customer: only their completed sales. Combines with the dates only. */
+  customerId?: string;
   invoiceNo?: string;
   /** Part of a product's name: only sales with such a line. */
   product?: string;

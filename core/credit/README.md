@@ -8,7 +8,7 @@ Shop credit accounts: balances, manual charges, settlements, and entry timelines
 
 - Route `/dashboard/credit`
 - Nav group **Credit**
-- Credit API + Query hooks / mutations
+- Credit API + Query hooks / mutations; `useCustomerBalanceQuery` gives other packages one customer's open balance (null when the plan has no credit balances)
 - Domain UI (party sidebar, account list, timeline, charge form)
 
 ## Does not own

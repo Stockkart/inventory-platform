@@ -38,6 +38,12 @@
   "exclude": ["src/**/*.spec.ts", "src/**/*.test.ts", "src/**/*.spec.tsx", "src/**/*.test.tsx"],
   "references": [
     {
+      "path": "../user/tsconfig.lib.json"
+    },
+    {
+      "path": "../credit/tsconfig.lib.json"
+    },
+    {
       "path": "../product/tsconfig.lib.json"
     },
     {

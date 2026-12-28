@@ -14,6 +14,7 @@ export const purchasesApi = {
   search: async (params: SearchPurchasesParams): Promise<SearchPurchasesResponse> => {
     const queryParams: Record<string, string> = {};
     if (params.customer) queryParams.customer = params.customer;
+    if (params.customerId) queryParams.customerId = params.customerId;
     if (params.invoiceNo) queryParams.invoiceNo = params.invoiceNo;
     if (params.product) queryParams.product = params.product;
     if (params.from) queryParams.from = params.from;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Search, UserRound } from 'lucide-react';
 import {
   customersApi,
@@ -42,6 +42,8 @@ export interface CustomerSearchPanelProps {
   /** Name on this bill only (General Customer in accounting). */
   walkInName?: string;
   onWalkInNameChange?: (value: string) => void;
+  /** Shown beside the picked customer's name. */
+  selectedAside?: ReactNode;
 }
 
 function partyTypeLabel(partyType?: CustomerPartyType | null): string {
@@ -57,6 +59,7 @@ export function CustomerSearchPanel({
   idPrefix = 'customer',
   walkInName = '',
   onWalkInNameChange,
+  selectedAside,
 }: CustomerSearchPanelProps) {
   const [results, setResults] = useState<CustomerResponse[]>([]);
   const [showDropdown, setShowDropdown] = useState(false);
@@ -283,6 +286,7 @@ export function CustomerSearchPanel({
                 </Text>
               </Stack>
             </Box>
+            {selectedAside}
           </Box>
           {selected.address ? (
             <Text variant="caption" color="secondary">

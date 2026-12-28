@@ -36,6 +36,12 @@ export const productKeys = {
   search: (request: SearchRequest | null) => [...base.all, 'search', request] as const,
   searchValues: (field: string, prefix: string) =>
     [...base.all, 'search-values', field, prefix] as const,
+  customerBills: (
+    customerId: string,
+    from: string | undefined,
+    to: string | undefined,
+    limit: number,
+  ) => [...base.all, 'customer-bills', customerId, from, to, limit] as const,
   printBridgeStatus: () => [...base.all, 'print-bridge-status'] as const,
   cashChange: (cashDue: number, cashReceived: number | null) =>
     [...base.all, 'cash-change', cashDue, cashReceived] as const,

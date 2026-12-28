@@ -21,8 +21,18 @@ import {
 import { useCustomerAnalyticsQuery } from '../queries/hooks';
 import { AnalyticsCollapsibleSection } from './AnalyticsCollapsibleSection';
 import { AnalyticsMetricCard } from './AnalyticsMetricCard';
+import { CustomerPicker, type PickedCustomer } from './CustomerPicker';
+import { CustomerRecord } from './CustomerRecord';
 
-export function CustomerAnalytics() {
+interface CustomerAnalyticsProps {
+  /** Customer to open with (a link from the Sell screen): their last 12 months. */
+  initialCustomerId?: string;
+}
+
+export function CustomerAnalytics({ initialCustomerId }: CustomerAnalyticsProps) {
+  const [customer, setCustomer] = useState<PickedCustomer | null>(
+    initialCustomerId ? { customerId: initialCustomerId } : null,
+  );
   const [localFilters, setLocalFilters] = useState<{
     startDate: string;
     endDate: string;
@@ -41,8 +51,9 @@ export function CustomerAnalytics() {
       endDate: localFilters.endDate,
       topN: localFilters.topN,
       includeAll: localFilters.includeAll,
+      customerId: customer?.customerId,
     }),
-    [localFilters],
+    [localFilters, customer?.customerId],
   );
 
   const {
@@ -78,7 +89,11 @@ export function CustomerAnalytics() {
     const endDate = new Date();
     endDate.setHours(23, 59, 59, 999);
     const startDate = new Date();
-    startDate.setDate(startDate.getDate() - 30);
+    if (initialCustomerId) {
+      startDate.setFullYear(startDate.getFullYear() - 1);
+    } else {
+      startDate.setDate(startDate.getDate() - 30);
+    }
     startDate.setHours(0, 0, 0, 0);
 
     const formatDate = (date: Date) => {
@@ -90,7 +105,7 @@ export function CustomerAnalytics() {
       startDate: prev.startDate || formatDate(startDate),
       endDate: prev.endDate || formatDate(endDate),
     }));
-  }, []);
+  }, [initialCustomerId]);
 
   const handleFilterChange = (key: string, value: string | number | boolean) => {
     setLocalFilters((prev) => ({ ...prev, [key]: value }));
@@ -118,6 +133,8 @@ export function CustomerAnalytics() {
       day: 'numeric',
     });
   };
+
+  const pickedTotals = customer ? customerData?.topCustomers?.[0] : undefined;
 
   const renderCustomerTable = (customers: NonNullable<typeof customerData>['topCustomers']) => (
     <Table>
@@ -216,6 +233,14 @@ export function CustomerAnalytics() {
             </FormField>
           </Box>
 
+          <FormField label="Customer">
+            <CustomerPicker
+              selected={customer}
+              selectedName={customer?.name ?? pickedTotals?.customerName ?? 'Selected customer'}
+              onSelect={setCustomer}
+            />
+          </FormField>
+
           <Box className={chartChrome.filterActions}>
             <Checkbox
               id="includeAll"
@@ -234,7 +259,16 @@ export function CustomerAnalytics() {
 
       {isLoading ? <CenteredLoader label="Loading customer analytics data…" size="md" /> : null}
 
-      {customerData && !isLoading ? (
+      {customer && customerData && !isLoading ? (
+        <CustomerRecord
+          customerId={customer.customerId}
+          totals={pickedTotals}
+          startDate={localFilters.startDate}
+          endDate={localFilters.endDate}
+        />
+      ) : null}
+
+      {!customer && customerData && !isLoading ? (
         <>
           <Grid columns={4} collapse gap="md">
             <AnalyticsMetricCard

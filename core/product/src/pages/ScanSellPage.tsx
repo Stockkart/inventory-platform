@@ -212,7 +212,12 @@ import {
   isScanSellHidePurchaseKey,
   shouldSkipScanSellHidePurchaseKey,
 } from '@inventory-platform/routing';
-import { usePageGuide, usePageShortcuts, type PageShortcut } from '@inventory-platform/shell';
+import {
+  canAccessDashboardPath,
+  usePageGuide,
+  usePageShortcuts,
+  type PageShortcut,
+} from '@inventory-platform/shell';
 import {
   CAFE_ESTIMATE_GUIDE_ID,
   CAFE_ESTIMATE_MARKS,
@@ -241,6 +246,7 @@ import {
   PendingCustomerSellFlow,
   SaleChargesFields,
 } from '../ui';
+import { CustomerBalanceTag } from '../ui/CustomerBalanceTag';
 import { CustomerSearchPanel } from '../ui/CustomerSearchPanel';
 import { ScanSellQuotationStack } from '../ui/ScanSellQuotationStack';
 import { SchemeInput, type SchemeTypeCart } from '../ui/scheme';
@@ -998,6 +1004,7 @@ function CustomerSectionBlock({
   onSelectCustomer,
   onClearCustomer,
   disabled,
+  balanceTag,
 }: {
   idPrefix: string;
   customerSectionOpen: boolean;
@@ -1009,6 +1016,8 @@ function CustomerSectionBlock({
   onSelectCustomer: (customer: CustomerResponse) => void;
   onClearCustomer: () => void;
   disabled?: boolean;
+  /** The picked customer's open balance: on their card, or under the header while it is closed. */
+  balanceTag?: ReactNode;
 }) {
   return (
     <Box
@@ -1045,9 +1054,12 @@ function CustomerSectionBlock({
             disabled={disabled}
             walkInName={walkInName}
             onWalkInNameChange={onWalkInNameChange}
+            selectedAside={balanceTag}
           />
         </Stack>
-      ) : null}
+      ) : (
+        balanceTag
+      )}
     </Box>
   );
 }
@@ -1057,6 +1069,14 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
   const activeShopId = useAuthStore((s) => s.user?.shopId ?? null);
   const productSearchAccess = useShopAccessStore((s) =>
     activeShopId ? s.byShopId[activeShopId]?.productSearch : undefined,
+  );
+  const userRole = useAuthStore((s) => s.user?.role);
+  const canOpenAnalytics = useShopAccessStore((s) =>
+    canAccessDashboardPath(
+      '/dashboard/analytics',
+      activeShopId ? s.byShopId[activeShopId] : undefined,
+      userRole,
+    ),
   );
   const fetchCapabilities = useShopCapabilitiesStore((s) => s.fetchCapabilities);
   /** Rate rules on (`features.rateRules`): MRP / PTR / Cost picks send their system name. */
@@ -3470,6 +3490,16 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
     [menuCartLines, cartItems],
   );
 
+  const customerBalanceTag = selectedCustomer?.customerId ? (
+    <CustomerBalanceTag
+      key={selectedCustomer.customerId}
+      customerId={selectedCustomer.customerId}
+      customerName={selectedCustomer.name}
+      showPurchases={isCafeSell}
+      canOpenAnalytics={canOpenAnalytics}
+    />
+  ) : null;
+
   const renderCafeOrderLines = () => {
     if (isLoadingCart) {
       return (
@@ -3939,6 +3969,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                     onSelectCustomer={handleSelectCustomer}
                     onClearCustomer={handleClearCustomer}
                     disabled={isUpdatingCart || isLoadingCart}
+                    balanceTag={customerBalanceTag}
                   />
 
                   <Card className={cafeOrderPanelStyle} data-guide={CAFE_SELL_MARKS.order}>
@@ -4787,6 +4818,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                     onSelectCustomer={handleSelectCustomer}
                     onClearCustomer={handleClearCustomer}
                     disabled={isUpdatingCart || isLoadingCart}
+                    balanceTag={customerBalanceTag}
                   />
 
                   <Stack

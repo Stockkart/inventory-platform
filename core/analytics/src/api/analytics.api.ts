@@ -57,6 +57,8 @@ export type CustomerAnalyticsParams = {
   endDate?: string;
   topN?: number;
   includeAll?: boolean;
+  /** One exact customer: `topCustomers` then holds only them, or nothing if they have no bill. */
+  customerId?: string;
 };
 
 export type ProductAnalyticsParams = {
@@ -157,6 +159,7 @@ export const analyticsApi = {
         endDate: params.endDate,
         topN: params.topN,
         includeAll: params.includeAll,
+        customerId: params.customerId,
       }),
     );
     return response.data;

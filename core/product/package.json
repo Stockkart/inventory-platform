@@ -71,7 +71,8 @@
     "axios": "^1.7.9",
     "jsbarcode": "^3.12.3",
     "lucide-react": "^0.554.0",
-    "qrcode.react": "^3.1.0"
+    "qrcode.react": "^3.1.0",
+    "@inventory-platform/credit": "workspace:*"
   },
   "peerDependencies": {
     "@tanstack/react-query": "^5.90.0",

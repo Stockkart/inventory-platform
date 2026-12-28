@@ -24,6 +24,19 @@ export function useCreditAccountsQuery(
   });
 }
 
+/**
+ * One customer's open balance. Read again each time a customer is shown: a bill just saved on
+ * credit changes it, and the cashier acts on the figure.
+ */
+export function useCustomerBalanceQuery(customerId: string) {
+  return useQuery({
+    queryKey: creditKeys.customerBalance(customerId),
+    queryFn: () => creditApi.customerBalance(customerId),
+    enabled: Boolean(customerId),
+    staleTime: 0,
+  });
+}
+
 export function useCreditEntriesQuery(
   accountId: string | null | undefined,
   page = 0,

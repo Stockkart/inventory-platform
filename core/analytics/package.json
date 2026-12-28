@@ -45,7 +45,9 @@
     "@inventory-platform/routing": "workspace:*",
     "@inventory-platform/ui-kit": "workspace:*",
     "recharts": "^3.6.0",
-    "@inventory-platform/contracts": "workspace:*"
+    "@inventory-platform/contracts": "workspace:*",
+    "@inventory-platform/credit": "workspace:*",
+    "@inventory-platform/user": "workspace:*"
   },
   "peerDependencies": {
     "@tanstack/react-query": "^5.90.0",
