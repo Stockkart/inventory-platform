@@ -56,3 +56,9 @@ export const SHOP_ENDPOINTS = {
 export const USER_ENDPOINTS = {
   SEARCH: '/users/search',
 } as const;
+
+/** Served by the API's shopvoucher module. */
+export const VOUCHER_ENDPOINTS = {
+  BASE: '/shop-vouchers',
+  ONE: (code: string) => `/shop-vouchers/${encodeURIComponent(code)}`,
+} as const;

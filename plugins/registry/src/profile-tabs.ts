@@ -1,5 +1,10 @@
 import { createElement } from 'react';
-import { AppearanceSection, registerProfileTab } from '@inventory-platform/user';
+import {
+  AppearanceSection,
+  ShopVoucherSettings,
+  registerProfileTab,
+  useVouchersTabVisible,
+} from '@inventory-platform/user';
 import {
   BarcodeLabelLayoutSection,
   ProductCardLayoutSection,
@@ -21,6 +26,8 @@ export const BARCODE_LABELS_PROFILE_TAB_ID = 'labels';
 export const PRODUCT_CARDS_PROFILE_TAB_ID = 'cards';
 export const PRODUCT_ENTRY_COLUMNS_PROFILE_TAB_ID = 'entry-columns';
 export const RATE_RULES_PROFILE_TAB_ID = 'rate-rules';
+/** Shop vouchers (`?tab=vouchers`); listed only for the owner of a cafe with table QR ordering. */
+export const VOUCHERS_PROFILE_TAB_ID = 'vouchers';
 /** HR settings tab (`?tab=hr`); always listed, the section itself handles read-only and access. */
 export const HR_SETTINGS_PROFILE_TAB_ID = 'hr';
 /** Printers of this computer (`?tab=printers`); listed only in the desktop app. */
@@ -81,6 +88,12 @@ export function registerComposedProfileTabs(): void {
     after: 'invoice',
     render: () => createElement(PrintersSection),
     useVisible: canPrintOnDevice,
+  });
+  registerProfileTab({
+    id: VOUCHERS_PROFILE_TAB_ID,
+    label: 'Vouchers',
+    render: () => createElement(ShopVoucherSettings),
+    useVisible: useVouchersTabVisible,
   });
   // No `after` anchor: HR goes last, after every built-in and product tab.
   registerProfileTab({

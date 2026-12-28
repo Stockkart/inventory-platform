@@ -39,6 +39,8 @@ export {
   ShopProfileForm,
   InvoiceSettingsSection,
   AppearanceSection,
+  ShopVoucherSettings,
+  useVouchersTabVisible,
   InvoiceSeriesSection,
   InviteForm,
   RoleBadge,

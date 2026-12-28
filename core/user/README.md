@@ -52,3 +52,7 @@ Each member's module toggles include `rateRulesEdit` ("Edit rate rules and rates
 ### Onboarding referral code
 
 A referrer shares `/signup?ref=CODE` (built by `core/plan` `referralShareLink`). Sign-up and onboarding keep `?ref=` in `sessionStorage` (`rememberReferralCode`, `journey/onboarding/referral.ts`), because login and shop selection drop the query string; the onboarding referral step prefills from the URL first, then the kept code (`initialReferralCode`), and forgets it once the shop is created. Blocked storage only loses the prefill. The API checks the code; the frontend only normalises case and spaces.
+
+## Shop vouchers
+
+Paid (CRM + Loyalty). `ui/ShopVoucherSettings` is the "Vouchers" profile tab. Customers apply vouchers on the cafe QR order page; the cashier does not. The tab is listed only when the API marks the viewer `manageable` (owner of a cafe with QR ordering).
