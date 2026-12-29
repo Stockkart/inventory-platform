@@ -78,6 +78,13 @@ export function sameCustomer(a: BillCustomer, b: BillCustomer): boolean {
   return !hasCustomerDetails(a) || a.customerId.trim() === b.customerId.trim();
 }
 
+/** Two people whatever their names say: an id or a phone that both have differs. */
+export function isAnotherCustomer(a: BillCustomer, b: BillCustomer): boolean {
+  const differs = (x: string, y: string) => x !== '' && y !== '' && x !== y;
+  const phone = (c: BillCustomer) => c.customerPhone.replace(/\D/g, '').slice(-10);
+  return differs(a.customerId.trim(), b.customerId.trim()) || differs(phone(a), phone(b));
+}
+
 /** The customer as a cart request sends it: filled-in fields only. */
 export function customerRequest(customer: BillCustomer): Partial<BillCustomer> {
   return Object.fromEntries(

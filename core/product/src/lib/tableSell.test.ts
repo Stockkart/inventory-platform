@@ -3,6 +3,7 @@ import {
   canLeaveTable,
   customerRequest,
   hasCustomerDetails,
+  isAnotherCustomer,
   isBillClosedError,
   readTableContext,
   sameCustomer,
@@ -80,6 +81,16 @@ describe('bill customer', () => {
     expect(sameCustomer(rahul, { ...rahul, customerName: 'Rahul K' })).toBe(false);
     expect(sameCustomer({ ...rahul, customerName: '' }, rahul)).toBe(false);
     expect(sameCustomer(rahul, { ...rahul, customerId: 'c2' })).toBe(false);
+  });
+
+  it('tells two customers of one name apart by id or phone, when both have it', () => {
+    const priya = { ...none, customerId: 'c1', customerName: 'Priya', customerPhone: '9000000001' };
+    expect(isAnotherCustomer(priya, { ...priya, customerId: 'c2' })).toBe(true);
+    expect(
+      isAnotherCustomer(priya, { ...priya, customerId: '', customerPhone: '9000000002' }),
+    ).toBe(true);
+    expect(isAnotherCustomer(priya, { ...none, customerName: 'Priya' })).toBe(false);
+    expect(isAnotherCustomer(priya, { ...priya, customerPhone: '+91 90000 00001' })).toBe(false);
   });
 
   it('sends only the fields that are filled in', () => {

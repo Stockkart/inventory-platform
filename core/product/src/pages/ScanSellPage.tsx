@@ -94,6 +94,7 @@ import {
   canLeaveTable,
   customerRequest,
   hasCustomerDetails,
+  isAnotherCustomer,
   isBillClosedError,
   readTableContext,
   sameCustomer,
@@ -1221,6 +1222,7 @@ function SellScreen({
   cartItemsRef.current = cartItems;
   const holdsRef = useRef(0);
   const tableActionRef = useRef(false);
+  const [tableActionRunning, setTableActionRunning] = useState(false);
   const mountedRef = useRef(false);
   const saveOnLeaveRef = useRef<() => void>(() => undefined);
   const [confirmingLeave, setConfirmingLeave] = useState(false);
@@ -2368,6 +2370,9 @@ function SellScreen({
       label(existing).toLowerCase() !== label(typed).toLowerCase()
     ) {
       notifyInfo(`This bill is for ${label(existing)}, not ${label(typed)}.`);
+    } else if (hasOwn && isAnotherCustomer(existing, typed)) {
+      const who = [existing.customerName, existing.customerPhone].filter(Boolean).join(', ');
+      notifyInfo(`This bill is for another customer: ${who}.`);
     } else if (cart.items.length > 0) {
       notifyInfo('This table already has an open bill. Your items go on it.');
     }
@@ -2436,6 +2441,7 @@ function SellScreen({
   const runTableAction = async (action: () => Promise<void>): Promise<void> => {
     if (tableActionRef.current) return;
     tableActionRef.current = true;
+    setTableActionRunning(true);
     const release = holdCart();
     setError(null);
     try {
@@ -2444,6 +2450,7 @@ function SellScreen({
       if (!billClosedRef.current) setError(errorText(err));
     } finally {
       tableActionRef.current = false;
+      setTableActionRunning(false);
       release();
     }
   };
@@ -3606,6 +3613,8 @@ function SellScreen({
   };
 
   const handleClearCart = async () => {
+    // Its key works while a save runs, and would remove the lines on screen a second time.
+    if (table && holdsRef.current > 0) return;
     // Get current cart items before clearing
     const currentItems = [...cartItems];
     // Cafe menu lines are tracked on cartData, not cartItems.
@@ -4264,7 +4273,7 @@ function SellScreen({
           onDineIn={() => void handleDineIn(table)}
           onNewBill={() => void handleNewTableBill(table)}
           onCancelBill={() => void handleCancelTableBill()}
-          busy={isSavingCart}
+          busy={tableActionRunning}
         />
       ) : null}
       {billClosed ? <Alert variant="danger">{billClosed}</Alert> : null}

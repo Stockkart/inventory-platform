@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router';
 import { useNotify } from '@inventory-platform/session';
+import { usePageShortcuts } from '@inventory-platform/shell';
 import { Button, Input, Text } from '@inventory-platform/ui-kit';
 import { tableSellHref } from '../lib/tableSell';
 import type { AddToCartDto, CreateQuotationDto } from '../model/types';
@@ -81,15 +82,22 @@ vi.mock('../ui/CustomerSearchPanel', () => ({
   CustomerSearchPanel: ({
     walkInName,
     onWalkInNameChange,
+    onSelect,
   }: {
     walkInName: string;
     onWalkInNameChange: (v: string) => void;
+    onSelect: (customer: unknown) => void;
   }) => (
-    <Input
-      aria-label="Guest name"
-      value={walkInName}
-      onChange={(e) => onWalkInNameChange(e.target.value)}
-    />
+    <>
+      <Input
+        aria-label="Guest name"
+        value={walkInName}
+        onChange={(e) => onWalkInNameChange(e.target.value)}
+      />
+      <Button onClick={() => onSelect({ customerId: 'c2', name: 'Priya', phone: '9000000002' })}>
+        Pick Priya
+      </Button>
+    </>
   ),
 }));
 vi.mock('@inventory-platform/routing', async (importOriginal) => ({
@@ -106,6 +114,7 @@ interface Bill {
   status: string;
   customerId: string;
   customerName?: string;
+  customerPhone?: string;
   items: ReturnType<typeof line>[];
 }
 let bills: Record<string, Bill>;
@@ -267,6 +276,24 @@ describe('Sell for a cafe table', () => {
     expect(useNotify.info).toHaveBeenCalledWith('This bill is for Priya, not Rahul.');
   });
 
+  it('says so when the bill is for another customer of the same name', async () => {
+    bills.shared = bill('shared', {
+      customerId: 'c1',
+      customerName: 'Priya',
+      customerPhone: '9000000001',
+      items: [line('cake')],
+    });
+    cart.createQuotation.mockResolvedValue(answer(bills.shared));
+    await open(tableSellHref(T1));
+    fireEvent.click(screen.getByRole('button', { name: /^Customer/ }));
+    press('Pick Priya');
+    press('Add Tea');
+    await settle();
+    expect(useNotify.info).toHaveBeenCalledWith(
+      'This bill is for another customer: Priya, 9000000001.',
+    );
+  });
+
   it('gives the typed customer to an existing bill that has none', async () => {
     bills.shared = bill('shared', { items: [line('cake')] });
     cart.createQuotation.mockResolvedValue(answer(bills.shared));
@@ -347,6 +374,51 @@ describe('Sell for a cafe table', () => {
     await waitFor(() => expect(flushed).toEqual([false]));
     expect(await screen.findByText('coffee')).toBeInTheDocument();
     expect(screen.queryByText('tea')).toBeNull();
+  });
+
+  it('Dine In pressed while an item is being saved leaves once it is saved', async () => {
+    bills.p1 = bill('p1', { items: [line('cake')] });
+    await open(tableSellHref(T1, 'p1'));
+    const item = hold<AddToCartDto>(cart.add);
+    press('Add Tea');
+    await settle();
+    expect(screen.getByRole('button', { name: 'New bill' })).toBeEnabled();
+    press('Dine In');
+    await settle();
+    expect(address()).toBe(tableSellHref(T1, 'p1'));
+    expect(screen.getByRole('button', { name: 'Dine In' })).toBeDisabled();
+    await act(async () => item.release());
+    await waitFor(() => expect(address()).toBe('/dashboard/cafe-orders'));
+    expect(bills.p1.items).toHaveLength(2);
+  });
+
+  it('Dine In pressed while an item is being saved stays when that save fails', async () => {
+    bills.p1 = bill('p1', { items: [line('cake')] });
+    await open(tableSellHref(T1, 'p1'));
+    const item = hold<AddToCartDto>(cart.add);
+    press('Add Tea');
+    await settle();
+    press('Dine In');
+    await act(async () => item.fail(new Error('Network error')));
+    expect(await screen.findByText('Network error')).toBeInTheDocument();
+    expect(address()).toBe(tableSellHref(T1, 'p1'));
+    expect(screen.getByRole('button', { name: 'Dine In' })).toBeEnabled();
+  });
+
+  it('clears the cart once, however often its key is pressed', async () => {
+    bills.p1 = bill('p1', { items: [line('cake', 2)] });
+    await open(tableSellHref(T1, 'p1'));
+    const pressClear = () => {
+      const shortcuts = vi.mocked(usePageShortcuts).mock.lastCall?.[0] ?? [];
+      shortcuts.find((s) => s.id === 'scan-sell.clear')?.run();
+    };
+    const clear = hold<AddToCartDto>(cart.add);
+    await act(async () => pressClear());
+    await act(async () => pressClear());
+    await act(async () => clear.release());
+    await settle();
+    expect(cart.add).toHaveBeenCalledTimes(1);
+    expect(cart.add.mock.calls[0][0].items).toEqual([{ sellableRef: 'menu:cake', quantity: -2 }]);
   });
 
   it('asks before losing customer details that have no items', async () => {

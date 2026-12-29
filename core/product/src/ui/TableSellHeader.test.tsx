@@ -49,7 +49,7 @@ describe('TableSellHeader', () => {
     expect(onCancelBill).toHaveBeenCalledTimes(1);
   });
 
-  it('is disabled while a save runs', () => {
+  it('is disabled while one of its actions runs', () => {
     show({ busy: true });
     for (const name of ['Dine In', 'New bill', 'Cancel bill']) expect(button(name)).toBeDisabled();
   });
