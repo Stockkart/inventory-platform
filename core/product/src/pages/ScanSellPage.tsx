@@ -1120,16 +1120,14 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
   );
 }
 
-function SellScreen({
-  forceEstimateMode,
-  table,
-  visit,
-}: {
+interface SellScreenProps {
   forceEstimateMode: boolean;
   /** The cafe table this screen sells for; null on ordinary Sell and on estimates. */
   table: TableContext | null;
   visit: string;
-}) {
+}
+
+function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
   const fetchShopSchema = useVerticalSchemaStore((s) => s.fetchShopSchema);
   const activeShopId = useAuthStore((s) => s.user?.shopId ?? null);
   const productSearchAccess = useShopAccessStore((s) =>

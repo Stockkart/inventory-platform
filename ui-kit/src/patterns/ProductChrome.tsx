@@ -433,6 +433,7 @@ export const productChrome = {
   cafeTableTileTaken: styles.cafeTableTileTaken,
   cafeTableTileOpen: styles.cafeTableTileOpen,
   cafeTableTileName: styles.cafeTableTileName,
+  cafeTableTileNameTaken: styles.cafeTableTileNameTaken,
   cafeTableTileSession: styles.cafeTableTileSession,
   cafeTableTileMoney: styles.cafeTableTileMoney,
   cafeTablePanel: styles.cafeTablePanel,

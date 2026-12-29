@@ -44,6 +44,18 @@ describe('table board queries', () => {
     });
   });
 
+  it('re-reads a board still fresh in the cache when the grid is opened again', async () => {
+    api.board.mockResolvedValue({ multipleCustomers: true, tables: [] });
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
+    client.setQueryData(cafeTableKeys.board(), { multipleCustomers: true, tables: [] });
+    renderHook(() => useTableBoardQuery(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+    await waitFor(() => expect(api.board).toHaveBeenCalledTimes(1));
+  });
+
   it.each([
     ['a table write', () => useCreateCafeTableMutation()],
     ['a settings save', () => useSaveCafeQrSettingsMutation()],

@@ -153,7 +153,14 @@ function TableTile({ table, now, open, opensPanel, onTap }: TableTileProps) {
       aria-expanded={open || opensPanel ? open : undefined}
       onClick={onTap}
     >
-      <Text as="span" weight="bold" className={productChrome.cafeTableTileName}>
+      <Text
+        as="span"
+        weight="bold"
+        className={cn(
+          productChrome.cafeTableTileName,
+          rows.length > 0 && productChrome.cafeTableTileNameTaken,
+        )}
+      >
         {table.name}
       </Text>
       {rows.map((row) => (

@@ -36,7 +36,12 @@ import {
   useUpdateCafeTableMutation,
 } from '../queries/tables';
 import { printTableQrs } from '../lib/printTableQrs';
-import type { CafePaymentTiming, CafeQrSettingsInput, CafeTable } from '../types/tables';
+import type {
+  CafePaymentTiming,
+  CafeQrSettings,
+  CafeQrSettingsInput,
+  CafeTable,
+} from '../types/tables';
 
 export function meta() {
   return [
@@ -282,7 +287,7 @@ export function CafeTablesPage() {
 }
 
 interface QrSettingsCardProps {
-  saved: CafeQrSettingsInput;
+  saved: CafeQrSettings;
 }
 
 function QrSettingsCard({ saved }: QrSettingsCardProps) {

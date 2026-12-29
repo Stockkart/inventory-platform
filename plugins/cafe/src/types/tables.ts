@@ -25,11 +25,15 @@ export interface CafeQrSettings {
   showUpi: boolean;
   upiId: string | null;
   upiQrImageUrl: string | null;
-  multipleCustomersPerTable: boolean;
+  /** Missing from an older API, which means allowed. */
+  multipleCustomersPerTable?: boolean;
   updatedAt: string | null;
 }
 
-export type CafeQrSettingsInput = Omit<CafeQrSettings, 'updatedAt'>;
+export type CafeQrSettingsInput = Omit<
+  CafeQrSettings,
+  'updatedAt' | 'multipleCustomersPerTable'
+> & { multipleCustomersPerTable: boolean };
 
 export interface BoardSession {
   groupId: string;

@@ -205,6 +205,19 @@ describe('TableOrderPage', () => {
     await waitFor(() => expect(screen.queryByText(/already taken/)).toBeNull());
   });
 
+  it('keeps the menu up when the re-read after a closed session fails', async () => {
+    window.localStorage.setItem('stockkart.cafe.session.tok1', 'old');
+    api.menu.mockResolvedValueOnce(menu).mockRejectedValue(new Error('offline'));
+    api.orders.mockRejectedValue(new GuestApiError('Session closed', 410));
+    renderPage();
+    await screen.findByText('Your table session has ended. You can order again.');
+    await waitFor(() => expect(api.menu).toHaveBeenCalledTimes(2));
+    // Let the failed re-read reach the screen before looking.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.getByText('Brew Co')).toBeTruthy();
+    expect(screen.queryByText(/not taking orders/)).toBeNull();
+  });
+
   it('says so when the table is not taking orders', async () => {
     api.menu.mockRejectedValue(new GuestApiError('Not found', 404));
     renderPage();

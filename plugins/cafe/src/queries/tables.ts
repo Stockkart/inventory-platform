@@ -20,6 +20,8 @@ export function useTableBoardQuery() {
     queryKey: cafeTableKeys.board(),
     queryFn: () => cafeTablesApi.board(),
     refetchInterval: QUEUE_POLL_MS,
+    // Sell and checkout do not invalidate the board; a stale "free" tile would open a second bill.
+    refetchOnMount: 'always',
   });
 }
 

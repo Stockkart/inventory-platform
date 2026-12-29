@@ -111,7 +111,7 @@ export function TableOrderPage() {
   });
 
   if (menu.isPending) return <CenteredLoader />;
-  if (menu.isError || !menu.data) {
+  if (!menu.data) {
     return (
       <Stack gap="md">
         <Alert variant="warning">
