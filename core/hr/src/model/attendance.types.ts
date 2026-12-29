@@ -116,6 +116,20 @@ export interface AttendanceRowResponse extends CaptureMarks {
    * and neither a punch nor a stored mark. Missing on older backends (= no).
    */
   noPunchYet?: boolean | null;
+  /**
+   * Away alerts (away-alerts L4.4): stretches away from the shop area that count, oldest first.
+   * Empty or missing = none (also from older backends). Display only.
+   */
+  awaySessions?: AwaySession[] | null;
+  /** Minutes of `awaySessions`; null = none. */
+  awayMinutes?: number | null;
+}
+
+/** `AttendanceRowResponse.AwaySession`: HH:mm, Asia/Kolkata. */
+export interface AwaySession {
+  from: string;
+  /** null = still away, or the day ended without a return or check-out. */
+  to?: string | null;
 }
 
 /** `DailyRegisterResponse`: everyone employed on `date`, by name. */
@@ -185,6 +199,8 @@ export interface MonthRegisterCell extends CaptureMarks {
   workedMinutes?: number | null;
   /** Came back late from the break (R14.3); left out when false. */
   lateFromBreak?: boolean | null;
+  /** A stretch away from the shop area that counts (away-alerts L4.4); left out when false. */
+  awayFromShop?: boolean | null;
   halfDayLeave?: boolean | null;
   /** Half-day leave only. */
   otherHalf?: DayStatus | null;

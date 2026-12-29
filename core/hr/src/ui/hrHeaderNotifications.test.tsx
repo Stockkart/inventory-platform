@@ -15,6 +15,7 @@ import {
 import type { HrNotificationResponse } from '@inventory-platform/hr/types';
 import { HR_INBOX_POLL_MS } from '../queries/hooks';
 import {
+  HR_ATTENDANCE_PATH,
   HR_ATTENDANCE_REQUESTS_PATH,
   HR_JOIN_REQUESTS_PATH,
   HR_LEAVE_CANCEL_REQUESTS_PATH,
@@ -211,6 +212,9 @@ describe('useHrHeaderNotifications', () => {
     ['PROFILE_CHANGE_APPROVED', 'Profile change approved', MY_HR_PATH],
     ['PROFILE_CHANGE_REJECTED', 'Profile change not approved', MY_HR_PATH],
     ['DEVICE_REPLACED', 'Attendance moved to a new phone', MY_HR_PATH],
+    // away-alerts L5.1: the approver row opens today's attendance, the worker's own My HR
+    ['PRESENCE_AWAY', 'Left the shop area', HR_ATTENDANCE_PATH],
+    ['PRESENCE_AWAY_SELF', 'You left the shop area', MY_HR_PATH],
   ])('gives %s the heading "%s" and its page', async (type, title, path) => {
     signIn(['VIEW_ATTENDANCE', 'APPROVE_LEAVE', 'ADD_EDIT_EMPLOYEES'], 'e1');
     const row = {

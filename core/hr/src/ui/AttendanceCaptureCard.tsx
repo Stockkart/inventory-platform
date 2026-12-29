@@ -17,11 +17,15 @@ import {
 import { useNotify } from '@inventory-platform/session';
 import {
   ATTENDANCE_APP_PRIVACY_PATH,
+  DEFAULT_AWAY_AFTER_MINUTES,
   DEFAULT_RADIUS_METRES,
+  MAX_AWAY_AFTER_MINUTES,
   MAX_RADIUS_METRES,
+  MIN_AWAY_AFTER_MINUTES,
   MIN_RADIUS_METRES,
   PAIRED_EMPLOYEES_PATH,
   type AttendanceCaptureChange,
+  type AwayAlertsChange,
   type HrSettingsResponse,
   type OutsideAction,
 } from '@inventory-platform/hr/types';
@@ -33,6 +37,16 @@ interface Draft {
   locationCheck: boolean;
   radius: string;
   outsideAction: OutsideAction;
+  away: AwayDraft;
+}
+
+/** The Away alerts section (away-alerts L2.1, L5.1). */
+interface AwayDraft {
+  enabled: boolean;
+  minutes: string;
+  notifyApprovers: boolean;
+  notifyWorker: boolean;
+  workHoursOnly: boolean;
 }
 
 const OUTSIDE_OPTIONS: { value: OutsideAction; label: string }[] = [
@@ -46,12 +60,52 @@ export const BIOMETRIC_NO_LOCATION_WARNING =
 
 function draftFrom(s: HrSettingsResponse): Draft {
   const c = s.attendanceCapture;
+  const a = c?.awayAlerts;
   return {
     biometricApp: c?.biometricApp ?? false,
     locationCheck: c?.locationCheck ?? false,
     radius: String(c?.radiusMetres ?? DEFAULT_RADIUS_METRES),
     outsideAction: c?.outsideAction ?? 'BLOCK',
+    away: {
+      enabled: a?.enabled ?? false,
+      minutes: String(a?.awayAfterMinutes ?? DEFAULT_AWAY_AFTER_MINUTES),
+      notifyApprovers: a?.notifyApprovers ?? true,
+      notifyWorker: a?.notifyWorker ?? true,
+      workHoursOnly: a?.workHoursOnly ?? true,
+    },
   };
+}
+
+/** Whole minutes within the backend limits, else null. */
+function awayMinutesOf(text: string): number | null {
+  if (!/^\d{1,3}$/.test(text.trim())) return null;
+  const m = Number(text);
+  return m >= MIN_AWAY_AFTER_MINUTES && m <= MAX_AWAY_AFTER_MINUTES ? m : null;
+}
+
+function sameAway(a: AwayDraft, b: AwayDraft): boolean {
+  return (
+    a.enabled === b.enabled &&
+    a.minutes.trim() === b.minutes.trim() &&
+    a.notifyApprovers === b.notifyApprovers &&
+    a.notifyWorker === b.notifyWorker &&
+    a.workHoursOnly === b.workHoursOnly
+  );
+}
+
+/**
+ * Why Away alerts cannot be turned on yet (away-alerts L2.1), first missing thing first; null
+ * when they can.
+ */
+export function awayAlertsBlockedReason(
+  biometricApp: boolean,
+  locationOn: boolean,
+  hasShop: boolean,
+): string | null {
+  if (!biometricApp) return 'Turn on Biometric app check-in first.';
+  if (!locationOn) return 'Turn on the location check first.';
+  if (!hasShop) return 'Set the shop location first.';
+  return null;
 }
 
 /** Whole metres within the backend limits, else null. */
@@ -96,6 +150,10 @@ export function AttendanceCaptureCard({ settings, readOnly }: AttendanceCaptureC
   const pairedCount = settings.pairedEmployeeCount ?? 0;
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
+  const setAway = <K extends keyof AwayDraft>(key: K, value: AwayDraft[K]) =>
+    setDraft((d) => ({ ...d, away: { ...d.away, [key]: value } }));
+  const awayBlocked = awayAlertsBlockedReason(draft.biometricApp, locationOn, hasShop);
+  const awayDisabled = disabled || awayBlocked != null;
   /** Turning the app off also clears Location check. */
   const setBiometricApp = (on: boolean) =>
     setDraft((d) => ({ ...d, biometricApp: on, locationCheck: on && d.locationCheck }));
@@ -110,6 +168,24 @@ export function AttendanceCaptureCard({ settings, readOnly }: AttendanceCaptureC
       useNotify.error('Set the shop location first: press "Use my current location" in the shop.');
       return;
     }
+    // Away alerts are sent only when changed here, as a whole (the server replaces them)
+    let awayAlerts: AwayAlertsChange | undefined;
+    if (!sameAway(draft.away, draftFrom(settings).away)) {
+      const minutes = awayMinutesOf(draft.away.minutes);
+      if (minutes == null) {
+        useNotify.error(
+          `Away time must be a whole number from ${MIN_AWAY_AFTER_MINUTES} to ${MAX_AWAY_AFTER_MINUTES} minutes`,
+        );
+        return;
+      }
+      awayAlerts = {
+        enabled: draft.away.enabled && awayBlocked == null,
+        awayAfterMinutes: minutes,
+        notifyApprovers: draft.away.notifyApprovers,
+        notifyWorker: draft.away.notifyWorker,
+        workHoursOnly: draft.away.workHoursOnly,
+      };
+    }
     save.mutate(
       {
         attendanceCapture: {
@@ -117,6 +193,7 @@ export function AttendanceCaptureCard({ settings, readOnly }: AttendanceCaptureC
           locationCheck: locationOn,
           radiusMetres,
           outsideAction: draft.outsideAction,
+          ...(awayAlerts ? { awayAlerts } : {}),
           ...extra,
         },
         revision: settings.revision ?? null,
@@ -258,6 +335,73 @@ export function AttendanceCaptureCard({ settings, readOnly }: AttendanceCaptureC
               </Text>
             </Stack>
           ) : null}
+
+          <Stack gap="sm">
+            <Stack gap="xs">
+              <Switch
+                label="Away alerts"
+                id="hr-away-alerts"
+                checked={draft.away.enabled && awayBlocked == null}
+                disabled={awayDisabled}
+                onChange={(e) => setAway('enabled', e.target.checked)}
+              />
+              <Text variant="caption" color="muted">
+                While someone is checked in, their phone tells you when they leave the shop area and
+                come back. No pay changes and no automatic check-out.
+              </Text>
+              {awayBlocked != null ? (
+                <Text variant="caption" color="secondary" role="note">
+                  {awayBlocked}
+                </Text>
+              ) : null}
+            </Stack>
+            {draft.away.enabled && awayBlocked == null ? (
+              <Stack gap="sm">
+                <FormField
+                  label="Count as away after (minutes)"
+                  id="hr-away-after"
+                  hint={`Outside the shop area this long counts as away, ${MIN_AWAY_AFTER_MINUTES}–${MAX_AWAY_AFTER_MINUTES} minutes.`}
+                >
+                  <Input
+                    id="hr-away-after"
+                    type="number"
+                    inputMode="numeric"
+                    min={MIN_AWAY_AFTER_MINUTES}
+                    max={MAX_AWAY_AFTER_MINUTES}
+                    value={draft.away.minutes}
+                    aria-invalid={awayMinutesOf(draft.away.minutes) == null}
+                    disabled={awayDisabled}
+                    onChange={(e) => setAway('minutes', e.target.value)}
+                  />
+                </FormField>
+                <Switch
+                  label="Alert people who mark attendance"
+                  id="hr-away-approvers"
+                  checked={draft.away.notifyApprovers}
+                  disabled={awayDisabled}
+                  onChange={(e) => setAway('notifyApprovers', e.target.checked)}
+                />
+                <Switch
+                  label="Tell the worker"
+                  id="hr-away-worker"
+                  checked={draft.away.notifyWorker}
+                  disabled={awayDisabled}
+                  onChange={(e) => setAway('notifyWorker', e.target.checked)}
+                />
+                <Switch
+                  label="Only during work hours"
+                  id="hr-away-work-hours"
+                  checked={draft.away.workHoursOnly}
+                  disabled={awayDisabled}
+                  onChange={(e) => setAway('workHoursOnly', e.target.checked)}
+                />
+                <Text variant="caption" color="muted">
+                  Workers need location set to “Allow all the time”. Field or delivery staff can be
+                  left out on their employee page.
+                </Text>
+              </Stack>
+            ) : null}
+          </Stack>
 
           {readOnly ? null : (
             <Inline gap="sm" justify="end">

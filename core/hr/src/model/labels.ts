@@ -300,6 +300,9 @@ export const NOTIFICATION_TYPE_LABELS: Record<HrNotificationType, string> = {
   PROFILE_CHANGE_REQUESTED: 'Profile change requested',
   PROFILE_CHANGE_APPROVED: 'Profile change approved',
   PROFILE_CHANGE_REJECTED: 'Profile change not approved',
+  /** Away alerts (away-alerts L4.3): to the people who mark attendance, and to the worker. */
+  PRESENCE_AWAY: 'Left the shop area',
+  PRESENCE_AWAY_SELF: 'You left the shop area',
 };
 
 /** Plain words for a join request status; `"unknown"` for one this build does not know. */

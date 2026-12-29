@@ -37,6 +37,8 @@ export function hrNotificationPath(n: HrNotificationResponse): string {
       return HR_PROFILE_CHANGES_PATH;
     case 'ATTENDANCE_REQUESTED':
       return HR_ATTENDANCE_REQUESTS_PATH;
+    // Away alerts (away-alerts L5.1): the daily register shows who is away right now
+    case 'PRESENCE_AWAY':
     case 'ATTENDANCE_CLOSING_SOON':
       return HR_ATTENDANCE_PATH;
     case 'PAYROLL_REVIEW_OPEN':

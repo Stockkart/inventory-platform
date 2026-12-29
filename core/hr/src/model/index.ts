@@ -18,6 +18,7 @@ export * from './salary-payments.js';
 export * from './me.types.js';
 export * from './attendance-draft.js';
 export * from './break-time.js';
+export * from './away.js';
 export * from './leave-year.js';
 export * from './employee-validation.js';
 export * from './permission-closure.js';

@@ -78,11 +78,44 @@ export interface AttendanceCaptureDto {
   /** 30–1,000; default 100. */
   radiusMetres: number;
   outsideAction: OutsideAction;
+  /** Away alerts with the defaults filled in (away-alerts L2.1); missing on older backends (= off). */
+  awayAlerts?: AwayAlertsDto | null;
 }
+
+/**
+ * `HrSettingsResponse.AwayAlertsDto` (away-alerts L2.1): while a worker is checked in, the phone
+ * reports leaving and coming back to the shop area; a stretch away of at least
+ * `awayAfterMinutes` flags the day and raises bell alerts.
+ */
+export interface AwayAlertsDto {
+  enabled: boolean;
+  /** 5–120; default 10. */
+  awayAfterMinutes: number;
+  /** Alert the people who mark attendance; default on. */
+  notifyApprovers: boolean;
+  /** Tell the worker; default on. */
+  notifyWorker: boolean;
+  /** Count only stretches during the employee's work hours; default on. */
+  workHoursOnly: boolean;
+}
+
+/**
+ * `UpdateHrSettingsRequest.AwayAlertsChange`: replaced as a whole, like the break; a null field is
+ * its default. Turning it on needs the location check, the shop location and the Attendance app.
+ */
+export type AwayAlertsChange = { [K in keyof AwayAlertsDto]?: AwayAlertsDto[K] | null };
+
+/** Away alerts limits (`HrSettingsValidator`). */
+export const MIN_AWAY_AFTER_MINUTES = 5;
+export const MAX_AWAY_AFTER_MINUTES = 120;
+export const DEFAULT_AWAY_AFTER_MINUTES = 10;
 
 /** `UpdateHrSettingsRequest.AttendanceCaptureChange`: a null/omitted field keeps its value. */
 export type AttendanceCaptureChange = {
-  [K in keyof AttendanceCaptureDto]?: AttendanceCaptureDto[K] | null;
+  [K in Exclude<keyof AttendanceCaptureDto, 'awayAlerts'>]?: AttendanceCaptureDto[K] | null;
+} & {
+  /** Replaced as a whole; null / left out = unchanged. */
+  awayAlerts?: AwayAlertsChange | null;
 };
 
 /** Shop radius limits (`HrSettingsValidator`). */

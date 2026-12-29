@@ -6,6 +6,7 @@ import { RouterProvider, createMemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '@inventory-platform/session';
 import {
+  AWAY_ALERTS_PRIVACY,
   PHONE_STORED_ITEMS,
   RETENTION_ITEMS,
   SERVER_STORED_PER_PUNCH,
@@ -118,5 +119,16 @@ describe('AttendanceAppPrivacyPage', () => {
     expect(await screen.findByText('Server is busy')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'What is recorded' })).toBeNull();
     expect(screen.getByRole('list', { name: 'How long it is kept' })).toBeInTheDocument();
+  });
+
+  // away-alerts L6.2: what Away alerts read, when, and who sees it
+  it('explains Away alerts: events and distance only, while checked in, and who sees them', async () => {
+    api.consentLatest.mockResolvedValue(CONSENT);
+    renderPage();
+    expect(await screen.findByRole('heading', { name: 'Away alerts' })).toBeInTheDocument();
+    expect(screen.getByText(AWAY_ALERTS_PRIVACY)).toBeInTheDocument();
+    expect(AWAY_ALERTS_PRIVACY).toMatch(/only while you are checked in/);
+    expect(AWAY_ALERTS_PRIVACY).toMatch(/never sends your exact location/);
+    expect(AWAY_ALERTS_PRIVACY).toMatch(/people at your shop who mark attendance/);
   });
 });

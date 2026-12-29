@@ -13,6 +13,7 @@ import { useAuthStore } from '@inventory-platform/session';
 import {
   AUDIT_ACTION_LABELS,
   DAY_STATUS_LABELS,
+  awayLines,
   daySourceIcon,
   formatClock,
   formatDateTime,
@@ -27,7 +28,11 @@ import {
   type MonthRegisterCell,
   type PunchResponse,
 } from '@inventory-platform/hr/types';
-import { useAttendanceHistoryQuery, useAttendancePunchesQuery } from '../queries/hooks';
+import {
+  useAttendanceHistoryQuery,
+  useAttendancePunchesQuery,
+  useDailyRegisterQuery,
+} from '../queries/hooks';
 import { AttendanceMark, CaptureSourceIcon } from './AttendanceMark';
 
 export interface AttendanceDayDrawerProps {
@@ -84,6 +89,13 @@ export function AttendanceDayDrawer({ day, canSeeHistory, onClose }: AttendanceD
   );
   // The register needs VIEW_ATTENDANCE, which is what punches need too.
   const punches = useAttendancePunchesQuery(day?.employeeId, day?.date, !!day && !future);
+  // Away alerts (away-alerts L4.4): the month cell only says the day has one, so the stretches
+  // come from that day's daily register, read only for such a day
+  const awayDay = day?.cell.awayFromShop === true && !future;
+  const daily = useDailyRegisterQuery(day?.date ?? '', awayDay);
+  const away = awayDay
+    ? awayLines(daily.data?.rows.find((r) => r.employeeId === day?.employeeId) ?? {})
+    : [];
   // "you" for the signed-in user, else the name the server sends (null = unknown login).
   const who = (userId: string | null | undefined, name: string | null | undefined) =>
     userId && userId === myUserId ? 'you' : name ?? 'someone';
@@ -123,9 +135,19 @@ export function AttendanceDayDrawer({ day, canSeeHistory, onClose }: AttendanceD
                   : ''}
                 {day.cell.late ? ', came in late' : ''}
                 {day.cell.lateFromBreak ? ', late from break' : ''}
+                {day.cell.awayFromShop ? ', away from shop' : ''}
               </Text>
             </Inline>
           )}
+          {away.length > 0 ? (
+            <Stack gap="none" aria-label="Away from the shop area">
+              {away.map((line) => (
+                <Text key={line} color="secondary">
+                  {line}
+                </Text>
+              ))}
+            </Stack>
+          ) : null}
           {!blank && day.cell.workedMinutes != null ? (
             <Text color="secondary">Worked {formatWorked(day.cell.workedMinutes)}</Text>
           ) : null}

@@ -96,7 +96,7 @@ function spoken(name: string, date: string, cell: MonthRegisterCell): string {
   const source = daySourceIcon(cell);
   return `${name}, ${formatDayShort(date)}: ${DAY_STATUS_LABELS[cell.status]}${
     cell.late ? ', late' : ''
-  }${cell.lateFromBreak ? ', late from break' : ''}${
+  }${cell.lateFromBreak ? ', late from break' : ''}${cell.awayFromShop ? ', away from shop' : ''}${
     cell.workedMinutes != null ? `, worked ${formatWorked(cell.workedMinutes)}` : ''
   }${source ? `, ${ATTENDANCE_SOURCE_META[source].word}` : ''}`;
 }
@@ -344,7 +344,7 @@ export function AttendanceMonthPage() {
                             >
                               <AttendanceMark
                                 status={cell.status}
-                                late={Boolean(cell.late || cell.lateFromBreak)}
+                                late={Boolean(cell.late || cell.lateFromBreak || cell.awayFromShop)}
                                 source={daySourceIcon(cell)}
                               />
                             </Button>
