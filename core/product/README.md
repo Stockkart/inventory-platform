@@ -39,7 +39,7 @@ that only wants to print would drag a session dependency along with it.
 "Advance", nothing at zero or without the plan feature) and opens a modal with it. A balance that
 fails to load says so, because an empty space would read as nothing due. In cafe the modal also
 lists the customer's last 3 bills, with "See more" to Customer Analytics for logins that may open
-it, and the tag reads "Past purchases" when nothing is due. Cafe order lines still carry no history.
+it, and the tag reads "Past purchases" when nothing is due. The cafe Table orders cards show the same tag. Cafe order lines still carry no history.
 
 ### Menu portions on the Sell screen
 

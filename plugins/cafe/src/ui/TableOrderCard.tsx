@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { MoreHorizontal } from 'lucide-react';
+import { CustomerBalanceTag } from '@inventory-platform/product';
 import {
   Alert,
   Avatar,
@@ -65,6 +66,7 @@ export function TableOrderCard({
   const [menuOpen, setMenuOpen] = useState(false);
   // A SENT order whose bill write failed is still the cashier's: retry the KOT or reject it.
   const open = order.status !== 'REJECTED' && (order.status !== 'SENT' || order.kotPending);
+  const holdLabel = open ? HOLD_LABEL[order.holdState] : undefined;
   const sent = order.status === 'SENT' && !order.kotPending;
   // Paid in full: the same press makes the bill.
   const withBill = order.paid > 0 && order.balance <= 0;
@@ -114,7 +116,7 @@ export function TableOrderCard({
           {sent ? (order.deliveredAt ? 'Delivered' : 'Cooking') : STATUS_LABEL[order.status]}
         </Badge>
       </Inline>
-      {order.existingCustomerId || open || takeAway ? (
+      {order.existingCustomerId || holdLabel || takeAway ? (
         <Inline gap="xs" flexWrap>
           {takeAway ? <Badge variant="warning">Take away</Badge> : null}
           {order.existingCustomerId ? (
@@ -123,7 +125,15 @@ export function TableOrderCard({
               {order.existingCustomerName ? `: ${order.existingCustomerName}` : ''}
             </Badge>
           ) : null}
-          {open ? <Badge>{HOLD_LABEL[order.holdState]}</Badge> : null}
+          {order.existingCustomerId ? (
+            <CustomerBalanceTag
+              key={order.existingCustomerId}
+              customerId={order.existingCustomerId}
+              customerName={order.existingCustomerName ?? order.customerName}
+              showPurchases
+            />
+          ) : null}
+          {holdLabel ? <Badge>{holdLabel}</Badge> : null}
         </Inline>
       ) : null}
 

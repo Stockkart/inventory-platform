@@ -156,6 +156,9 @@ quantities, move, merge session, reject, hand back money, close session, and **P
 prints each returned ticket through `lib/printKot.ts` (the same path as Sell). Nothing reaches the kitchen without that press. A
 switch turns on a beep when the waiting count rises (browsers allow sound only after a click).
 
+An order from an existing customer carries the same balance tag as Sell (`CustomerBalanceTag` from
+`@inventory-platform/product`): "Due", "Advance" or "Past purchases", opening the balance and last 3 bills.
+
 A line with extras (crust, toppings) lists their names under the dish, with one amount for the whole line. Edit order
 labels each line with its extras, so two lines of one dish read apart, and sends each line's ref unchanged, so the
 extras stay as the guest chose them.
