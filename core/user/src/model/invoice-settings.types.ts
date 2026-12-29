@@ -38,6 +38,8 @@ export interface InvoiceFieldVisibility {
   showPaymentMethod: boolean;
   /** Customer Paid and Amount Refund under the payment line, when the cashier entered them. */
   showCashReceived: boolean;
+  /** Cafe: the daily order token on the 3-inch bill. */
+  showTokenNo: boolean;
   showTaxDetails: boolean;
   showAmountInWords: boolean;
   showAmountSaved: boolean;
@@ -133,6 +135,8 @@ export const INVOICE_FIELD_TOGGLES: Array<{
   group: 'parties' | 'money' | 'columns' | 'footer';
   parent?: InvoicePartyParent;
   shopValueKey?: InvoiceShopValueKey;
+  /** Listed only for this kind of shop. */
+  verticalId?: string;
 }> = [
   { key: 'showSellerDetails', label: 'Seller details', group: 'parties' },
   {
@@ -207,6 +211,12 @@ export const INVOICE_FIELD_TOGGLES: Array<{
   { key: 'showCustomerPan', label: 'PAN', group: 'parties', parent: 'showBuyerDetails' },
   { key: 'showCustomerDlNo', label: 'D.L. No.', group: 'parties', parent: 'showBuyerDetails' },
   { key: 'showPaymentMethod', label: 'Payment method', group: 'parties' },
+  {
+    key: 'showTokenNo',
+    label: 'Token number (3-inch thermal bill)',
+    group: 'parties',
+    verticalId: 'cafe',
+  },
   { key: 'showCashReceived', label: 'Customer paid and amount refund', group: 'money' },
   {
     key: 'showTaxDetails',

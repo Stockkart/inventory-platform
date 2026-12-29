@@ -571,3 +571,26 @@ describe('<InvoiceSettingsSection> logo, signature and watermark', () => {
     expect(revokeObjectURL).toHaveBeenCalledExactlyOnceWith('blob:image-1');
   });
 });
+
+describe('<InvoiceSettingsSection> token number', () => {
+  const TOKEN = { name: 'Token number (3-inch thermal bill)' };
+
+  it('lets a cafe turn the token off', async () => {
+    api.getActiveShop.mockResolvedValue({ name: 'Asha Cafe', verticalId: 'cafe' });
+    api.updateInvoiceSettings.mockResolvedValue(settings());
+    await mount();
+    fireEvent.click(await screen.findByRole('checkbox', TOKEN));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(api.updateInvoiceSettings).toHaveBeenCalled());
+    const sent = api.updateInvoiceSettings.mock.lastCall?.[0] as UpdateInvoiceSettingsDto;
+    expect(sent.regularFields?.showTokenNo).toBe(false);
+    expect(sent.basicFields?.showTokenNo).toBe(true);
+  });
+
+  it('is not listed for other shops', async () => {
+    api.getActiveShop.mockResolvedValue({ name: 'Asha Medicals', verticalId: 'medical' });
+    await mount();
+    expect(screen.getByRole('checkbox', { name: 'Payment method' })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', TOKEN)).toBeNull();
+  });
+});
