@@ -40,8 +40,28 @@ describe('TableOrderCard', () => {
     render(<TableOrderCard order={order()} busy={false} onAction={onAction} />);
     expect(screen.getByText('Total ₹100.00')).toBeTruthy();
     expect(screen.getByText('Settled')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Print KOT' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Print KOT + bill' }));
     expect(onAction).toHaveBeenCalledWith('kot', expect.objectContaining({ id: 'o1' }));
+  });
+
+  it('offers the KOT alone while the order is not fully paid', () => {
+    render(
+      <TableOrderCard order={order({ paid: 0, balance: 100 })} busy={false} onAction={vi.fn()} />,
+    );
+    expect(screen.getByRole('button', { name: 'Print KOT' })).toBeTruthy();
+  });
+
+  it('offers no way to hand back money once billed', () => {
+    render(
+      <TableOrderCard
+        order={order({ status: 'SENT', billed: true, balance: -5 })}
+        busy={false}
+        onAction={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Hand back money' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'More actions' })).toBeNull();
+    expect(screen.getByText('Cooking')).toBeTruthy();
   });
 
   it('shows the voucher the customer applied', () => {
@@ -98,7 +118,7 @@ describe('TableOrderCard', () => {
         onAction={onAction}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Retry KOT' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retry KOT + bill' }));
     expect(onAction).toHaveBeenCalledWith('kot', expect.objectContaining({ id: 'o1' }));
     fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Reject' }));

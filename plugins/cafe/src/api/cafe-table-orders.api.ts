@@ -5,6 +5,7 @@ import type {
   TableGroup,
   TableOrder,
   TableOrderEditLine,
+  TableOrderKitchen,
   TableOrderKotResult,
   TableOrderPayInput,
   TableOrderPaymentInput,
@@ -36,6 +37,23 @@ export const cafeTableOrdersApi = {
   /** Puts the order on the session's bill and punches the ticket; the caller prints the tickets. */
   kot: async (orderId: string): Promise<TableOrderKotResult> =>
     (await apiClient.post<ApiResponse<TableOrderKotResult>>(E.KOT(orderId))).data,
+
+  kitchen: async (): Promise<TableOrderKitchen> =>
+    (await apiClient.get<ApiResponse<TableOrderKitchen>>(E.KITCHEN)).data,
+
+  delivered: async (orderId: string): Promise<TableOrder> =>
+    (await apiClient.post<ApiResponse<TableOrder>>(E.DELIVERED(orderId))).data,
+
+  undoDelivered: async (orderId: string): Promise<TableOrder> =>
+    (await apiClient.delete<ApiResponse<TableOrder>>(E.DELIVERED(orderId))).data,
+
+  /** The order's tickets and its own bill as one PDF; printed tickets come stamped REPRINT. */
+  printPdf: (orderId: string, bill: boolean): Promise<Blob> =>
+    apiClient.postBlob(E.PRINT(orderId, bill)),
+
+  /** The same documents one by one, base64. */
+  printParts: async (orderId: string, bill: boolean): Promise<string[]> =>
+    (await apiClient.post<ApiResponse<string[]>>(E.PRINT_PARTS(orderId, bill))).data,
 
   mergeGroup: async (groupId: string, intoGroupId: string): Promise<void> => {
     await apiClient.post<ApiResponse<null>>(E.MERGE(groupId), { groupId: intoGroupId });

@@ -18,6 +18,7 @@ import {
   Select,
   Stack,
   Switch,
+  Tabs,
   Text,
   productChrome,
 } from '@inventory-platform/ui-kit';
@@ -25,10 +26,11 @@ import { cafeTableOrdersApi } from '../api/cafe-table-orders.api';
 import {
   useTableGroupsQuery,
   useTableOrderAction,
+  useTableOrderKitchenQuery,
   useTableOrderKotMutation,
   useTableOrderQueueQuery,
 } from '../queries/tableOrders';
-import { printKot } from '../lib/printKot';
+import { printOrder, reprintBill } from '../lib/printOrder';
 import { groupByTable, lineLabel, rupees, waitingIds } from '../lib/tableOrderView';
 import { useNewOrderSound } from '../lib/useNewOrderSound';
 import { PaymentDialog } from '../ui/PaymentDialog';
@@ -50,7 +52,10 @@ const MODES: { value: PaymentMode; label: string }[] = [
 ];
 
 type Dialog = {
-  action: Exclude<TableOrderAction, 'kot' | 'close' | 'print'>;
+  action: Exclude<
+    TableOrderAction,
+    'kot' | 'close' | 'print' | 'delivered' | 'undo' | 'reprintKot' | 'reprintBill'
+  >;
   order: TableOrder;
 } | null;
 
@@ -65,8 +70,12 @@ export function CafeOrdersPage() {
   const { soundOn, setSoundOn } = useNewOrderSound(queue.data ? waitingIds(orders) : undefined);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [closing, setClosing] = useState<TableOrder | null>(null);
-  // KOT tickets that were punched but did not print, by order id; "Print ticket again" re-fetches them.
-  const [unprinted, setUnprinted] = useState<Record<string, string[]>>({});
+  // Orders whose ticket was punched but did not print; "Print ticket again" prints them.
+  const [unprinted, setUnprinted] = useState<Record<string, boolean>>({});
+  const [tab, setTab] = useState('new');
+  const kitchen = useTableOrderKitchenQuery();
+  const cooking = kitchen.data?.cooking ?? [];
+  const delivered = kitchen.data?.delivered ?? [];
   const groups = useTableGroupsQuery();
   const prepaid = (groups.data ?? []).filter((g) => (g.prepaidAmount ?? 0) > 0);
 
@@ -100,6 +109,8 @@ export function CafeOrdersPage() {
     cafeTableOrdersApi.mergeGroup(v.groupId, v.intoGroupId),
   );
   const close = useTableOrderAction((groupId: string) => cafeTableOrdersApi.closeGroup(groupId));
+  const markDelivered = useTableOrderAction((id: string) => cafeTableOrdersApi.delivered(id));
+  const undoDelivered = useTableOrderAction((id: string) => cafeTableOrdersApi.undoDelivered(id));
 
   const busy =
     kot.isPending ||
@@ -109,7 +120,9 @@ export function CafeOrdersPage() {
     edit.isPending ||
     move.isPending ||
     merge.isPending ||
-    close.isPending;
+    close.isPending ||
+    markDelivered.isPending ||
+    undoDelivered.isPending;
 
   const attempt = (work: Promise<unknown>, done: string) =>
     work.then(
@@ -120,31 +133,26 @@ export function CafeOrdersPage() {
       (error: unknown) => notify.error(errorText(error)),
     );
 
-  const printAll = async (order: TableOrder, kotIds: string[]) => {
-    for (const [index, kotId] of kotIds.entries()) {
-      try {
-        await printKot(kotId);
-      } catch (error) {
-        setUnprinted((u) => ({ ...u, [order.id]: kotIds.slice(index) }));
-        notify.error(
-          `Order #${order.orderNo} is with the kitchen, but its ticket did not print. ${errorText(
-            error,
-          )}`,
-        );
-        return;
-      }
+  const print = async (order: TableOrder, done: string, bill = true) => {
+    try {
+      await printOrder(order.id, order.orderNo, bill);
+      setUnprinted(({ [order.id]: _done, ...rest }) => rest);
+      notify.success(done);
+    } catch (error) {
+      setUnprinted((u) => ({ ...u, [order.id]: true }));
+      notify.error(
+        `Order #${order.orderNo} is with the kitchen, but it did not print. ${errorText(error)}`,
+      );
     }
-    setUnprinted(({ [order.id]: _done, ...rest }) => rest);
-    notify.success(`Order #${order.orderNo} sent to the kitchen`);
   };
 
-  const printTickets = async (order: TableOrder) => {
+  const sendToKitchen = async (order: TableOrder) => {
     try {
       const result = await kot.mutateAsync(order.id);
-      await printAll(
-        order,
-        result.tickets.map((t) => t.kotId),
-      );
+      await print(order, `Order #${order.orderNo} sent to the kitchen`);
+      if (result.billError) {
+        notify.error(`Order #${order.orderNo}: bill not made. ${result.billError}`);
+      }
     } catch (error) {
       notify.error(errorText(error));
     }
@@ -152,9 +160,21 @@ export function CafeOrdersPage() {
 
   const onAction = (action: TableOrderAction, order: TableOrder) => {
     if (action === 'kot') {
-      void printTickets(order);
+      void sendToKitchen(order);
     } else if (action === 'print') {
-      void printAll(order, unprinted[order.id] ?? []);
+      void print(order, `Order #${order.orderNo} printed`);
+    } else if (action === 'reprintKot') {
+      void print(order, `Order #${order.orderNo} printed`, false);
+    } else if (action === 'reprintBill') {
+      if (order.purchaseId) {
+        void reprintBill(order.purchaseId).catch((error: unknown) =>
+          notify.error(errorText(error)),
+        );
+      }
+    } else if (action === 'delivered') {
+      void attempt(markDelivered.mutateAsync(order.id), `Order #${order.orderNo} delivered`);
+    } else if (action === 'undo') {
+      void attempt(undoDelivered.mutateAsync(order.id), `Order #${order.orderNo} is cooking again`);
     } else if (action === 'close') {
       setClosing(order);
     } else {
@@ -162,13 +182,47 @@ export function CafeOrdersPage() {
     }
   };
 
-  const tables = groupByTable(orders);
+  const grid = (list: TableOrder[]) => (
+    <Box className={productChrome.cafeOrdersGrid} aria-live="polite">
+      {groupByTable(list).map((table) => (
+        <Card key={table.tableName} role="region" aria-label={table.tableName}>
+          <CardHeader>
+            <Box className={productChrome.cafeQrCardHead}>
+              <Text as="h2" variant="title">
+                {table.tableName}
+              </Text>
+              <Badge>
+                {table.orders.length} {table.orders.length === 1 ? 'order' : 'orders'}
+              </Badge>
+            </Box>
+          </CardHeader>
+          <CardBody>
+            {table.orders.map((order) => (
+              <TableOrderCard
+                key={order.id}
+                order={order}
+                busy={busy}
+                printPending={Boolean(unprinted[order.id])}
+                onAction={onAction}
+              />
+            ))}
+          </CardBody>
+        </Card>
+      ))}
+    </Box>
+  );
+
+  const sentPanel = (list: TableOrder[], empty: string) => {
+    if (kitchen.isPending) return <CenteredLoader />;
+    if (kitchen.isError) return <Alert variant="danger">{errorText(kitchen.error)}</Alert>;
+    return list.length ? grid(list) : <EmptyState title={empty} />;
+  };
 
   return (
     <Stack gap="lg">
       <PageHeader
         title="Table orders"
-        description="Orders guests placed from their table. Nothing reaches the kitchen until you print the ticket."
+        description="Orders guests placed from their table. Nothing reaches the kitchen until you print the ticket. Sent orders move to Cooking."
         actions={
           <Switch
             label="Sound for new orders"
@@ -190,14 +244,6 @@ export function CafeOrdersPage() {
           ))}
         </Stack>
       ) : null}
-      {queue.isPending ? <CenteredLoader /> : null}
-      {queue.isError ? <Alert variant="danger">{errorText(queue.error)}</Alert> : null}
-      {queue.isSuccess && !orders.length ? (
-        <EmptyState
-          title="No orders waiting"
-          description="New orders from your tables appear here."
-        />
-      ) : null}
       <ConfirmDialog
         open={closing !== null}
         title="Close session?"
@@ -212,33 +258,39 @@ export function CafeOrdersPage() {
           setClosing(null);
         }}
       />
-      <Box className={productChrome.cafeOrdersGrid} aria-live="polite">
-        {tables.map((table) => (
-          <Card key={table.tableName} role="region" aria-label={table.tableName}>
-            <CardHeader>
-              <Box className={productChrome.cafeQrCardHead}>
-                <Text as="h2" variant="title">
-                  {table.tableName}
-                </Text>
-                <Badge>
-                  {table.orders.length} {table.orders.length === 1 ? 'order' : 'orders'}
-                </Badge>
-              </Box>
-            </CardHeader>
-            <CardBody>
-              {table.orders.map((order) => (
-                <TableOrderCard
-                  key={order.id}
-                  order={order}
-                  busy={busy}
-                  printPending={Boolean(unprinted[order.id]?.length)}
-                  onAction={onAction}
-                />
-              ))}
-            </CardBody>
-          </Card>
-        ))}
-      </Box>
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        items={[
+          {
+            value: 'new',
+            label: `New (${orders.length})`,
+            panel: (
+              <Stack gap="md">
+                {queue.isPending ? <CenteredLoader /> : null}
+                {queue.isError ? <Alert variant="danger">{errorText(queue.error)}</Alert> : null}
+                {queue.isSuccess && !orders.length ? (
+                  <EmptyState
+                    title="No orders waiting"
+                    description="New orders from your tables appear here."
+                  />
+                ) : null}
+                {grid(orders)}
+              </Stack>
+            ),
+          },
+          {
+            value: 'cooking',
+            label: `Cooking (${cooking.length})`,
+            panel: sentPanel(cooking, 'Nothing cooking'),
+          },
+          {
+            value: 'delivered',
+            label: `Delivered (${delivered.length})`,
+            panel: sentPanel(delivered, 'Nothing delivered in the last 24 hours'),
+          },
+        ]}
+      />
 
       {dialog?.action === 'pay' ? (
         <PaymentDialog

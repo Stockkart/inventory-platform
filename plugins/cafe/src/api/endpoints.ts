@@ -24,6 +24,12 @@ export const CAFE_TABLE_ORDER_ENDPOINTS = {
   REJECT: (orderId: string) => `/cafe/table-orders/${id(orderId)}/reject`,
   MOVE: (orderId: string) => `/cafe/table-orders/${id(orderId)}/move`,
   KOT: (orderId: string) => `/cafe/table-orders/${id(orderId)}/kot`,
+  KITCHEN: '/cafe/table-orders/kitchen',
+  DELIVERED: (orderId: string) => `/cafe/table-orders/${id(orderId)}/delivered`,
+  PRINT: (orderId: string, bill: boolean) =>
+    `/cafe/table-orders/${id(orderId)}/print?bill=${bill}`,
+  PRINT_PARTS: (orderId: string, bill: boolean) =>
+    `/cafe/table-orders/${id(orderId)}/print-parts?bill=${bill}`,
   GROUPS: '/cafe/table-groups',
   MERGE: (groupId: string) => `/cafe/table-groups/${id(groupId)}/merge`,
   CLOSE: (groupId: string) => `/cafe/table-groups/${id(groupId)}/close`,
