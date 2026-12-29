@@ -59,3 +59,42 @@ describe('product menu of a menu-based shop', () => {
     expect(productPaths(null)).toEqual(BASE[0].items.map((item) => item.path));
   });
 });
+
+describe('selling screens of a menu-based shop', () => {
+  const base: DashboardMenuGroup[] = [
+    {
+      ...BASE[0],
+      items: [
+        { path: '/dashboard/entry-estimates', label: 'Entry Estimate', icon: 'clipboard-list' },
+        ...BASE[0].items.slice(0, -1),
+        { path: '/dashboard/estimates', label: 'Sell Estimate', icon: 'receipt' },
+        ...BASE[0].items.slice(-1),
+      ],
+    },
+  ];
+  const cafe = {
+    sellSurface: 'MENU_LIST',
+    navigation: [
+      { path: '/dashboard/menu', label: 'Menu' },
+      { path: '/dashboard/cafe-orders', label: 'Table orders' },
+      { path: '/dashboard/menu-sell', label: 'Sell' },
+    ],
+  } as unknown as ShopUiCapabilities;
+  const paths = () =>
+    getDashboardMenuGroupsWithCapabilities(base, 'OWNER', cafe)[0].items.map((item) => item.path);
+
+  it('lists Table orders, Sell and History together', () => {
+    const at = paths().indexOf('/dashboard/cafe-orders');
+
+    expect(paths().slice(at, at + 3)).toEqual([
+      '/dashboard/cafe-orders',
+      '/dashboard/menu-sell',
+      '/dashboard/history',
+    ]);
+  });
+
+  it('has no estimate screens', () => {
+    expect(paths()).not.toContain('/dashboard/estimates');
+    expect(paths()).not.toContain('/dashboard/entry-estimates');
+  });
+});
