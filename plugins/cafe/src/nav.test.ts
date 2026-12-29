@@ -36,4 +36,15 @@ describe('cafe navigation', () => {
 
     expect(dangling, `sidebar links that route nowhere: ${dangling.join(', ')}`).toEqual([]);
   });
+
+  it('lists the menu screens together, ahead of the order screens', () => {
+    const paths = cafeNav.items.map((item) => item.path);
+    const at = paths.indexOf('/dashboard/menu');
+
+    expect(paths.slice(at)).toEqual(
+      ['menu', 'cafe-tables', 'cafe-recipes', 'cafe-throw-away', 'cafe-count']
+        .concat('cafe-orders', 'menu-sell')
+        .map((path) => `/dashboard/${path}`),
+    );
+  });
 });

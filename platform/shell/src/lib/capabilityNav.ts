@@ -22,6 +22,11 @@ const SKU_ONLY_PRODUCT_PATHS = new Set([
   '/dashboard/pricing',
 ]);
 
+/** A menu-based shop sells from its menu and has no use for estimates. */
+const ESTIMATE_PATHS = new Set(['/dashboard/estimates', '/dashboard/entry-estimates']);
+
+const HISTORY_PATH = '/dashboard/history';
+
 const CUSTOMER_RETURN_PATH = '/dashboard/refund';
 const VENDOR_RETURN_PATH = '/dashboard/vendor-return';
 
@@ -116,11 +121,19 @@ function mergeMenuListProductNav(
       return group;
     }
     const kept = group.items.filter(
-      (item) => !SKU_ONLY_PRODUCT_PATHS.has(item.path) && !capPaths.has(item.path),
+      (item) =>
+        !SKU_ONLY_PRODUCT_PATHS.has(item.path) &&
+        !ESTIMATE_PATHS.has(item.path) &&
+        !capPaths.has(item.path),
     );
     return {
       ...group,
-      items: [...capItems, ...kept],
+      // The vertical's list ends with its selling screens, so History goes straight after them.
+      items: [
+        ...capItems,
+        ...kept.filter((item) => item.path === HISTORY_PATH),
+        ...kept.filter((item) => item.path !== HISTORY_PATH),
+      ],
     };
   });
 }
