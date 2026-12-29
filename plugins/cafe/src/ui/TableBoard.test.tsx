@@ -128,6 +128,18 @@ describe('TableBoard', () => {
     expect(document.activeElement).toBe(tile);
   });
 
+  it('says which tiles open a panel, and whether it is open', async () => {
+    show(table('T1', session({ waitingCount: 1 })), table('T2'));
+    renderBoard();
+    const tile = await screen.findByRole('button', { name: /^T1/ });
+    expect(tile.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(tile);
+    expect(tile.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('button', { name: 'T2, Free' }).hasAttribute('aria-expanded')).toBe(
+      false,
+    );
+  });
+
   it('filters to the taken tables', async () => {
     renderBoard();
     fireEvent.click(await screen.findByRole('button', { name: 'Taken 1' }));

@@ -50,7 +50,9 @@ Save button. Opening it makes no bill; the first item does, and the bill's id th
   never a guess, because other cashiers and guests' phones change the same bill.
 - **Dine In**, **New bill**, **Process Payment** and Print KOT (`SellActionSlotProps.flushSaves`) wait for
   the queue and stop when a save failed. After a failed write the bill is read again.
-- A bill that is settled, being paid or unreadable takes no more writes on that screen.
+- A bill found settled or being paid takes no more writes on that screen. A bill that cannot be read when
+  the table is opened takes none either.
+- **Process Payment** pressed just before leaving does not start the payment.
 - Each visit is a new screen (`key` in `ScanSellPage`), so no bill or customer reaches another table.
 - The checkout address carries the table too. Back returns to the same bill in Sell, a paid bill returns to
   Dine In, and a bill that cannot be loaded goes to Dine In with a message, never to another bill.

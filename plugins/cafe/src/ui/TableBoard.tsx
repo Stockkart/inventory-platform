@@ -108,6 +108,7 @@ export function TableBoard(actions: TableOrderActions) {
               // The poll's own time: a tile counts minutes only while its data is fresh.
               now={board.dataUpdatedAt}
               open={table.id === openId}
+              opensPanel={tileTarget(table, multiple).kind === 'panel'}
               onTap={() => tap(table)}
             />
           ))}
@@ -123,10 +124,11 @@ interface TableTileProps {
   table: BoardTable;
   now: number;
   open: boolean;
+  opensPanel: boolean;
   onTap: () => void;
 }
 
-function TableTile({ table, now, open, onTap }: TableTileProps) {
+function TableTile({ table, now, open, opensPanel, onTap }: TableTileProps) {
   const rows = table.sessions.map((session) => ({
     id: session.groupId,
     name: guestName(session),
@@ -148,6 +150,7 @@ function TableTile({ table, now, open, onTap }: TableTileProps) {
       )}
       // Without it a screen reader runs the lines together.
       aria-label={[table.name, ...words].filter(Boolean).join(', ')}
+      aria-expanded={open || opensPanel ? open : undefined}
       onClick={onTap}
     >
       <Text as="span" weight="bold" className={productChrome.cafeTableTileName}>

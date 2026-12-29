@@ -2505,7 +2505,8 @@ function SellScreen({
     runTableAction(async () => {
       const saved = await flushTableSaves(forTable);
       const purchaseId = tableBillIdRef.current;
-      if (!saved || !purchaseId) return;
+      // Left while saving: starting payment would lock a bill nobody is looking at.
+      if (!saved || !purchaseId || !mountedRef.current) return;
       await saveTableBill(() =>
         cartApi.updateStatus({ purchaseId, status: 'PENDING', paymentMethod: 'CASH' }),
       );

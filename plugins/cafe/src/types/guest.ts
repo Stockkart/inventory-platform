@@ -29,6 +29,8 @@ export interface GuestMenu {
   paymentTiming: CafePaymentTiming;
   upiId: string | null;
   upiQrImageUrl: string | null;
+  /** One customer per table, and someone holds this one. Absent from an older API. */
+  tableTaken?: boolean;
   sections: GuestMenuSection[];
 }
 

@@ -94,4 +94,8 @@ describe('what a session says', () => {
     const openedAt = '2026-12-29T14:12:00Z';
     expect(openFor(openedAt, Date.parse(openedAt) + minutes * 60_000)).toBe(text);
   });
+
+  it('reads nothing for a session with no open time', () => {
+    expect(openFor('', Date.now())).toBe('');
+  });
 });

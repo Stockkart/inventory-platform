@@ -302,7 +302,7 @@ export function CafeOrdersPage() {
                     name: guestName(session),
                   })
                 }
-                onFree={(groupId) => void attempt(close.mutateAsync(groupId), 'Session closed')}
+                onFree={(groupId) => void attempt(close.mutateAsync(groupId), 'Table freed')}
               />
             ),
           },

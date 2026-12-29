@@ -85,6 +85,7 @@ const DASHBOARD_PATHS = [
   `${D}/menu-sell`,
   `${D}/menu`,
   `${D}/manual-stock`,
+  `${D}/cafe-orders`,
   // plan
   `${D}/plan-payment`,
   `${D}/plan-payment/result`,

@@ -334,5 +334,6 @@ describe('CafeOrdersPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Free table' }));
     fireEvent.click(screen.getAllByRole('button', { name: 'Free table' })[1]);
     await waitFor(() => expect(api.closeGroup).toHaveBeenCalledWith('g1'));
+    await waitFor(() => expect(notify.success).toHaveBeenCalledWith('Table freed'));
   });
 });

@@ -65,8 +65,10 @@ export function TableOrderPage() {
       clearSessionSecret(qrToken);
       setSecret(null);
       setNotice('Your table session has ended. You can order again.');
+      // `tableTaken` was read while this phone held the table.
+      void queryClient.invalidateQueries({ queryKey: ['cafe-guest-menu', qrToken] });
     }
-  }, [orders.error, qrToken]);
+  }, [orders.error, qrToken, queryClient]);
 
   const place = useMutation({
     mutationFn: async () => {
@@ -98,6 +100,7 @@ export function TableOrderPage() {
         clearSessionSecret(qrToken);
         setSecret(null);
         attemptKey.current = null;
+        void queryClient.invalidateQueries({ queryKey: ['cafe-guest-menu', qrToken] });
       }
     },
   });
@@ -139,6 +142,9 @@ export function TableOrderPage() {
       </Stack>
 
       {notice ? <Alert variant="success">{notice}</Alert> : null}
+      {data.tableTaken && secret === null ? (
+        <Alert variant="warning">This table is already taken. Please ask the staff.</Alert>
+      ) : null}
 
       {(orders.data ?? []).length ? (
         <Stack gap="sm" as="section" aria-label="Your orders">

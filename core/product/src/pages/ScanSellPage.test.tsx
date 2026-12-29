@@ -542,6 +542,20 @@ describe('Sell for a cafe table', () => {
     expect(bills.p1.customerName).toBe('Rahul');
   });
 
+  it('does not start payment when the screen is left while the bill saves', async () => {
+    bills.p1 = bill('p1', { items: [line('cake')] });
+    await open(tableSellHref(T1, 'p1'));
+    // Paying saves the just-typed customer first; hold that save.
+    const save = hold<AddToCartDto>(cart.add);
+    typeGuest('Rahul');
+    press('Process Payment');
+    await act(async () => go('/dashboard'));
+    await act(async () => save.release());
+    await settle();
+    expect(cart.updateStatus).not.toHaveBeenCalled();
+    expect(address()).toBe('/dashboard');
+  });
+
   it('cancels the bill and goes back without opening another', async () => {
     bills.p1 = bill('p1', { items: [line('cake')] });
     await open(tableSellHref(T1, 'p1'));
