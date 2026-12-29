@@ -48,12 +48,12 @@ export const cafeTableOrdersApi = {
     (await apiClient.delete<ApiResponse<TableOrder>>(E.DELIVERED(orderId))).data,
 
   /** The order's tickets and its own bill as one PDF; printed tickets come stamped REPRINT. */
-  printPdf: (orderId: string, bill: boolean): Promise<Blob> =>
-    apiClient.postBlob(E.PRINT(orderId, bill)),
+  printPdf: (orderId: string, bill: boolean, reprint?: boolean): Promise<Blob> =>
+    apiClient.postBlob(E.PRINT(orderId, bill, reprint)),
 
   /** The same documents one by one, base64. */
-  printParts: async (orderId: string, bill: boolean): Promise<string[]> =>
-    (await apiClient.post<ApiResponse<string[]>>(E.PRINT_PARTS(orderId, bill))).data,
+  printParts: async (orderId: string, bill: boolean, reprint?: boolean): Promise<string[]> =>
+    (await apiClient.post<ApiResponse<string[]>>(E.PRINT_PARTS(orderId, bill, reprint))).data,
 
   mergeGroup: async (groupId: string, intoGroupId: string): Promise<void> => {
     await apiClient.post<ApiResponse<null>>(E.MERGE(groupId), { groupId: intoGroupId });

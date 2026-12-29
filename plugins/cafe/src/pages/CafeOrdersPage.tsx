@@ -30,7 +30,8 @@ import {
   useTableOrderKotMutation,
   useTableOrderQueueQuery,
 } from '../queries/tableOrders';
-import { printOrder, reprintBill } from '../lib/printOrder';
+import { NotPrintedError } from '@inventory-platform/product/print';
+import { printOrder, reprintBill, type PrintOrderOptions } from '../lib/printOrder';
 import { groupByTable, lineLabel, rupees, waitingIds } from '../lib/tableOrderView';
 import { useNewOrderSound } from '../lib/useNewOrderSound';
 import { PaymentDialog } from '../ui/PaymentDialog';
@@ -71,7 +72,7 @@ export function CafeOrdersPage() {
   const [dialog, setDialog] = useState<Dialog>(null);
   const [closing, setClosing] = useState<TableOrder | null>(null);
   // Orders whose ticket was punched but did not print; "Print ticket again" prints them.
-  const [unprinted, setUnprinted] = useState<Record<string, boolean>>({});
+  const [unprinted, setUnprinted] = useState<Record<string, PrintOrderOptions>>({});
   const [tab, setTab] = useState('new');
   const kitchen = useTableOrderKitchenQuery();
   const cooking = kitchen.data?.cooking ?? [];
@@ -133,13 +134,18 @@ export function CafeOrdersPage() {
       (error: unknown) => notify.error(errorText(error)),
     );
 
-  const print = async (order: TableOrder, done: string, bill = true) => {
+  const print = async (order: TableOrder, done: string, options: PrintOrderOptions) => {
     try {
-      await printOrder(order.id, order.orderNo, bill);
+      await printOrder(order.id, order.orderNo, options);
       setUnprinted(({ [order.id]: _done, ...rest }) => rest);
       notify.success(done);
     } catch (error) {
-      setUnprinted((u) => ({ ...u, [order.id]: true }));
+      // A printer that got nothing has no first copy to stamp a second one against.
+      const again =
+        error instanceof NotPrintedError && !options.reprint
+          ? { ...options, reprint: false }
+          : options;
+      setUnprinted((u) => ({ ...u, [order.id]: again }));
       notify.error(
         `Order #${order.orderNo} is with the kitchen, but it did not print. ${errorText(error)}`,
       );
@@ -149,7 +155,17 @@ export function CafeOrdersPage() {
   const sendToKitchen = async (order: TableOrder) => {
     try {
       const result = await kot.mutateAsync(order.id);
-      await print(order, `Order #${order.orderNo} sent to the kitchen`);
+      const done = `Order #${order.orderNo} sent to the kitchen`;
+      // Items can be set to print no ticket; then only a bill of its own is left to print.
+      const ownBill = order.paid > 0 && order.balance <= 0 && !result.billError;
+      if (result.tickets.length || ownBill) {
+        // A retry of a failed bill: the ticket went out the first time, unless the printer got nothing.
+        const retried = order.kotPending && order.purchaseId ? true : undefined;
+        const reprint = unprinted[order.id]?.reprint ?? retried;
+        await print(order, done, reprint === undefined ? { bill: true } : { bill: true, reprint });
+      } else {
+        notify.success(done);
+      }
       if (result.billError) {
         notify.error(`Order #${order.orderNo}: bill not made. ${result.billError}`);
       }
@@ -162,9 +178,9 @@ export function CafeOrdersPage() {
     if (action === 'kot') {
       void sendToKitchen(order);
     } else if (action === 'print') {
-      void print(order, `Order #${order.orderNo} printed`);
+      void print(order, `Order #${order.orderNo} printed`, unprinted[order.id] ?? {});
     } else if (action === 'reprintKot') {
-      void print(order, `Order #${order.orderNo} printed`, false);
+      void print(order, `Order #${order.orderNo} printed`, { bill: false, reprint: true });
     } else if (action === 'reprintBill') {
       if (order.purchaseId) {
         void reprintBill(order.purchaseId).catch((error: unknown) =>
@@ -202,7 +218,7 @@ export function CafeOrdersPage() {
                 key={order.id}
                 order={order}
                 busy={busy}
-                printPending={Boolean(unprinted[order.id])}
+                printPending={order.id in unprinted}
                 onAction={onAction}
               />
             ))}

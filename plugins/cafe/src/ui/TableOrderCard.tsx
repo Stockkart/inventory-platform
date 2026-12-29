@@ -72,8 +72,9 @@ export function TableOrderCard({
   const act = (action: TableOrderAction) => () => onAction(action, order);
   // Money to give back is a button. Otherwise it stays one tap away in More while anything is
   // paid, so a payment saved under the wrong mode can still be taken back and entered again.
-  // Once billed, money goes back only as a return.
-  const canHandBack = order.paid > 0 && !order.billed;
+  // Once billed, money goes back only as a return. While a failed bill can be retried it stays in
+  // the drawer: reject the order first.
+  const canHandBack = order.paid > 0 && !order.billed && !(order.kotPending && withBill);
   const handBackButton = canHandBack && owesMoneyBack(order);
   const paidHow = paidBreakdownText(order);
   const more = [

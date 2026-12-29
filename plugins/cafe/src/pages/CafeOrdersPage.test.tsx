@@ -15,10 +15,12 @@ const api = vi.hoisted(() => ({
   undoDelivered: vi.fn(),
 }));
 const print = vi.hoisted(() => ({ printOrder: vi.fn(), reprintBill: vi.fn() }));
+const NotPrintedError = vi.hoisted(() => class extends Error {});
 const notify = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 
 vi.mock('../api/cafe-table-orders.api', () => ({ cafeTableOrdersApi: api }));
 vi.mock('../lib/printOrder', () => print);
+vi.mock('@inventory-platform/product/print', () => ({ NotPrintedError }));
 vi.mock('@inventory-platform/session', () => ({ useNotify: notify }));
 // The field reaches the shop API; these tests are about the page.
 vi.mock('@inventory-platform/product/cash', () => ({ CashReceivedField: () => null }));
@@ -110,19 +112,24 @@ describe('CafeOrdersPage', () => {
     api.kot.mockResolvedValue({ order, tickets: [], purchaseId: 'p1' });
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Print KOT + bill' }));
-    await waitFor(() => expect(print.printOrder).toHaveBeenCalledWith('o1', 7, true));
+    await waitFor(() => expect(print.printOrder).toHaveBeenCalledWith('o1', 7, { bill: true }));
     expect(notify.success).toHaveBeenCalledWith('Order #7 sent to the kitchen');
     expect(notify.error).not.toHaveBeenCalled();
   });
 
   it('still prints the ticket and says so when the bill could not be made', async () => {
-    api.kot.mockResolvedValue({ order, tickets: [], purchaseId: 'p1', billError: 'No stock' });
+    api.kot.mockResolvedValue({
+      order,
+      tickets: [{ kotId: 'k1' }],
+      purchaseId: 'p1',
+      billError: 'No stock',
+    });
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Print KOT + bill' }));
     await waitFor(() =>
       expect(notify.error).toHaveBeenCalledWith('Order #7: bill not made. No stock'),
     );
-    expect(print.printOrder).toHaveBeenCalledWith('o1', 7, true);
+    expect(print.printOrder).toHaveBeenCalledWith('o1', 7, { bill: true });
   });
 
   it('keeps Print ticket again after the KOT went through but the print failed', async () => {
@@ -135,6 +142,52 @@ describe('CafeOrdersPage', () => {
     expect(api.kot).toHaveBeenCalledTimes(1);
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Print ticket again' })).toBeNull(),
+    );
+  });
+
+  const ticket = { kotId: 'k1' };
+  const unpaid = { ...order, paid: 0, balance: 50 };
+
+  it('prints nothing, and reports no fault, when no item needs a ticket', async () => {
+    api.queue.mockResolvedValue([unpaid]);
+    api.kot.mockResolvedValue({ order: unpaid, tickets: [], purchaseId: 'p1' });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Print KOT' }));
+    await waitFor(() =>
+      expect(notify.success).toHaveBeenCalledWith('Order #7 sent to the kitchen'),
+    );
+    expect(print.printOrder).not.toHaveBeenCalled();
+  });
+
+  it('does not stamp REPRINT on a ticket the printer never got', async () => {
+    api.kot.mockResolvedValue({ order, tickets: [ticket], purchaseId: 'p1' });
+    print.printOrder.mockRejectedValueOnce(new NotPrintedError('printer offline'));
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Print KOT + bill' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Print ticket again' }));
+    await waitFor(() => expect(print.printOrder).toHaveBeenCalledTimes(2));
+    expect(print.printOrder).toHaveBeenLastCalledWith('o1', 7, { bill: true, reprint: false });
+  });
+
+  it('stamps REPRINT when retrying an order whose ticket already went out', async () => {
+    const failed = { ...order, status: 'SENT' as const, purchaseId: 'p1', kotPending: true };
+    api.queue.mockResolvedValue([failed]);
+    api.kot.mockResolvedValue({ order: failed, tickets: [ticket], purchaseId: 'p1' });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry KOT + bill' }));
+    await waitFor(() =>
+      expect(print.printOrder).toHaveBeenCalledWith('o1', 7, { bill: true, reprint: true }),
+    );
+  });
+
+  it('always stamps Reprint KOT, whichever screen printed the first one', async () => {
+    api.queue.mockResolvedValue([]);
+    api.kitchen.mockResolvedValue({ cooking: [{ ...order, status: 'SENT' }], delivered: [] });
+    renderPage();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Cooking (1)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reprint KOT' }));
+    await waitFor(() =>
+      expect(print.printOrder).toHaveBeenCalledWith('o1', 7, { bill: false, reprint: true }),
     );
   });
 

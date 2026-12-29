@@ -51,6 +51,19 @@ describe('TableOrderCard', () => {
     expect(screen.getByRole('button', { name: 'Print KOT' })).toBeTruthy();
   });
 
+  it('offers no refund while a failed bill can still be retried', () => {
+    render(
+      <TableOrderCard
+        order={order({ status: 'SENT', kotPending: true })}
+        busy={false}
+        onAction={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(screen.queryByText('Hand back money')).toBeNull();
+    expect(screen.getByText('Reject')).toBeTruthy();
+  });
+
   it('offers no way to hand back money once billed', () => {
     render(
       <TableOrderCard

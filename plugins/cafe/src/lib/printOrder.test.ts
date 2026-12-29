@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { printOrder, reprintBill } from './printOrder';
 
-const device = vi.hoisted(() => ({ canPrintOnDevice: vi.fn(), printPdfOnDevice: vi.fn() }));
+const device = vi.hoisted(() => ({
+  canPrintOnDevice: vi.fn(),
+  printPdfOnDevice: vi.fn(),
+  NotPrintedError: class extends Error {},
+}));
 const api = vi.hoisted(() => ({ printPdf: vi.fn(), printParts: vi.fn() }));
 const open = vi.hoisted(() => vi.fn());
 const invoice = vi.hoisted(() => vi.fn());
@@ -37,8 +41,20 @@ describe('printOrder', () => {
   it('asks for tickets only when the bill is not wanted', async () => {
     device.canPrintOnDevice.mockReturnValue(false);
     api.printPdf.mockResolvedValue(new Blob());
-    await printOrder('o1', 7, false);
-    expect(api.printPdf).toHaveBeenCalledWith('o1', false);
+    await printOrder('o1', 7, { bill: false, reprint: true });
+    expect(api.printPdf).toHaveBeenCalledWith('o1', false, true);
+  });
+
+  it('says nothing was sent only when the first document never left', async () => {
+    device.canPrintOnDevice.mockReturnValue(true);
+    api.printParts.mockResolvedValue([btoa('ticket'), btoa('bill')]);
+    const notSent = new device.NotPrintedError('offline');
+    device.printPdfOnDevice.mockRejectedValueOnce(notSent);
+    await expect(printOrder('o1', 7)).rejects.toBe(notSent);
+
+    device.printPdfOnDevice.mockResolvedValueOnce(undefined).mockRejectedValueOnce(notSent);
+    const half = await printOrder('o1', 7).catch((error: unknown) => error);
+    expect(half).not.toBeInstanceOf(device.NotPrintedError);
   });
 
   it('reprints the bill in the shop layout, on the bill printer in the desktop app', async () => {
