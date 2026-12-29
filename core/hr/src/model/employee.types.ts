@@ -76,6 +76,8 @@ export interface EmployeeResponse {
   breakStart?: string | null;
   breakMinutes?: number | null;
   breakBufferMinutes?: number | null;
+  /** Left out of Away alerts (away-alerts L2.2); missing on older backends (= false). */
+  awayAlertsExempt?: boolean | null;
   /** Pay that applies this month; null when hidden or not set. */
   payType?: PayType | null;
   salaryAmount?: number | null;
@@ -146,6 +148,8 @@ export interface SaveEmployeeRequest {
   breakStart?: string | null;
   breakMinutes?: number | null;
   breakBufferMinutes?: number | null;
+  /** "Don't watch location while checked in" (away-alerts L2.2); null keeps the stored value. */
+  awayAlertsExempt?: boolean | null;
   payType?: PayType | null;
   salaryAmount?: number | null;
   /** YYYY-MM; null = the join month. */

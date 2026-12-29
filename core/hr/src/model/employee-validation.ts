@@ -35,6 +35,8 @@ export interface EmployeeFormValue {
   breakStart: string;
   breakMinutes: string;
   breakBufferMinutes: string;
+  /** "Don't watch location while checked in" (away-alerts L2.2). */
+  awayAlertsExempt: boolean;
   payType: PayType | '';
   salaryAmount: string;
   paymentMethod: HrPaymentMethod;
@@ -61,6 +63,7 @@ export const EMPTY_EMPLOYEE_FORM: EmployeeFormValue = {
   breakStart: '',
   breakMinutes: '',
   breakBufferMinutes: '',
+  awayAlertsExempt: false,
   payType: '',
   salaryAmount: '',
   paymentMethod: 'CASH',

@@ -15,8 +15,10 @@ import {
   hrChrome,
 } from '@inventory-platform/ui-kit';
 import {
+  AWAY_FROM_SHOP_CHIP,
   BLANK_SESSION,
   DAY_STATUS_LABELS,
+  awayLines,
   captureChips,
   daySourceIcon,
   formatMinutes,
@@ -161,6 +163,18 @@ export function AttendanceDailyRow({
   const worked = workedSummary(row);
   const readOnlyTimes = [stored || null, worked].filter(Boolean).join(' · ') || '—';
   const appPunches = formatSessions(row.punchSessions);
+  // Away alerts (away-alerts L4.4): shown, never part of worked time
+  const away = awayLines(row);
+  const awayText =
+    away.length > 0 ? (
+      <Stack gap="none">
+        {away.map((line) => (
+          <Text key={line} as="span" variant="caption" color="muted">
+            {line}
+          </Text>
+        ))}
+      </Stack>
+    ) : null;
 
   return (
     <Box className={hrChrome.hrDailyRow} role="listitem" aria-label={row.name}>
@@ -181,6 +195,11 @@ export function AttendanceDailyRow({
             {row.lateFromBreak ? (
               <Badge variant="warning" className={hrChrome.hrChip}>
                 Late from break
+              </Badge>
+            ) : null}
+            {away.length > 0 ? (
+              <Badge variant="warning" className={hrChrome.hrChip}>
+                {AWAY_FROM_SHOP_CHIP}
               </Badge>
             ) : null}
             {fullDayLeave ? (
@@ -268,7 +287,7 @@ export function AttendanceDailyRow({
       >
         {canEditRow ? (
           // Times only where they mean something: Present and Half-day.
-          times || appPunches ? (
+          times || appPunches || awayText ? (
             <Stack gap="xs">
               {times ? (
                 <SessionInputs
@@ -287,6 +306,7 @@ export function AttendanceDailyRow({
                   App: {appPunches}
                 </Text>
               ) : null}
+              {awayText}
             </Stack>
           ) : null
         ) : leaveHint ? (
@@ -305,6 +325,7 @@ export function AttendanceDailyRow({
                 App: {appPunches}
               </Text>
             ) : null}
+            {awayText}
             {row.note ? (
               <Text as="span" variant="caption" color="muted" truncate>
                 {row.note}

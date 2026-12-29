@@ -22,6 +22,7 @@ export function employeeToForm(e: EmployeeResponse): EmployeeFormValue {
     workStart: e.workStart ?? '',
     workEnd: e.workEnd ?? '',
     ...breakDraftFrom(e),
+    awayAlertsExempt: Boolean(e.awayAlertsExempt),
     payType: e.payType ?? '',
     salaryAmount: e.salaryAmount != null ? String(e.salaryAmount) : '',
     paymentMethod: e.paymentMethod ?? 'CASH',
@@ -80,6 +81,7 @@ export function formToRequest(
     workEnd: v.workEnd || null,
     // Full replace: always sent, or a save would clear the employee's own break.
     ...breakValues(v),
+    awayAlertsExempt: v.awayAlertsExempt,
     payType: null,
     salaryAmount: null,
     salaryEffectiveFrom: null,

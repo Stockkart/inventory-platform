@@ -128,7 +128,7 @@ export function AttendanceLegend() {
           <AttendanceCell status="PRESENT" late size="sm" />
         </Box>
         <Text as="span" variant="caption">
-          Dot: came in late, or late from break
+          Dot: came in late, late from break, or away from shop
         </Text>
       </Box>
       {/* One icon per source (R8.1): the register shows it on the mark's corner. */}

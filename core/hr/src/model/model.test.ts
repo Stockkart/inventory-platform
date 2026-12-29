@@ -215,6 +215,21 @@ describe('employee request mapping', () => {
   });
 });
 
+describe('Away alerts on the employee (away-alerts L2.2)', () => {
+  it('reads the switch from the server and always sends it back', () => {
+    expect(employeeToForm(employee()).awayAlertsExempt).toBe(false);
+    const exempt = employeeToForm(employee({ awayAlertsExempt: true }));
+    expect(exempt.awayAlertsExempt).toBe(true);
+    expect(formToRequest(exempt, { creating: false, withSalaries: false }).awayAlertsExempt).toBe(
+      true,
+    );
+    expect(
+      formToRequest({ ...exempt, awayAlertsExempt: false }, { creating: true, withSalaries: false })
+        .awayAlertsExempt,
+    ).toBe(false);
+  });
+});
+
 describe('Add from your team (run F9)', () => {
   const sita = { userId: 'u9', name: 'Sita', phone: '9123456780', email: 's@x.in' };
   const mohan = { userId: 'u7', name: 'Mohan', phone: null, email: 'm@x.in' };

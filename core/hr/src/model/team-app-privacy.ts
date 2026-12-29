@@ -26,7 +26,7 @@ export const TEAM_APP_ACCOUNT_ITEMS: readonly string[] = [
 /** What the app and the server never collect. */
 export const TEAM_APP_NEVER_ITEMS: readonly string[] = [
   'Your fingerprint, your face or any measurement of them: the phone only tells the server that its own check passed',
-  'Your exact location or a location history: only the distance from the shop at the moment of a check-in or check-out',
+  'Your exact location or a location history: only the distance from the shop at the moment of a check-in or check-out, and, with Away alerts on, when you leave or come back to the shop area while checked in',
   'Your contacts, messages, files or photos other than the one you choose as your profile photo',
   'Advertising identifiers; the app shows no ads and has no third-party trackers',
 ];
@@ -34,6 +34,7 @@ export const TEAM_APP_NEVER_ITEMS: readonly string[] = [
 /** The phone permissions the app asks for, and why. */
 export const TEAM_APP_PERMISSIONS: readonly string[] = [
   'Location, while you use the app: to check you are at the shop when you check in or out',
+  'Location “Allow all the time”, only if your shop turns on Away alerts and you agree: to tell your shop when you leave or come back to the shop area while you are checked in, even when the app is closed',
   'Camera: to scan the pairing QR code your shop shows you, and to take a profile photo if you want one',
   'Fingerprint or face: your phone’s own check before each check-in; nothing about it leaves the phone',
 ];

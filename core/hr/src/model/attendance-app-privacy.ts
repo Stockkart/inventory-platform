@@ -42,6 +42,13 @@ export const RETENTION_ITEMS: readonly string[] = [
   'When a phone is unpaired, the app deletes everything it kept on the phone',
 ];
 
+/**
+ * Away alerts (away-alerts L6.2): what the phone reads while checked in, and who sees it. The
+ * consent text the worker agrees to (version 2) says the same.
+ */
+export const AWAY_ALERTS_PRIVACY =
+  'If your shop turns on Away alerts, then only while you are checked in, your phone tells the server when it leaves the shop area and when it comes back, and how far from the shop it was. It never sends your exact location, where you went or a location trail, and nothing is watched after you check out. The people at your shop who mark attendance see when you left and came back, and you get the same alert.';
+
 /** The worker's right to be unpaired (R3.1, R3.7). */
 export const UNPAIR_RIGHT =
   'You can ask the shop to unpair your phone at any time, and you can remove the phone yourself from the app’s settings screen. After that the phone cannot record attendance until it is paired again.';
