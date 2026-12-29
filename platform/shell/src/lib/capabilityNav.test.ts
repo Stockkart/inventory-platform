@@ -31,7 +31,7 @@ const CAFE = {
 
 function productPaths(capabilities: ShopUiCapabilities | null): string[] {
   const groups = getDashboardMenuGroupsWithCapabilities(BASE, 'OWNER', capabilities);
-  return groups.find((group) => group.id === 'products')?.items.map((item) => item.path) ?? [];
+  return groups.flatMap((group) => group.items.map((item) => item.path));
 }
 
 describe('product menu of a menu-based shop', () => {
@@ -50,7 +50,9 @@ describe('product menu of a menu-based shop', () => {
 
   it('lists a screen the vertical relabels once, under its new name', () => {
     const groups = getDashboardMenuGroupsWithCapabilities(BASE, 'OWNER', CAFE);
-    const entries = groups[0].items.filter((item) => item.path === '/dashboard/product-entry');
+    const entries = groups
+      .flatMap((group) => group.items)
+      .filter((item) => item.path === '/dashboard/product-entry');
 
     expect(entries.map((item) => item.label)).toEqual(['Ingredient Registration']);
   });
@@ -80,16 +82,14 @@ describe('selling screens of a menu-based shop', () => {
       { path: '/dashboard/menu-sell', label: 'Sell' },
     ],
   } as unknown as ShopUiCapabilities;
-  const paths = () =>
-    getDashboardMenuGroupsWithCapabilities(base, 'OWNER', cafe)[0].items.map((item) => item.path);
+  const groups = () => getDashboardMenuGroupsWithCapabilities(base, 'OWNER', cafe);
+  const paths = () => groups().flatMap((group) => group.items.map((item) => item.path));
 
-  it('lists Table orders, Sell and History together', () => {
-    const at = paths().indexOf('/dashboard/cafe-orders');
-
-    expect(paths().slice(at, at + 3)).toEqual([
-      '/dashboard/cafe-orders',
-      '/dashboard/menu-sell',
-      '/dashboard/history',
+  it('splits them into Sales, Menu and Stock sections', () => {
+    expect(groups().map((group) => [group.label, group.items.map((item) => item.path)])).toEqual([
+      ['Sales', ['/dashboard/cafe-orders', '/dashboard/menu-sell', '/dashboard/history']],
+      ['Menu', ['/dashboard/menu']],
+      ['Stock', ['/dashboard/product-entry', '/dashboard/stock-corrections', '/dashboard/restock']],
     ]);
   });
 
