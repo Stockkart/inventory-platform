@@ -15,10 +15,7 @@ function pdfBlob(base64: string): Blob {
  */
 export async function printOrder(orderId: string, orderNo: number, bill = true): Promise<void> {
   if (!canPrintOnDevice()) {
-    await openForPrinting(
-      await cafeTableOrdersApi.printPdf(orderId, bill),
-      `order_${orderNo}.pdf`,
-    );
+    await openForPrinting(await cafeTableOrdersApi.printPdf(orderId, bill), `order_${orderNo}.pdf`);
     return;
   }
   const parts = await cafeTableOrdersApi.printParts(orderId, bill);

@@ -26,8 +26,7 @@ export const CAFE_TABLE_ORDER_ENDPOINTS = {
   KOT: (orderId: string) => `/cafe/table-orders/${id(orderId)}/kot`,
   KITCHEN: '/cafe/table-orders/kitchen',
   DELIVERED: (orderId: string) => `/cafe/table-orders/${id(orderId)}/delivered`,
-  PRINT: (orderId: string, bill: boolean) =>
-    `/cafe/table-orders/${id(orderId)}/print?bill=${bill}`,
+  PRINT: (orderId: string, bill: boolean) => `/cafe/table-orders/${id(orderId)}/print?bill=${bill}`,
   PRINT_PARTS: (orderId: string, bill: boolean) =>
     `/cafe/table-orders/${id(orderId)}/print-parts?bill=${bill}`,
   GROUPS: '/cafe/table-groups',
