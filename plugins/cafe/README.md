@@ -143,7 +143,7 @@ confidence.
 ### Tables and QR ordering (shop side)
 
 `pages/CafeTablesPage.tsx` (route `cafe-tables`, nav "Tables & QR", plan feature `CAFE_QR_ORDERING`) manages the shop's
-tables and the QR ordering settings: on or off, pay first or pay last, and whether the guest's phone shows the shop UPI
+tables and the QR ordering settings: on or off, one customer per table or several, pay first or pay last, and whether the guest's phone shows the shop UPI
 id or scanner. Each table has a secret `qrToken`; the printed QR encodes the table's `orderUrl`, built by the server.
 "New QR code" replaces the token, so the old printed code stops working. `lib/printTableQrs.tsx` prints one code or the
 whole sheet, with the stockkart.co.in credit line. Tokens, names and rules come from the API; nothing is computed here.

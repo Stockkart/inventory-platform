@@ -22,6 +22,7 @@ export {
   useDeleteCafeTableMutation,
   useRegenerateCafeQrMutation,
   useSaveCafeQrSettingsMutation,
+  useTableBoardQuery,
 } from './tables';
 export {
   useTableOrderQueueQuery,

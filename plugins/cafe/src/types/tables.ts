@@ -25,7 +25,36 @@ export interface CafeQrSettings {
   showUpi: boolean;
   upiId: string | null;
   upiQrImageUrl: string | null;
+  multipleCustomersPerTable: boolean;
   updatedAt: string | null;
 }
 
 export type CafeQrSettingsInput = Omit<CafeQrSettings, 'updatedAt'>;
+
+export interface BoardSession {
+  groupId: string;
+  /** The open shared bill and its status; both null without one. */
+  purchaseId: string | null;
+  billStatus: string | null;
+  customerName: string | null;
+  openedAt: string;
+  amountDue: number;
+  amountPaid: number;
+  waitingCount: number;
+  stalledCount: number;
+  /** Held only by paid orders not yet delivered, so the table can be freed by hand. */
+  paidOnly: boolean;
+}
+
+export interface BoardTable {
+  id: string;
+  name: string;
+  active: boolean;
+  /** Oldest first; none means the table is free. */
+  sessions: BoardSession[];
+}
+
+export interface TableBoard {
+  multipleCustomers: boolean;
+  tables: BoardTable[];
+}

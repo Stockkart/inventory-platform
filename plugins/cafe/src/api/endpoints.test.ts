@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAFE_KOT_ENDPOINTS } from './endpoints';
+import { CAFE_KOT_ENDPOINTS, CAFE_TABLE_ENDPOINTS } from './endpoints';
 
 describe('CAFE_KOT_ENDPOINTS', () => {
   it('addresses the punch, document and reprint routes under the cafe namespace', () => {
@@ -12,5 +12,11 @@ describe('CAFE_KOT_ENDPOINTS', () => {
     expect(CAFE_KOT_ENDPOINTS.PUNCH('a/b')).toBe('/cafe/purchases/a%2Fb/kots');
     expect(CAFE_KOT_ENDPOINTS.KOT_DOCUMENT('a/b')).toBe('/cafe/kots/a%2Fb/document');
     expect(CAFE_KOT_ENDPOINTS.KOT_REPRINT('a/b')).toBe('/cafe/kots/a%2Fb/reprint');
+  });
+});
+
+describe('CAFE_TABLE_ENDPOINTS', () => {
+  it('reads the Dine In board from its own route', () => {
+    expect(CAFE_TABLE_ENDPOINTS.BOARD).toBe('/cafe/tables/board');
   });
 });

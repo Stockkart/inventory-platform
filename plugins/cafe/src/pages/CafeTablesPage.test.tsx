@@ -17,6 +17,8 @@ const api = vi.hoisted(() => ({
 const notify = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 
 vi.mock('../api/cafe-tables.api', () => ({ cafeTablesApi: api }));
+// tables.ts shares the poll interval with tableOrders.ts, whose api needs localStorage.
+vi.mock('../api/cafe-table-orders.api', () => ({ cafeTableOrdersApi: {} }));
 vi.mock('@inventory-platform/session', () => ({ useNotify: notify }));
 
 const table = (id: string, name: string): CafeTable => ({
@@ -101,6 +103,22 @@ describe('CafeTablesPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
     await waitFor(() =>
       expect(api.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ enabled: true })),
+    );
+  });
+
+  it('allows several customers per table unless the shop switches it off', async () => {
+    api.saveSettings.mockResolvedValue({ ...settings, multipleCustomersPerTable: false });
+    renderPage();
+    const toggle = (await screen.findByLabelText(
+      'Allow orders from more than one customer at the same table',
+    )) as HTMLInputElement;
+    expect(toggle.checked).toBe(true);
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+    await waitFor(() =>
+      expect(api.saveSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ multipleCustomersPerTable: false }),
+      ),
     );
   });
 });

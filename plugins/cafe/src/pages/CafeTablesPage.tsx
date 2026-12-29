@@ -294,6 +294,8 @@ function QrSettingsCard({ saved }: QrSettingsCardProps) {
     showUpi: saved.showUpi,
     upiId: saved.upiId,
     upiQrImageUrl: saved.upiQrImageUrl,
+    // Missing means allowed, the server's default.
+    multipleCustomersPerTable: saved.multipleCustomersPerTable ?? true,
   });
   const set = (patch: Partial<CafeQrSettingsInput>) => setDraft((d) => ({ ...d, ...patch }));
 
@@ -317,6 +319,18 @@ function QrSettingsCard({ saved }: QrSettingsCardProps) {
             checked={draft.enabled}
             onChange={(e) => set({ enabled: e.target.checked })}
           />
+          <Stack gap="xs">
+            <Switch
+              label="Allow orders from more than one customer at the same table"
+              aria-describedby="qr-multiple-hint"
+              checked={draft.multipleCustomersPerTable}
+              onChange={(e) => set({ multipleCustomersPerTable: e.target.checked })}
+            />
+            <Text id="qr-multiple-hint" variant="caption">
+              Off: once a customer has the table, only they can order from its QR until the bill is
+              settled, or their paid orders are delivered.
+            </Text>
+          </Stack>
           <Stack gap="sm">
             <Text id="qr-payment-timing" weight="semibold">
               When do guests pay?
