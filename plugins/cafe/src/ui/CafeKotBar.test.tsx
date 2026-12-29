@@ -5,6 +5,15 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { CafeKot } from '../types/kot';
 import { CafeKotBar } from './CafeKotBar';
 
+// jsdom here has no localStorage and the api client reads it on import.
+vi.hoisted(() => {
+  globalThis.localStorage = {
+    getItem: () => null,
+    setItem: () => undefined,
+    removeItem: () => undefined,
+  } as unknown as Storage;
+});
+
 /**
  * These tests drive the rendered bar, not an extracted helper.
  *
@@ -73,7 +82,13 @@ function kot(overrides: Partial<CafeKot> = {}): CafeKot {
   };
 }
 
-async function renderBar(props: { purchaseId?: string | null; disabled?: boolean } = {}) {
+async function renderBar(
+  props: {
+    purchaseId?: string | null;
+    disabled?: boolean;
+    flushSaves?: () => Promise<boolean>;
+  } = {},
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: 0 } },
   });
@@ -82,6 +97,7 @@ async function renderBar(props: { purchaseId?: string | null; disabled?: boolean
       <CafeKotBar
         purchaseId={'purchaseId' in props ? props.purchaseId ?? null : 'p1'}
         disabled={props.disabled}
+        flushSaves={props.flushSaves}
       />
     </QueryClientProvider>,
   );
@@ -121,6 +137,35 @@ describe('CafeKotBar', () => {
     await waitFor(() => expect(getKotPdf).toHaveBeenCalledWith('k1'));
     expect(await screen.findByText(/KOT 12 · KITCHEN/)).toBeTruthy();
     expect(await screen.findByText(/Sent 1 kitchen ticket/)).toBeTruthy();
+  });
+
+  describe('unsaved items', () => {
+    const press = () => fireEvent.click(screen.getByRole('button', { name: 'Print KOT' }));
+
+    it('waits for the bill to be saved before it punches', async () => {
+      punch.mockResolvedValue([kot()]);
+      let saved: (ok: boolean) => void = () => undefined;
+      const flushSaves = vi.fn(() => new Promise<boolean>((resolve) => (saved = resolve)));
+      await renderBar({ flushSaves });
+      press();
+      press();
+      await act(async () => undefined);
+      expect(flushSaves).toHaveBeenCalledTimes(1);
+      expect(punch).not.toHaveBeenCalled();
+      await act(async () => saved(true));
+      await waitFor(() => expect(punch).toHaveBeenCalledTimes(1));
+    });
+
+    it('does not punch when a save failed, and the next press tries again', async () => {
+      punch.mockResolvedValue([kot()]);
+      const flushSaves = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
+      await renderBar({ flushSaves });
+      press();
+      await act(async () => undefined);
+      expect(punch).not.toHaveBeenCalled();
+      press();
+      await waitFor(() => expect(punch).toHaveBeenCalledTimes(1));
+    });
   });
 
   describe('Take away', () => {

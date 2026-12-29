@@ -39,7 +39,7 @@ import { KotTicketStrip } from './KotTicketStrip';
  * starts only once the punch has resolved: a ticket on paper that the server never recorded
  * is worse than no ticket at all.
  */
-export function CafeKotBar({ purchaseId, disabled = false }: SellActionSlotProps) {
+export function CafeKotBar({ purchaseId, disabled = false, flushSaves }: SellActionSlotProps) {
   const [tickets, setTickets] = useState<KotTicketView[]>([]);
   const [notice, setNotice] = useState<PunchNotice | null>(null);
   const punch = usePunchMutation(purchaseId ?? '');
@@ -118,6 +118,7 @@ export function CafeKotBar({ purchaseId, disabled = false }: SellActionSlotProps
     inFlightRef.current = true;
     setNotice(null);
     try {
+      if (flushSaves && !(await flushSaves())) return;
       const punched = await punch.mutateAsync({ orderType: takeAway ? 'TAKE_AWAY' : 'DINE_IN' });
       setNotice(punchedNotice(punched));
       takeFresh(punched);
@@ -126,7 +127,7 @@ export function CafeKotBar({ purchaseId, disabled = false }: SellActionSlotProps
     } finally {
       inFlightRef.current = false;
     }
-  }, [punch, purchaseId, takeAway, takeFresh]);
+  }, [punch, purchaseId, takeAway, takeFresh, flushSaves]);
 
   /**
    * A punch whose response never arrived leaves its key parked in `sessionStorage`, and

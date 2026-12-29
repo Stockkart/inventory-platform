@@ -41,6 +41,18 @@ fails to load says so, because an empty space would read as nothing due. In cafe
 lists the customer's last 3 bills, with "See more" to Customer Analytics for logins that may open
 it, and the tag reads "Past purchases" when nothing is due. The cafe Dine In order cards show the same tag. Cafe order lines still carry no history.
 
+### Sell for a cafe table
+
+With a table in the address (`lib/tableSell.ts`), `ScanSellPage` sells on that table's bill and has no
+Save button. Opening it makes no bill; the first item does, and the bill's id then goes into the address.
+
+- Every write goes through `lib/saveQueue.ts`, one at a time. The screen shows what the API answered,
+  never a guess, because other cashiers and guests' phones change the same bill.
+- **Dine In**, **New bill**, **Process Payment** and Print KOT (`SellActionSlotProps.flushSaves`) wait for
+  the queue and stop when a save failed. After a failed write the bill is read again.
+- A bill that is settled, being paid or unreadable takes no more writes on that screen.
+- Each visit is a new screen (`key` in `ScanSellPage`), so no bill or customer reaches another table.
+
 ### Menu portions on the Sell screen
 
 A menu item may be sold in named portions — Qtr / Half / Full, each with its own name and price,

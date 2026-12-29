@@ -50,6 +50,7 @@ export * from './queries/rateRules.queries';
 export { CustomerBalanceTag, type CustomerBalanceTagProps } from './ui/CustomerBalanceTag';
 export { PrintersSection } from './ui/PrintersSection';
 export {
+  DINE_IN_PATH,
   readTableContext,
   tableCheckoutHref,
   tableSellHref,

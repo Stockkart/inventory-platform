@@ -31,3 +31,67 @@ export function tableSellHref(table: TableContext, purchaseId?: string): string 
 export function tableCheckoutHref(table: TableContext, purchaseId: string): string {
   return href('/dashboard/checkout', table, purchaseId);
 }
+
+/** The Dine In grid, where every table bill starts and ends. */
+export const DINE_IN_PATH = '/dashboard/cafe-orders';
+
+/** What Dine In may do once the saves have been waited for. */
+export function canLeaveTable(
+  flushed: boolean,
+  hasCustomer: boolean,
+  hasBill: boolean,
+): 'leave' | 'stay' | 'confirm' {
+  if (!flushed) return 'stay';
+  return hasCustomer && !hasBill ? 'confirm' : 'leave';
+}
+
+/** The customer fields of a bill, named as the cart API names them. */
+export interface BillCustomer {
+  customerId: string;
+  customerName: string;
+  customerPhone: string;
+  customerEmail: string;
+  customerAddress: string;
+  customerGstin: string;
+  customerDlNo: string;
+  customerPan: string;
+  customerPartyType: string;
+}
+
+const DETAILS = [
+  'customerName',
+  'customerPhone',
+  'customerEmail',
+  'customerAddress',
+  'customerGstin',
+  'customerDlNo',
+  'customerPan',
+] as const;
+
+/** An id alone is not a customer: a guest bill carries the shop's General Customer. */
+export function hasCustomerDetails(customer: BillCustomer): boolean {
+  return DETAILS.some((field) => customer[field].trim() !== '');
+}
+
+export function sameCustomer(a: BillCustomer, b: BillCustomer): boolean {
+  if (DETAILS.some((field) => a[field].trim() !== b[field].trim())) return false;
+  return !hasCustomerDetails(a) || a.customerId.trim() === b.customerId.trim();
+}
+
+/** The customer as a cart request sends it: filled-in fields only. */
+export function customerRequest(customer: BillCustomer): Partial<BillCustomer> {
+  return Object.fromEntries(
+    Object.entries(customer)
+      .map(([field, value]) => [field, value.trim()])
+      .filter(([, value]) => value !== ''),
+  );
+}
+
+/**
+ * Reading a bill failed because it is settled, cancelled or gone, not because of the connection.
+ * The API answers a settled one with a 500 that only its message tells apart.
+ */
+export function isBillClosedError(error: unknown): boolean {
+  const { status, message } = (error ?? {}) as { status?: number; message?: string };
+  return status === 404 || /quotation is not open/i.test(message ?? '');
+}

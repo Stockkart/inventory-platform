@@ -50,6 +50,11 @@ export interface SellActionSlotProps {
   purchaseId: string | null;
   /** True while the cart is loading or saving, so actions can hold off. */
   disabled?: boolean;
+  /**
+   * Await before acting on the cart, when given: it waits for every change made on screen to be
+   * saved. On false the screen shows what failed and the action must not go ahead.
+   */
+  flushSaves?: () => Promise<boolean>;
 }
 
 export interface VerticalPluginSellAction {

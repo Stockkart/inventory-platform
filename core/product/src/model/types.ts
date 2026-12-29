@@ -1243,6 +1243,8 @@ export interface AddToCartDto {
 
 export interface CreateQuotationDto {
   businessType: string;
+  /** Cafe: opens the bill of this table, or returns the one its session already has. */
+  cafeTableId?: string;
   customerId?: string;
   customerName?: string;
   customerAddress?: string;

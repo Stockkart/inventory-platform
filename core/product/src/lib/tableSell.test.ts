@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { readTableContext, tableCheckoutHref, tableSellHref } from './tableSell';
+import {
+  canLeaveTable,
+  customerRequest,
+  hasCustomerDetails,
+  isBillClosedError,
+  readTableContext,
+  sameCustomer,
+  tableCheckoutHref,
+  tableSellHref,
+  type BillCustomer,
+} from './tableSell';
 
 const table = { tableId: 't1', tableName: 'Garden & Bar 2', multiple: true };
 const split = (href: string) => {
@@ -26,5 +36,67 @@ describe('tableSell', () => {
 
   it('is not a table address without a table id', () => {
     expect(readTableContext(new URLSearchParams('purchaseId=p1&table=T1'))).toBeNull();
+  });
+});
+
+describe('canLeaveTable', () => {
+  it('stays when a save failed, whatever is on the table', () => {
+    expect(canLeaveTable(false, true, false)).toBe('stay');
+    expect(canLeaveTable(false, false, true)).toBe('stay');
+  });
+
+  it('asks first when customer details would be lost', () => {
+    expect(canLeaveTable(true, true, false)).toBe('confirm');
+  });
+
+  it('leaves when all is saved or there is nothing to lose', () => {
+    expect(canLeaveTable(true, true, true)).toBe('leave');
+    expect(canLeaveTable(true, false, false)).toBe('leave');
+  });
+});
+
+describe('bill customer', () => {
+  const none: BillCustomer = {
+    customerId: '',
+    customerName: '',
+    customerPhone: '',
+    customerEmail: '',
+    customerAddress: '',
+    customerGstin: '',
+    customerDlNo: '',
+    customerPan: '',
+    customerPartyType: 'CONSUMER',
+  };
+
+  it('does not take the General Customer id of a guest bill for a customer', () => {
+    const guest = { ...none, customerId: 'general' };
+    expect(hasCustomerDetails(guest)).toBe(false);
+    expect(sameCustomer(guest, none)).toBe(true);
+  });
+
+  it('sees a changed name, a cleared name and another customer of the same name', () => {
+    const rahul = { ...none, customerId: 'c1', customerName: 'Rahul' };
+    expect(sameCustomer(rahul, { ...rahul, customerName: 'Rahul ' })).toBe(true);
+    expect(sameCustomer(rahul, { ...rahul, customerName: 'Rahul K' })).toBe(false);
+    expect(sameCustomer({ ...rahul, customerName: '' }, rahul)).toBe(false);
+    expect(sameCustomer(rahul, { ...rahul, customerId: 'c2' })).toBe(false);
+  });
+
+  it('sends only the fields that are filled in', () => {
+    expect(customerRequest({ ...none, customerName: ' Rahul ' })).toEqual({
+      customerName: 'Rahul',
+      customerPartyType: 'CONSUMER',
+    });
+  });
+});
+
+describe('isBillClosedError', () => {
+  it('tells a settled bill from a lost connection', () => {
+    const settled =
+      'An unexpected error occurred while getting cart: Quotation is not open (status: COMPLETED)';
+    expect(isBillClosedError({ status: 500, message: settled })).toBe(true);
+    expect(isBillClosedError({ status: 404, message: 'Quotation not found' })).toBe(true);
+    expect(isBillClosedError({ status: 0, message: 'Network error.' })).toBe(false);
+    expect(isBillClosedError({ status: 503, message: 'The server is busy' })).toBe(false);
   });
 });

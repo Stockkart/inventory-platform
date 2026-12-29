@@ -13,6 +13,8 @@ Sell screen renders (not the React Router app).
   vertical contributes through `VerticalPlugin.sellActions` (cafe's Print KOT), so `core/product`
   can host vertical UI on the Sell screen without importing `plugins/*`. The contributed array
   must be referentially stable — see the JSDoc on `VerticalPlugin.sellActions`.
+  An action that acts on the bill must await `flushSaves` when given and stop on `false`: something
+  on screen is not on the bill yet.
 
 ## Does not own
 
