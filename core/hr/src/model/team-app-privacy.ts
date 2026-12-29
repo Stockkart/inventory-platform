@@ -9,7 +9,7 @@
 export const TEAM_APP_PRIVACY_PATH = '/privacy/team-app';
 
 /** Shown as "Last updated" at the top of the policy. */
-export const TEAM_APP_LAST_UPDATED = '29 November 2026';
+export const TEAM_APP_LAST_UPDATED = '29 December 2026';
 
 /** Where privacy questions and account deletion requests go. */
 export const TEAM_APP_CONTACT_EMAIL = 'myntrackofficial@gmail.com';
