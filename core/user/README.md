@@ -56,3 +56,8 @@ A referrer shares `/signup?ref=CODE` (built by `core/plan` `referralShareLink`).
 ## Shop vouchers
 
 Paid (CRM + Loyalty). `ui/ShopVoucherSettings` is the "Vouchers" profile tab. Customers apply vouchers on the cafe QR order page; the cashier does not. The tab is listed only when the API marks the viewer `manageable` (owner of a cafe with QR ordering).
+
+## Invoice settings: token number
+
+"Token number (3-inch thermal bill)" is listed only for a cafe (`verticalId` on the toggle in
+`model/invoice-settings.types.ts`). It saves as `showTokenNo`; the API prints the token.

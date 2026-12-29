@@ -494,7 +494,9 @@ export function InvoiceSettingsSection() {
   const groups = (['parties', 'money', 'columns', 'footer'] as const).map((group) => ({
     group,
     label: GROUP_LABELS[group],
-    toggles: INVOICE_FIELD_TOGGLES.filter((t) => t.group === group),
+    toggles: INVOICE_FIELD_TOGGLES.filter(
+      (t) => t.group === group && (!t.verticalId || t.verticalId === shop?.verticalId),
+    ),
   }));
 
   const modeLabel = editMode === 'REGULAR' ? 'Tax invoice' : 'Estimate / basic bill';
