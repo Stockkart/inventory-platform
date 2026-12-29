@@ -5,6 +5,7 @@ import {
   Input,
   SegmentedControl,
   Stack,
+  Switch,
   Text,
 } from '@inventory-platform/ui-kit';
 import {
@@ -207,6 +208,18 @@ export function EmployeeForm({
           />
         </FormField>
       </FormRow>
+      <Stack gap="xs">
+        <Switch
+          label="Don't watch location while checked in (field or delivery staff)"
+          id={id('away-exempt')}
+          checked={value.awayAlertsExempt}
+          onChange={(e) => set('awayAlertsExempt', e.target.checked)}
+          disabled={disabled}
+        />
+        <Text variant="caption" color="muted">
+          Away alerts are not raised for this person.
+        </Text>
+      </Stack>
 
       {withSalaries && creating ? (
         <Stack gap="xs">

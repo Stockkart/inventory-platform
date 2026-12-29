@@ -481,6 +481,84 @@ describe('future days from the server flag (runs F7, F8)', () => {
   });
 });
 
+// away-alerts L4.4, L5.1: away stretches on the daily register and in the day drawer
+describe('Away alerts on the registers', () => {
+  it('shows the away chip and each stretch on the daily row, nothing on a row without', async () => {
+    signIn(['VIEW_ATTENDANCE']);
+    attendanceApi.daily.mockResolvedValue(
+      register({
+        rows: [
+          row({
+            employeeId: 'e1',
+            name: 'Asha',
+            status: 'PRESENT',
+            source: 'MARK',
+            markSource: 'BIOMETRIC_APP',
+            inTime: '09:00',
+            awaySessions: [
+              { from: '14:05', to: '14:30' },
+              { from: '17:40', to: null },
+            ],
+            awayMinutes: 45,
+          }),
+          RAVI,
+        ],
+      }),
+    );
+    renderAt('/dashboard/hr/attendance');
+
+    const asha = await screen.findByRole('listitem', { name: 'Asha' });
+    expect(within(asha).getByText('Away from shop')).toBeInTheDocument();
+    expect(within(asha).getByText('Away 14:05–14:30 (25 min)')).toBeInTheDocument();
+    expect(within(asha).getByText('Away from 17:40')).toBeInTheDocument();
+    const ravi = screen.getByRole('listitem', { name: 'Ravi' });
+    expect(within(ravi).queryByText('Away from shop')).toBeNull();
+  });
+
+  it('the day drawer reads an away day and lists its stretches', async () => {
+    signIn(['VIEW_ATTENDANCE']);
+    attendanceApi.daily.mockResolvedValue(
+      register({
+        date: '2026-10-05',
+        rows: [row({ employeeId: 'e1', awaySessions: [{ from: '11:00', to: '11:20' }] })],
+      }),
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <AttendanceDayDrawer
+          day={{
+            employeeId: 'e1',
+            name: 'Asha',
+            date: '2026-10-05',
+            cell: { status: 'PRESENT', awayFromShop: true },
+          }}
+          canSeeHistory={false}
+          onClose={() => undefined}
+        />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText('Away 11:00–11:20 (20 min)')).toBeInTheDocument();
+    expect(screen.getByText(/away from shop/)).toBeInTheDocument();
+    expect(attendanceApi.daily).toHaveBeenCalledWith('2026-10-05');
+  });
+
+  it('the day drawer reads no daily register for a day without away time', () => {
+    signIn(['VIEW_ATTENDANCE']);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <AttendanceDayDrawer
+          day={{ employeeId: 'e1', name: 'Asha', date: '2026-10-05', cell: { status: 'PRESENT' } }}
+          canSeeHistory={false}
+          onClose={() => undefined}
+        />
+      </QueryClientProvider>,
+    );
+    expect(attendanceApi.daily).not.toHaveBeenCalled();
+  });
+});
+
 describe('AttendanceMonthPage Excel download (run F5)', () => {
   // The page opens on the current month; pin the clock to the fixture's month
   // so the test does not depend on the day it runs. Only Date is faked, so

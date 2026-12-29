@@ -195,8 +195,9 @@ describe('AttendanceCaptureCard', () => {
     const switches = screen.getAllByRole('checkbox');
     const biometric = screen.getByLabelText('Biometric app check-in');
     expect(biometric).not.toBeChecked();
-    // First, above Location check (browser check-in was removed, hr-improvements R4).
-    expect(switches).toHaveLength(2);
+    // First, above Location check (browser check-in was removed, hr-improvements R4), then the
+    // Away alerts switch (off and disabled until the location check is set up).
+    expect(switches).toHaveLength(3);
     expect(switches[0]).toBe(biometric);
 
     await userEvent.click(biometric);
@@ -260,5 +261,118 @@ describe('AttendanceCaptureCard', () => {
       'href',
       '/dashboard/hr/attendance-app-privacy',
     );
+  });
+
+  // away-alerts L2.1, L5.1
+  describe('Away alerts', () => {
+    const READY = { biometricApp: true, locationCheck: true, shopLat: 12.97, shopLng: 77.59 };
+
+    it.each([
+      [{}, 'Turn on Biometric app check-in first.'],
+      [{ biometricApp: true }, 'Turn on the location check first.'],
+      [{ biometricApp: true, locationCheck: true }, 'Set the shop location first.'],
+    ])('is off with a one-line reason until it can work (%o)', (patch, reason) => {
+      renderCard(withCapture(patch));
+      expect(screen.getByLabelText('Away alerts')).toBeDisabled();
+      expect(screen.getByLabelText('Away alerts')).not.toBeChecked();
+      expect(screen.getByText(reason)).toBeInTheDocument();
+      expect(screen.queryByLabelText('Count as away after (minutes)')).toBeNull();
+    });
+
+    it('turns on with the defaults and saves the whole object', async () => {
+      renderCard(withCapture(READY));
+      const away = screen.getByLabelText('Away alerts');
+      expect(away).toBeEnabled();
+      await userEvent.click(away);
+      expect(screen.getByLabelText('Count as away after (minutes)')).toHaveValue(10);
+      expect(screen.getByLabelText('Alert people who mark attendance')).toBeChecked();
+      expect(screen.getByLabelText('Tell the worker')).toBeChecked();
+      expect(screen.getByLabelText('Only during work hours')).toBeChecked();
+
+      const minutes = screen.getByLabelText('Count as away after (minutes)');
+      await userEvent.clear(minutes);
+      await userEvent.type(minutes, '20');
+      await userEvent.click(screen.getByLabelText('Tell the worker'));
+      await userEvent.click(screen.getByRole('button', { name: 'Save attendance' }));
+      await waitFor(() =>
+        expect(api.updateSettings).toHaveBeenCalledWith({
+          attendanceCapture: {
+            biometricApp: true,
+            locationCheck: true,
+            radiusMetres: 100,
+            outsideAction: 'BLOCK',
+            awayAlerts: {
+              enabled: true,
+              awayAfterMinutes: 20,
+              notifyApprovers: true,
+              notifyWorker: false,
+              workHoursOnly: true,
+            },
+          },
+          revision: 3,
+        }),
+      );
+    });
+
+    it('shows what is saved and refuses an away time outside 5–120 minutes', async () => {
+      const notifyError = vi.spyOn(useNotify, 'error');
+      notifyError.mockClear();
+      renderCard(
+        withCapture({
+          ...READY,
+          awayAlerts: {
+            enabled: true,
+            awayAfterMinutes: 30,
+            notifyApprovers: false,
+            notifyWorker: true,
+            workHoursOnly: false,
+          },
+        }),
+      );
+      expect(screen.getByLabelText('Away alerts')).toBeChecked();
+      expect(screen.getByLabelText('Count as away after (minutes)')).toHaveValue(30);
+      expect(screen.getByLabelText('Alert people who mark attendance')).not.toBeChecked();
+      expect(screen.getByLabelText('Only during work hours')).not.toBeChecked();
+
+      const minutes = screen.getByLabelText('Count as away after (minutes)');
+      await userEvent.clear(minutes);
+      await userEvent.type(minutes, '121');
+      await userEvent.click(screen.getByRole('button', { name: 'Save attendance' }));
+      expect(notifyError).toHaveBeenCalledWith(
+        'Away time must be a whole number from 5 to 120 minutes',
+      );
+      expect(api.updateSettings).not.toHaveBeenCalled();
+    });
+
+    it('turning the location check off saves Away alerts off with it', async () => {
+      renderCard(
+        withCapture({
+          ...READY,
+          awayAlerts: {
+            enabled: true,
+            awayAfterMinutes: 10,
+            notifyApprovers: true,
+            notifyWorker: true,
+            workHoursOnly: true,
+          },
+        }),
+      );
+      await userEvent.click(screen.getByLabelText('Location check (only inside the shop)'));
+      expect(screen.getByLabelText('Away alerts')).toBeDisabled();
+      expect(screen.getByText('Turn on the location check first.')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Save attendance' }));
+      // nothing changed in the section itself, so the server keeps it and stops it by itself
+      await waitFor(() =>
+        expect(api.updateSettings).toHaveBeenCalledWith({
+          attendanceCapture: {
+            biometricApp: true,
+            locationCheck: false,
+            radiusMetres: 100,
+            outsideAction: 'BLOCK',
+          },
+          revision: 3,
+        }),
+      );
+    });
   });
 });

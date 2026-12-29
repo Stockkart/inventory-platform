@@ -53,6 +53,20 @@ send"). A no-op dressed as an error makes a cashier press again.
   (`GET /cafe/purchases/{purchaseId}/kots`) are listed below as `Sent`, so a slip lost before a
   reload or cart switch can still be reprinted.
 
+### Table orders: New, Cooking, Delivered
+
+`pages/CafeOrdersPage.tsx`. A fully paid order's button reads **Print KOT + bill**: one press sends
+the ticket, the API bills and completes that order, and both print (`lib/printOrder.ts`). The browser
+gets one PDF. The desktop app gets each ticket and the bill as its own print job, because one job has
+one paper length. If the bill fails, the ticket still prints and the order stays in New to retry. That order can be
+rejected, not refunded, until it is billed. Reprint KOT always asks for a REPRINT stamp; after a
+`NotPrintedError` (nothing reached the printer) Print ticket again asks for none.
+
+The desktop app carries its own copy of these screens, so it needs a release to get them.
+
+Sent orders of the last 24 hours show under Cooking and Delivered, with Reprint KOT (stamped REPRINT
+by the API), Reprint bill once billed, Delivered and Undo. A billed order offers no Hand back money.
+
 ### Menu portions
 
 An item is priced **either** by one `sellingPrice` **or** by a list of portions (`rates`), never

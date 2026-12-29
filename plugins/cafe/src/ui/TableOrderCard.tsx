@@ -35,7 +35,11 @@ export type TableOrderAction =
   | 'merge'
   | 'close'
   | 'kot'
-  | 'print';
+  | 'print'
+  | 'delivered'
+  | 'undo'
+  | 'reprintKot'
+  | 'reprintBill';
 
 interface TableOrderCardProps {
   order: TableOrder;
@@ -63,14 +67,20 @@ export function TableOrderCard({
   // A SENT order whose bill write failed is still the cashier's: retry the KOT or reject it.
   const open = order.status !== 'REJECTED' && (order.status !== 'SENT' || order.kotPending);
   const holdLabel = open ? HOLD_LABEL[order.holdState] : undefined;
+  const sent = order.status === 'SENT' && !order.kotPending;
+  // Paid in full: the same press makes the bill.
+  const withBill = order.paid > 0 && order.balance <= 0;
   const takeAway = order.orderType === 'TAKE_AWAY';
   const act = (action: TableOrderAction) => () => onAction(action, order);
   // Money to give back is a button. Otherwise it stays one tap away in More while anything is
   // paid, so a payment saved under the wrong mode can still be taken back and entered again.
-  const handBackButton = order.paid > 0 && owesMoneyBack(order);
+  // Once billed, money goes back only as a return. While a failed bill can be retried it stays in
+  // the drawer: reject the order first.
+  const canHandBack = order.paid > 0 && !order.billed && !(order.kotPending && withBill);
+  const handBackButton = canHandBack && owesMoneyBack(order);
   const paidHow = paidBreakdownText(order);
   const more = [
-    ...(order.paid > 0 && !handBackButton
+    ...(canHandBack && !handBackButton
       ? [{ id: 'refund', label: 'Hand back money', onSelect: act('refund'), disabled: busy }]
       : []),
     ...(open
@@ -102,7 +112,9 @@ export function TableOrderCard({
             </Text>
           </Stack>
         </Inline>
-        <Badge variant={badgeVariant(order.status)}>{STATUS_LABEL[order.status]}</Badge>
+        <Badge variant={badgeVariant(order.status)}>
+          {sent ? (order.deliveredAt ? 'Delivered' : 'Cooking') : STATUS_LABEL[order.status]}
+        </Badge>
       </Inline>
       {order.existingCustomerId || holdLabel || takeAway ? (
         <Inline gap="xs" flexWrap>
@@ -148,7 +160,10 @@ export function TableOrderCard({
           <Text variant="caption">Total {rupees(order.amount)}</Text>
           <Text variant="caption">Paid {rupees(order.paid)}</Text>
         </Inline>
-        <Text weight="bold">{balanceText(order)}</Text>
+        {/* Money of a billed order is settled on its bill, not here. */}
+        <Text weight="bold">
+          {order.billed && order.balance > 0 ? 'Billed' : balanceText(order)}
+        </Text>
       </Box>
       {order.voucherCode ? (
         <Text variant="caption">
@@ -165,7 +180,9 @@ export function TableOrderCard({
       ) : null}
       {order.kotPending ? (
         <Text variant="caption">
-          The kitchen ticket did not finish. Retry the KOT, or reject the order.
+          {withBill
+            ? 'Bill not made. Retry, or reject the order.'
+            : 'The kitchen ticket did not finish. Retry the KOT, or reject the order.'}
         </Text>
       ) : null}
       {order.status === 'AWAITING_PAYMENT' || order.status === 'CUSTOMER_SAYS_PAID' ? (
@@ -182,7 +199,7 @@ export function TableOrderCard({
               disabled={busy || !(order.status === 'READY' || order.kotPending)}
               onClick={act('kot')}
             >
-              {order.kotPending ? 'Retry KOT' : 'Print KOT'}
+              {`${order.kotPending ? 'Retry' : 'Print'} KOT${withBill ? ' + bill' : ''}`}
             </Button>
             <Button size="sm" variant="outline" disabled={busy} onClick={act('pay')}>
               Add payment
@@ -190,6 +207,29 @@ export function TableOrderCard({
             <Button size="sm" variant="outline" disabled={busy} onClick={act('edit')}>
               Edit
             </Button>
+          </>
+        ) : null}
+        {sent ? (
+          <>
+            {order.deliveredAt ? (
+              <Button size="sm" variant="outline" disabled={busy} onClick={act('undo')}>
+                Undo delivered
+              </Button>
+            ) : (
+              <Button size="sm" disabled={busy} onClick={act('delivered')}>
+                Delivered
+              </Button>
+            )}
+            {!printPending ? (
+              <Button size="sm" variant="outline" disabled={busy} onClick={act('reprintKot')}>
+                Reprint KOT
+              </Button>
+            ) : null}
+            {order.billed && order.purchaseId ? (
+              <Button size="sm" variant="outline" disabled={busy} onClick={act('reprintBill')}>
+                Reprint bill
+              </Button>
+            ) : null}
           </>
         ) : null}
         {printPending ? (

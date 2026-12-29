@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Box, Card, CardBody, Link, Stack, Text } from '@inventory-platform/ui-kit';
 import {
+  AWAY_ALERTS_PRIVACY,
   PHONE_STORED_ITEMS,
   RETENTION_ITEMS,
   SERVER_STORED_PER_PUNCH,
@@ -81,6 +82,9 @@ export function TeamAppPrivacyPage() {
               <Section title="What the app keeps on your phone" items={PHONE_STORED_ITEMS} />
               <Section title="What we never collect" items={TEAM_APP_NEVER_ITEMS} />
               <Section title="Phone permissions" items={TEAM_APP_PERMISSIONS} />
+              <Section title="Away alerts">
+                <Text>{AWAY_ALERTS_PRIVACY}</Text>
+              </Section>
               <Section title="Who can see it" items={TEAM_APP_SHARING_ITEMS} />
               <Section title="How long it is kept" items={RETENTION_ITEMS} />
 

@@ -161,9 +161,13 @@ describe('worker join request and notification labels (worker-app R4.2, R4.13, R
         'PROFILE_CHANGE_REQUESTED',
         'PROFILE_CHANGE_APPROVED',
         'PROFILE_CHANGE_REJECTED',
+        'PRESENCE_AWAY',
+        'PRESENCE_AWAY_SELF',
       ].sort(),
     );
-    expect(Object.keys(NOTIFICATION_TYPE_LABELS)).toHaveLength(25);
+    expect(Object.keys(NOTIFICATION_TYPE_LABELS)).toHaveLength(27);
+    expect(NOTIFICATION_TYPE_LABELS.PRESENCE_AWAY).toBe('Left the shop area');
+    expect(NOTIFICATION_TYPE_LABELS.PRESENCE_AWAY_SELF).toBe('You left the shop area');
     expect(NOTIFICATION_TYPE_LABELS.JOIN_REQUEST_RECEIVED).toBe('Join request');
     expect(NOTIFICATION_TYPE_LABELS.PROFILE_REQUESTED).toBe('Profile details requested');
     expect(NOTIFICATION_TYPE_LABELS.LEAVE_CANCEL_REQUESTED).toBe('Leave cancellation requested');

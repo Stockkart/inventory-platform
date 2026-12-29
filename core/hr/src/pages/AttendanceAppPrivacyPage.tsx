@@ -9,6 +9,7 @@ import {
   Text,
 } from '@inventory-platform/ui-kit';
 import {
+  AWAY_ALERTS_PRIVACY,
   PHONE_STORED_ITEMS,
   RETENTION_ITEMS,
   SERVER_STORED_PER_PUNCH,
@@ -92,6 +93,12 @@ export function AttendanceAppPrivacyPage() {
               items={SERVER_STORED_PER_PUNCH}
             />
             <PlainList title="How long it is kept" items={RETENTION_ITEMS} />
+            <Stack gap="xs">
+              <Text variant="heading4" as="h3">
+                Away alerts
+              </Text>
+              <Text>{AWAY_ALERTS_PRIVACY}</Text>
+            </Stack>
             <Stack gap="xs">
               <Text variant="heading4" as="h3">
                 Your phone, your choice

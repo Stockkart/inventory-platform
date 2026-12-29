@@ -50,6 +50,10 @@ export interface TableOrder {
   createdAt: string;
   paidClaimedAt: string | null;
   purchaseId: string | null;
+  /** When it was marked delivered; null or absent while cooking. */
+  deliveredAt?: string | null;
+  /** Its bill is completed. */
+  billed?: boolean;
   /** SENT but the bill write did not finish: the cashier retries the KOT or rejects. */
   kotPending: boolean;
   /** Paid, but the stock went first: refund what was paid. */
@@ -101,4 +105,12 @@ export interface TableOrderKotResult {
   order: TableOrder;
   tickets: CafeKot[];
   purchaseId: string;
+  /** The ticket went through but the bill did not; the order stays on the queue to retry. */
+  billError?: string | null;
+}
+
+/** Sent orders of the last 24 hours. */
+export interface TableOrderKitchen {
+  cooking: TableOrder[];
+  delivered: TableOrder[];
 }
