@@ -30,10 +30,10 @@ export const STATUS_LABEL: Record<TableOrderStatus, string> = {
   REJECTED: 'Rejected',
 };
 
-export const HOLD_LABEL: Record<TableOrderHoldState, string> = {
+/** 'none' has no label: dishes without counted stock hold nothing, which is normal. */
+export const HOLD_LABEL: Partial<Record<TableOrderHoldState, string>> = {
   live: 'Stock held',
   expired: 'Stock hold ended',
-  none: 'No stock held',
 };
 
 export const MODE_LABEL: Record<PaymentMode, string> = {

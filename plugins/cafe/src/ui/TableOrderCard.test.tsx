@@ -170,6 +170,19 @@ describe('TableOrderCard', () => {
     expect(screen.queryByText(/balance of/)).toBeNull();
   });
 
+  it('tags held stock, and says nothing when the order has no counted stock', () => {
+    const { rerender } = render(<TableOrderCard order={order()} busy={false} onAction={vi.fn()} />);
+    expect(screen.getByText('Stock held')).toBeTruthy();
+    rerender(
+      <TableOrderCard order={order({ holdState: 'expired' })} busy={false} onAction={vi.fn()} />,
+    );
+    expect(screen.getByText('Stock hold ended')).toBeTruthy();
+    rerender(
+      <TableOrderCard order={order({ holdState: 'none' })} busy={false} onAction={vi.fn()} />,
+    );
+    expect(screen.queryByText(/stock/i)).toBeNull();
+  });
+
   it('says how the order was paid', () => {
     render(
       <TableOrderCard
