@@ -30,7 +30,7 @@ export const cafeNav: NavContribution = {
     { path: '/dashboard/cafe-count', label: 'Count', icon: 'scale' },
     {
       path: '/dashboard/cafe-orders',
-      label: 'Table orders',
+      label: 'Dine In',
       icon: 'receipt',
       requiresFeature: 'CAFE_QR_ORDERING',
     },

@@ -33,15 +33,20 @@ import {
 import { NotPrintedError } from '@inventory-platform/product/print';
 import { printOrder, reprintBill, type PrintOrderOptions } from '../lib/printOrder';
 import { groupByTable, lineLabel, rupees, waitingIds } from '../lib/tableOrderView';
+import { guestName } from '../lib/tableBoardView';
 import { useNewOrderSound } from '../lib/useNewOrderSound';
 import { PaymentDialog } from '../ui/PaymentDialog';
+import { TableBoard } from '../ui/TableBoard';
 import { TableOrderCard, type TableOrderAction } from '../ui/TableOrderCard';
-import type { PaymentMode, TableOrder, TableOrderPayInput } from '../types/tableOrders';
+import type { PaymentMode, TableGroup, TableOrder, TableOrderPayInput } from '../types/tableOrders';
 
 export function meta() {
   return [
-    { title: 'Table orders - StockKart' },
-    { name: 'description', content: 'Orders guests placed from their table QR code' },
+    { title: 'Dine In - StockKart' },
+    {
+      name: 'description',
+      content: 'Your tables, their bills and the orders guests place by QR code',
+    },
   ];
 }
 
@@ -55,10 +60,18 @@ const MODES: { value: PaymentMode; label: string }[] = [
 type Dialog = {
   action: Exclude<
     TableOrderAction,
-    'kot' | 'close' | 'print' | 'delivered' | 'undo' | 'reprintKot' | 'reprintBill'
+    'kot' | 'merge' | 'close' | 'print' | 'delivered' | 'undo' | 'reprintKot' | 'reprintBill'
   >;
   order: TableOrder;
 } | null;
+
+/** The session a merge takes away, from an order or from a table's panel. */
+interface MergeSource {
+  groupId: string;
+  tableId: string;
+  tableName: string;
+  name: string;
+}
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Try again.';
@@ -70,14 +83,17 @@ export function CafeOrdersPage() {
   const orders = useMemo(() => queue.data ?? [], [queue.data]);
   const { soundOn, setSoundOn } = useNewOrderSound(queue.data ? waitingIds(orders) : undefined);
   const [dialog, setDialog] = useState<Dialog>(null);
+  const [merging, setMerging] = useState<MergeSource | null>(null);
   const [closing, setClosing] = useState<TableOrder | null>(null);
   // Orders whose ticket was punched but did not print; "Print ticket again" prints them.
   const [unprinted, setUnprinted] = useState<Record<string, PrintOrderOptions>>({});
-  const [tab, setTab] = useState('new');
+  const [tab, setTab] = useState('tables');
   const kitchen = useTableOrderKitchenQuery();
   const cooking = kitchen.data?.cooking ?? [];
   const delivered = kitchen.data?.delivered ?? [];
-  const groups = useTableGroupsQuery(dialog?.action === 'move' || dialog?.action === 'merge');
+  const groups = useTableGroupsQuery(dialog?.action === 'move' || merging !== null);
+  const otherSessions = (at: { tableId: string; groupId: string }) =>
+    (groups.data ?? []).filter((g) => g.tableId === at.tableId && g.id !== at.groupId);
 
   const kot = useTableOrderKotMutation();
   const pay = useTableOrderAction((v: { id: string; input: TableOrderPayInput }) =>
@@ -129,6 +145,7 @@ export function CafeOrdersPage() {
       () => {
         notify.success(done);
         setDialog(null);
+        setMerging(null);
       },
       (error: unknown) => notify.error(errorText(error)),
     );
@@ -192,6 +209,9 @@ export function CafeOrdersPage() {
       void attempt(undoDelivered.mutateAsync(order.id), `Order #${order.orderNo} is cooking again`);
     } else if (action === 'close') {
       setClosing(order);
+    } else if (action === 'merge') {
+      const { groupId, tableId, tableName, customerName } = order;
+      setMerging({ groupId, tableId, tableName, name: customerName });
     } else {
       setDialog({ action, order });
     }
@@ -236,8 +256,8 @@ export function CafeOrdersPage() {
   return (
     <Stack gap="lg">
       <PageHeader
-        title="Table orders"
-        description="Orders guests placed from their table. Nothing reaches the kitchen until you print the ticket. Sent orders move to Cooking."
+        title="Dine In"
+        description="Tap a table to sell on it. An order from a guest's phone reaches the kitchen only when you print its ticket."
         actions={
           <Switch
             label="Sound for new orders"
@@ -264,6 +284,28 @@ export function CafeOrdersPage() {
         value={tab}
         onChange={setTab}
         items={[
+          {
+            value: 'tables',
+            label: 'Tables',
+            panel: (
+              <TableBoard
+                orders={orders}
+                ordersError={queue.error}
+                busy={busy}
+                printPending={(orderId) => orderId in unprinted}
+                onAction={onAction}
+                onMerge={(session, table) =>
+                  setMerging({
+                    groupId: session.groupId,
+                    tableId: table.id,
+                    tableName: table.name,
+                    name: guestName(session),
+                  })
+                }
+                onFree={(groupId) => void attempt(close.mutateAsync(groupId), 'Session closed')}
+              />
+            ),
+          },
           {
             value: 'new',
             label: `New (${orders.length})`,
@@ -340,23 +382,34 @@ export function CafeOrdersPage() {
           }
         />
       ) : null}
-      {dialog?.action === 'move' || dialog?.action === 'merge' ? (
+      {dialog?.action === 'move' ? (
         <GroupDialog
-          action={dialog.action}
-          order={dialog.order}
-          groups={(groups.data ?? []).filter(
-            (g) => g.tableId === dialog.order.tableId && g.id !== dialog.order.groupId,
-          )}
+          title={`Move order #${dialog.order.orderNo}`}
+          confirmLabel="Move"
+          tableName={dialog.order.tableName}
+          groups={otherSessions(dialog.order)}
           pending={busy || groups.isPending}
           loadError={groups.data ? null : groups.error}
           onClose={() => setDialog(null)}
           onSubmit={(groupId) =>
-            dialog.action === 'move'
-              ? attempt(move.mutateAsync({ id: dialog.order.id, groupId }), 'Order moved')
-              : attempt(
-                  merge.mutateAsync({ groupId: dialog.order.groupId, intoGroupId: groupId }),
-                  'Sessions merged',
-                )
+            attempt(move.mutateAsync({ id: dialog.order.id, groupId }), 'Order moved')
+          }
+        />
+      ) : null}
+      {merging ? (
+        <GroupDialog
+          title={`Merge ${merging.name}'s session`}
+          confirmLabel="Merge"
+          tableName={merging.tableName}
+          groups={otherSessions(merging)}
+          pending={busy || groups.isPending}
+          loadError={groups.data ? null : groups.error}
+          onClose={() => setMerging(null)}
+          onSubmit={(groupId) =>
+            attempt(
+              merge.mutateAsync({ groupId: merging.groupId, intoGroupId: groupId }),
+              'Sessions merged',
+            )
           }
         />
       ) : null}
@@ -515,9 +568,10 @@ function EditDialog({ order, pending, onClose, onSubmit }: EditDialogProps) {
 }
 
 interface GroupDialogProps {
-  action: 'move' | 'merge';
-  order: TableOrder;
-  groups: { id: string; customerName: string; customerPhone: string }[];
+  title: string;
+  confirmLabel: string;
+  tableName: string;
+  groups: TableGroup[];
   pending: boolean;
   /** The sessions could not be read, so an empty list does not mean there are none. */
   loadError: Error | null;
@@ -526,8 +580,9 @@ interface GroupDialogProps {
 }
 
 function GroupDialog({
-  action,
-  order,
+  title,
+  confirmLabel,
+  tableName,
   groups,
   pending,
   loadError,
@@ -537,24 +592,17 @@ function GroupDialog({
   const [groupId, setGroupId] = useState('');
   const options = groups.map((g) => ({
     value: g.id,
-    label: `${g.customerName} · ${g.customerPhone}`,
+    label: [guestName(g), g.customerPhone].filter(Boolean).join(' · '),
   }));
   return (
     <Modal open onClose={onClose} size="sm">
-      <Modal.Header
-        title={
-          action === 'move'
-            ? `Move order #${order.orderNo}`
-            : `Merge ${order.customerName}'s session`
-        }
-        onClose={onClose}
-      />
+      <Modal.Header title={title} onClose={onClose} />
       <Modal.Body>
         <Stack gap="md">
           {loadError ? (
             <Alert variant="danger">{errorText(loadError)}</Alert>
           ) : !pending && !options.length ? (
-            <Text>No other open session at {order.tableName}.</Text>
+            <Text>No other open session at {tableName}.</Text>
           ) : (
             <FormField label="Into session" htmlFor="order-target-group">
               <Select
@@ -572,7 +620,7 @@ function GroupDialog({
           Cancel
         </Button>
         <Button loading={pending} disabled={!groupId} onClick={() => onSubmit(groupId)}>
-          {action === 'move' ? 'Move' : 'Merge'}
+          {confirmLabel}
         </Button>
       </Modal.Footer>
     </Modal>

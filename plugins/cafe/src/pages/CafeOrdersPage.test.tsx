@@ -2,8 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { CafeOrdersPage } from './CafeOrdersPage';
+import { MemoryRouter } from 'react-router';
+import { CafeOrdersPage, meta } from './CafeOrdersPage';
 import type { TableGroup, TableOrder } from '../types/tableOrders';
+import type { BoardSession } from '../types/tables';
 
 const api = vi.hoisted(() => ({
   queue: vi.fn(),
@@ -13,17 +15,25 @@ const api = vi.hoisted(() => ({
   edit: vi.fn(),
   delivered: vi.fn(),
   undoDelivered: vi.fn(),
+  mergeGroup: vi.fn(),
+  closeGroup: vi.fn(),
 }));
+const tablesApi = vi.hoisted(() => ({ board: vi.fn() }));
 const print = vi.hoisted(() => ({ printOrder: vi.fn(), reprintBill: vi.fn() }));
 const NotPrintedError = vi.hoisted(() => class extends Error {});
 const notify = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 
 vi.mock('../api/cafe-table-orders.api', () => ({ cafeTableOrdersApi: api }));
+vi.mock('../api/cafe-tables.api', () => ({ cafeTablesApi: tablesApi }));
 vi.mock('../lib/printOrder', () => print);
 vi.mock('@inventory-platform/product/print', () => ({ NotPrintedError }));
 vi.mock('@inventory-platform/session', () => ({ useNotify: notify }));
 // The field reaches the shop API; these tests are about the page.
-vi.mock('@inventory-platform/product', () => ({ CustomerBalanceTag: () => null }));
+vi.mock('@inventory-platform/product', () => ({
+  CustomerBalanceTag: () => null,
+  tableSellHref: () => '/sell',
+  tableCheckoutHref: () => '/checkout',
+}));
 vi.mock('@inventory-platform/product/cash', () => ({ CashReceivedField: () => null }));
 
 const order: TableOrder = {
@@ -60,16 +70,39 @@ const group = (over: Partial<TableGroup> = {}): TableGroup => ({
   customerName: 'Asha',
   customerPhone: '9876543210',
   purchaseId: null,
+  openedAt: '2026-12-29T14:12:00Z',
   ...over,
 });
 
-function renderPage() {
+const session = (over: Partial<BoardSession> = {}): BoardSession => ({
+  groupId: 'g1',
+  purchaseId: 'p1',
+  billStatus: 'CREATED',
+  customerName: 'Asha',
+  openedAt: '2026-12-29T14:12:00Z',
+  amountDue: 50,
+  amountPaid: 0,
+  waitingCount: 0,
+  stalledCount: 0,
+  paidOnly: false,
+  ...over,
+});
+const showTable = (...sessions: BoardSession[]) =>
+  tablesApi.board.mockResolvedValue({
+    multipleCustomers: true,
+    tables: [{ id: 't1', name: 'Table 1', active: true, sessions }],
+  });
+
+function renderPage(tab: RegExp | null = /^New/) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  render(
     <QueryClientProvider client={client}>
-      <CafeOrdersPage />
+      <MemoryRouter>
+        <CafeOrdersPage />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
+  if (tab) fireEvent.click(screen.getByRole('tab', { name: tab }));
 }
 
 describe('CafeOrdersPage', () => {
@@ -77,6 +110,7 @@ describe('CafeOrdersPage', () => {
     api.queue.mockResolvedValue([order]);
     api.kitchen.mockResolvedValue({ cooking: [], delivered: [] });
     api.groups.mockResolvedValue([]);
+    showTable();
     print.reprintBill.mockResolvedValue(undefined);
   });
   afterEach(() => {
@@ -238,5 +272,67 @@ describe('CafeOrdersPage', () => {
         { sellableRef: 'menu:p@~crust=thick', quantity: 3, note: null },
       ]),
     );
+  });
+
+  it('is titled Dine In and opens on the tables', async () => {
+    renderPage(null);
+    expect(meta()[0]).toEqual({ title: 'Dine In - StockKart' });
+    expect(screen.getByRole('heading', { name: 'Dine In' })).toBeTruthy();
+    const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent);
+    expect(tabs[0]).toBe('Tables');
+    expect(screen.getByRole('tab', { name: 'Tables' }).getAttribute('aria-selected')).toBe('true');
+    expect(await screen.findByRole('button', { name: 'Table 1, Free' })).toBeTruthy();
+  });
+
+  it('works a waiting order from the panel of its table', async () => {
+    showTable(session({ waitingCount: 1 }));
+    api.kot.mockResolvedValue({ order, tickets: [], purchaseId: 'p1' });
+    renderPage(null);
+    fireEvent.click(await screen.findByRole('button', { name: /^Table 1/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Print KOT + bill' }));
+    await waitFor(() => expect(api.kot).toHaveBeenCalledWith('o1'));
+  });
+
+  it('never shows a blank or null session in the Move and Merge pickers', async () => {
+    api.groups.mockResolvedValue([
+      group(),
+      group({ id: 'g2', customerName: null, customerPhone: null }),
+    ]);
+    renderPage();
+    for (const action of ['Move to another session', 'Merge session']) {
+      fireEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: action }));
+      fireEvent.click(await screen.findByLabelText('Into session'));
+      const options = await screen.findAllByRole('option');
+      expect(options).toHaveLength(1);
+      expect(options[0].textContent).toMatch(/^Guest, opened 7:42\sPM$/);
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    }
+  });
+
+  it("merges two bills from the panel, and shows the API's refusal", async () => {
+    showTable(session(), session({ groupId: 'g2', purchaseId: 'p2', customerName: 'Ravi' }));
+    api.groups.mockResolvedValue([group(), group({ id: 'g2', customerName: 'Ravi' })]);
+    api.mergeGroup.mockRejectedValue(new Error('This session is already closed'));
+    renderPage(null);
+    fireEvent.click(await screen.findByRole('button', { name: /^Table 1/ }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Merge into...' })[0]);
+    fireEvent.click(await screen.findByLabelText('Into session'));
+    fireEvent.click(await screen.findByRole('option', { name: /Ravi/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Merge' }));
+    await waitFor(() => expect(api.mergeGroup).toHaveBeenCalledWith('g1', 'g2'));
+    await waitFor(() =>
+      expect(notify.error).toHaveBeenCalledWith('This session is already closed'),
+    );
+  });
+
+  it('closes the session to free a table', async () => {
+    showTable(session({ purchaseId: null, billStatus: null, amountDue: 0, paidOnly: true }));
+    api.closeGroup.mockResolvedValue(undefined);
+    renderPage(null);
+    fireEvent.click(await screen.findByRole('button', { name: /^Table 1/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Free table' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Free table' })[1]);
+    await waitFor(() => expect(api.closeGroup).toHaveBeenCalledWith('g1'));
   });
 });
