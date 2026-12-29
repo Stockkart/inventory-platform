@@ -76,6 +76,7 @@ describe('CafeOrdersPage', () => {
     api.queue.mockResolvedValue([order]);
     api.kitchen.mockResolvedValue({ cooking: [], delivered: [] });
     api.groups.mockResolvedValue([]);
+    print.reprintBill.mockResolvedValue(undefined);
   });
   afterEach(() => {
     cleanup();
