@@ -5,12 +5,22 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { CafeOrdersPage } from './CafeOrdersPage';
 import type { TableGroup, TableOrder } from '../types/tableOrders';
 
-const api = vi.hoisted(() => ({ queue: vi.fn(), groups: vi.fn(), kot: vi.fn(), edit: vi.fn() }));
-const printKot = vi.hoisted(() => vi.fn());
+const api = vi.hoisted(() => ({
+  queue: vi.fn(),
+  kitchen: vi.fn(),
+  groups: vi.fn(),
+  kot: vi.fn(),
+  edit: vi.fn(),
+  delivered: vi.fn(),
+  undoDelivered: vi.fn(),
+}));
+const print = vi.hoisted(() => ({ printOrder: vi.fn(), reprintBill: vi.fn() }));
+const NotPrintedError = vi.hoisted(() => class extends Error {});
 const notify = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 
 vi.mock('../api/cafe-table-orders.api', () => ({ cafeTableOrdersApi: api }));
-vi.mock('../lib/printKot', () => ({ printKot }));
+vi.mock('../lib/printOrder', () => print);
+vi.mock('@inventory-platform/product/print', () => ({ NotPrintedError }));
 vi.mock('@inventory-platform/session', () => ({ useNotify: notify }));
 // The field reaches the shop API; these tests are about the page.
 vi.mock('@inventory-platform/product/cash', () => ({ CashReceivedField: () => null }));
@@ -66,7 +76,9 @@ function renderPage() {
 describe('CafeOrdersPage', () => {
   beforeEach(() => {
     api.queue.mockResolvedValue([order]);
+    api.kitchen.mockResolvedValue({ cooking: [], delivered: [] });
     api.groups.mockResolvedValue([]);
+    print.reprintBill.mockResolvedValue(undefined);
   });
   afterEach(() => {
     cleanup();
@@ -96,18 +108,111 @@ describe('CafeOrdersPage', () => {
     expect(screen.queryByText('Prepaid, bill not settled')).toBeNull();
   });
 
-  it('keeps Print ticket again after the KOT went through but the print failed', async () => {
-    api.kot.mockResolvedValue({ order, tickets: [{ kotId: 'k1' }], purchaseId: 'p1' });
-    printKot.mockRejectedValueOnce(new Error('printer offline')).mockResolvedValueOnce(undefined);
+  it('prints the KOT and the bill in one press for a paid order', async () => {
+    api.kot.mockResolvedValue({ order, tickets: [], purchaseId: 'p1' });
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Print KOT' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Print KOT + bill' }));
+    await waitFor(() => expect(print.printOrder).toHaveBeenCalledWith('o1', 7, { bill: true }));
+    expect(notify.success).toHaveBeenCalledWith('Order #7 sent to the kitchen');
+    expect(notify.error).not.toHaveBeenCalled();
+  });
+
+  it('still prints the ticket and says so when the bill could not be made', async () => {
+    api.kot.mockResolvedValue({
+      order,
+      tickets: [{ kotId: 'k1' }],
+      purchaseId: 'p1',
+      billError: 'No stock',
+    });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Print KOT + bill' }));
+    await waitFor(() =>
+      expect(notify.error).toHaveBeenCalledWith('Order #7: bill not made. No stock'),
+    );
+    expect(print.printOrder).toHaveBeenCalledWith('o1', 7, { bill: true });
+  });
+
+  it('keeps Print ticket again after the KOT went through but the print failed', async () => {
+    api.kot.mockResolvedValue({ order, tickets: [], purchaseId: 'p1' });
+    print.printOrder.mockRejectedValueOnce(new Error('printer offline'));
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Print KOT + bill' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Print ticket again' }));
-    await waitFor(() => expect(printKot).toHaveBeenCalledTimes(2));
-    expect(printKot).toHaveBeenLastCalledWith('k1');
+    await waitFor(() => expect(print.printOrder).toHaveBeenCalledTimes(2));
     expect(api.kot).toHaveBeenCalledTimes(1);
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Print ticket again' })).toBeNull(),
     );
+  });
+
+  const ticket = { kotId: 'k1' };
+  const unpaid = { ...order, paid: 0, balance: 50 };
+
+  it('prints nothing, and reports no fault, when no item needs a ticket', async () => {
+    api.queue.mockResolvedValue([unpaid]);
+    api.kot.mockResolvedValue({ order: unpaid, tickets: [], purchaseId: 'p1' });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Print KOT' }));
+    await waitFor(() =>
+      expect(notify.success).toHaveBeenCalledWith('Order #7 sent to the kitchen'),
+    );
+    expect(print.printOrder).not.toHaveBeenCalled();
+  });
+
+  it('does not stamp REPRINT on a ticket the printer never got', async () => {
+    api.kot.mockResolvedValue({ order, tickets: [ticket], purchaseId: 'p1' });
+    print.printOrder.mockRejectedValueOnce(new NotPrintedError('printer offline'));
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Print KOT + bill' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Print ticket again' }));
+    await waitFor(() => expect(print.printOrder).toHaveBeenCalledTimes(2));
+    expect(print.printOrder).toHaveBeenLastCalledWith('o1', 7, { bill: true, reprint: false });
+  });
+
+  it('stamps REPRINT when retrying an order whose ticket already went out', async () => {
+    const failed = { ...order, status: 'SENT' as const, purchaseId: 'p1', kotPending: true };
+    api.queue.mockResolvedValue([failed]);
+    api.kot.mockResolvedValue({ order: failed, tickets: [ticket], purchaseId: 'p1' });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry KOT + bill' }));
+    await waitFor(() =>
+      expect(print.printOrder).toHaveBeenCalledWith('o1', 7, { bill: true, reprint: true }),
+    );
+  });
+
+  it('always stamps Reprint KOT, whichever screen printed the first one', async () => {
+    api.queue.mockResolvedValue([]);
+    api.kitchen.mockResolvedValue({ cooking: [{ ...order, status: 'SENT' }], delivered: [] });
+    renderPage();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Cooking (1)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reprint KOT' }));
+    await waitFor(() =>
+      expect(print.printOrder).toHaveBeenCalledWith('o1', 7, { bill: false, reprint: true }),
+    );
+  });
+
+  it('marks a cooking order delivered and reprints its bill', async () => {
+    const cooking = { ...order, status: 'SENT' as const, purchaseId: 'p1', billed: true };
+    api.queue.mockResolvedValue([]);
+    api.kitchen.mockResolvedValue({ cooking: [cooking], delivered: [] });
+    api.delivered.mockResolvedValue(cooking);
+    renderPage();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Cooking (1)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reprint bill' }));
+    await waitFor(() => expect(print.reprintBill).toHaveBeenCalledWith('p1'));
+    fireEvent.click(screen.getByRole('button', { name: 'Delivered' }));
+    await waitFor(() => expect(api.delivered).toHaveBeenCalledWith('o1'));
+  });
+
+  it('can undo delivered', async () => {
+    const done = { ...order, status: 'SENT' as const, deliveredAt: '2026-12-29T10:00:00Z' };
+    api.queue.mockResolvedValue([]);
+    api.kitchen.mockResolvedValue({ cooking: [], delivered: [done] });
+    api.undoDelivered.mockResolvedValue(done);
+    renderPage();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Delivered (1)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Undo delivered' }));
+    await waitFor(() => expect(api.undoDelivered).toHaveBeenCalledWith('o1'));
   });
 
   it('editOrderKeepsExtras', async () => {

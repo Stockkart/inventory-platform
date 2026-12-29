@@ -22,6 +22,15 @@ export function useTableGroupsQuery() {
   });
 }
 
+/** Sent orders: cooking and delivered. */
+export function useTableOrderKitchenQuery() {
+  return useQuery({
+    queryKey: cafeTableOrderKeys.kitchen(),
+    queryFn: () => cafeTableOrdersApi.kitchen(),
+    refetchInterval: QUEUE_POLL_MS,
+  });
+}
+
 /** Any cashier action: run it, then re-read the queue (the server owns every amount and status). */
 export function useTableOrderAction<TVariables, TData = unknown>(
   action: (variables: TVariables) => Promise<TData>,

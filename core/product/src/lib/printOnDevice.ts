@@ -9,6 +9,9 @@ export function canPrintOnDevice(): boolean {
   return Boolean(getDevice().printing);
 }
 
+/** Nothing reached the printer, so printing again cannot make a second copy. */
+export class NotPrintedError extends Error {}
+
 /** Resolves only when Windows took the job; rejects with the message to show otherwise. */
 export async function printOnDevice(request: PrintRequest): Promise<void> {
   const printing = getDevice().printing;
@@ -20,7 +23,7 @@ export async function printOnDevice(request: PrintRequest): Promise<void> {
     const selection = await usePrintPromptStore
       .getState()
       .ask({ type: request.type, reason, saved });
-    if (!selection) throw new Error('Not printed: no printer was chosen.');
+    if (!selection) throw new NotPrintedError('Not printed: no printer was chosen.');
     await printing.save(request.type, selection);
     outcome = await printing.print(request);
   }
@@ -36,9 +39,9 @@ export async function printOnDevice(request: PrintRequest): Promise<void> {
     case 'unknown':
       throw new Error(`${outcome.printer} did not answer. Check the paper before printing again.`);
     case 'not-sent':
-      throw new Error(outcome.reason);
+      throw new NotPrintedError(outcome.reason);
     default:
-      throw new Error('Not printed: no usable printer. Choose one in Profile, Printers.');
+      throw new NotPrintedError('Not printed: no usable printer. Choose one in Profile, Printers.');
   }
 }
 

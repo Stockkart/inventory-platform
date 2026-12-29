@@ -1,6 +1,11 @@
 import { getEntryLayout, sharePdfOrOpen, type ShareResult } from '@inventory-platform/ui-kit';
 
-export { canPrintOnDevice, printHtmlOnDevice, printPdfOnDevice } from './printOnDevice';
+export {
+  canPrintOnDevice,
+  NotPrintedError,
+  printHtmlOnDevice,
+  printPdfOnDevice,
+} from './printOnDevice';
 
 /**
  * How a printed document leaves the browser: a file saved to disk, or a PDF the server rendered

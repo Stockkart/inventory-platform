@@ -16,6 +16,11 @@ export const CAFE_TABLE_ENDPOINTS = {
   QR_SETTINGS: '/cafe/qr-settings',
 } as const;
 
+/** `reprint` left out lets the server stamp what it has handed out before. */
+function printQuery(bill: boolean, reprint?: boolean): string {
+  return reprint === undefined ? `bill=${bill}` : `bill=${bill}&reprint=${reprint}`;
+}
+
 export const CAFE_TABLE_ORDER_ENDPOINTS = {
   ORDERS: '/cafe/table-orders',
   ORDER: (orderId: string) => `/cafe/table-orders/${id(orderId)}`,
@@ -24,6 +29,12 @@ export const CAFE_TABLE_ORDER_ENDPOINTS = {
   REJECT: (orderId: string) => `/cafe/table-orders/${id(orderId)}/reject`,
   MOVE: (orderId: string) => `/cafe/table-orders/${id(orderId)}/move`,
   KOT: (orderId: string) => `/cafe/table-orders/${id(orderId)}/kot`,
+  KITCHEN: '/cafe/table-orders/kitchen',
+  DELIVERED: (orderId: string) => `/cafe/table-orders/${id(orderId)}/delivered`,
+  PRINT: (orderId: string, bill: boolean, reprint?: boolean) =>
+    `/cafe/table-orders/${id(orderId)}/print?${printQuery(bill, reprint)}`,
+  PRINT_PARTS: (orderId: string, bill: boolean, reprint?: boolean) =>
+    `/cafe/table-orders/${id(orderId)}/print-parts?${printQuery(bill, reprint)}`,
   GROUPS: '/cafe/table-groups',
   MERGE: (groupId: string) => `/cafe/table-groups/${id(groupId)}/merge`,
   CLOSE: (groupId: string) => `/cafe/table-groups/${id(groupId)}/close`,
