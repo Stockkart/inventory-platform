@@ -64,6 +64,18 @@ describe('TableOrderCard', () => {
     expect(screen.getByText('Cooking')).toBeTruthy();
   });
 
+  it('asks for no money on an order the table bill already covers', () => {
+    render(
+      <TableOrderCard
+        order={order({ status: 'SENT', billed: true, paid: 0, balance: 100 })}
+        busy={false}
+        onAction={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Billed')).toBeTruthy();
+    expect(screen.queryByText(/Collect/)).toBeNull();
+  });
+
   it('shows the voucher the customer applied', () => {
     render(
       <TableOrderCard

@@ -149,7 +149,10 @@ export function TableOrderCard({
           <Text variant="caption">Total {rupees(order.amount)}</Text>
           <Text variant="caption">Paid {rupees(order.paid)}</Text>
         </Inline>
-        <Text weight="bold">{balanceText(order)}</Text>
+        {/* Money of a billed order is settled on its bill, not here. */}
+        <Text weight="bold">
+          {order.billed && order.balance > 0 ? 'Billed' : balanceText(order)}
+        </Text>
       </Box>
       {order.voucherCode ? (
         <Text variant="caption">
