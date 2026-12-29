@@ -83,6 +83,15 @@ describe('CafeOrdersPage', () => {
     expect(screen.queryByRole('option', { name: /Asha/ })).toBeNull();
   });
 
+  it('says the open sessions did not load, not that there are none', async () => {
+    api.groups.mockRejectedValue(new Error('No internet'));
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Move to another session' }));
+    expect(await screen.findByText('No internet')).toBeTruthy();
+    expect(screen.queryByText(/No other open session/)).toBeNull();
+  });
+
   it('keeps Print ticket again after the KOT went through but the print failed', async () => {
     api.kot.mockResolvedValue({ order, tickets: [{ kotId: 'k1' }], purchaseId: 'p1' });
     printKot.mockRejectedValueOnce(new Error('printer offline')).mockResolvedValueOnce(undefined);

@@ -280,6 +280,7 @@ export function CafeOrdersPage() {
             (g) => g.tableId === dialog.order.tableId && g.id !== dialog.order.groupId,
           )}
           pending={busy || groups.isPending}
+          loadError={groups.data ? null : groups.error}
           onClose={() => setDialog(null)}
           onSubmit={(groupId) =>
             dialog.action === 'move'
@@ -450,11 +451,21 @@ interface GroupDialogProps {
   order: TableOrder;
   groups: { id: string; customerName: string; customerPhone: string }[];
   pending: boolean;
+  /** The sessions could not be read, so an empty list does not mean there are none. */
+  loadError: Error | null;
   onClose: () => void;
   onSubmit: (groupId: string) => void;
 }
 
-function GroupDialog({ action, order, groups, pending, onClose, onSubmit }: GroupDialogProps) {
+function GroupDialog({
+  action,
+  order,
+  groups,
+  pending,
+  loadError,
+  onClose,
+  onSubmit,
+}: GroupDialogProps) {
   const [groupId, setGroupId] = useState('');
   const options = groups.map((g) => ({
     value: g.id,
@@ -472,7 +483,9 @@ function GroupDialog({ action, order, groups, pending, onClose, onSubmit }: Grou
       />
       <Modal.Body>
         <Stack gap="md">
-          {!pending && !options.length ? (
+          {loadError ? (
+            <Alert variant="danger">{errorText(loadError)}</Alert>
+          ) : !pending && !options.length ? (
             <Text>No other open session at {order.tableName}.</Text>
           ) : (
             <FormField label="Into session" htmlFor="order-target-group">
