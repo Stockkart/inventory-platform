@@ -6,6 +6,15 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { ApiError, apiClient } from '@inventory-platform/api-client';
 import { CustomerBalanceTag } from './CustomerBalanceTag';
 
+const access = vi.hoisted(() => ({ analytics: true }));
+
+vi.mock('@inventory-platform/session', () => ({
+  useAuthStore: (pick: (s: unknown) => unknown) =>
+    pick({ user: { shopId: 'shop-1', role: 'CASHIER' } }),
+  useShopAccessStore: (pick: (s: unknown) => unknown) => pick({ byShopId: {} }),
+}));
+vi.mock('@inventory-platform/shell', () => ({ canAccessDashboardPath: () => access.analytics }));
+
 const bills = [
   { purchaseId: 'p1', soldAt: '2026-12-13T06:00:00Z', invoiceNo: 'INV-00014', grandTotal: 126 },
   { purchaseId: 'p2', soldAt: '2026-10-03T06:00:00Z', invoiceNo: 'INV-00009', grandTotal: 80 },
@@ -31,6 +40,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 function show(props: { cafe?: boolean; analytics?: boolean } = {}) {
+  access.analytics = props.analytics ?? true;
   const router = createMemoryRouter(
     [
       {
@@ -40,7 +50,6 @@ function show(props: { cafe?: boolean; analytics?: boolean } = {}) {
             customerId="c1"
             customerName="FAHAD ALI"
             showPurchases={props.cafe ?? false}
-            canOpenAnalytics={props.analytics ?? true}
           />
         ),
       },

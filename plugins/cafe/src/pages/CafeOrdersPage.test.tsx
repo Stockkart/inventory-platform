@@ -13,6 +13,7 @@ vi.mock('../api/cafe-table-orders.api', () => ({ cafeTableOrdersApi: api }));
 vi.mock('../lib/printKot', () => ({ printKot }));
 vi.mock('@inventory-platform/session', () => ({ useNotify: notify }));
 // The field reaches the shop API; these tests are about the page.
+vi.mock('@inventory-platform/product', () => ({ CustomerBalanceTag: () => null }));
 vi.mock('@inventory-platform/product/cash', () => ({ CashReceivedField: () => null }));
 
 const order: TableOrder = {
@@ -49,8 +50,6 @@ const group = (over: Partial<TableGroup> = {}): TableGroup => ({
   customerName: 'Asha',
   customerPhone: '9876543210',
   purchaseId: null,
-  prepaidAmount: 0,
-  balanceDue: 0,
   ...over,
 });
 
@@ -73,27 +72,15 @@ describe('CafeOrdersPage', () => {
     vi.clearAllMocks();
   });
 
-  it('lists prepaid, unsettled sessions with the server amounts', async () => {
-    api.groups.mockResolvedValue([
-      group({ prepaidAmount: 240, balanceDue: 60 }),
-      group({ id: 'g2', customerName: 'Ravi', prepaidAmount: 0 }),
-    ]);
+  it('reads the open sessions only once Move is chosen, and offers the others at the table', async () => {
+    api.groups.mockResolvedValue([group(), group({ id: 'g2', customerName: 'Ravi' })]);
     renderPage();
-    expect(await screen.findByText('Prepaid, bill not settled')).toBeTruthy();
-    expect(screen.getByText(/Asha: prepaid ₹240.00, balance due\s+₹60.00/)).toBeTruthy();
-    expect(screen.queryByText(/Ravi: prepaid/)).toBeNull();
-  });
-
-  it('does not crash when the group has no bill yet', async () => {
-    api.groups.mockResolvedValue([group({ prepaidAmount: 240, balanceDue: null })]);
-    renderPage();
-    expect(await screen.findByText(/Asha: prepaid ₹240.00,\s+no bill yet/)).toBeTruthy();
-  });
-
-  it('hides the prepaid list when nothing is prepaid', async () => {
-    renderPage();
-    await screen.findByText('Total ₹50.00');
-    expect(screen.queryByText('Prepaid, bill not settled')).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+    expect(api.groups).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Move to another session' }));
+    fireEvent.click(await screen.findByLabelText('Into session'));
+    expect(await screen.findByRole('option', { name: /Ravi · 9876543210/ })).toBeTruthy();
+    expect(screen.queryByRole('option', { name: /Asha/ })).toBeNull();
   });
 
   it('keeps Print ticket again after the KOT went through but the print failed', async () => {

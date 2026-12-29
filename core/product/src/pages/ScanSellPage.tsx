@@ -212,12 +212,7 @@ import {
   isScanSellHidePurchaseKey,
   shouldSkipScanSellHidePurchaseKey,
 } from '@inventory-platform/routing';
-import {
-  canAccessDashboardPath,
-  usePageGuide,
-  usePageShortcuts,
-  type PageShortcut,
-} from '@inventory-platform/shell';
+import { usePageGuide, usePageShortcuts, type PageShortcut } from '@inventory-platform/shell';
 import {
   CAFE_ESTIMATE_GUIDE_ID,
   CAFE_ESTIMATE_MARKS,
@@ -1069,14 +1064,6 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
   const activeShopId = useAuthStore((s) => s.user?.shopId ?? null);
   const productSearchAccess = useShopAccessStore((s) =>
     activeShopId ? s.byShopId[activeShopId]?.productSearch : undefined,
-  );
-  const userRole = useAuthStore((s) => s.user?.role);
-  const canOpenAnalytics = useShopAccessStore((s) =>
-    canAccessDashboardPath(
-      '/dashboard/analytics',
-      activeShopId ? s.byShopId[activeShopId] : undefined,
-      userRole,
-    ),
   );
   const fetchCapabilities = useShopCapabilitiesStore((s) => s.fetchCapabilities);
   /** Rate rules on (`features.rateRules`): MRP / PTR / Cost picks send their system name. */
@@ -3496,7 +3483,6 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
       customerId={selectedCustomer.customerId}
       customerName={selectedCustomer.name}
       showPurchases={isCafeSell}
-      canOpenAnalytics={canOpenAnalytics}
     />
   ) : null;
 

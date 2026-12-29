@@ -4,6 +4,11 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { TableOrderCard } from './TableOrderCard';
 import type { TableOrder } from '../types/tableOrders';
 
+vi.mock('@inventory-platform/product', () => ({
+  CustomerBalanceTag: (p: { customerId: string; customerName: string; showPurchases: boolean }) =>
+    `balance of ${p.customerId} ${p.customerName} ${p.showPurchases}`,
+}));
+
 const order = (over: Partial<TableOrder> = {}): TableOrder => ({
   id: 'o1',
   orderNo: 7,
@@ -150,6 +155,19 @@ describe('TableOrderCard', () => {
       />,
     );
     expect(screen.getByText('Existing customer: Asha K')).toBeTruthy();
+  });
+
+  it('shows the balance tag for an existing customer, and none for a new guest', () => {
+    const { rerender } = render(
+      <TableOrderCard
+        order={order({ existingCustomerId: 'c1', existingCustomerName: 'Asha K' })}
+        busy={false}
+        onAction={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/balance of c1 Asha K true/)).toBeTruthy();
+    rerender(<TableOrderCard order={order()} busy={false} onAction={vi.fn()} />);
+    expect(screen.queryByText(/balance of/)).toBeNull();
   });
 
   it('says how the order was paid', () => {

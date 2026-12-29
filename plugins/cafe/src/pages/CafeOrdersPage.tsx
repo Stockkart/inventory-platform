@@ -67,8 +67,7 @@ export function CafeOrdersPage() {
   const [closing, setClosing] = useState<TableOrder | null>(null);
   // KOT tickets that were punched but did not print, by order id; "Print ticket again" re-fetches them.
   const [unprinted, setUnprinted] = useState<Record<string, string[]>>({});
-  const groups = useTableGroupsQuery();
-  const prepaid = (groups.data ?? []).filter((g) => (g.prepaidAmount ?? 0) > 0);
+  const groups = useTableGroupsQuery(dialog?.action === 'move' || dialog?.action === 'merge');
 
   const kot = useTableOrderKotMutation();
   const pay = useTableOrderAction((v: { id: string; input: TableOrderPayInput }) =>
@@ -177,19 +176,6 @@ export function CafeOrdersPage() {
           />
         }
       />
-      {prepaid.length ? (
-        <Stack gap="xs" as="section" aria-label="Prepaid, bill not settled">
-          <Text as="h2" variant="title">
-            Prepaid, bill not settled
-          </Text>
-          {prepaid.map((group) => (
-            <Text key={group.id}>
-              {group.tableName} · {group.customerName}: prepaid {rupees(group.prepaidAmount ?? 0)},{' '}
-              {group.balanceDue == null ? 'no bill yet' : `balance due ${rupees(group.balanceDue)}`}
-            </Text>
-          ))}
-        </Stack>
-      ) : null}
       {queue.isPending ? <CenteredLoader /> : null}
       {queue.isError ? <Alert variant="danger">{errorText(queue.error)}</Alert> : null}
       {queue.isSuccess && !orders.length ? (

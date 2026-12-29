@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { MoreHorizontal } from 'lucide-react';
+import { CustomerBalanceTag } from '@inventory-platform/product';
 import {
   Alert,
   Avatar,
@@ -110,6 +111,14 @@ export function TableOrderCard({
               Existing customer
               {order.existingCustomerName ? `: ${order.existingCustomerName}` : ''}
             </Badge>
+          ) : null}
+          {order.existingCustomerId ? (
+            <CustomerBalanceTag
+              key={order.existingCustomerId}
+              customerId={order.existingCustomerId}
+              customerName={order.existingCustomerName ?? order.customerName}
+              showPurchases
+            />
           ) : null}
           {open ? <Badge>{HOLD_LABEL[order.holdState]}</Badge> : null}
         </Inline>

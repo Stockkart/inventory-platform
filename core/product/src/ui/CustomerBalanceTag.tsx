@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { formatMoney, useCustomerBalanceQuery } from '@inventory-platform/credit';
+import { useAuthStore, useShopAccessStore } from '@inventory-platform/session';
+import { canAccessDashboardPath } from '@inventory-platform/shell';
 import {
   Alert,
   Badge,
@@ -30,16 +32,13 @@ export interface CustomerBalanceTagProps {
   customerName: string;
   /** Cafe: the modal also lists the last bills, and the tag shows even when nothing is due. */
   showPurchases: boolean;
-  /** Whether this login may open Customer Analytics. */
-  canOpenAnalytics: boolean;
 }
 
-/** The picked customer's old open balance on the Sell screen; opens the details on click. */
+/** A customer's old open balance, on Sell and on cafe Table orders; opens the details on click. */
 export function CustomerBalanceTag({
   customerId,
   customerName,
   showPurchases,
-  canOpenAnalytics,
 }: CustomerBalanceTagProps) {
   const [open, setOpen] = useState(false);
   const { data: balance, isPending, isError, refetch } = useCustomerBalanceQuery(customerId);
@@ -90,9 +89,7 @@ export function CustomerBalanceTag({
                 <Text variant="heading3">₹{formatMoney(balance.amount)}</Text>
               </Inline>
             ) : null}
-            {showPurchases ? (
-              <RecentBills customerId={customerId} canOpenAnalytics={canOpenAnalytics} />
-            ) : null}
+            {showPurchases ? <RecentBills customerId={customerId} /> : null}
           </Stack>
         </Modal.Body>
       </Modal>
@@ -102,11 +99,18 @@ export function CustomerBalanceTag({
 
 interface RecentBillsProps {
   customerId: string;
-  canOpenAnalytics: boolean;
 }
 
-function RecentBills({ customerId, canOpenAnalytics }: RecentBillsProps) {
+function RecentBills({ customerId }: RecentBillsProps) {
   const navigate = useNavigate();
+  const user = useAuthStore((s) => s.user);
+  const canOpenAnalytics = useShopAccessStore((s) =>
+    canAccessDashboardPath(
+      '/dashboard/analytics',
+      user?.shopId ? s.byShopId[user.shopId] : undefined,
+      user?.role,
+    ),
+  );
   const { data, isPending, isError } = useCustomerBillsQuery({ customerId, limit: RECENT_BILLS });
   const bills = data?.pages[0]?.purchases ?? [];
 
