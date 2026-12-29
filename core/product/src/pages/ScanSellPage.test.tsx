@@ -3,6 +3,7 @@ import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useNotify } from '@inventory-platform/session';
 import { usePageShortcuts } from '@inventory-platform/shell';
 import { Button, Input, Text } from '@inventory-platform/ui-kit';
@@ -27,12 +28,22 @@ const cart = vi.hoisted(() => ({
   updateStatus: vi.fn(),
 }));
 vi.mock('../api/cart.api', () => ({ cartApi: cart }));
+const shop = vi.hoisted(() => ({ sellSurface: 'MENU_LIST', features: ['CAFE_QR_ORDERING'] }));
+vi.mock('@inventory-platform/plan', () => ({
+  planKeys: { shopEntitlements: (shopId: string) => ['plan', 'shop-entitlements', shopId] },
+  plansApi: {
+    getShopEntitlements: async () => ({ enforcement: 'ENFORCE', features: shop.features }),
+  },
+}));
 vi.mock('../api/sell-catalog.api', () => ({
   sellCatalogApi: { get: vi.fn(async () => ({ sections: [] })) },
 }));
 vi.mock('@inventory-platform/session', async (importOriginal) => {
   const auth = { user: { shopId: 's1' } };
-  const capabilities = { fetchCapabilities: vi.fn(), byShopId: {} };
+  const capabilities = {
+    fetchCapabilities: async () => ({ sellSurface: shop.sellSurface }),
+    byShopId: {},
+  };
   const access = { byShopId: {} };
   const schema = { fetchShopSchema: vi.fn(async () => ({ verticalId: 'cafe', shopId: 's1' })) };
   return {
@@ -151,7 +162,10 @@ function applyAdd(request: AddToCartDto) {
 }
 
 beforeEach(() => {
+  sessionStorage.clear();
   bills = {};
+  shop.sellSurface = 'MENU_LIST';
+  shop.features = ['CAFE_QR_ORDERING'];
   flushed.length = 0;
   let next = 0;
   cart.get.mockImplementation(async (id?: string) => {
@@ -197,9 +211,11 @@ async function open(address: string) {
   render(
     // As the app does: strict mode runs state updaters twice, which must not add an item twice.
     <StrictMode>
-      <MemoryRouter initialEntries={[address]}>
-        <App />
-      </MemoryRouter>
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={[address]}>
+          <App />
+        </MemoryRouter>
+      </QueryClientProvider>
     </StrictMode>,
   );
   await screen.findByRole('button', { name: 'Add Tea' });
@@ -477,6 +493,20 @@ describe('Sell for a cafe table', () => {
     expect(bills.p1.customerName).toBe('Rahul');
   });
 
+  it('does not pull the cashier back when they left while Dine In was saving', async () => {
+    bills.p1 = bill('p1');
+    await open(tableSellHref(T1, 'p1'));
+    const save = hold(cart.add);
+    press('Add Tea');
+    await settle();
+    press('Dine In');
+    await act(async () => go('/dashboard/history'));
+    save.release();
+    await settle();
+    expect(bills.p1.items).toHaveLength(1);
+    expect(address()).toBe('/dashboard/history');
+  });
+
   it('New bill starts empty, and back returns to the first one', async () => {
     await open(tableSellHref(T1));
     typeGuest('Rahul');
@@ -613,5 +643,42 @@ describe('ordinary Sell', () => {
     await waitFor(() => expect(cart.createQuotation).toHaveBeenCalledTimes(1));
     expect(cart.createQuotation.mock.calls[0][0]).not.toHaveProperty('cafeTableId');
     expect(screen.queryByRole('button', { name: 'Dine In' })).toBeNull();
+  });
+
+  const summary = (purchaseId: string, customerName: string, tableBill: boolean) => ({
+    purchaseId,
+    status: 'CREATED',
+    customerName,
+    itemCount: 0,
+    grandTotal: 0,
+    tableBill,
+  });
+  function openBills() {
+    bills.t = bill('t', { customerName: 'Table guest' });
+    bills.c = bill('c', { customerName: 'Counter guest' });
+    cart.listQuotations.mockResolvedValue({
+      quotations: [summary('t', 'Table guest', true), summary('c', 'Counter guest', false)],
+    });
+  }
+
+  it('leaves table bills to Dine In', async () => {
+    openBills();
+    await open('/dashboard/menu-sell');
+    await waitFor(() => expect(cart.get).toHaveBeenCalledWith('c'));
+    expect(cart.get).toHaveBeenCalledWith(undefined, { excludeTableBills: true });
+    expect(cart.get).not.toHaveBeenCalledWith('t');
+    expect(screen.queryByText('Table guest')).toBeNull();
+  });
+
+  it.each([
+    ['the plan lacks the feature', 'MENU_LIST', []],
+    ['the shop is not a cafe', 'SKU_SCAN', ['CAFE_QR_ORDERING']],
+  ])('lists every bill when %s', async (_why, sellSurface, features) => {
+    shop.sellSurface = sellSurface;
+    shop.features = features;
+    openBills();
+    await open('/dashboard/menu-sell');
+    await waitFor(() => expect(cart.get).toHaveBeenCalledWith('t'));
+    expect(cart.get).toHaveBeenCalledWith(undefined, { excludeTableBills: false });
   });
 });

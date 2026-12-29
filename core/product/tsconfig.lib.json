@@ -44,6 +44,9 @@
       "path": "../credit/tsconfig.lib.json"
     },
     {
+      "path": "../plan/tsconfig.lib.json"
+    },
+    {
       "path": "../user/tsconfig.lib.json"
     },
     {

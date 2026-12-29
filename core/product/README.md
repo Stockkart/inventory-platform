@@ -52,6 +52,10 @@ Save button. Opening it makes no bill; the first item does, and the bill's id th
   the queue and stop when a save failed. After a failed write the bill is read again.
 - A bill that is settled, being paid or unreadable takes no more writes on that screen.
 - Each visit is a new screen (`key` in `ScanSellPage`), so no bill or customer reaches another table.
+- The checkout address carries the table too. Back returns to the same bill in Sell, a paid bill returns to
+  Dine In, and a bill that cannot be loaded goes to Dine In with a message, never to another bill.
+- Everywhere else, table bills stay out of the open bills while the cafe has `CAFE_QR_ORDERING`
+  (`useNormalSellBills` in `queries/tableBills.queries.ts`). Without the feature they are listed as before.
 
 ### Menu portions on the Sell screen
 

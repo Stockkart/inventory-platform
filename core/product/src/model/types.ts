@@ -1281,6 +1281,8 @@ export interface QuotationSummary {
   tokenNo?: string | null;
   itemCount: number;
   grandTotal: number;
+  /** A cafe table's bill: Dine In shows it. Absent on older APIs. */
+  tableBill?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }

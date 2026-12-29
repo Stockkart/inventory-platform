@@ -16,10 +16,17 @@ import { CART_ENDPOINTS, INVOICE_ENDPOINTS, type PrinterType } from './endpoints
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api/v1';
 
 export const cartApi = {
-  get: async (purchaseId?: string): Promise<CartResponse> => {
+  /** One bill, or without an id the user's latest open one, which may skip cafe table bills. */
+  get: async (
+    purchaseId?: string,
+    options?: { excludeTableBills?: boolean },
+  ): Promise<CartResponse> => {
     const queryParams: Record<string, string> = {};
     if (purchaseId) {
       queryParams.purchaseId = purchaseId;
+    }
+    if (options?.excludeTableBills) {
+      queryParams.excludeTableBills = 'true';
     }
     const response = await apiClient.get<ApiResponse<CartResponse>>(
       CART_ENDPOINTS.BASE,

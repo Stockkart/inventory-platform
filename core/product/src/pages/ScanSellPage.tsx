@@ -9,7 +9,13 @@ import {
   ChangeEvent,
   type ReactNode,
 } from 'react';
-import { useNavigate, useLocation, useSearchParams, Link } from 'react-router';
+import {
+  useNavigate,
+  useLocation,
+  useSearchParams,
+  Link,
+  type NavigateOptions,
+} from 'react-router';
 import {
   Alert,
   Badge,
@@ -88,6 +94,7 @@ import {
   isLegacyEstimateWorkspacePath,
 } from '../lib/estimatePaths';
 import { rememberOpenQuotationId, readOpenQuotationId } from '../lib/sellSession';
+import { useNormalSellBills } from '../queries/tableBills.queries';
 import { createSaveQueue } from '../lib/saveQueue';
 import {
   DINE_IN_PATH,
@@ -1171,6 +1178,7 @@ function SellScreen({
   const cartLineTaxById = useMemo(() => buildCartLineTaxIndex(cartData), [cartData]);
   const showLineTax = cartLineTaxById.size > 0;
   const [quotations, setQuotations] = useState<QuotationSummary[]>([]);
+  const { excludeTableBills, listOpenBills } = useNormalSellBills();
   const [activePurchaseId, setActivePurchaseId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -1958,9 +1966,9 @@ function SellScreen({
   };
 
   const refreshQuotationList = async (): Promise<QuotationSummary[]> => {
-    const list = await cartApi.listQuotations();
-    setQuotations(list.quotations);
-    return list.quotations;
+    const list = await listOpenBills();
+    setQuotations(list);
+    return list;
   };
 
   const syncCustomerToQuotation = async (overrides?: {
@@ -2203,7 +2211,9 @@ function SellScreen({
           }
         }
 
-        const activeCart = await cartApi.get().catch(() => null);
+        const activeCart = await cartApi
+          .get(undefined, { excludeTableBills: await excludeTableBills() })
+          .catch(() => null);
         if (activeCart?.status === 'PENDING' && activeCart.purchaseId) {
           navigate(`/dashboard/checkout?purchaseId=${encodeURIComponent(activeCart.purchaseId)}`, {
             replace: true,
@@ -2455,6 +2465,11 @@ function SellScreen({
     }
   };
 
+  /** Where an action ends, unless the cashier went elsewhere while it was saving. */
+  const goFromTable = (to: string, options?: NavigateOptions) => {
+    if (mountedRef.current) navigate(to, options);
+  };
+
   const handleDineIn = (forTable: TableContext) =>
     runTableAction(async () => {
       if (!billClosedRef.current) {
@@ -2467,12 +2482,12 @@ function SellScreen({
         if (next === 'confirm') setConfirmingLeave(true);
         if (next !== 'leave') return;
       }
-      navigate(DINE_IN_PATH);
+      goFromTable(DINE_IN_PATH);
     });
 
   const handleNewTableBill = (forTable: TableContext) =>
     runTableAction(async () => {
-      if (await flushTableSaves(forTable)) navigate(tableSellHref(forTable));
+      if (await flushTableSaves(forTable)) goFromTable(tableSellHref(forTable));
     });
 
   const handleCancelTableBill = () =>
@@ -2483,7 +2498,7 @@ function SellScreen({
         await cartApi.cancelQuotation(purchaseId);
         billClosedRef.current = BILL_CLOSED;
       });
-      navigate(DINE_IN_PATH);
+      goFromTable(DINE_IN_PATH);
     });
 
   const payTableBill = (forTable: TableContext) =>
@@ -2494,7 +2509,7 @@ function SellScreen({
       await saveTableBill(() =>
         cartApi.updateStatus({ purchaseId, status: 'PENDING', paymentMethod: 'CASH' }),
       );
-      navigate(tableCheckoutHref(forTable, purchaseId), { state: { purchaseId } });
+      goFromTable(tableCheckoutHref(forTable, purchaseId), { state: { purchaseId } });
     });
 
   /** Reads the bill named in the address; without one the first item will open it. */

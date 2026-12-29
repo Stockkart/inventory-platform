@@ -47,6 +47,14 @@ import {
 import { schemeLabel } from '../lib/billedLineLabels';
 import { counterAmounts } from '../lib/counterAmounts';
 import { CASH_RECEIVED_INVALID, parseCashReceived } from '../lib/cashReceived';
+import {
+  DINE_IN_PATH,
+  isBillClosedError,
+  readTableContext,
+  tableSellHref,
+  type TableContext,
+} from '../lib/tableSell';
+import { useNormalSellBills } from '../queries/tableBills.queries';
 import { usePageGuide, useResolvedSellPath } from '@inventory-platform/routing';
 import { useAuthStore, useNotify, useShopCapabilitiesStore } from '@inventory-platform/session';
 import { usePageShortcuts, type PageShortcut } from '@inventory-platform/shell';
@@ -97,6 +105,9 @@ export function CheckoutPage() {
   const location = useLocation();
   const entryCards = useEntryLayout() === 'cards';
   const [searchParams, setSearchParams] = useSearchParams();
+  /** The cafe table this checkout was opened for; null on every other bill. */
+  const table = useMemo(() => readTableContext(searchParams), [searchParams]);
+  const { excludeTableBills } = useNormalSellBills();
   const { error: notifyError, success: notifySuccess, info: notifyInfo } = useNotify;
   const activeShopId = useAuthStore((s) => s.user?.shopId ?? null);
   const fetchCapabilities = useShopCapabilitiesStore((s) => s.fetchCapabilities);
@@ -122,6 +133,13 @@ export function CheckoutPage() {
   const [error, setError] = useState<string | null>(null);
   const [showPrintModal, setShowPrintModal] = useState(false);
   const cartLoadedRef = useRef(false);
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | null>(null);
   const [paymentSplit, setPaymentSplit] = useState<PaymentSplit>(() => emptyPaymentSplit());
   // What the customer handed over, typed by the cashier. Empty = exact cash.
@@ -138,9 +156,40 @@ export function CheckoutPage() {
     [searchParams, setSearchParams],
   );
 
+  /** Only the bill in the address: another one here would be another table's payment. */
+  const loadTableBill = useCallback(
+    async (forTable: TableContext) => {
+      let problem = 'could not load the bill.';
+      try {
+        const cart = purchaseIdFromNav ? await cartApi.get(purchaseIdFromNav) : null;
+        if (!mountedRef.current) return;
+        if (cart?.status === 'PENDING' || cart?.status === 'COMPLETED') {
+          setCheckoutData(cart);
+          setIsLoading(false);
+          return;
+        }
+        if (cart?.status === 'CREATED') {
+          navigate(tableSellHref(forTable, cart.purchaseId), { replace: true });
+          return;
+        }
+      } catch (err) {
+        if (isBillClosedError(err)) problem = 'this bill was closed.';
+        else if (err instanceof Error) problem += ` ${err.message}`;
+      }
+      if (!mountedRef.current) return;
+      notifyError(`${forTable.tableName}: ${problem}`);
+      navigate(DINE_IN_PATH, { replace: true });
+    },
+    [navigate, notifyError, purchaseIdFromNav],
+  );
+
   const loadCart = useCallback(async () => {
     setIsLoading(true);
     setError(null);
+    if (table) {
+      await loadTableBill(table);
+      return;
+    }
 
     try {
       let cart: CartResponse | null = null;
@@ -152,7 +201,9 @@ export function CheckoutPage() {
         }
       }
       if (!cart || (cart.status !== 'PENDING' && cart.status !== 'COMPLETED')) {
-        const fallback = await cartApi.get().catch(() => null);
+        const fallback = await cartApi
+          .get(undefined, { excludeTableBills: await excludeTableBills() })
+          .catch(() => null);
         if (fallback?.status === 'PENDING' || fallback?.status === 'COMPLETED') {
           cart = fallback;
         }
@@ -180,7 +231,16 @@ export function CheckoutPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [navigate, checkoutData, sellPath, purchaseIdFromNav, persistCheckoutPurchaseId]);
+  }, [
+    navigate,
+    checkoutData,
+    sellPath,
+    purchaseIdFromNav,
+    persistCheckoutPurchaseId,
+    table,
+    loadTableBill,
+    excludeTableBills,
+  ]);
 
   // Load cart data on mount
   useEffect(() => {
@@ -389,6 +449,10 @@ export function CheckoutPage() {
       navigate(sellPath);
       return;
     }
+    if (table && isCompleted) {
+      navigate(DINE_IN_PATH);
+      return;
+    }
 
     setIsUpdating(true);
     setError(null);
@@ -408,7 +472,8 @@ export function CheckoutPage() {
 
       await cartApi.updateStatus(statusPayload);
 
-      navigate(sellPath);
+      if (!table) navigate(sellPath);
+      else if (mountedRef.current) navigate(tableSellHref(table, purchaseId));
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to update cart status';
       notifyError(errorMessage);
@@ -432,7 +497,7 @@ export function CheckoutPage() {
     back: () => {
       if (isProcessingPayment || isUpdating) return;
       if (isCompleted) {
-        navigate(sellPath);
+        navigate(table ? DINE_IN_PATH : sellPath);
         return;
       }
       void handleGoBack();
@@ -881,7 +946,11 @@ export function CheckoutPage() {
             disabled={isUpdating}
             loading={isUpdating}
           >
-            {isUpdating ? 'Updating...' : 'Go Back and Sell'}
+            {isUpdating
+              ? 'Updating...'
+              : table && isCompleted
+              ? 'Back to Dine In'
+              : 'Go Back and Sell'}
           </Button>
         </Inline>
 
