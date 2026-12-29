@@ -25,7 +25,19 @@ const SKU_ONLY_PRODUCT_PATHS = new Set([
 /** A menu-based shop sells from its menu and has no use for estimates. */
 const ESTIMATE_PATHS = new Set(['/dashboard/estimates', '/dashboard/entry-estimates']);
 
-const HISTORY_PATH = '/dashboard/history';
+/** A menu-based shop's sidebar sections; whatever is in neither list is stock. */
+const SALES_PATHS = new Set([
+  '/dashboard/cafe-orders',
+  '/dashboard/menu-sell',
+  '/dashboard/history',
+]);
+const MENU_PATHS = new Set([
+  '/dashboard/menu',
+  '/dashboard/cafe-tables',
+  '/dashboard/cafe-recipes',
+  '/dashboard/cafe-throw-away',
+  '/dashboard/cafe-count',
+]);
 
 const CUSTOMER_RETURN_PATH = '/dashboard/refund';
 const VENDOR_RETURN_PATH = '/dashboard/vendor-return';
@@ -116,9 +128,9 @@ function mergeMenuListProductNav(
 ): DashboardMenuGroup[] {
   const capPaths = new Set(capItems.map((i) => i.path));
 
-  return base.map((group) => {
+  return base.flatMap((group) => {
     if (group.id !== 'products') {
-      return group;
+      return [group];
     }
     const kept = group.items.filter(
       (item) =>
@@ -126,15 +138,23 @@ function mergeMenuListProductNav(
         !ESTIMATE_PATHS.has(item.path) &&
         !capPaths.has(item.path),
     );
-    return {
-      ...group,
-      // The vertical's list ends with its selling screens, so History goes straight after them.
-      items: [
-        ...capItems,
-        ...kept.filter((item) => item.path === HISTORY_PATH),
-        ...kept.filter((item) => item.path !== HISTORY_PATH),
-      ],
-    };
+    const items = [...capItems, ...kept];
+    // Sales keeps the `products` id, so it is the section that starts open.
+    return [
+      { ...group, label: 'Sales', items: items.filter((item) => SALES_PATHS.has(item.path)) },
+      {
+        id: 'cafe-menu',
+        label: 'Menu',
+        icon: 'coffee' as const,
+        items: items.filter((item) => MENU_PATHS.has(item.path)),
+      },
+      {
+        id: 'stock',
+        label: 'Stock',
+        icon: 'package' as const,
+        items: items.filter((item) => !SALES_PATHS.has(item.path) && !MENU_PATHS.has(item.path)),
+      },
+    ].filter((section) => section.items.length > 0);
   });
 }
 

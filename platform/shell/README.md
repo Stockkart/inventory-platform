@@ -22,7 +22,7 @@ Authenticated app chrome: dashboard layout, sidebar/nav rendering, header action
 
 `DashboardLayout` and `DashboardRouteGuard` take the shop's plan entitlements as a `planEntitlements` prop. The shell holds no copy of them: the app layout (`apps/inventory/app/routes/dashboard._layout.tsx`) loads them with `useShopEntitlementsQuery` from `@inventory-platform/plan` (re-exported by `plugin-registry`) and passes them in.
 
-- A menu-based shop (`sellSurface: MENU_LIST`) sees its vertical's screens first, then History, then the remaining product screens; barcode-selling and estimate screens are left out (`capabilityNav.ts`).
+- A menu-based shop (`sellSurface: MENU_LIST`) gets three sections in place of Products & Sales: Sales, Menu and Stock (`capabilityNav.ts`). Barcode-selling and estimate screens are left out.
 - Nothing is hidden for a plan. When the backend enforces (`ENFORCE`) and the plan lacks a nav item's `requiresFeature`, the item stays in the menu marked `planLocked` and shows a `PremiumCrown` (`planEntitlementNav.ts`).
 - Opening a locked path (or anything under it) renders `renderPlanLocked(feature)` in place of the page, so the page never calls the API. The app passes `PlanLockedScreen` from plugin-registry: "Upgrade to unlock", the feature's name, and **Upgrade plan** to `/dashboard/plan-status?locked=<FEATURE>`. The route guard no longer redirects for plan features.
 - While the entitlements load, or if the load fails, nothing is locked. The backend check is the real gate.
