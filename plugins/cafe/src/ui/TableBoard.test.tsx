@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router';
+import { Input } from '@inventory-platform/ui-kit';
 import { TableBoard } from './TableBoard';
 import type { TableOrder } from '../types/tableOrders';
 import type { BoardSession, BoardTable } from '../types/tables';
@@ -31,7 +32,7 @@ vi.mock('@inventory-platform/product', () => ({
     walkInName: string;
     onWalkInNameChange: (name: string) => void;
   }) => (
-    <input
+    <Input
       aria-label="Customer name"
       value={walkInName}
       onChange={(e) => onWalkInNameChange(e.target.value)}
