@@ -210,6 +210,41 @@ describe('TableBoard', () => {
     );
   });
 
+  it('leaves the bill alone when Save is pressed with the name unchanged', async () => {
+    renderBoard();
+    fireEvent.click(await screen.findByRole('button', { name: 'Customer: Rahul' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByLabelText('Customer name')).toBeNull());
+    expect(cart.add).not.toHaveBeenCalled();
+  });
+
+  it('will not save an emptied customer name', async () => {
+    renderBoard();
+    fireEvent.click(await screen.findByRole('button', { name: 'Customer: Rahul' }));
+    fireEvent.change(screen.getByLabelText('Customer name'), { target: { value: ' ' } });
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('keeps printing after one ticket fails, and says it was sent', async () => {
+    show(table('T1', session({ amountDue: 0, amountPaid: 150 })));
+    kot.punch.mockResolvedValue([{ kotId: 'k1' }, { kotId: 'k2' }]);
+    print.kot.mockRejectedValueOnce(new Error('printer offline'));
+    renderBoard();
+    fireEvent.click(await screen.findByRole('button', { name: 'Print T1, Rahul' }));
+    await waitFor(() => expect(print.bill).toHaveBeenCalledWith('p1'));
+    expect(print.kot).toHaveBeenCalledWith('k2');
+    expect(notify.error).toHaveBeenCalledWith(
+      'T1: Sent but not printed: open the bill and reprint the ticket.',
+    );
+  });
+
+  it('says so when paid orders have nothing left to print', async () => {
+    show(table('T1', session({ purchaseId: null, billStatus: null })));
+    renderBoard();
+    fireEvent.click(await screen.findByRole('button', { name: 'Print T1, Rahul' }));
+    await waitFor(() => expect(notify.error).toHaveBeenCalledWith('T1: Nothing left to print.'));
+  });
+
   it('opens Sell for a free table', async () => {
     renderBoard();
     fireEvent.click(await screen.findByRole('button', { name: 'T2, Free' }));

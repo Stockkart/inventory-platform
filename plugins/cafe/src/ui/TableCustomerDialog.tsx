@@ -23,6 +23,10 @@ export function TableCustomerDialog({
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<CustomerResponse | null>(null);
   const [walkIn, setWalkIn] = useState(name);
+  // A bare name is saved as a walk-in guest, so sending an unchanged one would unlink a saved customer.
+  const unchanged = !selected && walkIn.trim() === name.trim();
+  // The API ignores empty fields: there is no way to take a customer off a bill from here.
+  const empty = !selected && !walkIn.trim();
   const save = useMutation({
     mutationFn: () => {
       const picked: Partial<CustomerResponse> = selected ?? { name: walkIn };
@@ -73,7 +77,11 @@ export function TableCustomerDialog({
         <Button variant="outline" onClick={onClose}>
           Cancel
         </Button>
-        <Button loading={save.isPending} onClick={() => save.mutate()}>
+        <Button
+          loading={save.isPending}
+          disabled={empty}
+          onClick={() => (unchanged ? onClose() : save.mutate())}
+        >
           Save
         </Button>
       </Modal.Footer>

@@ -126,11 +126,24 @@ function CardSession({
       }
       if (!purchaseId) {
         // Paid orders with bills of their own, already in the kitchen: print them again.
-        cooking.filter(ofSession).forEach((o) => onAction('print', o));
+        const sent = cooking.filter(ofSession);
+        if (!sent.length) notify.error(`${table.name}: Nothing left to print.`);
+        sent.forEach((o) => onAction('print', o));
         return;
       }
       const tickets = await punch.mutateAsync({ orderType: 'DINE_IN' });
-      for (const ticket of tickets) await printKot(ticket.kotId);
+      // The punch has already marked the items sent, so one failed slip must not drop the rest.
+      let unprinted = false;
+      for (const ticket of tickets) {
+        try {
+          await printKot(ticket.kotId);
+        } catch {
+          unprinted = true;
+        }
+      }
+      if (unprinted) {
+        notify.error(`${table.name}: Sent but not printed: open the bill and reprint the ticket.`);
+      }
       if (prepaid) await reprintBill(purchaseId);
       else if (!tickets.length) notify.error(`${table.name}: nothing new to send to the kitchen.`);
     });

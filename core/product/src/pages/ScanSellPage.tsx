@@ -2342,17 +2342,22 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
     }
   };
 
+  // Read when a late reply arrives, to see whether the cashier is still on that bill.
+  const shownBillRef = useRef<string | null>(null);
+  shownBillRef.current = activePurchaseId ?? cartData?.purchaseId ?? null;
+
   /** A sent round drops cancelled lines and marks the rest, so the bill on screen is stale. */
   const handleKitchenSent = () => {
     if (table) {
       void saveQueue.run(reloadTableBill);
       return;
     }
-    const purchaseId = activePurchaseId ?? cartData?.purchaseId;
+    const purchaseId = shownBillRef.current;
     if (!purchaseId) return;
     void cartApi.get(purchaseId).then(
       (cart) => {
-        setCartData((shown) => (shown?.purchaseId === cart.purchaseId ? cart : shown));
+        if (shownBillRef.current !== cart.purchaseId) return;
+        setCartData(cart);
         setCartItems((items) => mergeCartResponseToItems(cart, items));
       },
       () => undefined,
