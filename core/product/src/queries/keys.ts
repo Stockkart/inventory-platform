@@ -42,6 +42,8 @@ export const productKeys = {
     to: string | undefined,
     limit: number,
   ) => [...base.all, 'customer-bills', customerId, from, to, limit] as const,
+  tableParty: (purchaseId: string) => [...base.all, 'table-party', purchaseId] as const,
+  tableCooking: (groupId: string) => [...base.all, 'table-cooking', groupId] as const,
   printBridgeStatus: () => [...base.all, 'print-bridge-status'] as const,
   cashChange: (cashDue: number, cashReceived: number | null) =>
     [...base.all, 'cash-change', cashDue, cashReceived] as const,

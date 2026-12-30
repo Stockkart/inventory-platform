@@ -169,7 +169,7 @@ the name (popup to change it, until payment starts), time open as hours:minutes 
 has no bill until its ticket prints: its amount takes payment on the order, and its name opens the panel. Print sends a waiting order (ticket, plus its bill when prepaid);
 otherwise it punches the bill's unsent items, and prints the bill too when the guest has prepaid.
 
-A table that pays before its food came stays as a green **Paid** card until everything is delivered or it is freed; its panel
+A table that pays before its food came stays as a green **Paid** card until everything is delivered or it is freed (checkout asks whether the food is served); its panel
 has View bill, Add items and Free table. **Select Captain** (`ui/TableCaptainDialog.tsx`) says who serves the table: a tap on
 an employee's name (listed when the plan has HR) or any typed name.
 
