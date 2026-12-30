@@ -10,7 +10,7 @@
   -webkit-backdrop-filter: blur(16px);
 }
 
-/* On BrandLogo, which brings its own colour (the brand gradient). */
+/* On BrandLogo, which brings its own colour (`--sk-color-brand-logo`). */
 .logo {
   height: 44px;
 }
