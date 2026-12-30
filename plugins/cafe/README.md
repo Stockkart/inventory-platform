@@ -53,7 +53,7 @@ send"). A no-op dressed as an error makes a cashier press again.
   (`GET /cafe/purchases/{purchaseId}/kots`) are listed below as `Sent`, so a slip lost before a
   reload or cart switch can still be reprinted.
 
-### Table orders: New, Cooking, Delivered
+### Dine In: New, Cooking, Delivered
 
 `pages/CafeOrdersPage.tsx`. A fully paid order's button reads **Print KOT + bill**: one press sends
 the ticket, the API bills and completes that order, and both print (`lib/printOrder.ts`). The browser
@@ -143,14 +143,27 @@ confidence.
 ### Tables and QR ordering (shop side)
 
 `pages/CafeTablesPage.tsx` (route `cafe-tables`, nav "Tables & QR", plan feature `CAFE_QR_ORDERING`) manages the shop's
-tables and the QR ordering settings: on or off, pay first or pay last, and whether the guest's phone shows the shop UPI
+tables and the QR ordering settings: on or off, one customer per table or several, pay first or pay last, and whether the guest's phone shows the shop UPI
 id or scanner. Each table has a secret `qrToken`; the printed QR encodes the table's `orderUrl`, built by the server.
 "New QR code" replaces the token, so the old printed code stops working. `lib/printTableQrs.tsx` prints one code or the
 whole sheet, with the stockkart.co.in credit line. Tokens, names and rules come from the API; nothing is computed here.
 
-### Table orders screen (cashier side)
+### Dine In
 
-`pages/CafeOrdersPage.tsx` (route `cafe-orders`) reads the queue every 5 seconds and shows one card per guest order, grouped by
+`pages/CafeOrdersPage.tsx` (route `cafe-orders`) opens on the **Tables** tab (`ui/TableBoard.tsx`): every table, free or
+taken, from the table board API, which also says whether a table takes one customer or several. **All** / **Taken** filter it
+and **Add table** adds one. A tap opens the table's bill on the Sell screen (its checkout once payment was started). A table
+with several sessions, a waiting or unfinished order, or only paid orders opens `ui/TablePanel.tsx` instead: Open bill,
+New bill, Merge, Free table and that table's waiting orders. With one customer per table, Open bill also shows for a
+session with no bill yet (prepaid orders): the new bill joins that session. `lib/tableBoardView.ts` decides which; names, counts and
+amounts due are the API's. Selling on a table is described in `core/product`'s README.
+
+The guest page warns a phone with no session when its table is already taken (`tableTaken` on the guest menu). Ordering
+stays possible, because the same customer may have lost their session; the API refuses anyone else.
+
+### Orders waiting (New tab)
+
+The page reads the queue every 5 seconds and shows one card per guest order, grouped by
 table: items, total, paid, and "Collect ₹X" or "Return ₹X" straight from the server balance. Actions: add payment, edit
 quantities, move, merge session, reject, hand back money, close session, and **Print KOT**, which calls the order's kot endpoint and
 prints each returned ticket through `lib/printKot.ts` (the same path as Sell). Nothing reaches the kitchen without that press. A

@@ -174,6 +174,50 @@ describe('TableOrderPage', () => {
     expect(window.localStorage.getItem('stockkart.cafe.session.tok1')).toBeNull();
   });
 
+  it('warns a phone with no session that the table is taken, and still lets it order', async () => {
+    api.menu.mockResolvedValue({ ...menu, tableTaken: true });
+    renderPage();
+    expect(
+      await screen.findByText('This table is already taken. Please ask the staff.'),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Add one Latte' }));
+    fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Asha' } });
+    fireEvent.change(screen.getByLabelText('Phone number'), { target: { value: '9876543210' } });
+    fireEvent.click(screen.getByRole('button', { name: /Place order/ }));
+    await waitFor(() => expect(api.firstOrder).toHaveBeenCalledTimes(1));
+  });
+
+  it('does not tell a phone with a session that its own table is taken', async () => {
+    window.localStorage.setItem('stockkart.cafe.session.tok1', 'secret-1');
+    api.menu.mockResolvedValue({ ...menu, tableTaken: true });
+    renderPage();
+    await screen.findByText('Brew Co');
+    expect(screen.queryByText(/already taken/)).toBeNull();
+  });
+
+  it('asks again whether the table is taken once its session has ended', async () => {
+    window.localStorage.setItem('stockkart.cafe.session.tok1', 'old');
+    api.menu.mockResolvedValueOnce({ ...menu, tableTaken: true });
+    api.orders.mockRejectedValue(new GuestApiError('Session closed', 410));
+    renderPage();
+    await screen.findByText('Your table session has ended. You can order again.');
+    await waitFor(() => expect(api.menu).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByText(/already taken/)).toBeNull());
+  });
+
+  it('keeps the menu up when the re-read after a closed session fails', async () => {
+    window.localStorage.setItem('stockkart.cafe.session.tok1', 'old');
+    api.menu.mockResolvedValueOnce(menu).mockRejectedValue(new Error('offline'));
+    api.orders.mockRejectedValue(new GuestApiError('Session closed', 410));
+    renderPage();
+    await screen.findByText('Your table session has ended. You can order again.');
+    await waitFor(() => expect(api.menu).toHaveBeenCalledTimes(2));
+    // Let the failed re-read reach the screen before looking.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.getByText('Brew Co')).toBeTruthy();
+    expect(screen.queryByText(/not taking orders/)).toBeNull();
+  });
+
   it('says so when the table is not taking orders', async () => {
     api.menu.mockRejectedValue(new GuestApiError('Not found', 404));
     renderPage();

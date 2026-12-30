@@ -39,7 +39,25 @@ that only wants to print would drag a session dependency along with it.
 "Advance", nothing at zero or without the plan feature) and opens a modal with it. A balance that
 fails to load says so, because an empty space would read as nothing due. In cafe the modal also
 lists the customer's last 3 bills, with "See more" to Customer Analytics for logins that may open
-it, and the tag reads "Past purchases" when nothing is due. The cafe Table orders cards show the same tag. Cafe order lines still carry no history.
+it, and the tag reads "Past purchases" when nothing is due. The cafe Dine In order cards show the same tag. Cafe order lines still carry no history.
+
+### Sell for a cafe table
+
+With a table in the address (`lib/tableSell.ts`), `ScanSellPage` sells on that table's bill and has no
+Save button. Opening it makes no bill; the first item does, and the bill's id then goes into the address.
+
+- Every write goes through `lib/saveQueue.ts`, one at a time. The screen shows what the API answered,
+  never a guess, because other cashiers and guests' phones change the same bill.
+- **Dine In**, **New bill**, **Process Payment** and Print KOT (`SellActionSlotProps.flushSaves`) wait for
+  the queue and stop when a save failed. After a failed write the bill is read again.
+- A bill found settled or being paid takes no more writes on that screen. A bill that cannot be read when
+  the table is opened takes none either.
+- **Process Payment** pressed just before leaving does not start the payment.
+- Each visit is a new screen (`key` in `ScanSellPage`), so no bill or customer reaches another table.
+- The checkout address carries the table too. Back returns to the same bill in Sell, a paid bill returns to
+  Dine In, and a bill that cannot be loaded goes to Dine In with a message, never to another bill.
+- Everywhere else, table bills stay out of the open bills while the cafe has `CAFE_QR_ORDERING`
+  (`useNormalSellBills` in `queries/tableBills.queries.ts`). Without the feature they are listed as before.
 
 ### Menu portions on the Sell screen
 

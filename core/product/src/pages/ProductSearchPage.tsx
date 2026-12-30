@@ -42,6 +42,7 @@ import { useProductSearch } from '../search/useProductSearch';
 import { PAGE_SIZE_OPTIONS } from '../search/searchState';
 import { productKeys } from '../queries/keys';
 import { rememberOpenQuotationId } from '../lib/sellSession';
+import { useNormalSellBills } from '../queries/tableBills.queries';
 import { getShopAvailableBaseCount } from '../lib/inventoryAvailability';
 import { CARD_SURFACE_IDS } from '../model/cardLayout.types';
 import { shopAccessPolicy } from '../cardLayout/fieldVisibility';
@@ -70,6 +71,7 @@ export function ProductSearchPage() {
   const search = useProductSearch();
   const queryClient = useQueryClient();
   // Cards edited in the detail modal are patched here so the page does not refetch to show them.
+  const { listOpenBills } = useNormalSellBills();
   const [patched, setPatched] = useState<Record<string, InventoryItem>>({});
   const [error, setError] = useState<string | null>(null);
   const [addingToCart, setAddingToCart] = useState<string | null>(null);
@@ -313,7 +315,7 @@ export function ProductSearchPage() {
 
     setError(null);
     try {
-      const list = (await cartApi.listQuotations()).quotations;
+      const list = await listOpenBills();
       setQuotationPickerList(list);
       setQuotationPickerItem(item);
     } catch (err) {
@@ -370,7 +372,7 @@ export function ProductSearchPage() {
       const cart = await cartApi.createQuotation({
         businessType: cartBusinessType,
       });
-      const list = (await cartApi.listQuotations()).quotations;
+      const list = await listOpenBills();
       setQuotationPickerList(list);
       await commitAddToSell(quotationPickerItem, cart.purchaseId, list);
     } catch (err) {

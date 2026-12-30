@@ -49,6 +49,13 @@ export * from './queries/labelLayout.queries';
 export * from './queries/rateRules.queries';
 export { CustomerBalanceTag, type CustomerBalanceTagProps } from './ui/CustomerBalanceTag';
 export { PrintersSection } from './ui/PrintersSection';
+export {
+  DINE_IN_PATH,
+  readTableContext,
+  tableCheckoutHref,
+  tableSellHref,
+  type TableContext,
+} from './lib/tableSell';
 export { canPrintOnDevice } from './lib/printOnDevice';
 export { BarcodeLabelLayoutSection } from './ui/labelLayout/BarcodeLabelLayoutSection';
 export {

@@ -11,6 +11,7 @@ export const CAFE_KOT_ENDPOINTS = {
 
 export const CAFE_TABLE_ENDPOINTS = {
   TABLES: '/cafe/tables',
+  BOARD: '/cafe/tables/board',
   TABLE: (tableId: string) => `/cafe/tables/${id(tableId)}`,
   REGENERATE_QR: (tableId: string) => `/cafe/tables/${id(tableId)}/qr/regenerate`,
   QR_SETTINGS: '/cafe/qr-settings',

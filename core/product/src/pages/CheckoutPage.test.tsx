@@ -2,10 +2,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useNotify } from '@inventory-platform/session';
 import { usePageShortcuts } from '@inventory-platform/shell';
-import { Button, Input } from '@inventory-platform/ui-kit';
+import { Button, Input, Text } from '@inventory-platform/ui-kit';
+import { tableCheckoutHref, tableSellHref } from '../lib/tableSell';
 import { CheckoutPage } from './CheckoutPage';
 
 // jsdom here has no localStorage and the api client reads it on import.
@@ -30,12 +32,19 @@ vi.mock('@inventory-platform/ui-kit', async (importOriginal) => {
 });
 const cart = vi.hoisted(() => ({ get: vi.fn(), updateStatus: vi.fn() }));
 vi.mock('../api/cart.api', () => ({ cartApi: cart }));
+const shop = vi.hoisted(() => ({ sellSurface: 'MENU_LIST', features: ['CAFE_QR_ORDERING'] }));
+vi.mock('@inventory-platform/plan', () => ({
+  planKeys: { shopEntitlements: (shopId: string) => ['plan', 'shop-entitlements', shopId] },
+  plansApi: {
+    getShopEntitlements: vi.fn(async () => ({ enforcement: 'ENFORCE', features: shop.features })),
+  },
+}));
 vi.mock('@inventory-platform/session', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@inventory-platform/session')>()),
   useNotify: { error: vi.fn(), success: vi.fn(), info: vi.fn() },
   useAuthStore: (select: (s: unknown) => unknown) => select({ user: { shopId: 's1' } }),
   useShopCapabilitiesStore: (select: (s: unknown) => unknown) =>
-    select({ fetchCapabilities: vi.fn(), byShopId: {} }),
+    select({ fetchCapabilities: async () => ({ sellSurface: shop.sellSurface }), byShopId: {} }),
 }));
 vi.mock('@inventory-platform/routing', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@inventory-platform/routing')>()),
@@ -130,13 +139,27 @@ function bill(billingMode: 'REGULAR' | 'BASIC') {
   };
 }
 
-function renderPage() {
-  return render(
-    <MemoryRouter initialEntries={['/dashboard/checkout?purchaseId=p1']}>
-      <CheckoutPage />
-    </MemoryRouter>,
+function App() {
+  const { pathname, search } = useLocation();
+  return (
+    <>
+      <Text data-testid="address">{pathname + search}</Text>
+      {pathname === '/dashboard/checkout' ? <CheckoutPage /> : null}
+    </>
   );
 }
+function renderPage(address = '/dashboard/checkout?purchaseId=p1') {
+  return render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <MemoryRouter initialEntries={[address]}>
+        <App />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+const address = () => screen.getByTestId('address').textContent;
 
 const headerLabels = (container: HTMLElement) =>
   Array.from(container.querySelectorAll('thead th')).map((th) => th.textContent);
@@ -146,6 +169,8 @@ const cellLabels = (container: HTMLElement) =>
 
 beforeEach(() => {
   layout.value = 'grid';
+  shop.sellSurface = 'MENU_LIST';
+  shop.features = ['CAFE_QR_ORDERING'];
 });
 afterEach(() => {
   cleanup();
@@ -313,4 +338,79 @@ describe('CheckoutPage customer paid', () => {
       expect(screen.getByText('Customer Paid')).toBeTruthy();
     },
   );
+});
+
+describe('CheckoutPage for a cafe table', () => {
+  const T1 = { tableId: 't1', tableName: 'T1', multiple: true };
+  const DINE_IN = '/dashboard/cafe-orders';
+
+  it('backReturnsToTheSameTableBill', async () => {
+    cart.get.mockResolvedValue(bill('REGULAR'));
+    cart.updateStatus.mockResolvedValue({});
+    renderPage(tableCheckoutHref(T1, 'p1'));
+    fireEvent.click(await screen.findByText('Go Back and Sell'));
+    await waitFor(() => expect(address()).toBe(tableSellHref(T1, 'p1')));
+    expect(cart.updateStatus).toHaveBeenCalledWith(
+      expect.objectContaining({ purchaseId: 'p1', status: 'CREATED' }),
+    );
+  });
+
+  it('aTableCheckoutNeverShowsAnotherBill', async () => {
+    cart.get.mockImplementation(async (id?: string) => {
+      if (id) throw Object.assign(new Error('Quotation not found'), { status: 404 });
+      return { ...bill('REGULAR'), purchaseId: 'other' };
+    });
+    renderPage(tableCheckoutHref(T1, 'p1'));
+    await waitFor(() => expect(address()).toBe(DINE_IN));
+    expect(cart.get.mock.calls).toEqual([['p1']]);
+    expect(useNotify.error).toHaveBeenCalledWith('T1: this bill was closed.');
+  });
+
+  it('says why when the bill could not be read', async () => {
+    cart.get.mockRejectedValue(new Error('Network error'));
+    renderPage(tableCheckoutHref(T1, 'p1'));
+    await waitFor(() => expect(address()).toBe(DINE_IN));
+    expect(useNotify.error).toHaveBeenCalledWith('T1: could not load the bill. Network error');
+  });
+
+  it('opens a bill that is not being paid in its Sell', async () => {
+    cart.get.mockResolvedValue({ ...bill('REGULAR'), status: 'CREATED' });
+    renderPage(tableCheckoutHref(T1, 'p1'));
+    await waitFor(() => expect(address()).toBe(tableSellHref(T1, 'p1')));
+    expect(cart.get).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes to Dine In once paid, without reopening the bill', async () => {
+    cart.get.mockResolvedValue({ ...bill('REGULAR'), status: 'COMPLETED' });
+    renderPage(tableCheckoutHref(T1, 'p1'));
+    fireEvent.click(await screen.findByText('Back to Dine In'));
+    await waitFor(() => expect(address()).toBe(DINE_IN));
+    expect(cart.updateStatus).not.toHaveBeenCalled();
+  });
+});
+
+describe('CheckoutPage without a table', () => {
+  const latest = async () => {
+    cart.get.mockImplementation(async (id?: string) => {
+      if (id) throw new Error('Quotation not found');
+      return bill('REGULAR');
+    });
+    renderPage();
+    await screen.findByText('Paracetamol');
+    return cart.get.mock.calls.at(-1);
+  };
+
+  it('aPlainCheckoutSkipsTableBillsWithTheFeature', async () => {
+    expect(await latest()).toEqual([undefined, { excludeTableBills: true }]);
+  });
+
+  it('still finds them once the plan lacks the feature', async () => {
+    shop.features = [];
+    expect(await latest()).toEqual([undefined, { excludeTableBills: false }]);
+  });
+
+  it('asks as before in a shop that is not a cafe', async () => {
+    shop.sellSurface = 'SKU_SCAN';
+    expect(await latest()).toEqual([undefined, { excludeTableBills: false }]);
+  });
 });

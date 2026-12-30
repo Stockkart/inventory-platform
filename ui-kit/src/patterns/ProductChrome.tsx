@@ -417,7 +417,7 @@ export const productChrome = {
   printOptionRadio: styles.printOptionRadio,
   /** The GST list check line under an HSN box; never widens its cell or field. */
   hsnCheckHint: styles.hsnCheckHint,
-  /** Cafe QR ordering: Tables & QR and Table orders. */
+  /** Cafe QR ordering: Tables & QR and Dine In. */
   cafeQrLayout: styles.cafeQrLayout,
   cafeQrCardHead: styles.cafeQrCardHead,
   cafeQrTimingOptions: styles.cafeQrTimingOptions,
@@ -426,6 +426,18 @@ export const productChrome = {
   cafeQrTableGrid: styles.cafeQrTableGrid,
   cafeQrTableTile: styles.cafeQrTableTile,
   cafeQrTableTileOff: styles.cafeQrTableTileOff,
+  cafeTableLayout: styles.cafeTableLayout,
+  cafeTableLayoutOpen: styles.cafeTableLayoutOpen,
+  cafeTableGrid: styles.cafeTableGrid,
+  cafeTableTile: styles.cafeTableTile,
+  cafeTableTileTaken: styles.cafeTableTileTaken,
+  cafeTableTileOpen: styles.cafeTableTileOpen,
+  cafeTableTileName: styles.cafeTableTileName,
+  cafeTableTileNameTaken: styles.cafeTableTileNameTaken,
+  cafeTableTileSession: styles.cafeTableTileSession,
+  cafeTableTileMoney: styles.cafeTableTileMoney,
+  cafeTablePanel: styles.cafeTablePanel,
+  cafeTableSession: styles.cafeTableSession,
   cafeOrdersGrid: styles.cafeOrdersGrid,
   cafeOrderTicket: styles.cafeOrderTicket,
   cafeOrderLines: styles.cafeOrderLines,

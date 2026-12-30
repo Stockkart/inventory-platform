@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { cafeTablesApi } from '../api/cafe-tables.api';
 import { cafeTableKeys } from './keys';
+import { QUEUE_POLL_MS } from './tableOrders';
 import type { CafeQrSettingsInput, CafeTableInput } from '../types/tables';
 
 export function useCafeTablesQuery() {
@@ -14,12 +15,26 @@ export function useCafeQrSettingsQuery() {
   });
 }
 
-/** Every table write refreshes the list; the server owns the order and the tokens. */
+export function useTableBoardQuery() {
+  return useQuery({
+    queryKey: cafeTableKeys.board(),
+    queryFn: () => cafeTablesApi.board(),
+    refetchInterval: QUEUE_POLL_MS,
+    // Sell and checkout do not invalidate the board; a stale "free" tile would open a second bill.
+    refetchOnMount: 'always',
+  });
+}
+
+/** Every table write refreshes the list and the board; the server owns the order and the tokens. */
 function useTableWrite<TVariables>(write: (variables: TVariables) => Promise<unknown>) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: write,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: cafeTableKeys.list() }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: cafeTableKeys.list() }),
+        queryClient.invalidateQueries({ queryKey: cafeTableKeys.board() }),
+      ]),
   });
 }
 
@@ -45,6 +60,10 @@ export function useSaveCafeQrSettingsMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: CafeQrSettingsInput) => cafeTablesApi.saveSettings(input),
-    onSuccess: (saved) => queryClient.setQueryData(cafeTableKeys.settings(), saved),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(cafeTableKeys.settings(), saved);
+      // The board carries the one-customer setting.
+      return queryClient.invalidateQueries({ queryKey: cafeTableKeys.board() });
+    },
   });
 }

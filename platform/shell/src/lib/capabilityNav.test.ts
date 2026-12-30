@@ -78,7 +78,7 @@ describe('selling screens of a menu-based shop', () => {
     sellSurface: 'MENU_LIST',
     navigation: [
       { path: '/dashboard/menu', label: 'Menu' },
-      { path: '/dashboard/cafe-orders', label: 'Table orders' },
+      { path: '/dashboard/cafe-orders', label: 'Dine In' },
       { path: '/dashboard/menu-sell', label: 'Sell' },
     ],
   } as unknown as ShopUiCapabilities;

@@ -1243,6 +1243,8 @@ export interface AddToCartDto {
 
 export interface CreateQuotationDto {
   businessType: string;
+  /** Cafe: opens the bill of this table, or returns the one its session already has. */
+  cafeTableId?: string;
   customerId?: string;
   customerName?: string;
   customerAddress?: string;
@@ -1279,6 +1281,8 @@ export interface QuotationSummary {
   tokenNo?: string | null;
   itemCount: number;
   grandTotal: number;
+  /** A cafe table's bill: Dine In shows it. Absent on older APIs. */
+  tableBill?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }

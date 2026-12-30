@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { QtyStepper } from './QtyStepper';
 
 export interface CartQtyStepperProps {
@@ -25,20 +25,28 @@ export function CartQtyStepper({
 }: CartQtyStepperProps) {
   const [draft, setDraft] = useState(String(value));
 
+  // Also after a save (disabled ends): it may have changed another line and left this value as it was.
   useEffect(() => {
     setDraft(String(value));
-  }, [value]);
+  }, [value, disabled]);
+
+  const committing = useRef(false);
 
   const commit = async () => {
+    // Enter commits and then blurs, which would save the same change again.
+    if (committing.current) return;
     const qty = Number(draft);
     if (!Number.isFinite(qty) || qty <= 0 || qty === value) {
       setDraft(String(value));
       return;
     }
+    committing.current = true;
     try {
       await onCommit(qty);
     } catch {
       setDraft(String(value));
+    } finally {
+      committing.current = false;
     }
   };
 

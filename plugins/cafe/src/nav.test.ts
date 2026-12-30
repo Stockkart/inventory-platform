@@ -47,4 +47,9 @@ describe('cafe navigation', () => {
         .map((path) => `/dashboard/${path}`),
     );
   });
+
+  it('calls the table screen Dine In', () => {
+    const item = cafeNav.items.find((i) => i.path === '/dashboard/cafe-orders');
+    expect(item?.label).toBe('Dine In');
+  });
 });

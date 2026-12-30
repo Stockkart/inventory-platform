@@ -6,11 +6,16 @@ import type {
   CafeQrSettingsInput,
   CafeTable,
   CafeTableInput,
+  TableBoard,
 } from '../types/tables';
 
 export const cafeTablesApi = {
   list: async (): Promise<CafeTable[]> =>
     (await apiClient.get<ApiResponse<CafeTable[]>>(CAFE_TABLE_ENDPOINTS.TABLES)).data,
+
+  /** The Dine In grid: every table with the sessions holding it. */
+  board: async (): Promise<TableBoard> =>
+    (await apiClient.get<ApiResponse<TableBoard>>(CAFE_TABLE_ENDPOINTS.BOARD)).data,
 
   create: async (input: CafeTableInput): Promise<CafeTable> =>
     (await apiClient.post<ApiResponse<CafeTable>>(CAFE_TABLE_ENDPOINTS.TABLES, input)).data,

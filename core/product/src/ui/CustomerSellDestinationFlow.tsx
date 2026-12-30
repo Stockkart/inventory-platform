@@ -7,6 +7,7 @@ import { cartApi } from '../api/cart.api';
 import { estimatesApi } from '../api/estimates.api';
 import { estimateWorkspaceHref } from '../lib/estimatePaths';
 import { rememberOpenQuotationId } from '../lib/sellSession';
+import { useNormalSellBills } from '../queries/tableBills.queries';
 import { AddToCartDestinationPicker, type CartDestination } from './AddToCartDestinationPicker';
 import { AddToSellQuotationPicker } from './AddToSellQuotationPicker';
 import { AddToEstimatePicker } from './AddToEstimatePicker';
@@ -42,6 +43,7 @@ export function CustomerSellDestinationFlow({
   const { error: notifyError } = useNotify;
   const activeShopId = useAuthStore((s) => s.user?.shopId ?? null);
   const fetchShopSchema = useVerticalSchemaStore((s) => s.fetchShopSchema);
+  const { listOpenBills } = useNormalSellBills();
   const [step, setStep] = useState<Step>('destination');
   const [busy, setBusy] = useState(false);
   const [quotations, setQuotations] = useState<QuotationSummary[]>([]);
@@ -86,7 +88,7 @@ export function CustomerSellDestinationFlow({
     setBusy(true);
     try {
       if (destination === 'sell') {
-        const list = (await cartApi.listQuotations()).quotations;
+        const list = await listOpenBills();
         setQuotations(list);
         setStep('quotation');
         return;

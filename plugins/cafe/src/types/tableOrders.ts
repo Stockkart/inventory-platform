@@ -64,9 +64,11 @@ export interface TableGroup {
   id: string;
   tableId: string;
   tableName: string;
-  customerName: string;
-  customerPhone: string;
+  /** A counter session may have neither. */
+  customerName: string | null;
+  customerPhone: string | null;
   purchaseId: string | null;
+  openedAt: string;
 }
 
 export type PaymentMode = 'CASH' | 'UPI' | 'BANK' | 'CARD';

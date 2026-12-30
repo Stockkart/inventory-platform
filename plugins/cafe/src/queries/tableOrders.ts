@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { cafeTableOrdersApi } from '../api/cafe-table-orders.api';
-import { cafeTableOrderKeys } from './keys';
+import { cafeTableKeys, cafeTableOrderKeys } from './keys';
 
 /** How often the queue is read. shortcut: polling; move to the notification stream if load needs it. */
 export const QUEUE_POLL_MS = 5000;
@@ -32,14 +32,18 @@ export function useTableOrderKitchenQuery() {
   });
 }
 
-/** Any cashier action: run it, then re-read the queue (the server owns every amount and status). */
+/** Any cashier action: run it, then re-read the queue and the board (the server owns every amount and status). */
 export function useTableOrderAction<TVariables, TData = unknown>(
   action: (variables: TVariables) => Promise<TData>,
 ) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: action,
-    onSettled: () => queryClient.invalidateQueries({ queryKey: cafeTableOrderKeys.all }),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: cafeTableOrderKeys.all }),
+        queryClient.invalidateQueries({ queryKey: cafeTableKeys.board() }),
+      ]),
   });
 }
 

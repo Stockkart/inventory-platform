@@ -34,7 +34,7 @@ export interface CustomerBalanceTagProps {
   showPurchases: boolean;
 }
 
-/** A customer's old open balance, on Sell and on cafe Table orders; opens the details on click. */
+/** A customer's old open balance, on Sell and on cafe Dine In orders; opens the details on click. */
 export function CustomerBalanceTag({
   customerId,
   customerName,

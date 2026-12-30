@@ -72,7 +72,8 @@
     "jsbarcode": "^3.12.3",
     "lucide-react": "^0.554.0",
     "qrcode.react": "^3.1.0",
-    "@inventory-platform/credit": "workspace:*"
+    "@inventory-platform/credit": "workspace:*",
+    "@inventory-platform/plan": "workspace:*"
   },
   "peerDependencies": {
     "@tanstack/react-query": "^5.90.0",

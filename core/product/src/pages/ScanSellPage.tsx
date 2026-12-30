@@ -9,7 +9,13 @@ import {
   ChangeEvent,
   type ReactNode,
 } from 'react';
-import { useNavigate, useLocation, useSearchParams, Link } from 'react-router';
+import {
+  useNavigate,
+  useLocation,
+  useSearchParams,
+  Link,
+  type NavigateOptions,
+} from 'react-router';
 import {
   Alert,
   Badge,
@@ -18,6 +24,7 @@ import {
   Card,
   CardBody,
   CenteredLoader,
+  ConfirmDialog,
   EmptyState,
   FormField,
   Grid,
@@ -87,6 +94,22 @@ import {
   isLegacyEstimateWorkspacePath,
 } from '../lib/estimatePaths';
 import { rememberOpenQuotationId, readOpenQuotationId } from '../lib/sellSession';
+import { useNormalSellBills } from '../queries/tableBills.queries';
+import { createSaveQueue } from '../lib/saveQueue';
+import {
+  DINE_IN_PATH,
+  canLeaveTable,
+  customerRequest,
+  hasCustomerDetails,
+  isAnotherCustomer,
+  isBillClosedError,
+  readTableContext,
+  sameCustomer,
+  tableCheckoutHref,
+  tableSellHref,
+  type BillCustomer,
+  type TableContext,
+} from '../lib/tableSell';
 import {
   getCartAvailableBaseCount,
   getShopAvailableBaseCount,
@@ -106,6 +129,7 @@ import { gstAmountRowLabel, uniqueGstRateLabel } from '../lib/gstRateLabel';
 import { pickDirectAddMatch } from '../lib/scanDirectAdd';
 import { buildCartLineTaxIndex, formatGstRate } from '../lib/cartLineTax';
 import type {
+  AddToCartDto,
   AvailableUnit,
   BillingMode,
   InventoryItem,
@@ -244,6 +268,7 @@ import {
 import { CustomerBalanceTag } from '../ui/CustomerBalanceTag';
 import { CustomerSearchPanel } from '../ui/CustomerSearchPanel';
 import { ScanSellQuotationStack } from '../ui/ScanSellQuotationStack';
+import { TableSellHeader } from '../ui/TableSellHeader';
 import { SchemeInput, type SchemeTypeCart } from '../ui/scheme';
 import { RatePicker } from '../ui/scanSell';
 import {
@@ -1059,7 +1084,50 @@ function CustomerSectionBlock({
   );
 }
 
+const NO_CUSTOMER: BillCustomer = {
+  customerId: '',
+  customerName: '',
+  customerPhone: '',
+  customerEmail: '',
+  customerAddress: '',
+  customerGstin: '',
+  customerDlNo: '',
+  customerPan: '',
+  customerPartyType: 'CONSUMER',
+};
+const BILL_CLOSED = 'This bill was closed. Open the table again.';
+const PAYMENT_STARTED = 'Payment has started on this bill. Open the table again.';
+
+function errorText(err: unknown): string {
+  return err instanceof Error && err.message ? err.message : 'Could not save. Try again.';
+}
+
 export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?: boolean }) {
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const estimate = forceEstimateMode || searchParams.get('mode') === 'estimate';
+  const table = estimate ? null : readTableContext(searchParams);
+  // Every visit to a table is a fresh screen, so no bill is ever carried to another table's address.
+  // Writing the new bill's id into the address keeps the visit (`sellVisit`), so it stays this one.
+  const visit = (location.state as { sellVisit?: string } | null)?.sellVisit ?? location.key;
+  return (
+    <SellScreen
+      key={table ? visit : 'sell'}
+      forceEstimateMode={forceEstimateMode}
+      table={table}
+      visit={visit}
+    />
+  );
+}
+
+interface SellScreenProps {
+  forceEstimateMode: boolean;
+  /** The cafe table this screen sells for; null on ordinary Sell and on estimates. */
+  table: TableContext | null;
+  visit: string;
+}
+
+function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
   const fetchShopSchema = useVerticalSchemaStore((s) => s.fetchShopSchema);
   const activeShopId = useAuthStore((s) => s.user?.shopId ?? null);
   const productSearchAccess = useShopAccessStore((s) =>
@@ -1073,7 +1141,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
   useEffect(() => {
     void fetchCapabilities();
   }, [fetchCapabilities]);
-  const [cartBusinessType, setCartBusinessType] = useState('medical');
+  const [cartBusinessType, setCartBusinessType] = useState(table ? 'cafe' : 'medical');
   const isCafeSell = cartBusinessType === 'cafe';
   const [sellCatalog, setSellCatalog] = useState<SellCatalog | null>(null);
   const [isLoadingCatalog, setIsLoadingCatalog] = useState(false);
@@ -1108,11 +1176,15 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
   const cartLineTaxById = useMemo(() => buildCartLineTaxIndex(cartData), [cartData]);
   const showLineTax = cartLineTaxById.size > 0;
   const [quotations, setQuotations] = useState<QuotationSummary[]>([]);
+  const { excludeTableBills, listOpenBills } = useNormalSellBills();
   const [activePurchaseId, setActivePurchaseId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isLoadingCart, setIsLoadingCart] = useState(true);
-  const [isUpdatingCart, setIsUpdatingCart] = useState(false);
+  const [isSavingCart, setIsUpdatingCart] = useState(false);
+  /** Table bills only: why nothing more can be written to this bill. */
+  const [billClosed, setBillClosed] = useState<string | null>(null);
+  const isUpdatingCart = isSavingCart || billClosed !== null;
   const [printEstimateOpen, setPrintEstimateOpen] = useState(false);
   const [isConvertingEstimate, setIsConvertingEstimate] = useState(false);
   const [isLockingEstimate, setIsLockingEstimate] = useState(false);
@@ -1132,6 +1204,34 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
   const [customerGstin, setCustomerGstin] = useState('');
   const [customerDlNo, setCustomerDlNo] = useState('');
   const [customerPan, setCustomerPan] = useState('');
+  // Table bills only. A queued save runs after later renders, so it reads the bill, the customer
+  // and the lines from these and never from the render that queued it.
+  const [saveQueue] = useState(createSaveQueue);
+  const tableBillIdRef = useRef<string | null>(null);
+  const tableCartRef = useRef<CartResponse | null>(null);
+  const billClosedRef = useRef<string | null>(null);
+  const saveErrorRef = useRef<string | null>(null);
+  const savedCustomerRef = useRef<BillCustomer>(NO_CUSTOMER);
+  const customerRef = useRef<BillCustomer>(NO_CUSTOMER);
+  customerRef.current = {
+    customerId,
+    customerName,
+    customerPhone,
+    customerEmail,
+    customerAddress,
+    customerGstin,
+    customerDlNo,
+    customerPan,
+    customerPartyType,
+  };
+  const cartItemsRef = useRef<CartItem[]>([]);
+  cartItemsRef.current = cartItems;
+  const holdsRef = useRef(0);
+  const tableActionRef = useRef(false);
+  const [tableActionRunning, setTableActionRunning] = useState(false);
+  const mountedRef = useRef(false);
+  const saveOnLeaveRef = useRef<() => void>(() => undefined);
+  const [confirmingLeave, setConfirmingLeave] = useState(false);
   const [showSearchDropdown, setShowSearchDropdown] = useState(false);
   // Keyboard on the result list: the row ArrowUp/Down is on; Enter in the scan box adds it.
   const [highlightIndex, setHighlightIndex] = useState(0);
@@ -1249,6 +1349,8 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
       });
     return () => {
       cancelled = true;
+      // The next run must load it: this answer is ignored.
+      catalogLoadedForShopRef.current = null;
     };
   }, [isCafeSell, activeShopId]);
 
@@ -1699,6 +1801,10 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
       await initializeEstimateSession();
       return;
     }
+    if (table) {
+      await initializeTableBill(table);
+      return;
+    }
     await initializeQuotations();
   };
 
@@ -1797,24 +1903,26 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
     setCustomerPartyType(customer.partyType ?? 'CONSUMER');
   };
 
-  const applyCustomerFieldsFromCart = (
-    cart: CartResponse,
-    typed?: {
-      customerName?: string;
-      customerPhone?: string;
-      customerEmail?: string;
-      customerAddress?: string;
-    },
-  ) => {
+  type TypedCustomer = Partial<
+    Pick<BillCustomer, 'customerName' | 'customerPhone' | 'customerEmail' | 'customerAddress'>
+  >;
+
+  const customerFieldsFromCart = (cart: CartResponse, typed?: TypedCustomer) => {
     const resolved = resolveCustomerFieldsFromCart(cart);
     const nameRaw = resolved.name || typed?.customerName?.trim() || '';
-    const name = isDefaultGuestCustomerName(nameRaw) ? '' : nameRaw;
-    const phone = resolved.phone || typed?.customerPhone?.trim() || '';
-    const email = resolved.email || typed?.customerEmail?.trim() || '';
-    const address = resolved.address || typed?.customerAddress?.trim() || '';
-    const gstin = resolved.gstin;
+    return {
+      ...resolved,
+      name: isDefaultGuestCustomerName(nameRaw) ? '' : nameRaw,
+      phone: resolved.phone || typed?.customerPhone?.trim() || '',
+      email: resolved.email || typed?.customerEmail?.trim() || '',
+      address: resolved.address || typed?.customerAddress?.trim() || '',
+    };
+  };
+
+  const applyCustomerFieldsFromCart = (cart: CartResponse, typed?: TypedCustomer) => {
+    const resolved = customerFieldsFromCart(cart, typed);
+    const { name, phone, email, address, gstin, pan } = resolved;
     const dl = resolved.dlNo;
-    const pan = resolved.pan;
     setCustomerName(name);
     setCustomerAddress(address);
     setCustomerPhone(phone);
@@ -1856,9 +1964,9 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
   };
 
   const refreshQuotationList = async (): Promise<QuotationSummary[]> => {
-    const list = await cartApi.listQuotations();
-    setQuotations(list.quotations);
-    return list.quotations;
+    const list = await listOpenBills();
+    setQuotations(list);
+    return list;
   };
 
   const syncCustomerToQuotation = async (overrides?: {
@@ -1872,6 +1980,11 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
     customerPan?: string;
     customerPartyType?: CustomerPartyType;
   }): Promise<void> => {
+    if (table) {
+      customerRef.current = { ...customerRef.current, ...overrides };
+      await saveTableCustomer(table);
+      return;
+    }
     if (
       suppressCustomerSyncRef.current ||
       isLoadingCart ||
@@ -2096,7 +2209,9 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
           }
         }
 
-        const activeCart = await cartApi.get().catch(() => null);
+        const activeCart = await cartApi
+          .get(undefined, { excludeTableBills: await excludeTableBills() })
+          .catch(() => null);
         if (activeCart?.status === 'PENDING' && activeCart.purchaseId) {
           navigate(`/dashboard/checkout?purchaseId=${encodeURIComponent(activeCart.purchaseId)}`, {
             replace: true,
@@ -2144,6 +2259,294 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
       }
     }
   };
+
+  // ---- Sell for a cafe table: every write goes through `saveQueue`, one at a time, onto the bill
+  // this screen opened. What the API answers is what is shown; nothing is guessed ahead of it.
+
+  /** Marks the screen as saving until the returned function is called. */
+  const holdCart = () => {
+    holdsRef.current += 1;
+    setIsUpdatingCart(true);
+    return () => {
+      holdsRef.current -= 1;
+      if (holdsRef.current === 0) setIsUpdatingCart(false);
+    };
+  };
+
+  /** No more writes: a bill that is settled, being paid or unreadable must not be guessed at. */
+  const closeTableBill = (reason: string) => {
+    billClosedRef.current = reason;
+    setBillClosed(reason);
+  };
+
+  const billCustomer = (cart: CartResponse, before: BillCustomer): BillCustomer => {
+    // The cart leaves the email out, so keep the one we know while the customer is the same.
+    const known = cart.customerId && cart.customerId === before.customerId ? before : NO_CUSTOMER;
+    const fields = customerFieldsFromCart(cart, { customerEmail: known.customerEmail });
+    return {
+      customerId: fields.customerId,
+      customerName: fields.name,
+      customerPhone: fields.phone,
+      customerEmail: fields.email,
+      customerAddress: fields.address,
+      customerGstin: fields.gstin,
+      customerDlNo: fields.dlNo,
+      customerPan: fields.pan,
+      customerPartyType: customerRef.current.customerPartyType,
+    };
+  };
+
+  /**
+   * Shows the bill as the API answered it. `before` is the customer on screen that this answer
+   * accounts for; one changed since then is not saved yet and stays.
+   */
+  const applyTableCart = (cart: CartResponse, before: BillCustomer, items: CartItem[] = []) => {
+    const saved = billCustomer(cart, before);
+    const keepTyped = !sameCustomer(customerRef.current, before);
+    savedCustomerRef.current = saved;
+    tableCartRef.current = cart;
+    if (!keepTyped) {
+      customerRef.current = saved;
+      applyCustomerFieldsFromCart(cart, { customerEmail: saved.customerEmail });
+    }
+    setCartData(cart);
+    setActivePurchaseId(cart.purchaseId);
+    setCartItems(mergeCartResponseToItems(cart, [...items, ...cartItemsRef.current]));
+  };
+
+  /** Runs one write; when it fails, shows the bill as it really is before passing the error on. */
+  const saveTableBill = <T,>(work: () => Promise<T>): Promise<T> =>
+    saveQueue.run(async () => {
+      if (billClosedRef.current) throw new Error(billClosedRef.current);
+      try {
+        return await work();
+      } catch (err) {
+        await reloadTableBill();
+        const reason = billClosedRef.current ? new Error(billClosedRef.current) : err;
+        saveErrorRef.current = errorText(reason);
+        throw reason;
+      }
+    });
+
+  const reloadTableBill = async () => {
+    const purchaseId = tableBillIdRef.current;
+    if (!purchaseId || billClosedRef.current) return;
+    try {
+      const cart = await cartApi.get(purchaseId);
+      if (cart.status === 'CREATED') applyTableCart(cart, savedCustomerRef.current);
+      else closeTableBill(PAYMENT_STARTED);
+    } catch (err) {
+      if (isBillClosedError(err)) closeTableBill(BILL_CLOSED);
+    }
+  };
+
+  const notifyTableError = (forTable: TableContext, err: unknown) => {
+    // The alert on screen already says it; after leaving, the message has to name the table.
+    if (!mountedRef.current) notifyError(`${forTable.tableName}: ${errorText(err)}`);
+    else if (!billClosedRef.current) notifyError(errorText(err));
+  };
+
+  /** Opens the table's bill for its first item. The API may answer with one the table already has. */
+  const openTableBill = async (forTable: TableContext): Promise<string> => {
+    const typed = customerRef.current;
+    const cart = await cartApi.createQuotation({
+      businessType: 'cafe',
+      cafeTableId: forTable.tableId,
+      ...(hasCustomerDetails(typed) && customerRequest(typed)),
+    });
+    const purchaseId = cart.purchaseId;
+    tableBillIdRef.current = purchaseId;
+    if (mountedRef.current) {
+      navigate(tableSellHref(forTable, purchaseId), {
+        replace: true,
+        preventScrollReset: true,
+        state: { sellVisit: visit },
+      });
+    }
+    // A bill with a customer keeps its own; one without gets the typed customer with the next save.
+    const existing = billCustomer(cart, typed);
+    const hasOwn = hasCustomerDetails(existing);
+    applyTableCart(cart, hasOwn ? typed : savedCustomerRef.current);
+    if (cart.status !== 'CREATED') {
+      closeTableBill(PAYMENT_STARTED);
+      throw new Error(PAYMENT_STARTED);
+    }
+    const label = (c: BillCustomer) => c.customerName.trim() || c.customerPhone.trim();
+    if (
+      hasOwn &&
+      hasCustomerDetails(typed) &&
+      label(existing).toLowerCase() !== label(typed).toLowerCase()
+    ) {
+      notifyInfo(`This bill is for ${label(existing)}, not ${label(typed)}.`);
+    } else if (hasOwn && isAnotherCustomer(existing, typed)) {
+      const who = [existing.customerName, existing.customerPhone].filter(Boolean).join(', ');
+      notifyInfo(`This bill is for another customer: ${who}.`);
+    } else if (cart.items.length > 0) {
+      notifyInfo('This table already has an open bill. Your items go on it.');
+    }
+    return purchaseId;
+  };
+
+  const saveTableItems = async (
+    forTable: TableContext,
+    lines: AddToCartDto['items'],
+    items?: CartItem[],
+  ): Promise<void> => {
+    const release = holdCart();
+    setError(null);
+    try {
+      await saveTableBill(async () => {
+        const purchaseId = tableBillIdRef.current ?? (await openTableBill(forTable));
+        const cart = await cartApi.add({ businessType: 'cafe', purchaseId, items: lines });
+        applyTableCart(cart, savedCustomerRef.current, items);
+      });
+      refreshSellCatalog();
+    } catch (err) {
+      notifyTableError(forTable, err);
+      throw err;
+    } finally {
+      release();
+    }
+  };
+
+  /** Saves the customer on screen when the bill does not have it yet. Without a bill it waits. */
+  const saveTableCustomer = async (forTable: TableContext): Promise<void> => {
+    if (billClosedRef.current || sameCustomer(customerRef.current, savedCustomerRef.current)) {
+      return;
+    }
+    try {
+      await saveTableBill(async () => {
+        const purchaseId = tableBillIdRef.current;
+        const typed = customerRef.current;
+        if (!purchaseId || sameCustomer(typed, savedCustomerRef.current)) return;
+        const cart = await cartApi.add({
+          businessType: 'cafe',
+          purchaseId,
+          items: [],
+          ...customerRequest(typed),
+        });
+        applyTableCart(cart, typed);
+      });
+    } catch (err) {
+      notifyTableError(forTable, err);
+    }
+  };
+  saveOnLeaveRef.current = () => {
+    if (table) void saveTableCustomer(table);
+  };
+
+  /** Waits until everything on screen is on the bill. On false it has shown what failed. */
+  const flushTableSaves = async (forTable: TableContext): Promise<boolean> => {
+    if (customerSyncTimerRef.current) clearTimeout(customerSyncTimerRef.current);
+    void saveTableCustomer(forTable);
+    const saved = await saveQueue.flush();
+    if (billClosedRef.current) return false;
+    if (!saved) setError(saveErrorRef.current);
+    return saved;
+  };
+
+  /** One header or payment action at a time, with the screen held while it runs. */
+  const runTableAction = async (action: () => Promise<void>): Promise<void> => {
+    if (tableActionRef.current) return;
+    tableActionRef.current = true;
+    setTableActionRunning(true);
+    const release = holdCart();
+    setError(null);
+    try {
+      await action();
+    } catch (err) {
+      if (!billClosedRef.current) setError(errorText(err));
+    } finally {
+      tableActionRef.current = false;
+      setTableActionRunning(false);
+      release();
+    }
+  };
+
+  /** Where an action ends, unless the cashier went elsewhere while it was saving. */
+  const goFromTable = (to: string, options?: NavigateOptions) => {
+    if (mountedRef.current) navigate(to, options);
+  };
+
+  const handleDineIn = (forTable: TableContext) =>
+    runTableAction(async () => {
+      if (!billClosedRef.current) {
+        const next = canLeaveTable(
+          await flushTableSaves(forTable),
+          hasCustomerDetails(customerRef.current),
+          // An empty bill does not keep the table, so its customer would be lost all the same.
+          (tableCartRef.current?.items.length ?? 0) > 0,
+        );
+        if (next === 'confirm') setConfirmingLeave(true);
+        if (next !== 'leave') return;
+      }
+      goFromTable(DINE_IN_PATH);
+    });
+
+  const handleNewTableBill = (forTable: TableContext) =>
+    runTableAction(async () => {
+      if (await flushTableSaves(forTable)) goFromTable(tableSellHref(forTable));
+    });
+
+  const handleCancelTableBill = () =>
+    runTableAction(async () => {
+      const purchaseId = tableBillIdRef.current;
+      if (!purchaseId) return;
+      await saveTableBill(async () => {
+        await cartApi.cancelQuotation(purchaseId);
+        billClosedRef.current = BILL_CLOSED;
+      });
+      goFromTable(DINE_IN_PATH);
+    });
+
+  const payTableBill = (forTable: TableContext) =>
+    runTableAction(async () => {
+      const saved = await flushTableSaves(forTable);
+      const purchaseId = tableBillIdRef.current;
+      // Left while saving: starting payment would lock a bill nobody is looking at.
+      if (!saved || !purchaseId || !mountedRef.current) return;
+      await saveTableBill(() =>
+        cartApi.updateStatus({ purchaseId, status: 'PENDING', paymentMethod: 'CASH' }),
+      );
+      goFromTable(tableCheckoutHref(forTable, purchaseId), { state: { purchaseId } });
+    });
+
+  /** Reads the bill named in the address; without one the first item will open it. */
+  const initializeTableBill = async (forTable: TableContext): Promise<void> => {
+    const purchaseId = estimatePurchaseIdParam?.trim();
+    if (purchaseId) {
+      tableBillIdRef.current = purchaseId;
+      try {
+        const cart = await cartApi.get(purchaseId);
+        if (cart.status === 'PENDING') {
+          if (mountedRef.current) {
+            navigate(tableCheckoutHref(forTable, purchaseId), {
+              replace: true,
+              state: { purchaseId },
+            });
+          }
+          return;
+        }
+        applyTableCart(cart, customerRef.current);
+      } catch (err) {
+        closeTableBill(
+          isBillClosedError(err)
+            ? BILL_CLOSED
+            : `Could not load this table's bill. Open the table again. (${errorText(err)})`,
+        );
+      }
+    }
+    setIsLoadingCart(false);
+  };
+
+  // Leaving by the sidebar or browser back still saves a customer typed a moment ago.
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      saveOnLeaveRef.current();
+    };
+  }, []);
 
   const handleNewQuotation = async () => {
     if (isUpdatingRef.current || isLoadingCart) {
@@ -2454,7 +2857,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
       saleAdditionalDiscountUpdate != null ||
       priceToRetailUpdate != null ||
       rateNameUpdate != null;
-    if (isUpdatingRef.current && !isItemSpecificUpdate) {
+    if (!table && isUpdatingRef.current && !isItemSpecificUpdate) {
       return;
     }
 
@@ -2527,12 +2930,14 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
       isNewLine = false,
     ) => withItemFields({ id, unit, quantity, baseQuantity, priceToRetail }, cartItem, isNewLine);
 
-    isUpdatingRef.current = true;
-    setIsUpdatingCart(true);
+    if (!table) {
+      isUpdatingRef.current = true;
+      setIsUpdatingCart(true);
+    }
     try {
       let targetPurchaseId = activePurchaseId;
       const hasPositiveQty = items.some((item) => item.quantity > 0 || item.baseQuantity > 0);
-      if (!targetPurchaseId && hasPositiveQty) {
+      if (!table && !targetPurchaseId && hasPositiveQty) {
         targetPurchaseId = await ensureActiveQuotationId();
         if (!targetPurchaseId) {
           return;
@@ -2731,6 +3136,11 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
         );
       }
 
+      if (table) {
+        await saveTableItems(table, itemsToSend, items);
+        return;
+      }
+
       const cartPayload = {
         businessType: cartBusinessType,
         ...(targetPurchaseId && { purchaseId: targetPurchaseId }),
@@ -2761,6 +3171,8 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
       refreshSellCatalog();
       setError(null);
     } catch (err) {
+      // A table save has already shown its error and the bill as it is.
+      if (table) throw err;
       // Handle API errors - might include stock validation errors
       const errorMessage = err instanceof Error ? err.message : 'Failed to update cart';
       if (errorMessage.includes('Cannot mix REGULAR and BASIC inventory items in a single cart')) {
@@ -2785,8 +3197,10 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
       }
       throw err;
     } finally {
-      setIsUpdatingCart(false);
-      isUpdatingRef.current = false;
+      if (!table) {
+        setIsUpdatingCart(false);
+        isUpdatingRef.current = false;
+      }
     }
   };
 
@@ -2816,7 +3230,8 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
 
     setShowSearchDropdown(false);
 
-    setCartItems((prev) => {
+    /** The lines with one more of this item; null when stock does not allow it. */
+    const withOneMore = (prev: CartItem[]): CartItem[] | null => {
       const existingItem = prev.find((cartItem) => cartItem.inventoryItem.id === item.id);
 
       let updatedItems: CartItem[];
@@ -2827,7 +3242,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
         const availableBase = getCartAvailableBaseCount(item, existingItem.baseQuantity);
         if (availableBase > 0 && newBaseQuantity > availableBase) {
           notifyError(`Only ${availableBase} items available in stock`);
-          return prev;
+          return null;
         }
         updatedItems = prev.map((cartItem) =>
           cartItem.inventoryItem.id === item.id
@@ -2846,7 +3261,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
         const availableBase = getShopAvailableBaseCount(item);
         if (availableBase > 0 && availableBase < baseQuantity) {
           notifyError('Product is out of stock');
-          return prev;
+          return null;
         }
         updatedItems = [
           ...prev,
@@ -2862,10 +3277,26 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
         ];
       }
 
-      // Sync to API - only send the changed item with quantity: 1
-      syncCartToAPI(updatedItems, item.id, 1);
       return updatedItems;
-    });
+    };
+
+    let saved: Promise<boolean> | null = null;
+    if (table) {
+      const updatedItems = withOneMore(cartItems);
+      if (!updatedItems) return false;
+      saved = syncCartToAPI(updatedItems, item.id, 1).then(
+        () => true,
+        () => false,
+      );
+    } else {
+      setCartItems((prev) => {
+        const updatedItems = withOneMore(prev);
+        if (!updatedItems) return prev;
+        // Sync to API - only send the changed item with quantity: 1
+        syncCartToAPI(updatedItems, item.id, 1);
+        return updatedItems;
+      });
+    }
     setError(null);
     setActiveLineId(item.id);
     // The counter is ready for the next scan: empty box, cursor in it (spec D2).
@@ -2873,7 +3304,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
     setSearchResults([]);
     lastSearchedQuery.current = '';
     focusScanBox();
-    return true;
+    return saved ?? true;
   };
   directAddRef.current = (item) => {
     void handleAddToCart(item).then((added) => {
@@ -2911,6 +3342,8 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
       undefined,
       isBaseUnitSelected,
     );
+    // The answer is already shown, and may count what another cashier added.
+    if (table) return;
 
     setCartItems((prev) =>
       prev
@@ -2927,12 +3360,19 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
     );
   };
 
-  const handleRemoveItem = (id: string) => {
+  const handleRemoveItem = (id: string, tapped?: CartItem) => {
     setActiveLineId((current) => {
       if (current !== id) return current;
       const rest = cartItems.filter((item) => item.inventoryItem.id !== id);
       return rest[rest.length - 1]?.inventoryItem.id ?? null;
     });
+    if (table) {
+      const removed = tapped ?? cartItems.find((item) => item.inventoryItem.id === id);
+      if (!removed) return;
+      const rest = cartItems.filter((item) => item !== removed);
+      syncCartToAPI(rest, id, -removed.quantity, removed).catch(() => undefined);
+      return;
+    }
     setCartItems((prev) => {
       // Find the item being removed to get its quantity and price
       const itemToRemove = prev.find((item) => item.inventoryItem.id === id);
@@ -2957,6 +3397,12 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
   // Resolves false when the write failed, so a caller (the KOT withdrawal confirm) can tell a
   // reduction that landed from one that did not.
   const applyMenuCartDelta = async (sellableRef: string, delta: number): Promise<boolean> => {
+    if (table && delta !== 0) {
+      return saveTableItems(table, [{ sellableRef, quantity: delta }]).then(
+        () => true,
+        () => false,
+      );
+    }
     if (delta === 0 || isUpdatingRef.current) {
       return true;
     }
@@ -3013,23 +3459,20 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
   const handleMenuQtyChange = (sellableRef: string, delta: number): Promise<boolean> =>
     applyMenuCartDelta(sellableRef, delta);
 
-  const handleMenuSetQuantity = async (sellableRef: string, newQty: number): Promise<boolean> => {
-    const line = (cartData?.items ?? []).find((row) => lineSellableRef(row) === sellableRef);
-    if (!line) return true;
-    const current = Math.trunc(Number(line.quantity));
-    const next = Math.trunc(newQty);
-    const delta = next - current;
-    if (delta === 0) return true;
+  // Two lines can hold one dish, so these take the line that was tapped, not the first of its ref.
+  // The API carries a reduction bigger than the first such line over to the next one.
+  const handleMenuSetQuantity = async (
+    line: CheckoutItemResponse,
+    newQty: number,
+  ): Promise<boolean> => {
+    const sellableRef = lineSellableRef(line);
+    const delta = Math.trunc(newQty) - Math.trunc(Number(line.quantity));
+    if (!sellableRef || delta === 0) return true;
     return applyMenuCartDelta(sellableRef, delta);
   };
 
-  const handleMenuRemove = (sellableRef: string): Promise<boolean> => {
-    const line = (cartData?.items ?? []).find((row) => lineSellableRef(row) === sellableRef);
-    if (!line) return Promise.resolve(true);
-    const qty = Math.trunc(Number(line.quantity));
-    if (qty <= 0) return Promise.resolve(true);
-    return applyMenuCartDelta(sellableRef, -qty);
-  };
+  const handleMenuRemove = (line: CheckoutItemResponse): Promise<boolean> =>
+    handleMenuSetQuantity(line, 0);
 
   const forgetPickedRate = (inventoryId: string) => {
     setPickedRateNames((prev) => {
@@ -3181,6 +3624,8 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
   };
 
   const handleClearCart = async () => {
+    // Its key works while a save runs, and would remove the lines on screen a second time.
+    if (table && holdsRef.current > 0) return;
     // Get current cart items before clearing
     const currentItems = [...cartItems];
     // Cafe menu lines are tracked on cartData, not cartItems.
@@ -3192,6 +3637,25 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
         return { sellableRef: ref, quantity: -qty };
       })
       .filter((d): d is { sellableRef: string; quantity: number } => d != null);
+    const itemsToSend = [
+      ...currentItems.map((item) => ({
+        id: item.inventoryItem.id,
+        unit: item.unit,
+        quantity: -item.quantity, // Negative quantity to remove all
+        baseQuantity: -item.baseQuantity,
+        priceToRetail: item.price,
+      })),
+      ...menuRemovals,
+    ];
+
+    if (table) {
+      if (itemsToSend.length > 0) {
+        await saveTableItems(table, itemsToSend).catch(() => undefined);
+      }
+      setActiveLineId(null);
+      focusScanBox();
+      return;
+    }
 
     // Clear local state
     setCartItems([]);
@@ -3203,17 +3667,6 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
     if (currentItems.length > 0 || menuRemovals.length > 0) {
       setIsUpdatingCart(true);
       try {
-        const itemsToSend = [
-          ...currentItems.map((item) => ({
-            id: item.inventoryItem.id,
-            unit: item.unit,
-            quantity: -item.quantity, // Negative quantity to remove all
-            baseQuantity: -item.baseQuantity,
-            priceToRetail: item.price,
-          })),
-          ...menuRemovals,
-        ];
-
         const cartPayload = {
           businessType: cartBusinessType,
           ...(activePurchaseId && { purchaseId: activePurchaseId }),
@@ -3328,6 +3781,10 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
     }
     if (cartItems.length === 0 && menuCartLines.length === 0) {
       notifyError('Cart is empty');
+      return;
+    }
+    if (table) {
+      await payTableBill(table);
       return;
     }
 
@@ -3499,24 +3956,27 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
     }
     return (
       <>
-        {menuCartLines.map((line) => (
+        {menuCartLines.map((line, index) => (
           <ScanSellMenuCartLine
-            key={lineSellableRef(line) ?? line.name}
+            key={line.lineRef ?? `${lineSellableRef(line) ?? line.name}-${index}`}
             line={line}
             disabled={isUpdatingCart}
             customerProductHistory={customerProductHistory}
             customerProductHistoryLoading={customerProductHistoryLoading}
             onChangeQty={handleMenuQtyChange}
-            onSetQuantity={handleMenuSetQuantity}
-            onRemove={handleMenuRemove}
+            onSetQuantity={(_, newQty) => handleMenuSetQuantity(line, newQty)}
+            onRemove={() => handleMenuRemove(line)}
           />
         ))}
-        {cartItems.map((cartItem) => {
+        {cartItems.map((cartItem, index) => {
+          const lotId = cartItem.inventoryItem.id;
+          // A merged bill can hold one lot on two lines.
+          const repeated = cartItems.findIndex((i) => i.inventoryItem.id === lotId) !== index;
           const lineTotal = cartItem.price * cartItem.quantity;
           const unitLabel = `${cartItem.quantity} ${cartItem.unit}`;
           return (
             <ScanSellCafeStockLine
-              key={cartItem.inventoryItem.id}
+              key={repeated ? `${lotId}-${index}` : lotId}
               name={cartItem.inventoryItem.name || 'Product'}
               unitLabel={unitLabel}
               price={cartItem.price}
@@ -3539,7 +3999,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                   await handleUpdateQuantity(cartItem.inventoryItem.id, delta, false);
                 }
               }}
-              onRemove={() => void handleRemoveItem(cartItem.inventoryItem.id)}
+              onRemove={() => void handleRemoveItem(cartItem.inventoryItem.id, cartItem)}
             />
           );
         })}
@@ -3658,7 +4118,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
               cartBillingMode === 'BASIC'
             }
           >
-            {isProcessing ? 'Processing…' : isUpdatingCart ? 'Updating…' : 'Process Payment'}
+            {isProcessing ? 'Processing…' : isSavingCart ? 'Updating…' : 'Process Payment'}
           </Button>
         )}
       </Box>
@@ -3693,14 +4153,19 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
   };
   const pageShortcuts = useMemo<PageShortcut[]>(
     () => [
-      {
-        id: 'scan-sell.new',
-        label: 'New bill',
-        desktop: 'F2',
-        browser: 'Alt+N',
-        allowInInputs: true,
-        run: () => void handleNewQuotation(),
-      },
+      // It opens a bill without a table; a table's header has its own New bill.
+      ...(table
+        ? []
+        : [
+            {
+              id: 'scan-sell.new',
+              label: 'New bill',
+              desktop: 'F2',
+              browser: 'Alt+N',
+              allowInInputs: true,
+              run: () => void handleNewQuotation(),
+            },
+          ]),
       {
         id: 'scan-sell.customer',
         label: 'Customer',
@@ -3798,11 +4263,13 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
       : { id: SCAN_SELL_GUIDE_ID, steps: SCAN_SELL_GUIDE_STEPS, ...medicalTour },
   );
 
-  // Opening the page, or coming back to it (from Checkout), puts the cursor in the scan box.
+  // Opening the page, or coming back to it (from Checkout), puts the cursor in the scan box; a
+  // table's new bill entering the address is still the same visit.
+  const opening = table ? visit : location.key;
   useEffect(() => {
     if (isLoadingCart) return;
     focusScanBox();
-  }, [isLoadingCart, location.key, focusScanBox]);
+  }, [isLoadingCart, opening, focusScanBox]);
 
   return (
     <Stack
@@ -3812,6 +4279,18 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
       className={isCafeSell ? scanSellCafePageShell : scanSellPageShell}
     >
       <PendingCustomerSellFlow sellPath={location.pathname} />
+      {table ? (
+        <TableSellHeader
+          table={table}
+          canAddBill={table.multiple && activePurchaseId !== null && billClosed === null}
+          canCancel={activePurchaseId !== null && billClosed === null}
+          onDineIn={() => void handleDineIn(table)}
+          onNewBill={() => void handleNewTableBill(table)}
+          onCancelBill={() => void handleCancelTableBill()}
+          busy={tableActionRunning}
+        />
+      ) : null}
+      {billClosed ? <Alert variant="danger">{billClosed}</Alert> : null}
       {error ? <Alert variant="danger">{error}</Alert> : null}
 
       <PageHeader
@@ -3862,7 +4341,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
         <CenteredLoader label="Loading…" />
       ) : (
         <>
-          {!isEstimateMode ? (
+          {!isEstimateMode && !table ? (
             <Box data-guide={SCAN_SELL_MARKS.bills}>
               <ScanSellQuotationStack
                 quotations={quotations}
@@ -3988,6 +4467,7 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
                       <VerticalSellActions
                         purchaseId={activePurchaseId ?? cartData?.purchaseId ?? null}
                         disabled={isUpdatingCart || isLoadingCart}
+                        flushSaves={table ? () => flushTableSaves(table) : undefined}
                       />
                     </Box>
                   ) : null}
@@ -5237,6 +5717,16 @@ export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?
           />
         );
       })()}
+
+      <ConfirmDialog
+        open={confirmingLeave}
+        title="Go back to Dine In?"
+        message="No items added. The customer details will be lost."
+        confirmLabel="Leave"
+        cancelLabel="Stay"
+        onCancel={() => setConfirmingLeave(false)}
+        onConfirm={() => navigate(DINE_IN_PATH)}
+      />
 
       {entryCards && !isCafeSell && !isLoadingCart ? (
         <StickyActionBar scroll>
