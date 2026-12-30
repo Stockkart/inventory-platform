@@ -109,6 +109,7 @@ export {
   HistoryFiltersBar,
   PaymentMethodSplit,
   PrintInvoiceModal,
+  CustomerSearchPanel,
   PrintCreditNoteModal,
   PrintBarcodeLabelsModal,
   InventoryAlertDetails,

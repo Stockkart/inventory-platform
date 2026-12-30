@@ -113,8 +113,17 @@ vi.mock('../ui/CustomerSearchPanel', () => ({
 }));
 vi.mock('@inventory-platform/routing', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@inventory-platform/routing')>()),
-  VerticalSellActions: ({ flushSaves }: { flushSaves?: () => Promise<boolean> }) => (
-    <Button onClick={() => void flushSaves?.().then((ok) => flushed.push(ok))}>Flush</Button>
+  VerticalSellActions: ({
+    flushSaves,
+    onSent,
+  }: {
+    flushSaves?: () => Promise<boolean>;
+    onSent?: () => void;
+  }) => (
+    <>
+      <Button onClick={() => void flushSaves?.().then((ok) => flushed.push(ok))}>Flush</Button>
+      <Button onClick={() => onSent?.()}>Ticket sent</Button>
+    </>
   ),
 }));
 const flushed: boolean[] = [];
@@ -704,6 +713,16 @@ describe('one dish on two lines', () => {
     await waitFor(() =>
       expect(sent()).toEqual([expect.objectContaining({ id: 'l1', lineRef: 'b', quantity: -3 })]),
     );
+  });
+
+  it('drops a cancelled line once its cancellation reaches the kitchen', async () => {
+    bills.p1 = bill('p1', { items: [line('tea'), line('coke')] });
+    await open(tableSellHref(T1, 'p1'));
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Remove' })).toHaveLength(2));
+    // The punch sweeps the line away on the server.
+    bills.p1.items.pop();
+    press('Ticket sent');
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Remove' })).toHaveLength(1));
   });
 
   it('saves once when a typed quantity is entered with Enter', async () => {

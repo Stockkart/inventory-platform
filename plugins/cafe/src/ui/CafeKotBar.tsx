@@ -44,6 +44,7 @@ export function CafeKotBar({
   disabled = false,
   flushSaves,
   cancellationOnly = false,
+  onSent,
 }: SellActionSlotProps) {
   const [tickets, setTickets] = useState<KotTicketView[]>([]);
   const [notice, setNotice] = useState<PunchNotice | null>(null);
@@ -127,12 +128,13 @@ export function CafeKotBar({
       const punched = await punch.mutateAsync({ orderType: takeAway ? 'TAKE_AWAY' : 'DINE_IN' });
       setNotice(punchedNotice(punched));
       takeFresh(punched);
+      onSent?.();
     } catch (error) {
       setNotice(punchFailedNotice(error));
     } finally {
       inFlightRef.current = false;
     }
-  }, [punch, purchaseId, takeAway, takeFresh, flushSaves]);
+  }, [punch, purchaseId, takeAway, takeFresh, flushSaves, onSent]);
 
   /**
    * A punch whose response never arrived leaves its key parked in `sessionStorage`, and
@@ -187,13 +189,14 @@ export function CafeKotBar({
       {/* px: the row sits flush against the order column's edges without it, so the caption
           starts on the border and the button ends on it. */}
       <Box px="md" py="xs" width="full">
-        <Inline justify="between" align="center" gap="sm" width="full">
+        {/* Wraps: a long button label must not run out of the order column. */}
+        <Inline justify="between" align="center" gap="sm" width="full" flexWrap>
           {/* Short enough to sit on one line beside the button in the order column, which is
               narrow. The long form wrapped onto two lines and crowded the button. */}
           <Text variant="caption" color="secondary">
             {cancellationOnly ? 'Cancellation not sent yet' : 'Only new items are sent'}
           </Text>
-          <Inline align="center" gap="sm">
+          <Inline align="center" gap="sm" flexWrap>
             <Checkbox
               label="Take away"
               className={productChrome.nowrap}

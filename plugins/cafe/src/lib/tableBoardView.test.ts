@@ -89,11 +89,10 @@ describe('what a session says', () => {
   });
 
   it.each([
-    [-5, '0 min'],
-    [14, '14 min'],
-    [125, '2 h 5 min'],
-    [24 * 60, '1 day'],
-    [50 * 60, '2 days'],
+    [-5, '00:00'],
+    [14, '00:14'],
+    [125, '02:05'],
+    [50 * 60, '50:00'],
   ])('%i minutes open reads %s', (minutes, text) => {
     const openedAt = '2026-12-29T14:12:00Z';
     expect(openFor(openedAt, Date.parse(openedAt) + minutes * 60_000)).toBe(text);

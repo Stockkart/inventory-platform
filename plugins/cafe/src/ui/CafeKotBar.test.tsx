@@ -88,6 +88,7 @@ async function renderBar(
     disabled?: boolean;
     flushSaves?: () => Promise<boolean>;
     cancellationOnly?: boolean;
+    onSent?: () => void;
   } = {},
 ) {
   const client = new QueryClient({
@@ -100,6 +101,7 @@ async function renderBar(
         disabled={props.disabled}
         flushSaves={props.flushSaves}
         cancellationOnly={props.cancellationOnly}
+        onSent={props.onSent}
       />
     </QueryClientProvider>,
   );
@@ -121,6 +123,14 @@ afterEach(() => {
 });
 
 describe('CafeKotBar', () => {
+  it('tells Sell once the kitchen has the round, so it can read the bill again', async () => {
+    punch.mockResolvedValue([kot()]);
+    const onSent = vi.fn();
+    await renderBar({ onSent });
+    fireEvent.click(screen.getByRole('button', { name: 'Print KOT' }));
+    await waitFor(() => expect(onSent).toHaveBeenCalledTimes(1));
+  });
+
   it('names the press for what it does when only a cancellation is unsent', async () => {
     await renderBar({ cancellationOnly: true });
     expect(screen.getByRole('button', { name: 'Send cancellation' })).toBeTruthy();

@@ -32,6 +32,8 @@ import { TableOrderCard, type TableOrderAction } from './TableOrderCard';
 export interface TableOrderActions {
   /** The cashier's queue, every table. */
   orders: TableOrder[];
+  /** Orders already in the kitchen and not delivered. */
+  cooking: TableOrder[];
   ordersError: Error | null;
   busy: boolean;
   printPending: (orderId: string) => boolean;

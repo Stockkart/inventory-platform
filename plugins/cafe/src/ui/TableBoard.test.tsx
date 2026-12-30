@@ -1,20 +1,42 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router';
 import { TableBoard } from './TableBoard';
+import type { TableOrder } from '../types/tableOrders';
 import type { BoardSession, BoardTable } from '../types/tables';
 
 const api = vi.hoisted(() => ({ board: vi.fn(), create: vi.fn() }));
+const cart = vi.hoisted(() => ({ get: vi.fn(), add: vi.fn(), updateStatus: vi.fn() }));
+const kot = vi.hoisted(() => ({ punch: vi.fn() }));
+const print = vi.hoisted(() => ({ kot: vi.fn(), bill: vi.fn() }));
+const onAction = vi.hoisted(() => vi.fn());
 const notify = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 
 vi.mock('../api/cafe-tables.api', () => ({ cafeTablesApi: api }));
 vi.mock('../api/cafe-table-orders.api', () => ({ cafeTableOrdersApi: {} }));
+vi.mock('../api/cafe-kot.api', () => ({ cafeKotApi: kot }));
+vi.mock('../lib/printKot', () => ({ printKot: print.kot }));
+vi.mock('../lib/printOrder', () => ({ reprintBill: print.bill }));
 vi.mock('@inventory-platform/session', () => ({ useNotify: notify }));
 // The barrel reaches the shop API; the address it builds is tested in core/product.
 vi.mock('@inventory-platform/product', () => ({
   CustomerBalanceTag: () => null,
+  cartApi: cart,
+  CustomerSearchPanel: ({
+    walkInName,
+    onWalkInNameChange,
+  }: {
+    walkInName: string;
+    onWalkInNameChange: (name: string) => void;
+  }) => (
+    <input
+      aria-label="Customer name"
+      value={walkInName}
+      onChange={(e) => onWalkInNameChange(e.target.value)}
+    />
+  ),
   tableSellHref: (t: { tableId: string }, bill?: string) => `/sell/${t.tableId}/${bill ?? 'new'}`,
   tableCheckoutHref: (t: { tableId: string }, bill: string) => `/checkout/${t.tableId}/${bill}`,
 }));
@@ -43,17 +65,18 @@ function Where() {
   return <output data-testid="where">{useLocation().pathname}</output>;
 }
 
-function renderBoard() {
+function renderBoard(orders: TableOrder[] = []) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
         <TableBoard
-          orders={[]}
+          orders={orders}
+          cooking={[]}
           ordersError={null}
           busy={false}
           printPending={() => false}
-          onAction={vi.fn()}
+          onAction={onAction}
           onMerge={vi.fn()}
           onFree={vi.fn()}
         />
@@ -76,18 +99,24 @@ describe('TableBoard', () => {
     vi.clearAllMocks();
   });
 
-  it('shows each table as a button that says free, the amount due, or paid', async () => {
+  it('shows a taken table as a card with its customer, time open and amount', async () => {
     show(
       table('T1', session()),
       table('T2'),
-      table('T3', session({ amountDue: 0, customerName: null })),
+      table(
+        'T3',
+        session({ amountDue: 0, customerName: null, purchaseId: null, billStatus: null }),
+      ),
     );
     renderBoard();
-    expect(await screen.findByRole('button', { name: /^T1, Rahul, .*₹924\.00$/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'T2, Free' }).textContent).toContain('Free');
-    const paid = screen.getByRole('button', { name: /^T3/ });
-    expect(paid.textContent).toMatch(/Guest, opened 7:42\sPM/);
-    expect(paid.textContent).toContain('Paid');
+    const first = within(await screen.findByRole('group', { name: 'T1' }));
+    expect(first.getByRole('button', { name: 'Customer: Rahul' })).toBeTruthy();
+    expect(first.getByText(/^\d\d+:\d\d$/)).toBeTruthy();
+    expect(first.getByRole('button', { name: 'Take payment ₹924.00' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'T2, Free' }).textContent).toBe('T2');
+    const third = within(screen.getByRole('group', { name: 'T3' }));
+    expect(third.getByText('Paid')).toBeTruthy();
+    expect(third.getByText(/Guest, opened 7:42\sPM/)).toBeTruthy();
   });
 
   it('shows a table with a waiting or stalled order as needing attention, never as paid', async () => {
@@ -96,10 +125,88 @@ describe('TableBoard', () => {
       table('T2', session({ amountDue: 0, stalledCount: 1 })),
     );
     renderBoard();
-    const waiting = await screen.findByRole('button', { name: /^T1.*1 new order/ });
-    const stalled = screen.getByRole('button', { name: /^T2.*1 not finished/ });
+    const waiting = await screen.findByRole('group', { name: 'T1' });
+    const stalled = screen.getByRole('group', { name: 'T2' });
+    expect(waiting.textContent).toContain('1 new order');
+    expect(stalled.textContent).toContain('1 not finished');
     expect(waiting.textContent).not.toContain('Paid');
     expect(stalled.textContent).not.toContain('Paid');
+  });
+
+  it('starts payment when the amount is tapped', async () => {
+    cart.updateStatus.mockResolvedValue({});
+    renderBoard();
+    fireEvent.click(await screen.findByRole('button', { name: 'Take payment ₹924.00' }));
+    await waitFor(() => expect(where()).toBe('/checkout/t1/p1'));
+    expect(cart.updateStatus).toHaveBeenCalledWith({
+      purchaseId: 'p1',
+      status: 'PENDING',
+      paymentMethod: 'CASH',
+    });
+  });
+
+  it('lists what was ordered on View', async () => {
+    cart.get.mockResolvedValue({
+      items: [
+        { name: 'Veg Momos', quantity: 2, baseQuantity: 2, kotSentQuantity: 2, totalAmount: 120 },
+      ],
+    });
+    renderBoard();
+    fireEvent.click(await screen.findByRole('button', { name: 'View T1, Rahul' }));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(await dialog.findByText(/Veg Momos/)).toBeTruthy();
+    expect(dialog.getByText('Sent to kitchen')).toBeTruthy();
+    expect(cart.get).toHaveBeenCalledWith('p1');
+  });
+
+  it('prints only the ticket for an unpaid bill', async () => {
+    kot.punch.mockResolvedValue([{ kotId: 'k1' }]);
+    renderBoard();
+    fireEvent.click(await screen.findByRole('button', { name: 'Print T1, Rahul' }));
+    await waitFor(() => expect(print.kot).toHaveBeenCalledWith('k1'));
+    expect(print.bill).not.toHaveBeenCalled();
+  });
+
+  it('prints the ticket and the bill for a prepaid one', async () => {
+    show(table('T1', session({ amountDue: 0, amountPaid: 150 })));
+    kot.punch.mockResolvedValue([{ kotId: 'k1' }]);
+    renderBoard();
+    fireEvent.click(await screen.findByRole('button', { name: 'Print T1, Rahul' }));
+    await waitFor(() => expect(print.bill).toHaveBeenCalledWith('p1'));
+    expect(print.kot).toHaveBeenCalledWith('k1');
+  });
+
+  it('says there is nothing new when an unpaid bill has all been sent', async () => {
+    kot.punch.mockResolvedValue([]);
+    renderBoard();
+    fireEvent.click(await screen.findByRole('button', { name: 'Print T1, Rahul' }));
+    await waitFor(() => expect(notify.error).toHaveBeenCalled());
+    expect(print.kot).not.toHaveBeenCalled();
+  });
+
+  it('sends a waiting order instead of punching the bill', async () => {
+    show(table('T1', session({ waitingCount: 1 })));
+    const order = { id: 'o1', groupId: 'g1', status: 'READY' } as TableOrder;
+    renderBoard([order]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Print T1, Rahul' }));
+    expect(onAction).toHaveBeenCalledWith('kot', order);
+    expect(kot.punch).not.toHaveBeenCalled();
+  });
+
+  it("changes the bill's customer from the card", async () => {
+    cart.add.mockResolvedValue({});
+    renderBoard();
+    fireEvent.click(await screen.findByRole('button', { name: 'Customer: Rahul' }));
+    fireEvent.change(screen.getByLabelText('Customer name'), { target: { value: 'Indal ji' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(cart.add).toHaveBeenCalledWith({
+        businessType: 'cafe',
+        purchaseId: 'p1',
+        items: [],
+        customerName: 'Indal ji',
+      }),
+    );
   });
 
   it('opens Sell for a free table', async () => {
@@ -111,14 +218,14 @@ describe('TableBoard', () => {
   it('opens the checkout of a bill whose payment was started', async () => {
     show(table('T1', session({ billStatus: 'PENDING' })));
     renderBoard();
-    fireEvent.click(await screen.findByRole('button', { name: /^T1/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'T1' }));
     expect(where()).toBe('/checkout/t1/p1');
   });
 
   it('opens a panel when the table needs a choice, and gives focus back on close', async () => {
     show(table('T1', session({ waitingCount: 1 })));
     renderBoard();
-    const tile = await screen.findByRole('button', { name: /^T1/ });
+    const tile = await screen.findByRole('button', { name: 'T1' });
     fireEvent.click(tile);
     const panel = screen.getByRole('region', { name: 'T1' });
     expect(document.activeElement).toBe(panel);
@@ -131,7 +238,7 @@ describe('TableBoard', () => {
   it('says which tiles open a panel, and whether it is open', async () => {
     show(table('T1', session({ waitingCount: 1 })), table('T2'));
     renderBoard();
-    const tile = await screen.findByRole('button', { name: /^T1/ });
+    const tile = await screen.findByRole('button', { name: 'T1' });
     expect(tile.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(tile);
     expect(tile.getAttribute('aria-expanded')).toBe('true');
@@ -144,7 +251,7 @@ describe('TableBoard', () => {
     renderBoard();
     fireEvent.click(await screen.findByRole('button', { name: 'Taken 1' }));
     expect(screen.queryByRole('button', { name: 'T2, Free' })).toBeNull();
-    expect(screen.getByRole('button', { name: /^T1/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'T1' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'All' }));
     expect(screen.getByRole('button', { name: 'T2, Free' })).toBeTruthy();
   });

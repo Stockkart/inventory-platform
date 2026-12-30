@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router';
 import { useNotify } from '@inventory-platform/session';
 import {
   Alert,
-  Badge,
   Box,
   Button,
   CenteredLoader,
@@ -19,9 +18,10 @@ import {
   cn,
   productChrome,
 } from '@inventory-platform/ui-kit';
-import { attentionText, guestName, moneyText, openFor, tileTarget } from '../lib/tableBoardView';
+import { tileTarget } from '../lib/tableBoardView';
 import { useCreateCafeTableMutation, useTableBoardQuery } from '../queries/tables';
 import type { BoardTable } from '../types/tables';
+import { TableCard } from './TableCard';
 import { TablePanel, type TableOrderActions } from './TablePanel';
 
 const tileId = (tableId: string) => `cafe-table-${tableId}`;
@@ -101,94 +101,41 @@ export function TableBoard(actions: TableOrderActions) {
           />
         ) : null}
         <Box className={productChrome.cafeTableGrid}>
-          {shown.map((table) => (
-            <TableTile
-              key={table.id}
-              table={table}
-              // The poll's own time: a tile counts minutes only while its data is fresh.
-              now={board.dataUpdatedAt}
-              open={table.id === openId}
-              opensPanel={tileTarget(table, multiple).kind === 'panel'}
-              onTap={() => tap(table)}
-            />
-          ))}
+          {shown.map((table) =>
+            table.sessions.length ? (
+              <TableCard
+                key={table.id}
+                id={tileId(table.id)}
+                table={table}
+                multiple={multiple}
+                // The poll's own time: a card counts minutes only while its data is fresh.
+                now={board.dataUpdatedAt}
+                open={table.id === openId}
+                opensPanel={tileTarget(table, multiple).kind === 'panel'}
+                onTap={() => tap(table)}
+                onOpenPanel={() => setOpenId(table.id)}
+                {...actions}
+              />
+            ) : (
+              <Button
+                key={table.id}
+                id={tileId(table.id)}
+                variant="outline"
+                className={productChrome.cafeTableTile}
+                aria-label={`${table.name}, Free`}
+                onClick={() => tap(table)}
+              >
+                <Text as="span" weight="bold" className={productChrome.cafeTableTileName}>
+                  {table.name}
+                </Text>
+              </Button>
+            ),
+          )}
         </Box>
       </Box>
 
       {adding ? <AddTableDialog onClose={() => setAdding(false)} /> : null}
     </Stack>
-  );
-}
-
-interface TableTileProps {
-  table: BoardTable;
-  now: number;
-  open: boolean;
-  opensPanel: boolean;
-  onTap: () => void;
-}
-
-function TableTile({ table, now, open, opensPanel, onTap }: TableTileProps) {
-  const rows = table.sessions.map((session) => ({
-    id: session.groupId,
-    name: guestName(session),
-    time: openFor(session.openedAt, now),
-    attention: attentionText(session),
-    money: moneyText(session),
-  }));
-  const words = rows.length
-    ? rows.flatMap((row) => [row.name, row.time, row.attention, row.money])
-    : ['Free'];
-  return (
-    <Button
-      id={tileId(table.id)}
-      variant="outline"
-      className={cn(
-        productChrome.cafeTableTile,
-        rows.length > 0 && productChrome.cafeTableTileTaken,
-        open && productChrome.cafeTableTileOpen,
-      )}
-      // Without it a screen reader runs the lines together.
-      aria-label={[table.name, ...words].filter(Boolean).join(', ')}
-      aria-expanded={open || opensPanel ? open : undefined}
-      onClick={onTap}
-    >
-      <Text
-        as="span"
-        weight="bold"
-        className={cn(
-          productChrome.cafeTableTileName,
-          rows.length > 0 && productChrome.cafeTableTileNameTaken,
-        )}
-      >
-        {table.name}
-      </Text>
-      {rows.map((row) => (
-        <Box as="span" key={row.id} className={productChrome.cafeTableTileSession}>
-          {row.attention ? (
-            <Box as="span">
-              <Badge variant="warning">{row.attention}</Badge>
-            </Box>
-          ) : null}
-          <Text as="span" variant="label">
-            {row.name}
-          </Text>
-          <Box as="span" className={productChrome.cafeTableTileMoney}>
-            <Text as="span" variant="micro" color="secondary">
-              {row.time}
-            </Text>
-            <Text as="span" weight="bold">
-              {row.money}
-            </Text>
-          </Box>
-        </Box>
-      ))}
-      {!rows.length ? (
-        <Text as="span" variant="caption">
-          Free
-        </Text>
-      ) : null}
-    </Button>
   );
 }
 

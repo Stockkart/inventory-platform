@@ -57,6 +57,8 @@ export interface SellActionSlotProps {
   flushSaves?: () => Promise<boolean>;
   /** True when all there is to send is a cancellation, so the action can say so. */
   cancellationOnly?: boolean;
+  /** Call once a round has reached the kitchen: it changes the bill, so read it again. */
+  onSent?: () => void;
 }
 
 export interface VerticalPluginSellAction {
