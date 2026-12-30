@@ -112,7 +112,13 @@ function CardSession({
 
   const pay = () =>
     run(async () => {
-      if (!purchaseId) return;
+      if (!purchaseId) {
+        // A phone order has no bill until its ticket prints; its payment goes on the order itself.
+        const [order, ...more] = waiting;
+        if (order && !more.length && order.balance > 0) onAction('pay', order);
+        else onOpenPanel();
+        return;
+      }
       // An order not yet sent would be left off the bill; the panel says what to do with it.
       if (waiting.length) return onOpenPanel();
       if (session.billStatus !== 'PENDING') {
@@ -158,15 +164,6 @@ function CardSession({
       else if (!tickets.length) notify.error(`${table.name}: nothing new to send to the kitchen.`);
     });
 
-  const nameRow = (
-    <>
-      <Icon icon={UserRound} size="sm" aria-hidden />
-      <Text as="span" variant="label">
-        {name}
-      </Text>
-    </>
-  );
-
   return (
     <Box className={productChrome.cafeTableCardBody}>
       {attention ? (
@@ -174,19 +171,19 @@ function CardSession({
           <Badge variant="warning">{attention}</Badge>
         </Box>
       ) : null}
-      {purchaseId && session.billStatus === 'CREATED' ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          className={productChrome.cafeTableCardRow}
-          aria-label={`Customer: ${name}`}
-          onClick={() => setNaming(true)}
-        >
-          {nameRow}
-        </Button>
-      ) : (
-        <Box className={productChrome.cafeTableCardRow}>{nameRow}</Box>
-      )}
+      <Button
+        variant="ghost"
+        size="sm"
+        className={productChrome.cafeTableCardRow}
+        aria-label={`Customer: ${name}`}
+        // Only an open bill can take another customer; otherwise show the order and its actions.
+        onClick={() => (session.billStatus === 'CREATED' ? setNaming(true) : onOpenPanel())}
+      >
+        <Icon icon={UserRound} size="sm" aria-hidden />
+        <Text as="span" variant="label">
+          {name}
+        </Text>
+      </Button>
       <Button
         variant="ghost"
         size="sm"
@@ -204,12 +201,12 @@ function CardSession({
             : ''}
         </Text>
       </Button>
-      {purchaseId && money ? (
+      {money ? (
         <Button
           variant="ghost"
           size="sm"
           className={productChrome.cafeTableCardRow}
-          aria-label={`Take payment ${money}`}
+          aria-label={session.amountDue > 0 ? `Take payment ${money}` : `${money}, ${name}`}
           disabled={working || busy}
           onClick={() => void pay()}
         >
@@ -218,14 +215,7 @@ function CardSession({
             {money}
           </Text>
         </Button>
-      ) : (
-        <Box className={productChrome.cafeTableCardRow}>
-          <Icon icon={Banknote} size="sm" aria-hidden />
-          <Text as="span" weight="bold">
-            {money}
-          </Text>
-        </Box>
-      )}
+      ) : null}
       <Inline gap="xs" justify="between" flexWrap>
         <Button
           variant="ghost"

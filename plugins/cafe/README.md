@@ -161,7 +161,8 @@ amounts due are the API's. Selling on a table is described in `core/product`'s R
 A taken table is a card (`ui/TableCard.tsx`): its name as a header in the theme colour, or the table's own picked with
 **Colour** on Tables & QR (the tap above), then per customer
 the name (popup to change it, until payment starts), time open as hours:minutes (tap it for when they came), the amount (starts payment), **View**
-(`ui/BillViewDialog.tsx`, what was ordered) and **Print**. Print sends a waiting order (ticket, plus its bill when prepaid);
+(`ui/BillViewDialog.tsx`, what was ordered) and **Print**. A phone order
+has no bill until its ticket prints: its amount takes payment on the order, and its name opens the panel. Print sends a waiting order (ticket, plus its bill when prepaid);
 otherwise it punches the bill's unsent items, and prints the bill too when the guest has prepaid.
 
 The guest page warns a phone with no session when its table is already taken (`tableTaken` on the guest menu). Ordering

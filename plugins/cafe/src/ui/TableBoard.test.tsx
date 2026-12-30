@@ -213,6 +213,31 @@ describe('TableBoard', () => {
     expect(kot.punch).not.toHaveBeenCalled();
   });
 
+  it('takes payment on a phone order that has no bill yet', async () => {
+    show(table('T1', session({ purchaseId: null, billStatus: null, waitingCount: 1 })));
+    const order = { id: 'o1', groupId: 'g1', status: 'READY', balance: 924 } as TableOrder;
+    renderBoard([order]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Take payment ₹924.00' }));
+    expect(onAction).toHaveBeenCalledWith('pay', order);
+    expect(cart.updateStatus).not.toHaveBeenCalled();
+  });
+
+  it('opens the table from the name or a paid amount when there is no bill to change', async () => {
+    show(
+      table('T1', session({ purchaseId: null, billStatus: null, amountDue: 0, amountPaid: 150 })),
+    );
+    renderBoard();
+    fireEvent.click(await screen.findByRole('button', { name: 'Customer: Rahul' }));
+    fireEvent.click(
+      within(await screen.findByRole('region', { name: 'T1' })).getByRole('button', {
+        name: 'Close T1',
+      }),
+    );
+    expect(screen.queryByRole('region', { name: 'T1' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Paid, Rahul' }));
+    expect(screen.getByRole('region', { name: 'T1' })).toBeTruthy();
+  });
+
   it("changes the bill's customer from the card", async () => {
     cart.add.mockResolvedValue({});
     renderBoard();
