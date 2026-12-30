@@ -31,6 +31,7 @@ vi.mock('@inventory-platform/session', () => ({ useNotify: notify }));
 // The field reaches the shop API; these tests are about the page.
 vi.mock('@inventory-platform/product', () => ({
   CustomerBalanceTag: () => null,
+  roundMoney: (n: number) => Math.round(n * 100) / 100,
   tableSellHref: () => '/sell',
   tableCheckoutHref: () => '/checkout',
 }));

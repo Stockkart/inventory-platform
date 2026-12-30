@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Banknote, ConciergeBell, Eye, Printer, Timer, UserRound } from 'lucide-react';
+import { Banknote, Eye, Printer, Timer, UserRound } from 'lucide-react';
 import { cartApi, tableCheckoutHref } from '@inventory-platform/product';
 import { useNotify } from '@inventory-platform/session';
 import {
@@ -16,19 +16,12 @@ import {
 } from '@inventory-platform/ui-kit';
 import { printKot } from '../lib/printKot';
 import { reprintBill } from '../lib/printOrder';
-import {
-  arrivedAt,
-  attentionText,
-  guestName,
-  moneyText,
-  oncePerBill,
-  openFor,
-} from '../lib/tableBoardView';
+import { payAmountText } from '../lib/paySheet';
+import { arrivedAt, attentionText, guestName, moneyText, openFor } from '../lib/tableBoardView';
 import { usePunchMutation } from '../queries/hooks';
 import type { TableOrder } from '../types/tableOrders';
 import type { BoardSession, BoardTable } from '../types/tables';
 import { BillViewDialog } from './BillViewDialog';
-import { TableCaptainDialog } from './TableCaptainDialog';
 import { TableCustomerDialog } from './TableCustomerDialog';
 import type { TableOrderActions } from './TablePanel';
 
@@ -43,6 +36,8 @@ interface TableCardProps extends TableOrderActions {
   /** The header's tap: the table's bill, or its panel. */
   onTap: () => void;
   onOpenPanel: () => void;
+  /** Opens the pay sheet for a session's bill (cafe-dine-in-ux B1). */
+  onPay: (session: BoardSession) => void;
 }
 
 const HEAD_COLOR: Record<ThemeAccent, string> = {
@@ -90,13 +85,13 @@ function CardSession({
   busy,
   onAction,
   onOpenPanel,
+  onPay,
 }: CardSessionProps) {
   const navigate = useNavigate();
   const notify = useNotify;
   const punch = usePunchMutation(session.purchaseId ?? '');
   const [viewing, setViewing] = useState(false);
   const [naming, setNaming] = useState(false);
-  const [pickingCaptain, setPickingCaptain] = useState(false);
   const [showArrival, setShowArrival] = useState(false);
   const [working, setWorking] = useState(false);
 
@@ -131,6 +126,8 @@ function CardSession({
       }
       // An order not yet sent would be left off the bill; the panel says what to do with it.
       if (waiting.length) return onOpenPanel();
+      // Money due on a bill is settled on the board; the sheet reads the bill itself.
+      if (session.amountDue > 0) return onPay(session);
       if (session.billStatus !== 'PENDING') {
         await cartApi.updateStatus({ purchaseId, status: 'PENDING', paymentMethod: 'CASH' });
       }
@@ -151,12 +148,10 @@ function CardSession({
         return;
       }
       if (!purchaseId) {
-        // Paid and already in the kitchen: an order with a bill of its own prints again whole, and
-        // the table's paid bill prints once, however many orders are on it.
+        // Paid orders with bills of their own, already in the kitchen: print them again.
         const sent = cooking.filter(ofSession);
         if (!sent.length) notify.error(`${table.name}: Nothing left to print.`);
-        sent.filter((o) => !o.tableBillPaid).forEach((o) => onAction('print', o));
-        oncePerBill(sent.filter((o) => o.tableBillPaid)).forEach((o) => onAction('reprintBill', o));
+        sent.forEach((o) => onAction('print', o));
         return;
       }
       const tickets = await punch.mutateAsync({ orderType: 'DINE_IN' });
@@ -187,20 +182,6 @@ function CardSession({
         variant="ghost"
         size="sm"
         className={productChrome.cafeTableCardRow}
-        aria-label={
-          session.captainName ? `Captain: ${session.captainName}` : `Select captain, ${name}`
-        }
-        onClick={() => setPickingCaptain(true)}
-      >
-        <Icon icon={ConciergeBell} size="sm" aria-hidden />
-        <Text as="span" variant="label" className={productChrome.cafeTableCardPick}>
-          {session.captainName || 'Select Captain'}
-        </Text>
-      </Button>
-      <Button
-        variant="ghost"
-        size="sm"
-        className={productChrome.cafeTableCardRow}
         aria-label={`Customer: ${name}`}
         // Only an open bill can take another customer; otherwise show the order and its actions.
         onClick={() => (session.billStatus === 'CREATED' ? setNaming(true) : onOpenPanel())}
@@ -227,12 +208,21 @@ function CardSession({
             : ''}
         </Text>
       </Button>
-      {money ? (
+      {session.amountDue > 0 ? (
+        <Button
+          className={productChrome.cafeTableCardPay}
+          leftIcon={<Icon icon={Banknote} size="sm" aria-hidden />}
+          disabled={working || busy}
+          onClick={() => void pay()}
+        >
+          {`Pay ${payAmountText(session.amountDue)}`}
+        </Button>
+      ) : money ? (
         <Button
           variant="ghost"
           size="sm"
           className={cn(productChrome.cafeTableCardRow, paid && productChrome.cafeTableCardPaid)}
-          aria-label={session.amountDue > 0 ? `Take payment ${money}` : `${money}, ${name}`}
+          aria-label={`${money}, ${name}`}
           disabled={working || busy}
           onClick={() => void pay()}
         >
@@ -271,14 +261,6 @@ function CardSession({
           waiting={waiting}
           sent={purchaseId ? [] : cooking.filter(ofSession)}
           onClose={() => setViewing(false)}
-        />
-      ) : null}
-      {pickingCaptain ? (
-        <TableCaptainDialog
-          tableName={table.name}
-          groupId={session.groupId}
-          name={session.captainName ?? ''}
-          onClose={() => setPickingCaptain(false)}
         />
       ) : null}
       {naming && purchaseId ? (

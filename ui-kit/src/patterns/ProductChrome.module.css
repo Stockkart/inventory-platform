@@ -3708,6 +3708,58 @@ button.cafeTableCardRow.cafeTableCardPaid {
   color: var(--sk-color-success-text);
 }
 
+/* Money due: a filled button, so it reads as the thing to press (cafe-dine-in-ux B1). */
+button.cafeTableCardPay {
+  width: 100%;
+  height: auto;
+  min-height: 44px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* The pay sheet: a long bill scrolls inside its own list, so the buttons stay in view. */
+.cafePayLines {
+  max-height: min(38vh, 18rem);
+  overflow-y: auto;
+}
+
+.cafePayTotal {
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cafePayTenders {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sk-space-sm);
+}
+
+button.cafePayTender {
+  height: auto;
+  min-height: 64px;
+  justify-content: flex-start;
+  gap: var(--sk-space-sm);
+  padding: var(--sk-space-sm) var(--sk-space-md);
+  text-align: left;
+}
+
+/* The words take the button's own text colour in both themes, not the page's. */
+button.cafePayTender span {
+  color: inherit;
+}
+
+button.cafePayTender .cafePayTenderName {
+  font-size: 1.15rem;
+}
+
+/* A phone has no keys to press. */
+@media (max-width: 767.98px) {
+  .cafePayKeys {
+    display: none;
+  }
+}
+
 .cafeTablePanel:focus {
   outline: none;
 }

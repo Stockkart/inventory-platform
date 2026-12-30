@@ -20,7 +20,8 @@ import {
 } from '@inventory-platform/ui-kit';
 import { tileTarget } from '../lib/tableBoardView';
 import { useCreateCafeTableMutation, useTableBoardQuery } from '../queries/tables';
-import type { BoardTable } from '../types/tables';
+import type { BoardSession, BoardTable } from '../types/tables';
+import { PaySheet } from './PaySheet';
 import { TableCard } from './TableCard';
 import { TablePanel, type TableOrderActions } from './TablePanel';
 
@@ -33,6 +34,8 @@ export function TableBoard(actions: TableOrderActions) {
   const [takenOnly, setTakenOnly] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  // Held here, not on the card: a paid table's card is gone before its bill has printed.
+  const [paying, setPaying] = useState<{ table: BoardTable; session: BoardSession } | null>(null);
 
   const tables = board.data?.tables ?? [];
   const multiple = board.data?.multipleCustomers ?? true;
@@ -114,6 +117,7 @@ export function TableBoard(actions: TableOrderActions) {
                 opensPanel={tileTarget(table, multiple).kind === 'panel'}
                 onTap={() => tap(table)}
                 onOpenPanel={() => setOpenId(table.id)}
+                onPay={(session) => setPaying({ table, session })}
                 {...actions}
               />
             ) : (
@@ -135,6 +139,18 @@ export function TableBoard(actions: TableOrderActions) {
       </Box>
 
       {adding ? <AddTableDialog onClose={() => setAdding(false)} /> : null}
+      {paying ? (
+        <PaySheet
+          key={paying.session.groupId}
+          table={paying.table}
+          session={paying.session}
+          multiple={multiple}
+          onClose={() => {
+            setPaying(null);
+            document.getElementById(tileId(paying.table.id))?.focus();
+          }}
+        />
+      ) : null}
     </Stack>
   );
 }

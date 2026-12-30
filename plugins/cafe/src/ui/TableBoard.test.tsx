@@ -12,12 +12,11 @@ const api = vi.hoisted(() => ({ board: vi.fn(), create: vi.fn() }));
 const cart = vi.hoisted(() => ({ get: vi.fn(), add: vi.fn(), updateStatus: vi.fn() }));
 const kot = vi.hoisted(() => ({ punch: vi.fn() }));
 const print = vi.hoisted(() => ({ kot: vi.fn(), bill: vi.fn() }));
-const orderApi = vi.hoisted(() => ({ captains: vi.fn(), setCaptain: vi.fn() }));
 const onAction = vi.hoisted(() => vi.fn());
 const notify = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 
 vi.mock('../api/cafe-tables.api', () => ({ cafeTablesApi: api }));
-vi.mock('../api/cafe-table-orders.api', () => ({ cafeTableOrdersApi: orderApi }));
+vi.mock('../api/cafe-table-orders.api', () => ({ cafeTableOrdersApi: {} }));
 vi.mock('../api/cafe-kot.api', () => ({ cafeKotApi: kot }));
 vi.mock('../lib/printKot', () => ({ printKot: print.kot }));
 vi.mock('../lib/printOrder', () => ({ reprintBill: print.bill }));
@@ -39,6 +38,7 @@ vi.mock('@inventory-platform/product', () => ({
       onChange={(e) => onWalkInNameChange(e.target.value)}
     />
   ),
+  roundMoney: (n: number) => Math.round(n * 100) / 100,
   tableSellHref: (t: { tableId: string }, bill?: string) => `/sell/${t.tableId}/${bill ?? 'new'}`,
   tableCheckoutHref: (t: { tableId: string }, bill: string) => `/checkout/${t.tableId}/${bill}`,
 }));
@@ -67,14 +67,14 @@ function Where() {
   return <output data-testid="where">{useLocation().pathname}</output>;
 }
 
-function renderBoard(orders: TableOrder[] = [], cooking: TableOrder[] = []) {
+function renderBoard(orders: TableOrder[] = []) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
         <TableBoard
           orders={orders}
-          cooking={cooking}
+          cooking={[]}
           ordersError={null}
           busy={false}
           printPending={() => false}
@@ -114,7 +114,7 @@ describe('TableBoard', () => {
     const first = within(await screen.findByRole('group', { name: 'T1' }));
     expect(first.getByRole('button', { name: 'Customer: Rahul' })).toBeTruthy();
     expect(first.getByText(/^\d\d+:\d\d$/)).toBeTruthy();
-    expect(first.getByRole('button', { name: 'Take payment ₹924.00' })).toBeTruthy();
+    expect(first.getByRole('button', { name: 'Pay ₹924' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'T2, Free' }).textContent).toBe('T2');
     const third = within(screen.getByRole('group', { name: 'T3' }));
     expect(third.getByText('Paid')).toBeTruthy();
@@ -159,52 +159,73 @@ describe('TableBoard', () => {
     renderBoard();
     const paid = await screen.findByRole('button', { name: 'Paid, Rahul' });
     expect(paid.className).toContain(productChrome.cafeTableCardPaid);
-    expect(screen.getByRole('button', { name: 'Take payment ₹924.00' }).className).not.toContain(
+    expect(screen.getByRole('button', { name: 'Pay ₹924' }).className).not.toContain(
       productChrome.cafeTableCardPaid,
     );
   });
 
-  it('sets the captain from the employees, or by typing', async () => {
-    orderApi.captains.mockResolvedValue(['Asha', 'Ravi']);
-    orderApi.setCaptain.mockResolvedValue(undefined);
-    show(table('T1', session({ captainName: 'Asha' })), table('T3', session({ groupId: 'g3' })));
-    renderBoard();
-    expect(await screen.findByRole('button', { name: 'Captain: Asha' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Select captain, Rahul' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Ravi' }));
-    await waitFor(() => expect(orderApi.setCaptain).toHaveBeenCalledWith('g3', 'Ravi'));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    fireEvent.click(screen.getByRole('button', { name: 'Select captain, Rahul' }));
-    fireEvent.change(screen.getByLabelText('Or type a name'), { target: { value: ' Bhola ' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(orderApi.setCaptain).toHaveBeenLastCalledWith('g3', 'Bhola'));
-  });
-
-  it('still takes a typed captain when there is no employee list', async () => {
-    orderApi.captains.mockRejectedValue(new Error('offline'));
-    orderApi.setCaptain.mockResolvedValue(undefined);
-    renderBoard();
-    fireEvent.click(await screen.findByRole('button', { name: 'Select captain, Rahul' }));
-    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ravi' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(orderApi.setCaptain).toHaveBeenCalledWith('g1', 'Ravi'));
-  });
-
-  it("prints a paid table's bill once, however many orders are on it", async () => {
-    show(
-      table('T1', session({ purchaseId: null, billStatus: null, amountDue: 0, paidOnly: true })),
-    );
-    const sent = { groupId: 'g1', status: 'SENT', purchaseId: 'b1', tableBillPaid: true };
-    renderBoard([], [{ ...sent, id: 'o1' } as TableOrder, { ...sent, id: 'o2' } as TableOrder]);
-    fireEvent.click(await screen.findByRole('button', { name: 'Print T1, Rahul' }));
-    await waitFor(() => expect(onAction).toHaveBeenCalledTimes(1));
-    expect(onAction).toHaveBeenCalledWith('reprintBill', expect.objectContaining({ id: 'o1' }));
-  });
-
-  it('starts payment when the amount is tapped', async () => {
+  it('opens the pay sheet over the board when Pay is tapped, and pays in one more tap', async () => {
+    cart.get.mockResolvedValue({
+      status: 'CREATED',
+      grandTotal: 924,
+      items: [{ name: 'Veg Thali', quantity: 2, totalAmount: 924, kotSentQuantity: 2 }],
+    });
     cart.updateStatus.mockResolvedValue({});
     renderBoard();
-    fireEvent.click(await screen.findByRole('button', { name: 'Take payment ₹924.00' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Pay ₹924' }));
+    const sheet = within(await screen.findByRole('dialog', { name: 'T1 · Rahul' }));
+    // Nothing is written until a tender is picked, and the board stays behind the sheet.
+    expect(cart.updateStatus).not.toHaveBeenCalled();
+    expect(where()).toBe('/');
+    fireEvent.click(await sheet.findByRole('button', { name: 'Cash' }));
+    await waitFor(() => expect(notify.success).toHaveBeenCalledWith('T1 paid ₹924 · Cash'));
+    expect(cart.updateStatus.mock.calls.map(([call]) => call.status)).toEqual([
+      'PENDING',
+      'COMPLETED',
+    ]);
+    await waitFor(() => expect(print.bill).toHaveBeenCalledWith('p1'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    // The board is read again, so the table shows free without waiting for the poll.
+    await waitFor(() => expect(api.board.mock.calls.length).toBeGreaterThan(1));
+  });
+
+  it('opens the table, not the pay sheet, while a phone order still waits', async () => {
+    const order: TableOrder = {
+      id: 'o1',
+      orderNo: 7,
+      tableId: 't1',
+      tableName: 'T1',
+      groupId: 'g1',
+      status: 'READY',
+      customerName: 'Rahul',
+      customerPhone: '9876543210',
+      existingCustomerId: null,
+      existingCustomerName: null,
+      lines: [],
+      amount: 100,
+      paid: 0,
+      balance: 100,
+      paidBreakdown: [],
+      holdState: 'live',
+      rejectReason: null,
+      createdAt: '',
+      paidClaimedAt: null,
+      purchaseId: null,
+      kotPending: false,
+      soldOut: false,
+    };
+    renderBoard([order]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Pay ₹924' }));
+    expect(await screen.findByRole('region', { name: 'T1' })).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(cart.get).not.toHaveBeenCalled();
+  });
+
+  it('still opens the payment page for a bill with money to hand back', async () => {
+    show(table('T1', session({ amountDue: 0, amountPaid: 1000, amountToReturn: 76 })));
+    cart.updateStatus.mockResolvedValue({});
+    renderBoard();
+    fireEvent.click(await screen.findByRole('button', { name: 'Return ₹76.00, Rahul' }));
     await waitFor(() => expect(where()).toBe('/checkout/t1/p1'));
     expect(cart.updateStatus).toHaveBeenCalledWith({
       purchaseId: 'p1',
@@ -265,7 +286,7 @@ describe('TableBoard', () => {
     show(table('T1', session({ purchaseId: null, billStatus: null, waitingCount: 1 })));
     const order = { id: 'o1', groupId: 'g1', status: 'READY', balance: 924 } as TableOrder;
     renderBoard([order]);
-    fireEvent.click(await screen.findByRole('button', { name: 'Take payment ₹924.00' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Pay ₹924' }));
     expect(onAction).toHaveBeenCalledWith('pay', order);
     expect(cart.updateStatus).not.toHaveBeenCalled();
   });
