@@ -55,6 +55,26 @@ export interface EmployeeStatutory {
   esiNumber?: string | null;
 }
 
+/** Backend `WorkHours.Source`: where an employee's start and end come from today (employee-shifts D2). */
+export type HoursSource = 'OWN' | 'SHIFT' | 'SHOP';
+
+/** `EmployeeResponse.ShiftRef`. */
+export interface ShiftRef {
+  id: string;
+  name: string;
+}
+
+/** `EmployeeResponse.ShiftChangeEntry`: one entry of the shift history (S2.3). */
+export interface ShiftChangeEntry {
+  /** yyyy-MM-dd. */
+  from: string;
+  /** null = the shop's hours. */
+  shiftId?: string | null;
+  /** The shift's name now; null for the shop's hours or a deleted shift. */
+  shiftName?: string | null;
+  at?: string | null;
+}
+
 /** `EmployeeResponse`: an employee as the caller may see it. */
 export interface EmployeeResponse {
   id: string;
@@ -105,6 +125,12 @@ export interface EmployeeResponse {
    * asked. Set on the detail only.
    */
   profileRequestedAt?: string | null;
+  /** Today's shift (employee-shifts D8); null = none. List and detail only. */
+  shiftToday?: ShiftRef | null;
+  /** Where today's hours come from; list and detail only, missing on older backends. */
+  hoursSource?: HoursSource | null;
+  /** Shift history, oldest first; detail only. */
+  shiftChanges?: ShiftChangeEntry[] | null;
   revision?: number | null;
   createdAt?: string | null;
   updatedAt?: string | null;
@@ -172,6 +198,28 @@ export interface AddSalaryRevisionRequest {
   /** This employee's own split; null = the shop's. */
   structure?: SalaryStructure | null;
 }
+
+/** `ShiftChangeRequest` (employee-shifts S2.2): `POST /employees/shift-changes`. */
+export interface ShiftChangeRequest {
+  /** 1–200 ids. */
+  employeeIds: string[];
+  /** null = the shop's hours. */
+  shiftId: string | null;
+  /** yyyy-MM-dd. */
+  from: string;
+}
+
+/** `ShiftChangeResponse`. */
+export interface ShiftChangeResponse {
+  changed: number;
+  /** Exited employees left as they are. */
+  skipped: number;
+  /** Of the changed ones, how many had own hours (now cleared). */
+  ownHoursCleared: number;
+}
+
+/** At most this many people per shift change (D7). */
+export const MAX_SHIFT_CHANGE_EMPLOYEES = 200;
 
 /** `ExitEmployeeRequest`. */
 export interface ExitEmployeeRequest {

@@ -162,10 +162,41 @@ export interface HrSettingsResponse {
    * (R1.9); shown whatever the switch says. Missing on older backends (= 0).
    */
   pairedEmployeeCount?: number | null;
+  /** The shop's named shifts (employee-shifts S1); missing on older backends (= none). */
+  shifts?: ShiftDto[] | null;
   /** Send back on PUT for lost-update protection; null = never saved. */
   revision?: number | null;
   updatedAt?: string | null;
 }
+
+/**
+ * `HrSettingsResponse.ShiftDto` / `HrSettings.Shift` (employee-shifts S1.1): a named shift. A null
+ * optional part uses the shop's value.
+ */
+export interface WorkShift {
+  /** null on a new shift in a save; the server gives it an id. */
+  id?: string | null;
+  name: string;
+  /** HH:mm. */
+  workStart: string;
+  /** HH:mm, after the start on the same day (no night shifts). */
+  workEnd: string;
+  breakStart?: string | null;
+  breakMinutes?: number | null;
+  breakBufferMinutes?: number | null;
+  graceMinutes?: number | null;
+}
+
+export interface ShiftDto extends WorkShift {
+  id: string;
+  /** Current employees on it today (S1.4). */
+  activeEmployees: number;
+}
+
+/** Server limits (`HrSettingsValidator`). */
+export const MAX_SHIFTS = 20;
+export const MAX_SHIFT_NAME_LENGTH = 30;
+export const MAX_SHIFT_GRACE_MINUTES = 120;
 
 /** `UpdateHrSettingsRequest.WeeklyOffChange`. */
 export interface WeeklyOffChange {
@@ -218,6 +249,11 @@ export interface UpdateHrSettingsRequest {
   statutory?: StatutorySettings | null;
   /** null = unchanged. */
   attendanceCapture?: AttendanceCaptureChange | null;
+  /**
+   * Replaced as a whole; null = unchanged. A shift left out is removed, unless someone is on it
+   * today or later (409 `HR_SHIFT_IN_USE`).
+   */
+  shifts?: WorkShift[] | null;
   revision?: number | null;
 }
 

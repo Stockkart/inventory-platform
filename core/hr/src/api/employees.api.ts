@@ -8,6 +8,8 @@ import type {
   ExitEmployeeRequest,
   LinkableLoginResponse,
   SaveEmployeeRequest,
+  ShiftChangeRequest,
+  ShiftChangeResponse,
 } from '@inventory-platform/hr/types';
 import { HR_ENDPOINTS } from './endpoints';
 
@@ -66,6 +68,15 @@ export const employeesApi = {
   ): Promise<EmployeeResponse> => {
     const response = await apiClient.post<ApiResponse<EmployeeResponse>>(
       HR_ENDPOINTS.EMPLOYEE_SALARY_REVISIONS(id),
+      body,
+    );
+    return response.data;
+  },
+
+  /** Bulk or single "Assign shift" (employee-shifts S2.2); clears the people's own hours. */
+  changeShifts: async (body: ShiftChangeRequest): Promise<ShiftChangeResponse> => {
+    const response = await apiClient.post<ApiResponse<ShiftChangeResponse>>(
+      HR_ENDPOINTS.EMPLOYEE_SHIFT_CHANGES,
       body,
     );
     return response.data;

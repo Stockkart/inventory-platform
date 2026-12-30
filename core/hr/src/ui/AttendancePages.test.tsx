@@ -174,6 +174,74 @@ describe('AttendanceDailyPage', () => {
     expect(body.rows[0]).toMatchObject({ employeeId: 'e1', status: 'PRESENT', inTime: '09:15' });
   });
 
+  // employee-shifts S6.3, S6.5: a night shift's check-out is on the next morning
+  const NIGHT = row({
+    employeeId: 'e3',
+    name: 'Meena',
+    code: 'EMP-003',
+    status: 'PRESENT',
+    source: 'MARK',
+    inTime: '22:05',
+    outTime: '06:10',
+    sessions: [{ in: '22:05', out: '06:10' }],
+    workedMinutes: 485,
+    nextMorningBefore: '14:00',
+  });
+
+  it('shows a night shift check-out as the next morning and says how times are read', async () => {
+    signIn(['VIEW_ATTENDANCE', 'MARK_ATTENDANCE']);
+    attendanceApi.daily.mockResolvedValue(register({ rows: [NIGHT] }));
+    renderAt('/dashboard/hr/attendance');
+
+    expect(await screen.findByLabelText('Out time, Meena')).toHaveValue('06:10');
+    expect(screen.getByText('+1')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Night shift: a time before 14:00, or earlier than the one before it, is the next morning.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('saves a night shift out-time earlier than the in-time', async () => {
+    const user = userEvent.setup();
+    signIn(['VIEW_ATTENDANCE', 'MARK_ATTENDANCE']);
+    attendanceApi.daily.mockResolvedValue(
+      register({
+        rows: [
+          {
+            ...NIGHT,
+            sessions: [],
+            inTime: null,
+            outTime: null,
+            status: 'UNMARKED',
+            source: 'NONE',
+          },
+        ],
+      }),
+    );
+    renderAt('/dashboard/hr/attendance');
+
+    const meena = await screen.findByRole('group', { name: 'Attendance for Meena' });
+    await user.click(within(meena).getByRole('button', { name: 'Present' }));
+    await user.type(screen.getByLabelText('In time, Meena'), '22:00');
+    await user.type(screen.getByLabelText('Out time, Meena'), '06:00');
+    await user.click(screen.getByRole('button', { name: 'Save 1 change' }));
+
+    await waitFor(() => expect(attendanceApi.saveDays).toHaveBeenCalledTimes(1));
+    expect(attendanceApi.saveDays.mock.calls[0][0].rows[0]).toMatchObject({
+      inTime: '22:00',
+      outTime: '06:00',
+    });
+  });
+
+  it('reads a night shift day with (+1) without MARK_ATTENDANCE', async () => {
+    signIn(['VIEW_ATTENDANCE']);
+    attendanceApi.daily.mockResolvedValue(register({ rows: [NIGHT] }));
+    renderAt('/dashboard/hr/attendance');
+
+    expect(await screen.findByText(/22:05–06:10 \(\+1\)/)).toBeInTheDocument();
+  });
+
   it('clears a stored mark with UNMARKED', async () => {
     const user = userEvent.setup();
     signIn(['VIEW_ATTENDANCE', 'MARK_ATTENDANCE']);
@@ -328,6 +396,8 @@ describe('AttendanceMonthPage', () => {
           after: { status: 'PRESENT' },
         },
       ],
+      // employee-shifts S4.4
+      shiftName: 'Morning',
     });
     renderAt('/dashboard/hr/attendance/month');
 
@@ -356,6 +426,7 @@ describe('AttendanceMonthPage', () => {
     expect(screen.getByText(/by Ravi Kumar/)).toBeInTheDocument();
     expect(screen.getByText(/by you/)).toBeInTheDocument();
     expect(attendanceApi.history).toHaveBeenCalledWith('e1', '2026-10-01');
+    expect(screen.getByText('Late and overtime use the Morning shift')).toBeInTheDocument();
   });
 
   it('does not ask for history without MARK_ATTENDANCE', async () => {
@@ -478,6 +549,41 @@ describe('future days from the server flag (runs F7, F8)', () => {
     expect(screen.getByText(/This day has not come yet/)).toBeInTheDocument();
     expect(screen.queryByText('History')).toBeNull();
     expect(attendanceApi.history).not.toHaveBeenCalled();
+  });
+
+  // employee-shifts S6.3: a night shift's check-out after midnight reads "(+1)"
+  it('the day drawer marks a punch on the next morning with (+1)', async () => {
+    signIn(['VIEW_ATTENDANCE']);
+    attendanceApi.punches.mockResolvedValue([
+      {
+        id: 'p1',
+        employeeId: 'e1',
+        at: '2026-10-02T16:35:00Z',
+        time: '22:05',
+        direction: 'IN',
+        source: 'SELF',
+      },
+      {
+        id: 'p2',
+        employeeId: 'e1',
+        at: '2026-10-03T00:40:00Z',
+        time: '06:10',
+        direction: 'OUT',
+        source: 'SELF',
+      },
+    ]);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <AttendanceDayDrawer
+          day={{ employeeId: 'e1', name: 'Asha', date: '2026-10-02', cell: { status: 'PRESENT' } }}
+          canSeeHistory={false}
+          onClose={() => undefined}
+        />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText(/06:10 \(\+1\) ·/)).toBeInTheDocument();
+    expect(screen.getByText(/^22:05 ·/)).toBeInTheDocument();
   });
 });
 

@@ -77,6 +77,12 @@ export interface AttendanceRowResponse extends CaptureMarks {
    * stored before sessions reads as its one `[inTime, outTime]`. Empty or missing = none.
    */
   sessions?: AttendanceSession[] | null;
+  /**
+   * Night hours (employee-shifts S6.3, S6.5): the person's hours this day cross midnight, and a
+   * time before this one (HH:mm), or earlier than the time before it, is on the next morning
+   * ("06:10 (+1)"). null or missing = every time is on `date`.
+   */
+  nextMorningBefore?: string | null;
   /** Sum of the complete sessions after the break rule; null = no complete session. */
   workedMinutes?: number | null;
   /** Minutes the break rule took off (R14.2); 0 or missing = none. */
@@ -309,6 +315,11 @@ export interface AttendanceHistoryResponse {
   /** Display name of `markedByUserId` (the first marker); null = unknown login (run B4). */
   actorName?: string | null;
   events?: AuditEventResponse[] | null;
+  /**
+   * The shift whose hours decide late and overtime that day (employee-shifts S4.4); null = own or
+   * the shop's hours. Missing on older backends.
+   */
+  shiftName?: string | null;
 }
 
 /** `RederiveAttendanceResponse`: what "Recalculate days" did to one salary month (R16.2). */

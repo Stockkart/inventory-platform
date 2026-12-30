@@ -33,3 +33,17 @@ describe('away lines', () => {
     expect(AWAY_FROM_SHOP_CHIP).toBe('Away from shop');
   });
 });
+
+// employee-shifts S6.3: a night shift's stretch after midnight
+describe('night shift away lines', () => {
+  it('marks times on the next morning and counts minutes across midnight', () => {
+    expect(awayLine({ from: '23:50', to: '00:20' }, '14:00')).toBe(
+      'Away 23:50–00:20 (+1) (30 min)',
+    );
+    expect(awayLine({ from: '02:10', to: null }, '14:00')).toBe('Away from 02:10 (+1)');
+    expect(awaySessionMinutes({ from: '23:50', to: '00:20' }, '14:00')).toBe(30);
+    expect(
+      awayLines({ awaySessions: [{ from: '02:10', to: '02:40' }], nextMorningBefore: '14:00' }),
+    ).toEqual(['Away 02:10 (+1)–02:40 (+1) (30 min)']);
+  });
+});

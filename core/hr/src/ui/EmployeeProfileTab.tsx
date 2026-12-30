@@ -34,6 +34,7 @@ import {
 } from '../queries/hooks';
 import { EmployeeForm } from './EmployeeForm';
 import { EmployeePairingCard } from './EmployeePairingCard';
+import { EmployeeShiftCard } from './EmployeeShiftCard';
 import { LoginLinkPicker } from './LoginLinkPicker';
 import { RequestProfileButton } from './RequestProfileButton';
 
@@ -189,7 +190,11 @@ export function EmployeeProfileTab({ employee }: EmployeeProfileTabProps) {
 
   const ownHours =
     employee.workStart && employee.workEnd
-      ? `${employee.workStart} to ${employee.workEnd}`
+      ? `${employee.workStart} to ${employee.workEnd}${
+          employee.workEnd < employee.workStart ? ' the next morning' : ''
+        } (own hours, they win over the shift)`
+      : employee.shiftToday && employee.hoursSource === 'SHIFT'
+      ? `${employee.shiftToday.name} shift`
       : "Shop's hours";
   const ownBreak = [
     employee.breakStart ? `Starts ${employee.breakStart}` : null,
@@ -242,6 +247,9 @@ export function EmployeeProfileTab({ employee }: EmployeeProfileTabProps) {
           </Stack>
         </CardBody>
       </Card>
+
+      {/* employee-shifts S2.3: today's hours, the shift history and "Change shift". */}
+      <EmployeeShiftCard employee={employee} />
 
       <Card>
         <CardBody>

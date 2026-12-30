@@ -143,7 +143,7 @@ export function EmployeeForm({
         <FormField
           label="Own start time"
           id={id('work-start')}
-          hint="Leave both times blank to use the shop's hours."
+          hint="Leave both times blank to use the shift or the shop's hours. Own hours win over the shift."
           error={errors.workStart}
         >
           <Input
@@ -169,7 +169,7 @@ export function EmployeeForm({
         <FormField
           label="Own break start"
           id={id('break-start')}
-          hint="Leave the break fields blank to use the shop's break."
+          hint="Leave the break fields blank to use the shift's or the shop's break. Own break wins over the shift."
           error={errors.breakStart}
         >
           <Input

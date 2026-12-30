@@ -108,7 +108,10 @@ export function AttendanceDailyPage() {
   const draftOf = (row: AttendanceRowResponse) => edits[row.employeeId] ?? draftFromRow(row);
   const changes = buildSaveRows(date, rows, edits);
   const rowErrors = rows
-    .map((r) => [r.employeeId, edits[r.employeeId] ? validateDraft(edits[r.employeeId]) : null])
+    .map((r) => [
+      r.employeeId,
+      edits[r.employeeId] ? validateDraft(edits[r.employeeId], r.nextMorningBefore) : null,
+    ])
     .filter((e): e is [string, string] => e[1] != null);
   const unmarkedRows = rows.filter((r) => r.status === 'UNMARKED');
   const unmarked = unmarkedRows.length;

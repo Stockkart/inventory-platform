@@ -17,6 +17,7 @@ import { HolidaysCard } from './HolidaysCard';
 import { HrRolePermissionsCard } from './HrRolePermissionsCard';
 import { HrSettingsForm } from './HrSettingsForm';
 import { SalaryStructureCard } from './SalaryStructureCard';
+import { ShiftsCard } from './ShiftsCard';
 import { StatutoryCard } from './StatutoryCard';
 import { LeaveTypesCard } from './LeaveTypesCard';
 import { usePageGuide } from '@inventory-platform/routing';
@@ -30,8 +31,8 @@ const SECTION_PARAM = 'hrSection';
 /**
  * "HR" tab on the Profile page and HR → Settings (R2, R3, R6.1, R1.3). Everyone with HR access can
  * read the settings, only MANAGE_SETTINGS can change them, and only the owner sees the role grid.
- * Split into tabs so each area is one short page: Attendance (days and hours, how attendance is
- * captured, holidays), Leave (leave year, leave types), Payroll (pay rules, salary structure, PF /
+ * Split into tabs so each area is one short page: Attendance (days and hours, shifts, how
+ * attendance is captured, holidays), Leave (leave year, leave types), Payroll (pay rules, salary structure, PF /
  * ESI / professional tax) and, for the owner, Roles.
  *
  * `guide` (HR → Settings only): marks its parts and declares the page tour. The Profile → HR tab
@@ -145,6 +146,7 @@ export function HrSettingsSection({ guide = false }: { guide?: boolean } = {}) {
                               part="attendance"
                             />
                           </Box>
+                          <ShiftsCard settings={settings.data} readOnly={readOnly} />
                           <Box data-guide={mark(HR_SETTINGS_MARKS.capture)}>
                             <AttendanceCaptureCard settings={settings.data} readOnly={readOnly} />
                           </Box>

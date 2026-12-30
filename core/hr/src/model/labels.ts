@@ -8,7 +8,13 @@ import type {
   PunchFlag,
   PunchSource,
 } from './attendance.types';
-import type { EmployeeStatus, HrPaymentMethod, PayType } from './employee.types';
+import type {
+  EmployeeResponse,
+  EmployeeStatus,
+  HoursSource,
+  HrPaymentMethod,
+  PayType,
+} from './employee.types';
 import type { WorkerJoinStatus } from './join-request.types';
 import type { LeaveRequestStatus } from './leave.types';
 import type { AdvanceStatus } from './advance.types';
@@ -103,6 +109,29 @@ export const EMPLOYEE_STATUS_LABELS: Record<EmployeeStatus, string> = {
   ACTIVE: 'Active',
   EXITED: 'Exited',
 };
+
+/** Where an employee's hours come from (employee-shifts D8): the Employees list's Shift column. */
+export const HOURS_SOURCE_LABELS: Record<HoursSource, string> = {
+  OWN: 'Own hours',
+  SHIFT: 'Shift',
+  SHOP: 'Shop hours',
+};
+
+/**
+ * The Shift column / card text (D8): today's shift name, "Own hours" when own hours win over it,
+ * else "Shop hours".
+ */
+export function shiftColumnLabel(e: Pick<EmployeeResponse, 'hoursSource' | 'shiftToday'>): string {
+  if (e.hoursSource === 'OWN') return HOURS_SOURCE_LABELS.OWN;
+  if (e.hoursSource === 'SHIFT' && e.shiftToday?.name) return e.shiftToday.name;
+  return HOURS_SOURCE_LABELS.SHOP;
+}
+
+/** "07:00–15:00" for a shift's times. */
+export function shiftTimes(s: { workStart: string; workEnd: string }): string {
+  // employee-shifts S6.1: an end earlier than the start is the next morning (a night shift)
+  return `${s.workStart}–${s.workEnd}${s.workEnd < s.workStart ? ' (+1)' : ''}`;
+}
 
 /** Day status words (R13.3); same words as `ATTENDANCE_STATUS_META` in ui-kit. */
 export const DAY_STATUS_LABELS: Record<DayStatus, string> = {

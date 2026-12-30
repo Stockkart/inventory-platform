@@ -2,7 +2,7 @@
 // button is for ADD_EDIT_EMPLOYEES and a linked login only; once asked, the card says when
 // ("Requested on 12 May 2026", the Indian calendar day) instead of offering the button again.
 // The same card rendered through the detail page is covered in EmployeePages.test.tsx.
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,10 +15,14 @@ const employeesApi = vi.hoisted(() => ({
   update: vi.fn(),
   exit: vi.fn(),
   linkableLogins: vi.fn(),
+  changeShifts: vi.fn(),
 }));
 // The tab renders `EmployeePairingCard` (HR-module R2.1); its own tests live next to it.
 const pairingApi = vi.hoisted(() => ({ state: vi.fn(), createCode: vi.fn(), unpair: vi.fn() }));
 const joinRequestsApi = vi.hoisted(() => ({ requestProfile: vi.fn() }));
+// The tab renders `EmployeeShiftCard` (employee-shifts S2.3), which reads the shop's shifts.
+const settingsApi = vi.hoisted(() => ({ getSettings: vi.fn() }));
+vi.mock('../api/settings.api', () => ({ hrSettingsApi: settingsApi }));
 vi.mock('../api/employees.api', () => ({ employeesApi }));
 vi.mock('../api/pairing.api', () => ({ pairingApi }));
 vi.mock('../api/join-requests.api', () => ({ joinRequestsApi }));
@@ -84,6 +88,16 @@ const noRequestProfileButton = () =>
 beforeEach(() => {
   employeesApi.linkableLogins.mockResolvedValue([]);
   pairingApi.state.mockResolvedValue({ state: 'NOT_PAIRED' });
+  settingsApi.getSettings.mockResolvedValue({
+    saved: true,
+    workStart: '09:00',
+    workEnd: '21:00',
+    shifts: [
+      { id: 'm', name: 'Morning', workStart: '07:00', workEnd: '15:00', activeEmployees: 1 },
+      { id: 'e', name: 'Evening', workStart: '15:00', workEnd: '23:00', activeEmployees: 0 },
+    ],
+  });
+  employeesApi.changeShifts.mockResolvedValue({ changed: 1, skipped: 0, ownHoursCleared: 0 });
 });
 
 afterEach(() => {
@@ -174,5 +188,55 @@ describe('EmployeeProfileTab — Request profile details (worker-app R8.7)', () 
     expect(screen.getByRole('button', { name: 'Edit details' })).toBeInTheDocument();
     expect(noRequestProfileButton()).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Profile details' })).toBeNull();
+  });
+});
+
+describe('EmployeeProfileTab — Shift card (employee-shifts S2.3, S4.3)', () => {
+  const ON_MORNING: EmployeeResponse = {
+    ...RAVI,
+    hoursSource: 'SHIFT',
+    shiftToday: { id: 'm', name: 'Morning' },
+    shiftChanges: [
+      // oldest first, as the server sends them
+      { from: '2026-01-05', shiftId: null, shiftName: null },
+      { from: '2026-02-01', shiftId: 'gone', shiftName: null },
+      { from: '2026-03-01', shiftId: 'm', shiftName: 'Morning' },
+    ],
+  };
+
+  it("shows today's shift with its times and the history, newest first", async () => {
+    signIn(['VIEW_EMPLOYEES']);
+    renderTab(ON_MORNING);
+    expect(await screen.findByText('Today: Morning (07:00–15:00)')).toBeInTheDocument();
+    const lines = within(screen.getByRole('list', { name: 'Shift history' }))
+      .getAllByRole('listitem')
+      .map((li) => li.textContent);
+    expect(lines[0]).toMatch(/Morning$/);
+    expect(lines[1]).toMatch(/A deleted shift/);
+    expect(lines[2]).toMatch(/Shop hours$/);
+    // no "Change shift" without ADD_EDIT_EMPLOYEES
+    expect(screen.queryByRole('button', { name: 'Change shift' })).toBeNull();
+  });
+
+  it('says own hours win over the shift', async () => {
+    signIn(['VIEW_EMPLOYEES']);
+    renderTab({ ...ON_MORNING, hoursSource: 'OWN', workStart: '10:00', workEnd: '18:00' });
+    expect(await screen.findByText('Today: Own hours (10:00–18:00)')).toBeInTheDocument();
+    expect(screen.getByText('Own hours win over the shift Morning.')).toBeInTheDocument();
+  });
+
+  it('changes the shift with the same request for one person', async () => {
+    const user = userEvent.setup();
+    signIn(EDITOR);
+    renderTab(ON_MORNING);
+    await user.click(screen.getByRole('button', { name: 'Change shift' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(await within(dialog).findByRole('option', { name: /Evening/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Change shift' }));
+    await waitFor(() =>
+      expect(employeesApi.changeShifts).toHaveBeenCalledWith(
+        expect.objectContaining({ employeeIds: ['e1'], shiftId: 'e' }),
+      ),
+    );
   });
 });

@@ -3,32 +3,40 @@
  * away from the shop area long enough to count. Display only: worked time and pay never change.
  */
 import type { AttendanceRowResponse, AwaySession } from './attendance.types';
+import { NEXT_DAY_MARK, nextMorningFlags, workDayMinutes } from './attendance-draft';
 
-/** Minutes from `from` to `to` (both HH:mm, same day); null when either is not a time. */
-export function awaySessionMinutes(s: AwaySession): number | null {
+/**
+ * Minutes from `from` to `to` (HH:mm); null when either is not a time. With night hours
+ * (`nextMorningBefore`, employee-shifts S6.3) a `to` after midnight is on the next morning.
+ */
+export function awaySessionMinutes(
+  s: AwaySession,
+  nextMorningBefore?: string | null,
+): number | null {
   if (!s.to) return null;
-  const m = (t: string) => {
-    const match = /^(\d{2}):(\d{2})$/.exec(t);
-    return match ? Number(match[1]) * 60 + Number(match[2]) : null;
-  };
-  const a = m(s.from);
-  const b = m(s.to);
+  const [a, b] = workDayMinutes([s.from, s.to], nextMorningBefore);
   return a != null && b != null && b >= a ? b - a : null;
 }
 
 /**
  * "Away 14:05–14:30 (25 min)"; "Away from 14:05" while still away (or when the day ended
- * without a return or check-out).
+ * without a return or check-out). A time on a night shift's next morning reads "02:10 (+1)".
  */
-export function awayLine(s: AwaySession): string {
-  if (!s.to) return `Away from ${s.from}`;
-  const minutes = awaySessionMinutes(s);
-  return `Away ${s.from}–${s.to}${minutes != null ? ` (${minutes} min)` : ''}`;
+export function awayLine(s: AwaySession, nextMorningBefore?: string | null): string {
+  const [fromNext, toNext] = nextMorningFlags([s.from, s.to], nextMorningBefore);
+  const from = fromNext ? `${s.from}${NEXT_DAY_MARK}` : s.from;
+  if (!s.to) return `Away from ${from}`;
+  const to = toNext ? `${s.to}${NEXT_DAY_MARK}` : s.to;
+  const minutes = awaySessionMinutes(s, nextMorningBefore);
+  return `Away ${from}–${to}${minutes != null ? ` (${minutes} min)` : ''}`;
 }
 
 /** Every counting stretch of a daily row, oldest first; empty when none (or an older backend). */
-export function awayLines(row: Pick<AttendanceRowResponse, 'awaySessions'>): string[] {
-  return (row.awaySessions ?? []).map(awayLine);
+export function awayLines(
+  row: Pick<AttendanceRowResponse, 'awaySessions'> &
+    Partial<Pick<AttendanceRowResponse, 'nextMorningBefore'>>,
+): string[] {
+  return (row.awaySessions ?? []).map((s) => awayLine(s, row.nextMorningBefore));
 }
 
 /** The chip on a row or day with a counting stretch, like "Late from break". */

@@ -27,6 +27,7 @@ import {
   MAX_ATTENDANCE_NOTE_LENGTH,
   MAX_DAY_SESSIONS,
   isFullDayLeave,
+  nextMorningFlags,
   noSessions,
   rowSessions,
   takesNote,
@@ -64,17 +65,32 @@ export function workedSummary(row: AttendanceRowResponse): string | null {
 interface SessionInputsProps {
   name: string;
   sessions: DraftSession[];
+  /** Night hours (employee-shifts S6.5): times before this are the next morning. */
+  nextMorningBefore?: string | null;
   onChange: (sessions: DraftSession[]) => void;
+}
+
+/** "+1" after a time box whose time is on the next morning of a night shift (S6.3). */
+function NextDayTag({ show }: { show: boolean }) {
+  return show ? (
+    <Text as="span" variant="caption" color="secondary" aria-label="next morning">
+      +1
+    </Text>
+  ) : null;
 }
 
 /**
  * In / out boxes, one pair per check-in (R13.6). The first pair keeps the old labels ("In time,
  * Asha"); later ones are numbered. "+" adds a pair after the last, "×" removes one.
  */
-function SessionInputs({ name, sessions, onChange }: SessionInputsProps) {
+function SessionInputs({ name, sessions, nextMorningBefore, onChange }: SessionInputsProps) {
   const set = (i: number, patch: Partial<DraftSession>) =>
     onChange(sessions.map((s, j) => (j === i ? { ...s, ...patch } : s)));
   const many = sessions.length > 1;
+  const next = nextMorningFlags(
+    sessions.flatMap((s) => [s.in, s.out]),
+    nextMorningBefore,
+  );
   return (
     <Stack gap="xs">
       {sessions.map((s, i) => {
@@ -89,6 +105,7 @@ function SessionInputs({ name, sessions, onChange }: SessionInputsProps) {
               value={s.in}
               onChange={(e) => set(i, { in: e.target.value })}
             />
+            <NextDayTag show={next[2 * i]} />
             <Input
               type="time"
               aria-label={`Out time${nth}, ${name}`}
@@ -96,6 +113,7 @@ function SessionInputs({ name, sessions, onChange }: SessionInputsProps) {
               value={s.out}
               onChange={(e) => set(i, { out: e.target.value })}
             />
+            <NextDayTag show={next[2 * i + 1]} />
             {many ? (
               <IconButton
                 size="sm"
@@ -119,6 +137,13 @@ function SessionInputs({ name, sessions, onChange }: SessionInputsProps) {
           </Inline>
         );
       })}
+      {nextMorningBefore ? (
+        // employee-shifts S6.5: say how an out-time earlier than the in-time is read
+        <Text as="span" variant="caption" color="muted">
+          Night shift: a time before {nextMorningBefore}, or earlier than the one before it, is the
+          next morning.
+        </Text>
+      ) : null}
     </Stack>
   );
 }
@@ -159,10 +184,10 @@ export function AttendanceDailyRow({
   const options = row.halfDayLeave ? MARK_OPTIONS : [...MARK_OPTIONS, LEAVE_OPTION];
   const leaveHint = fullDayLeave && editable;
   const meta = [row.code, row.designation].filter(Boolean).join(' · ');
-  const stored = formatSessions(rowSessions(row));
+  const stored = formatSessions(rowSessions(row), row.nextMorningBefore);
   const worked = workedSummary(row);
   const readOnlyTimes = [stored || null, worked].filter(Boolean).join(' · ') || '—';
-  const appPunches = formatSessions(row.punchSessions);
+  const appPunches = formatSessions(row.punchSessions, row.nextMorningBefore);
   // Away alerts (away-alerts L4.4): shown, never part of worked time
   const away = awayLines(row);
   const awayText =
@@ -293,6 +318,7 @@ export function AttendanceDailyRow({
                 <SessionInputs
                   name={row.name}
                   sessions={draft.sessions}
+                  nextMorningBefore={row.nextMorningBefore}
                   onChange={(sessions) => onChange({ ...draft, sessions })}
                 />
               ) : null}

@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   CardBody,
+  Checkbox,
   ChoiceList,
   EditModal,
   FilterDropdown,
@@ -26,13 +27,16 @@ import {
   TableRow,
   Tabs,
   Text,
+  VisuallyHidden,
   surfaceChrome,
   LinkButton,
 } from '@inventory-platform/ui-kit';
 import { useAuthStore, useNotify } from '@inventory-platform/session';
 import {
   EMPLOYEE_STATUS_LABELS,
+  MAX_SHIFT_CHANGE_EMPLOYEES,
   newEmployeeForm,
+  shiftColumnLabel,
   fillFromLogin,
   formToRequest,
   formatDate,
@@ -48,11 +52,13 @@ import {
   useCreateEmployeeMutation,
   useEmployeeDesignationsQuery,
   useEmployeesQuery,
+  useHrSettingsQuery,
   useHrSetupStatusQuery,
   useJoinRequestsQuery,
   useLinkableLoginsQuery,
   useProfileChangesQuery,
 } from '../queries/hooks';
+import { AssignShiftModal } from '../ui/AssignShiftModal';
 import { EmployeeForm } from '../ui/EmployeeForm';
 import { employeePath } from '../ui/EmployeeNameLink';
 import { AppHealthBanner } from '../ui/AppHealthBanner';
@@ -153,6 +159,19 @@ export function EmployeesPage() {
     size,
   };
   const list = useEmployeesQuery(params, canView);
+  // The shifts for "Assign shift" (employee-shifts S4.2); only people who may give them ask.
+  const settings = useHrSettingsQuery(canEdit);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
+  const [assignOpen, setAssignOpen] = useState(false);
+  const listRows = list.data?.items;
+  // Rows that left the page (another page, filter or search) drop out of the selection.
+  useEffect(() => {
+    const onPage = new Set((listRows ?? []).map((r) => r.id));
+    setSelected((prev) => {
+      const next = new Set([...prev].filter((id) => onPage.has(id)));
+      return next.size === prev.size ? prev : next;
+    });
+  }, [listRows]);
   const designations = useEmployeeDesignationsQuery(canView);
   const setup = useHrSetupStatusQuery(canView);
 
@@ -267,6 +286,18 @@ export function EmployeesPage() {
 
   const rows = list.data?.items ?? [];
   const pageMeta = list.data?.page;
+  // Exited people keep their history; a shift is given to current staff only.
+  const selectable = rows.filter((e) => e.status === 'ACTIVE');
+  const allOnPage = selectable.length > 0 && selectable.every((e) => selected.has(e.id));
+  const toggle = (id: string, on: boolean) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  const chosen = rows.filter((e) => selected.has(e.id));
+  const columns = canEdit ? 9 : 8;
   const noFilters = !query && status === 'ACTIVE' && !designation && paired === 'ALL';
   // Show the guide instead of an empty table while the shop has no employees at all.
   const showGuide =
@@ -376,14 +407,49 @@ export function EmployeesPage() {
         {query ? ` matching “${query}”` : null}
       </Text>
 
+      {canEdit ? (
+        <Inline gap="sm" align="center" flexWrap>
+          <Text variant="caption" color="secondary" aria-live="polite">
+            {selected.size === 0
+              ? 'Select people to give them a shift'
+              : `${selected.size} selected`}
+          </Text>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={selected.size === 0 || selected.size > MAX_SHIFT_CHANGE_EMPLOYEES}
+            onClick={() => setAssignOpen(true)}
+          >
+            {selected.size === 0 ? 'Assign shift' : `Assign shift (${selected.size})`}
+          </Button>
+        </Inline>
+      ) : null}
+
       <Card data-guide={HR_EMPLOYEES_MARKS.list}>
         <CardBody>
           <Table aria-label="Employees">
             <TableHead>
               <TableRow>
+                {canEdit ? (
+                  <TableHeaderCell>
+                    <Checkbox
+                      id="hr-employees-select-all"
+                      label={<VisuallyHidden>Select all on this page</VisuallyHidden>}
+                      checked={allOnPage}
+                      onChange={(e) =>
+                        setSelected(
+                          e.target.checked ? new Set(selectable.map((r) => r.id)) : new Set(),
+                        )
+                      }
+                      disabled={selectable.length === 0}
+                    />
+                  </TableHeaderCell>
+                ) : null}
                 <TableHeaderCell>Code</TableHeaderCell>
                 <TableHeaderCell>Name</TableHeaderCell>
                 <TableHeaderCell>Designation</TableHeaderCell>
+                <TableHeaderCell>Shift</TableHeaderCell>
                 <TableHeaderCell>Phone</TableHeaderCell>
                 <TableHeaderCell>Login</TableHeaderCell>
                 <TableHeaderCell>App paired</TableHeaderCell>
@@ -392,17 +458,30 @@ export function EmployeesPage() {
             </TableHead>
             <TableBody>
               {list.isLoading ? (
-                <TableLoadingRow colSpan={7} />
+                <TableLoadingRow colSpan={columns} />
               ) : rows.length === 0 ? (
-                <TableEmptyRow colSpan={7} message="No employees found" />
+                <TableEmptyRow colSpan={columns} message="No employees found" />
               ) : (
                 rows.map((e) => (
                   <TableRow key={e.id}>
+                    {canEdit ? (
+                      <TableCell>
+                        {e.status === 'ACTIVE' ? (
+                          <Checkbox
+                            id={`hr-employee-select-${e.id}`}
+                            label={<VisuallyHidden>Select {e.name}</VisuallyHidden>}
+                            checked={selected.has(e.id)}
+                            onChange={(ev) => toggle(e.id, ev.target.checked)}
+                          />
+                        ) : null}
+                      </TableCell>
+                    ) : null}
                     <TableCell>{e.code}</TableCell>
                     <TableCell>
                       <LinkButton onClick={() => navigate(employeePath(e.id))}>{e.name}</LinkButton>
                     </TableCell>
                     <TableCell>{e.designation || '—'}</TableCell>
+                    <TableCell>{e.hoursSource ? shiftColumnLabel(e) : '—'}</TableCell>
                     <TableCell>{e.phone || '—'}</TableCell>
                     <TableCell>{e.userId ? 'Linked' : '—'}</TableCell>
                     <TableCell>{e.appPaired == null ? '—' : e.appPaired ? 'Yes' : 'No'}</TableCell>
@@ -487,6 +566,16 @@ export function EmployeesPage() {
       ) : (
         employeesPanel
       )}
+
+      {canEdit ? (
+        <AssignShiftModal
+          open={assignOpen}
+          employees={chosen}
+          shifts={settings.data?.shifts ?? []}
+          onClose={() => setAssignOpen(false)}
+          onDone={() => setSelected(new Set())}
+        />
+      ) : null}
 
       <EditModal
         open={createOpen}

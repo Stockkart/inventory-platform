@@ -19,7 +19,9 @@ import {
   formatDateTime,
   formatDayShort,
   formatWorked,
+  isAfterWorkDate,
   isBlankFutureCell,
+  NEXT_DAY_MARK,
   punchFlagLabel,
   punchSourceLabel,
   sourceOfPunch,
@@ -151,6 +153,10 @@ export function AttendanceDayDrawer({ day, canSeeHistory, onClose }: AttendanceD
           {!blank && day.cell.workedMinutes != null ? (
             <Text color="secondary">Worked {formatWorked(day.cell.workedMinutes)}</Text>
           ) : null}
+          {/* employee-shifts S4.4: the shift whose hours decide late and overtime that day. */}
+          {!blank && history.data?.shiftName ? (
+            <Text color="secondary">Late and overtime use the {history.data.shiftName} shift</Text>
+          ) : null}
 
           {punches.error ? <Alert variant="danger">{punches.error.message}</Alert> : null}
           {punches.data && punches.data.length > 0 ? (
@@ -164,7 +170,10 @@ export function AttendanceDayDrawer({ day, canSeeHistory, onClose }: AttendanceD
                   <Box as="li" key={`${p.at}-${i}`}>
                     <Inline gap="xs" align="center">
                       <Text as="span">
-                        {p.time ?? formatClock(p.at)} · {p.direction === 'IN' ? 'In' : 'Out'}
+                        {p.time ?? formatClock(p.at)}
+                        {/* employee-shifts S6.3: a night shift's punch after midnight */}
+                        {isAfterWorkDate(p.at, day.date) ? NEXT_DAY_MARK : ''} ·{' '}
+                        {p.direction === 'IN' ? 'In' : 'Out'}
                       </Text>
                       <Text as="span" color="muted" aria-hidden>
                         ·

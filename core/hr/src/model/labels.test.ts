@@ -21,6 +21,8 @@ import {
   notificationTypeLabel,
   punchFlagLabel,
   punchSourceLabel,
+  shiftColumnLabel,
+  shiftTimes,
 } from './labels';
 
 const PUNCH_FLAGS: PunchFlag[] = [
@@ -237,5 +239,20 @@ describe('bell links for My pay (team-app-pay A3, A6)', () => {
     expect(hrNotificationPath(row('PAY_QUERY'))).toBe(HR_PAYROLL_PATH);
     expect(hrNotificationPath(row('PAYSLIP_READY'))).toBe(MY_HR_PATH);
     expect(hrNotificationPath(row('SALARY_PAID'))).toBe(MY_HR_PATH);
+  });
+});
+
+describe('shift labels (employee-shifts D8)', () => {
+  it("names today's shift, else Own hours or Shop hours", () => {
+    expect(
+      shiftColumnLabel({ hoursSource: 'SHIFT', shiftToday: { id: 'm', name: 'Morning' } }),
+    ).toBe('Morning');
+    expect(shiftColumnLabel({ hoursSource: 'OWN', shiftToday: { id: 'm', name: 'Morning' } })).toBe(
+      'Own hours',
+    );
+    expect(shiftColumnLabel({ hoursSource: 'SHOP', shiftToday: null })).toBe('Shop hours');
+    expect(shiftColumnLabel({})).toBe('Shop hours');
+    expect(shiftTimes({ workStart: '07:00', workEnd: '15:00' })).toBe('07:00–15:00');
+    expect(shiftTimes({ workStart: '22:00', workEnd: '06:00' })).toBe('22:00–06:00 (+1)');
   });
 });

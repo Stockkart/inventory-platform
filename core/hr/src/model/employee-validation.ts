@@ -141,9 +141,11 @@ export function validateEmployeeForm(
   if (v.workStart || v.workEnd) {
     if (!TIME_PATTERN.test(v.workStart) || !TIME_PATTERN.test(v.workEnd)) {
       errors.workStart = 'Own working hours need both a start and an end like 09:00';
-    } else if (v.workStart >= v.workEnd) {
-      // HH:mm strings compare correctly as text.
-      errors.workStart = 'Work start must be before work end (no overnight hours)';
+    } else if (v.workStart === v.workEnd) {
+      errors.workStart = 'Work start and work end must differ';
+    } else if (v.workEnd < v.workStart && nightLength(v.workStart, v.workEnd) > 16 * 60) {
+      // employee-shifts D9: an end earlier than the start is the next morning, up to 16 hours
+      errors.workStart = 'Own working hours may be at most 16 hours long';
     }
   }
   const breakProblem = validateOwnBreak(v);
@@ -182,4 +184,10 @@ export function validateEmployeeForm(
     }
   }
   return errors;
+}
+
+/** Minutes from start to an end on the next morning (HH:mm strings, end earlier than start). */
+function nightLength(start: string, end: string): number {
+  const m = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  return m(end) + 24 * 60 - m(start);
 }
