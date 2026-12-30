@@ -272,6 +272,8 @@ import { ScanSellQuotationStack } from '../ui/ScanSellQuotationStack';
 import { TableSellHeader } from '../ui/TableSellHeader';
 import { SchemeInput, type SchemeTypeCart } from '../ui/scheme';
 import { RatePicker } from '../ui/scanSell';
+import { PhoneScannerButton, PhoneScannerDialog } from '../ui/scanSell/PhoneScanner';
+import { usePhoneScannerLink } from '../queries/phoneScanner.queries';
 import {
   appliedRateNamesByLine,
   buildRateOptions,
@@ -841,6 +843,7 @@ function ProductSearchBlock({
   highlightIndex,
   onHighlightMove,
   onEscape,
+  trailingAction,
 }: {
   searchQuery: string;
   setSearchQuery: (value: string) => void;
@@ -874,6 +877,8 @@ function ProductSearchBlock({
   onHighlightMove?: (delta: number) => void;
   /** Esc in the scan box: close the list (the page decides what else). */
   onEscape?: () => void;
+  /** Extra control after the Search button (the phone scanner on Scan & Sell). */
+  trailingAction?: ReactNode;
 }) {
   const [searchFocused, setSearchFocused] = useState(false);
   const highlightedId =
@@ -939,6 +944,7 @@ function ProductSearchBlock({
         <Button type="button" variant="solid" disabled={isSearching} onClick={onSearch}>
           {isSearching ? 'Searching…' : 'Search'}
         </Button>
+        {trailingAction}
       </Inline>
       {showSearchDropdown ? (
         <SearchDropdown id="search-results-list" role="listbox">
@@ -1717,6 +1723,29 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
 
   const closeSearchList = useCallback(() => {
     setShowSearchDropdown(false);
+    focusScanBox();
+  }, [focusScanBox]);
+
+  // A barcode from the paired phone takes the same path as a USB scanner's Enter: one exact
+  // match goes straight into the bill, anything else opens the list (spec phone-scanner R3.1).
+  const handlePhoneBarcode = useCallback(
+    async (barcode: string) => {
+      setSearchQuery(barcode);
+      lastSearchedQuery.current = barcode.trim();
+      setSelectedCompany(null);
+      setShowSearchDropdown(true);
+      await runSearch(barcode, 0, SCAN_SELL_SEARCH_PAGE_SIZE, false, null, true);
+    },
+    [runSearch],
+  );
+  const phoneScanner = usePhoneScannerLink(activeShopId, handlePhoneBarcode);
+  const [phoneScannerOpen, setPhoneScannerOpen] = useState(false);
+  const openPhoneScanner = useCallback(() => {
+    setPhoneScannerOpen(true);
+    if (phoneScanner.state === 'off' && !phoneScanner.busy) phoneScanner.start();
+  }, [phoneScanner]);
+  const closePhoneScanner = useCallback(() => {
+    setPhoneScannerOpen(false);
     focusScanBox();
   }, [focusScanBox]);
 
@@ -4620,6 +4649,9 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
                       onSelectCompany={handleSelectCompany}
                       placeholder="Search products..."
                       autoFocus
+                      trailingAction={
+                        <PhoneScannerButton state={phoneScanner.state} onClick={openPhoneScanner} />
+                      }
                       onAddToCart={handleAddToCart}
                       inputRef={scanInputRef}
                       highlightIndex={highlightIndex}
@@ -5793,6 +5825,8 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
           />
         );
       })()}
+
+      <PhoneScannerDialog open={phoneScannerOpen} onClose={closePhoneScanner} link={phoneScanner} />
 
       <ConfirmDialog
         open={confirmingLeave}

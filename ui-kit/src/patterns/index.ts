@@ -71,6 +71,7 @@ export {
   type FileDropzoneContainerProps,
 } from './FileDropzone';
 export { ImageCropper, type ImageCropperProps } from './ImageCropper';
+export { BarcodeCamera, type BarcodeCameraProblem, type BarcodeCameraProps } from './BarcodeCamera';
 export {
   VideoPlayer,
   orderVideoSources,

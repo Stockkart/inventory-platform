@@ -187,3 +187,18 @@ export const RATE_RULES_ENDPOINTS = {
   BASE: '/shops/active-shop/rate-rules',
   PREVIEW: '/shops/active-shop/rate-rules/preview',
 } as const;
+
+/**
+ * Phone used as the barcode scanner of Scan & Sell. Computer paths sit under the API base;
+ * phone paths under the mobile base (`/m/**`, no login).
+ */
+export const PHONE_SCANNER_ENDPOINTS = {
+  SESSIONS: '/phone-scanner/sessions',
+  PAIRING: (sessionId: string) =>
+    `/phone-scanner/sessions/${encodeURIComponent(sessionId)}/pairing`,
+  SCANS: (sessionId: string) => `/phone-scanner/sessions/${encodeURIComponent(sessionId)}/scans`,
+  SESSION: (sessionId: string) => `/phone-scanner/sessions/${encodeURIComponent(sessionId)}`,
+  CLAIM: '/m/scan/claim',
+  SCAN: '/m/scan/scans',
+  STATUS: '/m/scan/status',
+} as const;

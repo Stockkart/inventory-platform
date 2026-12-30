@@ -3,7 +3,7 @@ import {
   composeDashboardRouteEntries,
   type RoutePackageRegistration,
 } from '@inventory-platform/routing';
-import { mobileUploadRoutes } from '@inventory-platform/product';
+import { mobileScanRoutes, mobileUploadRoutes } from '@inventory-platform/product';
 import { tableOrderRoutes } from '@inventory-platform/plugin-cafe/route-modules';
 
 const CORE = '../../../core';
@@ -88,6 +88,11 @@ const MOBILE_UPLOAD_REGISTRATION: RoutePackageRegistration = {
   modules: mobileUploadRoutes,
 };
 
+const MOBILE_SCAN_REGISTRATION: RoutePackageRegistration = {
+  root: `${CORE}/product/src`,
+  modules: mobileScanRoutes,
+};
+
 const TABLE_ORDER_REGISTRATION: RoutePackageRegistration = {
   root: '../../../plugins/cafe/src',
   modules: tableOrderRoutes,
@@ -111,6 +116,7 @@ export function publicRoutes({ webOnly = true }: PublicRoutesOptions = {}): Rout
 
   const mobileUpload = composeDashboardRouteEntries([
     MOBILE_UPLOAD_REGISTRATION,
+    MOBILE_SCAN_REGISTRATION,
     TABLE_ORDER_REGISTRATION,
   ]).map((entry) => route(entry.path, entry.file));
 

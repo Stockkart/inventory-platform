@@ -10,7 +10,7 @@ import type {
 import { UPLOAD_ENDPOINTS } from './endpoints';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api/v1';
-const MOBILE_BASE_URL =
+export const MOBILE_BASE_URL =
   import.meta.env.VITE_MOBILE_API_URL ||
   (API_BASE_URL.endsWith('/api/v1')
     ? API_BASE_URL.replace('/api/v1', '')

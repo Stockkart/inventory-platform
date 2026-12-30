@@ -15,6 +15,7 @@ export { creditNoteApi } from './credit-note.api';
 export { printApi } from './print.api';
 export type { CreditNoteSource } from './credit-note.api';
 export { uploadApi } from './upload.api';
+export { phoneScannerApi, phoneScannerDeviceApi, phoneScannerProblem } from './phoneScanner.api';
 export {
   INVENTORY_ENDPOINTS,
   BARCODE_ENDPOINTS,
@@ -32,4 +33,5 @@ export {
   PURCHASE_ENDPOINTS,
   REFUND_ENDPOINTS,
   UPLOAD_ENDPOINTS,
+  PHONE_SCANNER_ENDPOINTS,
 } from './endpoints';

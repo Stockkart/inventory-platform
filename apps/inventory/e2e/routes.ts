@@ -6,7 +6,7 @@
  * download/:platform, estimates/workspace redirect). Invoice and printer settings are modals, not
  * routes. Pricing and price-edit are included: only the pricing rule-set editors are non-goals, and
  * those live inside these pages, not on their own route.
- * /m/upload is top-level (public-routes.ts), not under /dashboard; it is a phone-first page.
+ * /m/upload and /m/scan are top-level (public-routes.ts), not under /dashboard; they are phone-first pages.
  */
 export interface ResponsiveRoute {
   path: string;
@@ -51,6 +51,7 @@ const PUBLIC_PATHS = [
   '/my-requests-invitations',
   '/onboarding',
   '/m/upload',
+  '/m/scan',
 ];
 
 const DASHBOARD_PATHS = [
