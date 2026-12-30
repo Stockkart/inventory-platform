@@ -952,6 +952,8 @@ export interface CheckoutItem {
   id?: string;
   /** @deprecated use {@code sellableRef} with {@code menu:…} prefix */
   menuItemId?: string;
+  /** The line to change, when the bill holds one dish or lot on several. */
+  lineRef?: string;
   unit?: string;
   /**
    * Rate to bill the line at: a batch rate's name, or a system option (`priceToRetail`,
