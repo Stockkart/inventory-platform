@@ -268,6 +268,17 @@ export function formatInstantDate(instant: string | null | undefined): string {
   return Number.isNaN(d.getTime()) ? instant : formatDate(IST_DATE.format(d));
 }
 
+/**
+ * True when the instant falls on a later calendar day (Indian time) than `workDate`: a night
+ * shift's check-out after midnight, shown "06:10 (+1)" (employee-shifts S6.3).
+ */
+export function isAfterWorkDate(instant: string | null | undefined, workDate: string): boolean {
+  if (!instant) return false;
+  const d = new Date(instant);
+  // en-CA prints `YYYY-MM-DD`, which compares correctly as text.
+  return !Number.isNaN(d.getTime()) && IST_DATE.format(d) > workDate;
+}
+
 const CLOCK = new Intl.DateTimeFormat('en-GB', {
   hour: '2-digit',
   minute: '2-digit',

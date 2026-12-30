@@ -117,11 +117,18 @@ describe('employee validation mirrors the backend patterns', () => {
     expect(newEmployeeForm(new Date(2026, 8, 7)).joinDate).toBe('2026-09-07');
   });
 
-  it('wants both own working hours, start before end', () => {
+  it('wants both own working hours; an end earlier than the start is the next morning', () => {
     expect(validateEmployeeForm(form({ workStart: '10:00' }), ALL).workStart).toMatch(/both/);
+    // employee-shifts D9: night hours up to 16 hours
     expect(
-      validateEmployeeForm(form({ workStart: '18:00', workEnd: '09:00' }), ALL).workStart,
-    ).toMatch(/before/);
+      validateEmployeeForm(form({ workStart: '22:00', workEnd: '06:00' }), ALL).workStart,
+    ).toBeUndefined();
+    expect(
+      validateEmployeeForm(form({ workStart: '10:00', workEnd: '09:00' }), ALL).workStart,
+    ).toMatch(/16 hours/);
+    expect(
+      validateEmployeeForm(form({ workStart: '09:00', workEnd: '09:00' }), ALL).workStart,
+    ).toMatch(/differ/);
   });
 
   it('checks the own break field by field (R14.1)', () => {

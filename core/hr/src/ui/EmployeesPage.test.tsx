@@ -1,6 +1,6 @@
 // HR-module task 10.7: the "App paired" column and filter (R8.12, R1.9) and the Attendance app
 // health banner on the HR landing (R10.5).
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider, createMemoryRouter } from 'react-router';
@@ -19,8 +19,9 @@ const employeesApi = vi.hoisted(() => ({
   list: vi.fn(),
   designations: vi.fn(),
   linkableLogins: vi.fn(),
+  changeShifts: vi.fn(),
 }));
-const settingsApi = vi.hoisted(() => ({ getSetupStatus: vi.fn() }));
+const settingsApi = vi.hoisted(() => ({ getSetupStatus: vi.fn(), getSettings: vi.fn() }));
 const pairingApi = vi.hoisted(() => ({ health: vi.fn() }));
 const joinRequestsApi = vi.hoisted(() => ({ list: vi.fn(), detail: vi.fn() }));
 // The bell polls for ADD_EDIT_EMPLOYEES since the Join requests inbox (worker-app R10.5).
@@ -112,6 +113,14 @@ beforeEach(() => {
     employeeCount: 3,
     attendanceMarked: false,
   });
+  settingsApi.getSettings.mockResolvedValue({
+    saved: true,
+    revision: 1,
+    shifts: [
+      { id: 'm', name: 'Morning', workStart: '07:00', workEnd: '15:00', activeEmployees: 1 },
+    ],
+  });
+  employeesApi.changeShifts.mockResolvedValue({ changed: 2, skipped: 0, ownHoursCleared: 1 });
 });
 
 afterEach(() => {
@@ -371,5 +380,89 @@ describe('EmployeesPage — Profile changes tab (team-app-fixes R10.3)', () => {
     await screen.findByRole('button', { name: 'Ravi Kumar' });
     expect(screen.queryByText(/Profile changes/)).not.toBeInTheDocument();
     expect(profileChangesApi.list).not.toHaveBeenCalled();
+  });
+});
+
+describe('EmployeesPage — shifts (employee-shifts S4.2, D7, D8)', () => {
+  const ON_SHIFT = employee({
+    id: 'e1',
+    name: 'Ravi Kumar',
+    hoursSource: 'SHIFT',
+    shiftToday: { id: 'm', name: 'Morning' },
+  });
+  const OWN = employee({
+    id: 'e2',
+    name: 'Sita Devi',
+    hoursSource: 'OWN',
+    workStart: '10:00',
+    workEnd: '18:00',
+  });
+  const SHOP_HOURS = employee({ id: 'e3', name: 'Mohan Lal', hoursSource: 'SHOP' });
+
+  it('shows the Shift column: the shift name, Own hours or Shop hours', async () => {
+    employeesApi.list.mockResolvedValue(page([ON_SHIFT, OWN, SHOP_HOURS]));
+    signIn(['VIEW_EMPLOYEES']);
+    renderAt('/dashboard/hr/employees');
+    await screen.findByRole('button', { name: 'Ravi Kumar' });
+
+    const headers = screen.getAllByRole('columnheader').map((h) => h.textContent);
+    const col = headers.indexOf('Shift');
+    expect(within(rowOf('Ravi Kumar')).getAllByRole('cell')[col]).toHaveTextContent('Morning');
+    expect(within(rowOf('Sita Devi')).getAllByRole('cell')[col]).toHaveTextContent('Own hours');
+    expect(within(rowOf('Mohan Lal')).getAllByRole('cell')[col]).toHaveTextContent('Shop hours');
+    // no checkboxes without ADD_EDIT_EMPLOYEES
+    expect(screen.queryByLabelText('Select all on this page')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Assign shift/ })).toBeNull();
+  });
+
+  it('assigns a shift to the selected people and says how many had own hours', async () => {
+    const user = userEvent.setup();
+    employeesApi.list.mockResolvedValue(page([ON_SHIFT, OWN, SHOP_HOURS]));
+    signIn(['VIEW_EMPLOYEES', 'ADD_EDIT_EMPLOYEES']);
+    renderAt('/dashboard/hr/employees');
+    await screen.findByRole('button', { name: 'Ravi Kumar' });
+
+    expect(screen.getByRole('button', { name: 'Assign shift' })).toBeDisabled();
+    await user.click(screen.getByLabelText('Select Sita Devi'));
+    await user.click(screen.getByLabelText('Select Mohan Lal'));
+    await user.click(screen.getByRole('button', { name: 'Assign shift (2)' }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/1 of 2 people have own hours/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('option', { name: /Morning/ }));
+    fireEvent.change(within(dialog).getByLabelText('From'), {
+      target: { value: '2027-01-04' },
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Assign shift' }));
+
+    await waitFor(() =>
+      expect(employeesApi.changeShifts).toHaveBeenCalledWith({
+        employeeIds: ['e2', 'e3'],
+        shiftId: 'm',
+        from: '2027-01-04',
+      }),
+    );
+  });
+
+  it('selects every current person on the page at once, and Shop hours sends no shift', async () => {
+    const user = userEvent.setup();
+    const gone = employee({ id: 'e9', name: 'Gone Person', status: 'EXITED' });
+    employeesApi.list.mockResolvedValue(page([ON_SHIFT, SHOP_HOURS, gone]));
+    signIn(['VIEW_EMPLOYEES', 'ADD_EDIT_EMPLOYEES']);
+    renderAt('/dashboard/hr/employees');
+    await screen.findByRole('button', { name: 'Ravi Kumar' });
+
+    expect(screen.queryByLabelText('Select Gone Person')).toBeNull();
+    await user.click(screen.getByLabelText('Select all on this page'));
+    await user.click(screen.getByRole('button', { name: 'Assign shift (2)' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('option', { name: 'Shop hours' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Assign shift' }));
+
+    await waitFor(() =>
+      expect(employeesApi.changeShifts).toHaveBeenCalledWith(
+        expect.objectContaining({ employeeIds: ['e1', 'e3'], shiftId: null }),
+      ),
+    );
   });
 });

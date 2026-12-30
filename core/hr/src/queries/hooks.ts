@@ -65,6 +65,8 @@ import type {
   SaveEmployeeRequest,
   SaveHolidayRequest,
   SaveLeaveTypeRequest,
+  ShiftChangeRequest,
+  ShiftChangeResponse,
   UpdateHrRolePermissionsRequest,
   UpdateHrSettingsRequest,
 } from '@inventory-platform/hr/types';
@@ -321,6 +323,19 @@ export function useExitEmployeeMutation() {
   return useMutation<EmployeeResponse, Error, { id: string; body: ExitEmployeeRequest }>({
     mutationFn: ({ id, body }) => employeesApi.exit(id, body),
     onSuccess: (saved) => onEmployeeSaved(queryClient, shopId, saved),
+  });
+}
+
+/**
+ * "Assign shift" (employee-shifts S2.2): lists, details, registers and the settings' per-shift
+ * counts all change, so the whole shop's HR tree refreshes.
+ */
+export function useChangeShiftsMutation() {
+  const shopId = useHrShopId();
+  const queryClient = useQueryClient();
+  return useMutation<ShiftChangeResponse, Error, ShiftChangeRequest>({
+    mutationFn: (body) => employeesApi.changeShifts(body),
+    onSuccess: () => void invalidateShop(queryClient, shopId),
   });
 }
 

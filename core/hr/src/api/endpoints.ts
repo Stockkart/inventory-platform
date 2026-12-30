@@ -27,6 +27,8 @@ export const HR_ENDPOINTS = {
   LEAVE_TYPE_BY_ID: (id: string) => `/hr/leave-types/${encodeURIComponent(id)}`,
   EMPLOYEES: '/hr/employees',
   EMPLOYEE_DESIGNATIONS: '/hr/employees/designations',
+  /** Give a shift (or the shop's hours) to many employees from a date (employee-shifts S2.2). */
+  EMPLOYEE_SHIFT_CHANGES: '/hr/employees/shift-changes',
   EMPLOYEE_BY_ID: (id: string) => `/hr/employees/${encodeURIComponent(id)}`,
   EMPLOYEE_SALARY_REVISIONS: (id: string) =>
     `/hr/employees/${encodeURIComponent(id)}/salary-revisions`,

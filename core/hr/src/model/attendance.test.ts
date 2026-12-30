@@ -7,6 +7,7 @@ import {
   draftFromRow,
   formatSessions,
   markReasonFields,
+  nextMorningFlags,
   noSessions,
   rowSessions,
   validateDraft,
@@ -279,5 +280,60 @@ describe('isBlankFutureCell (run F8)', () => {
     expect(isBlankFutureCell({ status: 'LEAVE', future: true })).toBe(false);
     expect(isBlankFutureCell({ status: 'UNMARKED' })).toBe(false);
     expect(isBlankFutureCell({ status: 'UNMARKED', future: null })).toBe(false);
+  });
+});
+
+// employee-shifts S6.3, S6.5: night shifts read times after midnight as the next morning
+describe('night shift times', () => {
+  it('marks times on the next morning with (+1)', () => {
+    expect(formatSessions([{ in: '22:05', out: '06:10' }], '14:00')).toBe('22:05–06:10 (+1)');
+    expect(formatSessions([{ in: '00:30', out: null }], '14:00')).toBe('from 00:30 (+1)');
+    expect(
+      formatSessions(
+        [
+          { in: '22:00', out: '23:50' },
+          { in: '00:40', out: '06:00' },
+        ],
+        '14:00',
+      ),
+    ).toBe('22:00–23:50, 00:40 (+1)–06:00 (+1)');
+    // same-day hours: as before
+    expect(formatSessions([{ in: '09:00', out: '18:00' }], null)).toBe('09:00–18:00');
+  });
+
+  it('reads a time earlier than the one before as the next morning', () => {
+    expect(nextMorningFlags(['23:00', '15:00'], '14:00')).toEqual([false, true]);
+    expect(nextMorningFlags(['22:00', '06:00'], null)).toEqual([false, false]);
+  });
+
+  it('lets an out-time earlier than the in-time through only with night hours', () => {
+    const night = {
+      status: 'PRESENT' as const,
+      sessions: [{ in: '22:05', out: '06:10' }],
+      note: '',
+    };
+    expect(validateDraft(night, '14:00')).toBeNull();
+    expect(validateDraft(night)).toBe('Out-time must be after in-time on the same day');
+    expect(
+      validateDraft(
+        { status: 'PRESENT', sessions: [{ in: '06:10', out: '05:00' }], note: '' },
+        '14:00',
+      ),
+    ).toBe('Out-time must be after in-time');
+    expect(
+      validateDraft(
+        {
+          status: 'PRESENT',
+          sessions: [
+            { in: '22:00', out: '02:00' },
+            { in: '01:00', out: '06:00' },
+          ],
+          note: '',
+        },
+        '14:00',
+      ),
+    ).toBe(
+      'Each time must be after the one before (night hours: a time before 14:00 is the next morning)',
+    );
   });
 });

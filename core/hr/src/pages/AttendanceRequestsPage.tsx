@@ -33,6 +33,7 @@ import {
   ATTENDANCE_REQUEST_STATUS_LABELS,
   formatDate,
   requestTimesText,
+  validateRequestTimes,
   type AttendanceRequestResponse,
   type AttendanceRequestStatus,
 } from '@inventory-platform/hr/types';
@@ -62,7 +63,6 @@ const STATUS_BADGE: Record<AttendanceRequestStatus, BadgeVariant> = {
 };
 
 const NOTE_MAX = 200;
-const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 interface Decision {
   request: AttendanceRequestResponse;
@@ -168,11 +168,18 @@ export function AttendanceRequestsPage() {
                     <TableCell>{formatDate(r.date)}</TableCell>
                     <TableCell>
                       <Stack gap="xs">
-                        <Text as="span">{requestTimesText(r.checkIn, r.checkOut)}</Text>
+                        <Text as="span">
+                          {requestTimesText(r.checkIn, r.checkOut, r.nextMorningBefore)}
+                        </Text>
                         {r.status === 'APPROVED' &&
                         (r.approvedCheckIn !== r.checkIn || r.approvedCheckOut !== r.checkOut) ? (
                           <Text as="span" variant="caption" color="muted">
-                            Marked {requestTimesText(r.approvedCheckIn, r.approvedCheckOut)}
+                            Marked{' '}
+                            {requestTimesText(
+                              r.approvedCheckIn,
+                              r.approvedCheckOut,
+                              r.nextMorningBefore,
+                            )}
                           </Text>
                         ) : null}
                       </Stack>
@@ -276,14 +283,10 @@ function DecideModal({ decision, onClose }: { decision: Decision | null; onClose
 
   const save = () => {
     if (approving) {
-      if (!checkIn && !checkOut)
-        return setError('Give the check-in time, the check-out time, or both.');
-      if ((checkIn && !TIME.test(checkIn)) || (checkOut && !TIME.test(checkOut))) {
-        return setError('Times must look like 09:30.');
-      }
-      if (checkIn && checkOut && checkOut <= checkIn) {
-        return setError('Check-out must be after check-in.');
-      }
+      // employee-shifts S6.5: with night hours a check-out earlier than the check-in is the next
+      // morning, as on the manual mark form
+      const problem = validateRequestTimes(checkIn, checkOut, request.nextMorningBefore);
+      if (problem) return setError(problem);
     }
     if (note.trim().length > NOTE_MAX) {
       return setError(`The note may have at most ${NOTE_MAX} characters.`);
@@ -353,6 +356,13 @@ function DecideModal({ decision, onClose }: { decision: Decision | null; onClose
                 />
               </FormField>
             </Inline>
+            {request.nextMorningBefore ? (
+              // employee-shifts S6.5: say how a check-out earlier than the check-in is read
+              <Text variant="caption" color="muted">
+                Night shift: a time before {request.nextMorningBefore}, or a check-out earlier than
+                the check-in, is the next morning.
+              </Text>
+            ) : null}
           </>
         ) : null}
         <FormField

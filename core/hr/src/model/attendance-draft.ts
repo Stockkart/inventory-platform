@@ -51,9 +51,64 @@ export function rowSessions(row: {
   return [];
 }
 
-/** "09:02–13:01, from 13:48"; an open last session reads "from 13:48". '' = no session. */
-export function formatSessions(sessions: readonly AttendanceSession[] | null | undefined): string {
-  return (sessions ?? []).map((s) => (s.out ? `${s.in}–${s.out}` : `from ${s.in}`)).join(', ');
+/** Shown after a time that is on the next morning: "06:10 (+1)" (employee-shifts S6.3). */
+export const NEXT_DAY_MARK = ' (+1)';
+
+function minuteOf(t: string | null | undefined): number | null {
+  const match = t ? /^(\d{2}):(\d{2})$/.exec(t) : null;
+  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+}
+
+/**
+ * Minutes from the work date's midnight of a day's times, in order (employee-shifts S6.3); null
+ * for a blank or bad time. With night hours (`nextMorningBefore` set, from the server's row) a
+ * time before that, or earlier than the time before it, is on the next morning (+1440), and so is
+ * every later time. Without, every time is on the day itself. Mirrors the server's
+ * `WorkDates.Reading`.
+ */
+export function workDayMinutes(
+  times: readonly (string | null | undefined)[],
+  nextMorningBefore?: string | null,
+): (number | null)[] {
+  const cutoff = minuteOf(nextMorningBefore);
+  let next = false;
+  let previous = -1;
+  return times.map((t) => {
+    const m = minuteOf(t);
+    if (m == null) return null;
+    if (cutoff != null && !next && (m < cutoff || m < previous)) next = true;
+    previous = m;
+    return next ? m + 24 * 60 : m;
+  });
+}
+
+/** Which of a day's times, in order, are on the next morning (see {@link workDayMinutes}). */
+export function nextMorningFlags(
+  times: readonly (string | null | undefined)[],
+  nextMorningBefore?: string | null,
+): boolean[] {
+  return workDayMinutes(times, nextMorningBefore).map((m) => m != null && m >= 24 * 60);
+}
+
+/**
+ * "09:02–13:01, from 13:48"; an open last session reads "from 13:48". '' = no session. With night
+ * hours a time on the next morning reads "06:10 (+1)".
+ */
+export function formatSessions(
+  sessions: readonly AttendanceSession[] | null | undefined,
+  nextMorningBefore?: string | null,
+): string {
+  const list = sessions ?? [];
+  const next = nextMorningFlags(
+    list.flatMap((s) => [s.in, s.out]),
+    nextMorningBefore,
+  );
+  const at = (t: string, i: number) => (next[i] ? `${t}${NEXT_DAY_MARK}` : t);
+  return list
+    .map((s, i) =>
+      s.out ? `${at(s.in, 2 * i)}–${at(s.out, 2 * i + 1)}` : `from ${at(s.in, 2 * i)}`,
+    )
+    .join(', ');
 }
 
 /** Pairs the user actually filled in: blank pairs (an unused "add") are dropped. */
@@ -170,16 +225,26 @@ export function chunkRows<T>(rows: readonly T[], size = MAX_ATTENDANCE_ROWS): T[
   return chunks;
 }
 
-/** Client copy of `AttendanceDayValidator` checks, so the user sees a reason before saving. */
-export function validateDraft(draft: AttendanceDraft): string | null {
+/**
+ * Client copy of `AttendanceDayValidator` checks, so the user sees a reason before saving. With
+ * night hours (`nextMorningBefore`, employee-shifts S6.5) an out-time earlier than the in-time is
+ * the next morning.
+ */
+export function validateDraft(
+  draft: AttendanceDraft,
+  nextMorningBefore?: string | null,
+): string | null {
   const sessions = takesTimes(draft.status) ? filledSessions(draft.sessions) : [];
   if (sessions.length === 1) {
     const [only] = sessions;
-    if (only.in && only.out && only.out <= only.in) {
-      return 'Out-time must be after in-time on the same day';
+    const [a, b] = workDayMinutes([only.in, only.out], nextMorningBefore);
+    if (a != null && b != null && b <= a) {
+      return nextMorningBefore
+        ? 'Out-time must be after in-time'
+        : 'Out-time must be after in-time on the same day';
     }
   } else if (sessions.length > 1) {
-    const problem = validateSessions(sessions);
+    const problem = validateSessions(sessions, nextMorningBefore);
     if (problem) return problem;
   }
   if (draft.note.trim().length > MAX_ATTENDANCE_NOTE_LENGTH) {
@@ -189,7 +254,10 @@ export function validateDraft(draft: AttendanceDraft): string | null {
 }
 
 /** Several sessions: the server's `AttendanceDayValidator` rules and messages. */
-function validateSessions(sessions: readonly DraftSession[]): string | null {
+function validateSessions(
+  sessions: readonly DraftSession[],
+  nextMorningBefore?: string | null,
+): string | null {
   if (sessions.length > MAX_DAY_SESSIONS) {
     return `A day may have at most ${MAX_DAY_SESSIONS} sessions`;
   }
@@ -197,10 +265,18 @@ function validateSessions(sessions: readonly DraftSession[]): string | null {
   if (sessions.slice(0, -1).some((s) => !s.out)) {
     return 'Only the last session may be without a check-out time';
   }
-  const times = sessions.flatMap((s) => (s.out ? [s.in, s.out] : [s.in]));
-  // HH:mm strings compare correctly as text.
-  if (times.some((t, i) => i > 0 && t <= times[i - 1])) {
-    return 'Each time must be after the one before (no overnight sessions)';
+  const times = workDayMinutes(
+    sessions.flatMap((s) => (s.out ? [s.in, s.out] : [s.in])),
+    nextMorningBefore,
+  );
+  const outOfOrder = times.some((t, i) => {
+    const before = i > 0 ? times[i - 1] : null;
+    return t != null && before != null && t <= before;
+  });
+  if (outOfOrder) {
+    return nextMorningBefore
+      ? `Each time must be after the one before (night hours: a time before ${nextMorningBefore} is the next morning)`
+      : 'Each time must be after the one before (no overnight sessions)';
   }
   return null;
 }
