@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { CheckoutItemResponse } from '@inventory-platform/product/types';
 import { ScanSellMenuCartLine } from './ScanSellMenuCartLine';
 
@@ -53,6 +53,50 @@ afterEach(() => {
   // auto-cleanup and every rendered line would otherwise pile up in the same document.
   cleanup();
   vi.restoreAllMocks();
+});
+
+describe('the kitchen note', () => {
+  const renderNote = (overrides: Partial<CheckoutItemResponse>, saved = true) => {
+    const onSetNote = vi.fn().mockResolvedValue(saved);
+    const ok = vi.fn().mockResolvedValue(true);
+    render(
+      <ScanSellMenuCartLine
+        line={line(overrides)}
+        onChangeQty={ok}
+        onSetQuantity={ok}
+        onRemove={ok}
+        onSetNote={onSetNote}
+      />,
+    );
+    return onSetNote;
+  };
+  const type = (note: string) => {
+    fireEvent.change(screen.getByLabelText('Note for Masala Dosa'), { target: { value: note } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save note' }));
+  };
+
+  it('is typed on an unsent line and closes once saved', async () => {
+    const onSetNote = renderNote({});
+    fireEvent.click(screen.getByRole('button', { name: 'Add note for Masala Dosa' }));
+    type(' less sugar ');
+    expect(onSetNote).toHaveBeenCalledWith('less sugar');
+    await waitFor(() => expect(screen.queryByLabelText('Note for Masala Dosa')).toBeNull());
+  });
+
+  it('keeps what was typed when saving fails', async () => {
+    const onSetNote = renderNote({ note: 'no salt' }, false);
+    expect(screen.getByText('Note: no salt')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit note for Masala Dosa' }));
+    type('');
+    await waitFor(() => expect(onSetNote).toHaveBeenCalledWith(''));
+    expect(screen.getByLabelText('Note for Masala Dosa')).toBeTruthy();
+  });
+
+  it('cannot be changed once the whole line is with the kitchen', () => {
+    renderNote({ note: 'no salt', kotSentQuantity: 3 });
+    expect(screen.getByText('Note: no salt')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /note/ })).toBeNull();
+  });
 });
 
 describe('ScanSellMenuCartLine', () => {

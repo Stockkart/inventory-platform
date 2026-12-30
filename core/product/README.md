@@ -41,6 +41,11 @@ fails to load says so, because an empty space would read as nothing due. In cafe
 lists the customer's last 3 bills, with "See more" to Customer Analytics for logins that may open
 it, and the tag reads "Past purchases" when nothing is due. The cafe Dine In order cards show the same tag. Cafe order lines still carry no history.
 
+### Kitchen note on a cafe line
+
+A menu line in Sell has **Add note** ("less sugar"), saved with `cartApi.setLineNote` and printed on the kitchen ticket like a
+phone guest's note. It goes away once the whole line is with the kitchen. Stock items sold as they are have none.
+
 ### Sell for a cafe table
 
 With a table in the address (`lib/tableSell.ts`), `ScanSellPage` sells on that table's bill and has no
@@ -56,6 +61,10 @@ Save button. Opening it makes no bill; the first item does, and the bill's id th
 - Each visit is a new screen (`key` in `ScanSellPage`), so no bill or customer reaches another table.
 - The checkout address carries the table too. Back returns to the same bill in Sell, a paid bill returns to
   Dine In, and a bill that cannot be loaded goes to Dine In with a message, never to another bill.
+- After the payment, if that party still has food in Cooking, checkout asks **Has all the food been served?**
+  (`ui/FoodServedDialog.tsx`). Yes marks all of it delivered, phone orders with their own bill included, which
+  frees the table; Not yet leaves it as Paid. Other parties at the table are not touched, and a failure here
+  never undoes the payment.
 - Everywhere else, table bills stay out of the open bills while the cafe has `CAFE_QR_ORDERING`
   (`useNormalSellBills` in `queries/tableBills.queries.ts`). Without the feature they are listed as before.
 

@@ -65,6 +65,18 @@ export const cartApi = {
     return response.data;
   },
 
+  /** The kitchen note of one unsent cafe line; blank takes it off. */
+  setLineNote: async (
+    purchaseId: string,
+    line: { sellableRef: string; lineRef?: string | null; note: string },
+  ): Promise<CartResponse> => {
+    const response = await apiClient.put<ApiResponse<CartResponse>>(
+      CART_ENDPOINTS.LINE_NOTE(purchaseId),
+      line,
+    );
+    return response.data;
+  },
+
   updateStatus: async (data: UpdateCartStatusDto): Promise<CartResponse> => {
     const response = await apiClient.put<ApiResponse<CartResponse>>(CART_ENDPOINTS.STATUS, data);
     return response.data;

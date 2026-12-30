@@ -62,4 +62,13 @@ export const cafeTableOrdersApi = {
   closeGroup: async (groupId: string): Promise<void> => {
     await apiClient.post<ApiResponse<null>>(E.CLOSE(groupId));
   },
+
+  /** Employees' names to pick from; empty when the plan has no HR. */
+  captains: async (): Promise<string[]> =>
+    (await apiClient.get<ApiResponse<string[]>>(E.CAPTAINS)).data,
+
+  /** Blank takes the name off. */
+  setCaptain: async (groupId: string, name: string): Promise<void> => {
+    await apiClient.put<ApiResponse<null>>(E.CAPTAIN(groupId), { name });
+  },
 };

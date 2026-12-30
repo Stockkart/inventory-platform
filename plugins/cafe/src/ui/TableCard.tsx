@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Banknote, Eye, Printer, Timer, UserRound } from 'lucide-react';
+import { Banknote, ConciergeBell, Eye, Printer, Timer, UserRound } from 'lucide-react';
 import { cartApi, tableCheckoutHref } from '@inventory-platform/product';
 import { useNotify } from '@inventory-platform/session';
 import {
@@ -16,11 +16,19 @@ import {
 } from '@inventory-platform/ui-kit';
 import { printKot } from '../lib/printKot';
 import { reprintBill } from '../lib/printOrder';
-import { arrivedAt, attentionText, guestName, moneyText, openFor } from '../lib/tableBoardView';
+import {
+  arrivedAt,
+  attentionText,
+  guestName,
+  moneyText,
+  oncePerBill,
+  openFor,
+} from '../lib/tableBoardView';
 import { usePunchMutation } from '../queries/hooks';
 import type { TableOrder } from '../types/tableOrders';
 import type { BoardSession, BoardTable } from '../types/tables';
 import { BillViewDialog } from './BillViewDialog';
+import { TableCaptainDialog } from './TableCaptainDialog';
 import { TableCustomerDialog } from './TableCustomerDialog';
 import type { TableOrderActions } from './TablePanel';
 
@@ -88,6 +96,7 @@ function CardSession({
   const punch = usePunchMutation(session.purchaseId ?? '');
   const [viewing, setViewing] = useState(false);
   const [naming, setNaming] = useState(false);
+  const [pickingCaptain, setPickingCaptain] = useState(false);
   const [showArrival, setShowArrival] = useState(false);
   const [working, setWorking] = useState(false);
 
@@ -142,10 +151,12 @@ function CardSession({
         return;
       }
       if (!purchaseId) {
-        // Paid orders with bills of their own, already in the kitchen: print them again.
+        // Paid and already in the kitchen: an order with a bill of its own prints again whole, and
+        // the table's paid bill prints once, however many orders are on it.
         const sent = cooking.filter(ofSession);
         if (!sent.length) notify.error(`${table.name}: Nothing left to print.`);
-        sent.forEach((o) => onAction('print', o));
+        sent.filter((o) => !o.tableBillPaid).forEach((o) => onAction('print', o));
+        oncePerBill(sent.filter((o) => o.tableBillPaid)).forEach((o) => onAction('reprintBill', o));
         return;
       }
       const tickets = await punch.mutateAsync({ orderType: 'DINE_IN' });
@@ -172,6 +183,20 @@ function CardSession({
           <Badge variant="warning">{attention}</Badge>
         </Box>
       ) : null}
+      <Button
+        variant="ghost"
+        size="sm"
+        className={productChrome.cafeTableCardRow}
+        aria-label={
+          session.captainName ? `Captain: ${session.captainName}` : `Select captain, ${name}`
+        }
+        onClick={() => setPickingCaptain(true)}
+      >
+        <Icon icon={ConciergeBell} size="sm" aria-hidden />
+        <Text as="span" variant="label" className={productChrome.cafeTableCardPick}>
+          {session.captainName || 'Select Captain'}
+        </Text>
+      </Button>
       <Button
         variant="ghost"
         size="sm"
@@ -246,6 +271,14 @@ function CardSession({
           waiting={waiting}
           sent={purchaseId ? [] : cooking.filter(ofSession)}
           onClose={() => setViewing(false)}
+        />
+      ) : null}
+      {pickingCaptain ? (
+        <TableCaptainDialog
+          tableName={table.name}
+          groupId={session.groupId}
+          name={session.captainName ?? ''}
+          onClose={() => setPickingCaptain(false)}
         />
       ) : null}
       {naming && purchaseId ? (

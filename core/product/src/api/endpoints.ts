@@ -99,6 +99,15 @@ export const CART_ENDPOINTS = {
   CHARGES: '/cart/charges',
   QUOTATIONS: '/cart/quotations',
   QUOTATION_BY_ID: (purchaseId: string) => `/cart/quotations/${purchaseId}`,
+  /** Cafe: the kitchen note of one line. */
+  LINE_NOTE: (purchaseId: string) => `/cafe/purchases/${purchaseId}/line-note`,
+} as const;
+
+/** The part of the cafe's table API that checkout needs; the cafe plugin owns the screens. */
+export const TABLE_FOOD_ENDPOINTS = {
+  BOARD: '/cafe/tables/board',
+  KITCHEN: '/cafe/table-orders/kitchen',
+  DELIVERED: (orderId: string) => `/cafe/table-orders/${encodeURIComponent(orderId)}/delivered`,
 } as const;
 
 /** Estimate / quotation document paths (printable quotes → convert to invoice). */

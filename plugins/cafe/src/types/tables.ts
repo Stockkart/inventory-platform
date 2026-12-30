@@ -47,6 +47,8 @@ export interface BoardSession {
   purchaseId: string | null;
   billStatus: string | null;
   customerName: string | null;
+  /** Who serves the table; null or absent until picked. */
+  captainName?: string | null;
   openedAt: string;
   amountDue: number;
   amountPaid: number;
@@ -54,7 +56,7 @@ export interface BoardSession {
   amountToReturn?: number;
   waitingCount: number;
   stalledCount: number;
-  /** Held only by paid orders not yet delivered, so the table can be freed by hand. */
+  /** Held only by paid food not yet delivered, so the table can be freed by hand. */
   paidOnly: boolean;
 }
 

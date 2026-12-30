@@ -49,6 +49,31 @@ describe('TableOrderCard', () => {
     expect(onAction).toHaveBeenCalledWith('kot', expect.objectContaining({ id: 'o1' }));
   });
 
+  it('shows a counter order by its token, with its money left to the bill', () => {
+    const counter = order({
+      status: 'SENT',
+      counter: true,
+      tokenNo: '12',
+      customerName: null,
+      customerPhone: null,
+      paid: 0,
+      balance: 100,
+    });
+    const { rerender } = render(<TableOrderCard order={counter} busy={false} onAction={vi.fn()} />);
+    expect(screen.getByRole('heading', { name: 'Token 12 · Guest' })).toBeTruthy();
+    expect(screen.getByText("On the table's bill")).toBeTruthy();
+    expect(screen.queryByText(/Collect/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Delivered' })).toBeTruthy();
+    rerender(
+      <TableOrderCard
+        order={{ ...counter, billed: true, tableBillPaid: true }}
+        busy={false}
+        onAction={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Paid')).toBeTruthy();
+  });
+
   it('offers the KOT alone while the order is not fully paid', () => {
     render(
       <TableOrderCard order={order({ paid: 0, balance: 100 })} busy={false} onAction={vi.fn()} />,

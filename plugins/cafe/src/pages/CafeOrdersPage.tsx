@@ -211,7 +211,7 @@ export function CafeOrdersPage() {
       setClosing(order);
     } else if (action === 'merge') {
       const { groupId, tableId, tableName, customerName } = order;
-      setMerging({ groupId, tableId, tableName, name: customerName });
+      setMerging({ groupId, tableId, tableName, name: customerName ?? 'Guest' });
     } else {
       setDialog({ action, order });
     }

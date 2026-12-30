@@ -435,6 +435,7 @@ export const productChrome = {
   cafeTableCard: styles.cafeTableCard,
   cafeTableCardOpen: styles.cafeTableCardOpen,
   cafeTableCardPaid: styles.cafeTableCardPaid,
+  cafeTableCardPick: styles.cafeTableCardPick,
   cafeTableCardHead: styles.cafeTableCardHead,
   cafeTableHeadNavy: styles.cafeTableHeadNavy,
   cafeTableHeadTeal: styles.cafeTableHeadTeal,

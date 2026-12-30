@@ -3508,6 +3508,42 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
     return applyMenuCartDelta(sellableRef, delta, line.lineRef);
   };
 
+  const handleMenuNote = async (line: CheckoutItemResponse, note: string): Promise<boolean> => {
+    const sellableRef = lineSellableRef(line);
+    if (!sellableRef) return false;
+    const change = { sellableRef, lineRef: line.lineRef, note };
+    if (table) {
+      const release = holdCart();
+      setError(null);
+      try {
+        await saveTableBill(async () => {
+          const purchaseId = tableBillIdRef.current;
+          if (!purchaseId) return;
+          applyTableCart(await cartApi.setLineNote(purchaseId, change), savedCustomerRef.current);
+        });
+        return true;
+      } catch (err) {
+        notifyTableError(table, err);
+        return false;
+      } finally {
+        release();
+      }
+    }
+    if (!activePurchaseId || isUpdatingRef.current) return false;
+    isUpdatingRef.current = true;
+    setIsUpdatingCart(true);
+    try {
+      applyCartToState(await cartApi.setLineNote(activePurchaseId, change), cartItems);
+      return true;
+    } catch (err) {
+      notifyError(err instanceof Error ? err.message : 'Failed to save the note');
+      return false;
+    } finally {
+      isUpdatingRef.current = false;
+      setIsUpdatingCart(false);
+    }
+  };
+
   const handleMenuRemove = (line: CheckoutItemResponse): Promise<boolean> =>
     handleMenuSetQuantity(line, 0);
 
@@ -4003,6 +4039,7 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
             onChangeQty={(ref, delta) => applyMenuCartDelta(ref, delta, line.lineRef)}
             onSetQuantity={(_, newQty) => handleMenuSetQuantity(line, newQty)}
             onRemove={() => handleMenuRemove(line)}
+            onSetNote={(note) => handleMenuNote(line, note)}
           />
         ))}
         {cartItems.map((cartItem, index) => {

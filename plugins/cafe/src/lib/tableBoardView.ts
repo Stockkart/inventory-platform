@@ -1,4 +1,5 @@
 import { tableCheckoutHref, tableSellHref } from '@inventory-platform/product';
+import type { TableOrder } from '../types/tableOrders';
 import type { BoardSession, BoardTable } from '../types/tables';
 import { orderTime, rupees } from './tableOrderView';
 
@@ -24,6 +25,13 @@ export function billTarget(
   return session.billStatus === 'PENDING'
     ? { kind: 'checkout', href: tableCheckoutHref(context, session.purchaseId) }
     : { kind: 'sell', href: tableSellHref(context, session.purchaseId) };
+}
+
+/** One order per bill: a table's paid bill can hold several. */
+export function oncePerBill(orders: TableOrder[]): TableOrder[] {
+  return orders.filter(
+    (order, index) => orders.findIndex((o) => o.purchaseId === order.purchaseId) === index,
+  );
 }
 
 function needsAttention(session: BoardSession): boolean {
