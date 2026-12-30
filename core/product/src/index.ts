@@ -54,6 +54,7 @@ export {
   readTableContext,
   tableCheckoutHref,
   tableSellHref,
+  invoiceHistory,
   type TableContext,
 } from './lib/tableSell';
 export { canPrintOnDevice } from './lib/printOnDevice';

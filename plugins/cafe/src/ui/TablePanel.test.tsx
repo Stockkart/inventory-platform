@@ -15,6 +15,7 @@ vi.mock('@inventory-platform/product', () => ({
   CustomerBalanceTag: () => null,
   tableSellHref: (_t: unknown, bill?: string) => `sell:${bill ?? 'new'}`,
   tableCheckoutHref: (_t: unknown, bill: string) => `checkout:${bill}`,
+  invoiceHistory: (invoiceNo: string) => ({ to: 'history', state: { invoiceNo } }),
 }));
 
 const session = (over: Partial<BoardSession> = {}): BoardSession => ({
@@ -64,6 +65,7 @@ function renderPanel(sessions: BoardSession[], props: Record<string, unknown> = 
         table={{ id: 't1', name: 'T1', active: true, sessions }}
         multiple={false}
         orders={[]}
+        cooking={[]}
         ordersError={null}
         busy={false}
         printPending={() => false}
@@ -110,17 +112,34 @@ describe('TablePanel', () => {
   it("opens a new bill for one customer's session that has none", () => {
     const unbilled = session({ purchaseId: null, billStatus: null, paidOnly: true });
     renderPanel([unbilled]);
-    fireEvent.click(screen.getByRole('button', { name: 'Open bill' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add items' }));
     expect(navigate).toHaveBeenLastCalledWith('sell:new');
     cleanup();
     // Several customers: that would be another session, which New bill already offers.
     renderPanel([unbilled], { multiple: true });
-    expect(button('Open bill')).toBeNull();
+    expect(button('Add items')).toBeNull();
     cleanup();
     renderPanel([unbilled], {
       table: { id: 't1', name: 'T1', active: false, sessions: [unbilled] },
     });
+    expect(button('Add items')).toBeNull();
+  });
+
+  it('shows a paid order in History instead of opening an empty Sell', () => {
+    const paid = session({ purchaseId: null, billStatus: null, amountDue: 0, paidOnly: true });
+    const billed = order({ status: 'SENT', purchaseId: 'own-1', billed: true, invoiceNo: 'INV-7' });
+    renderPanel([paid], {
+      cooking: [billed, order({ id: 'x', groupId: 'other', billed: true, invoiceNo: 'INV-9' })],
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'View bill' }));
+    expect(navigate).toHaveBeenLastCalledWith('history', { state: { invoiceNo: 'INV-7' } });
     expect(button('Open bill')).toBeNull();
+    cleanup();
+    renderPanel([paid], {
+      cooking: [billed, { ...billed, id: 'o2', orderNo: 8, invoiceNo: 'INV-8' }],
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'View bill #8' }));
+    expect(navigate).toHaveBeenLastCalledWith('history', { state: { invoiceNo: 'INV-8' } });
   });
 
   it('opens the bill, or its checkout once payment was started', () => {

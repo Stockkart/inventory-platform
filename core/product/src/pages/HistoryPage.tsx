@@ -52,6 +52,16 @@ function parseHistoryTab(state: unknown): HistoryTab {
   return 'saleHistory';
 }
 
+/** The filters a link asks for: one invoice, or none. The search reads the number as a pattern. */
+function parseHistoryFilters(state: unknown): HistoryFilters {
+  const invoiceNo = (state as { invoiceNo?: unknown } | null)?.invoiceNo;
+  if (typeof invoiceNo !== 'string') return EMPTY_HISTORY_FILTERS;
+  return {
+    ...EMPTY_HISTORY_FILTERS,
+    invoiceNo: invoiceNo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+  };
+}
+
 function isTabEnabled(tab: HistoryTab, customerReturn: boolean, vendorReturn: boolean): boolean {
   if (tab === 'customerReturnHistory') return customerReturn;
   if (tab === 'vendorReturnHistory') return vendorReturn;
@@ -82,8 +92,12 @@ export function HistoryPage() {
   const showReturnHints = customerReturnEnabled || vendorReturnEnabled;
 
   const [activeTab, setActiveTab] = useState<HistoryTab>(() => parseHistoryTab(location.state));
-  const [draftFilters, setDraftFilters] = useState<HistoryFilters>(EMPTY_HISTORY_FILTERS);
-  const [appliedFilters, setAppliedFilters] = useState<HistoryFilters>(EMPTY_HISTORY_FILTERS);
+  const [draftFilters, setDraftFilters] = useState<HistoryFilters>(() =>
+    parseHistoryFilters(location.state),
+  );
+  const [appliedFilters, setAppliedFilters] = useState<HistoryFilters>(() =>
+    parseHistoryFilters(location.state),
+  );
 
   useEffect(() => {
     void fetchCapabilities();

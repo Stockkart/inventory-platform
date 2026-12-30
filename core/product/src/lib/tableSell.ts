@@ -102,3 +102,8 @@ export function isBillClosedError(error: unknown): boolean {
   const { status, message } = (error ?? {}) as { status?: number; message?: string };
   return status === 404 || /quotation is not open/i.test(message ?? '');
 }
+
+/** Sale history narrowed to one invoice: pass both to `navigate`. */
+export function invoiceHistory(invoiceNo: string) {
+  return { to: '/dashboard/history', state: { historyTab: 'saleHistory', invoiceNo } };
+}
