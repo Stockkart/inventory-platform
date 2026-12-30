@@ -10,8 +10,8 @@ export interface BrandLogoProps {
 }
 
 /**
- * The StockKart logo, filled with `--sk-gradient-brand-logo` (cyan to blue). The colour is the
- * brand's own: it does not follow the theme mode or the accent the user picks.
+ * The StockKart logo, filled with `--sk-color-brand-logo`: navy in light mode, white in dark mode.
+ * It does not follow the accent the user picks.
  * The logo images are one flat colour, used as a CSS mask.
  */
 export function BrandLogo({ variant = 'wordmark', className }: BrandLogoProps) {

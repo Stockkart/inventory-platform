@@ -361,7 +361,7 @@
   order: 1;
 }
 
-/* On BrandLogo, which brings its own colour (the brand gradient). */
+/* On BrandLogo, which brings its own colour (`--sk-color-brand-logo`). */
 .sidebarLogo {
   height: 32px;
 }
