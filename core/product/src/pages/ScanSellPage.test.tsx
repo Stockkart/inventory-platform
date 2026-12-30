@@ -126,7 +126,11 @@ interface Bill {
   customerId: string;
   customerName?: string;
   customerPhone?: string;
-  items: (ReturnType<typeof line> & { lineRef?: string })[];
+  /** A stock line has no menuItemId. */
+  items: (Omit<ReturnType<typeof line>, 'menuItemId'> & {
+    menuItemId?: string;
+    lineRef?: string;
+  })[];
 }
 let bills: Record<string, Bill>;
 
