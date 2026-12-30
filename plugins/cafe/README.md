@@ -154,13 +154,16 @@ whole sheet, with the stockkart.co.in credit line. Tokens, names and rules come 
 taken, from the table board API, which also says whether a table takes one customer or several. **All** / **Taken** filter it
 and **Add table** adds one. A tap opens the table's bill on the Sell screen (its checkout once payment was started). A table
 with several sessions, a waiting or unfinished order, or only paid orders opens `ui/TablePanel.tsx` instead: Open bill,
-New bill, Merge, Free table and that table's waiting orders. With one customer per table, Open bill also shows for a
+New bill, Merge, Free table and that table's waiting orders. A paid order's own completed bill opens in
+History with **View bill**. With one customer per table, **Add items** shows for a
 session with no bill yet (prepaid orders): the new bill joins that session. `lib/tableBoardView.ts` decides which; names, counts and
 amounts due are the API's. Selling on a table is described in `core/product`'s README.
 
-A taken table is a card (`ui/TableCard.tsx`): its name as a header in the theme colour (the tap above), then per customer
-the name (popup to change it, until payment starts), time open as hours:minutes, the amount (starts payment), **View**
-(`ui/BillViewDialog.tsx`, what was ordered) and **Print**. Print sends a waiting order (ticket, plus its bill when prepaid);
+A taken table is a card (`ui/TableCard.tsx`): its name as a header in the theme colour, or the table's own picked with
+**Colour** on Tables & QR (the tap above), then per customer
+the name (popup to change it, until payment starts), time open as hours:minutes (tap it for when they came), the amount (starts payment), **View**
+(`ui/BillViewDialog.tsx`, what was ordered) and **Print**. A phone order
+has no bill until its ticket prints: its amount takes payment on the order, and its name opens the panel. Print sends a waiting order (ticket, plus its bill when prepaid);
 otherwise it punches the bill's unsent items, and prints the bill too when the guest has prepaid.
 
 The guest page warns a phone with no session when its table is already taken (`tableTaken` on the guest menu). Ordering

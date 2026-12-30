@@ -54,6 +54,8 @@ export interface TableOrder {
   deliveredAt?: string | null;
   /** Its bill is completed. */
   billed?: boolean;
+  /** That bill's invoice number; missing from an older API. */
+  invoiceNo?: string | null;
   /** SENT but the bill write did not finish: the cashier retries the KOT or rejects. */
   kotPending: boolean;
   /** Paid, but the stock went first: refund what was paid. */

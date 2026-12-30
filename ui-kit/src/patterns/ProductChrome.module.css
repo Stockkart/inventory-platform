@@ -1128,6 +1128,14 @@
   background: var(--sk-color-bg-elevated);
 }
 
+/* Veg / egg / non-veg chips above the sections. */
+.cafeCatalogFoodBar {
+  flex: 0 0 auto;
+  padding: 0.5rem 0.75rem;
+  background: var(--sk-color-bg-surface);
+  border-bottom: 1px solid var(--sk-color-border-default);
+}
+
 /* Loading and empty states take the whole panel. */
 .cafeCatalogStatus {
   flex: 1;
@@ -3641,6 +3649,28 @@ button.cafeTableCardHead {
   overflow-wrap: anywhere;
 }
 
+/* A table's own colour, one per theme accent; without one the header keeps the app's accent. */
+button.cafeTableCardHead.cafeTableHeadNavy,
+button.cafeTableCardHead.cafeTableHeadNavy:hover:not(:disabled) {
+  background: var(--sk-swatch-navy-fill);
+}
+button.cafeTableCardHead.cafeTableHeadTeal,
+button.cafeTableCardHead.cafeTableHeadTeal:hover:not(:disabled) {
+  background: var(--sk-swatch-teal-fill);
+}
+button.cafeTableCardHead.cafeTableHeadIndigo,
+button.cafeTableCardHead.cafeTableHeadIndigo:hover:not(:disabled) {
+  background: var(--sk-swatch-indigo-fill);
+}
+button.cafeTableCardHead.cafeTableHeadRose,
+button.cafeTableCardHead.cafeTableHeadRose:hover:not(:disabled) {
+  background: var(--sk-swatch-rose-fill);
+}
+button.cafeTableCardHead.cafeTableHeadAmber,
+button.cafeTableCardHead.cafeTableHeadAmber:hover:not(:disabled) {
+  background: var(--sk-swatch-amber-fill);
+}
+
 .cafeTableCardBody {
   display: flex;
   flex-direction: column;
@@ -3666,6 +3696,11 @@ button.cafeTableCardRow {
   height: auto;
   padding: var(--sk-space-xs) var(--sk-space-sm);
   text-align: left;
+}
+
+/* Settled: the icon takes the button's colour, the word its own. */
+button.cafeTableCardRow.cafeTableCardPaid {
+  color: var(--sk-color-success-text);
 }
 
 .cafeTablePanel:focus {

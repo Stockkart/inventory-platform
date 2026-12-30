@@ -1,3 +1,5 @@
+import type { ThemeAccent } from '@inventory-platform/ui-kit';
+
 export type CafePaymentTiming = 'PAY_FIRST' | 'PAY_LAST';
 
 export interface CafeTable {
@@ -5,6 +7,8 @@ export interface CafeTable {
   name: string;
   active: boolean;
   sortOrder: number;
+  /** The card's colour on Dine In; missing or null keeps the app's own. */
+  color?: ThemeAccent | null;
   /** Secret in the printed QR. Regenerating it kills the old printed code. */
   qrToken: string;
   /** The full address the table's QR opens, built by the server. */
@@ -17,6 +21,8 @@ export interface CafeTableInput {
   name?: string;
   active?: boolean;
   sortOrder?: number;
+  /** Empty goes back to the app's own colour. */
+  color?: ThemeAccent | '';
 }
 
 export interface CafeQrSettings {
@@ -56,6 +62,7 @@ export interface BoardTable {
   id: string;
   name: string;
   active: boolean;
+  color?: ThemeAccent | null;
   /** Oldest first; none means the table is free. */
   sessions: BoardSession[];
 }

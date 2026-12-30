@@ -12,10 +12,11 @@ import {
   Text,
   cn,
   productChrome,
+  type ThemeAccent,
 } from '@inventory-platform/ui-kit';
 import { printKot } from '../lib/printKot';
 import { reprintBill } from '../lib/printOrder';
-import { attentionText, guestName, moneyText, openFor } from '../lib/tableBoardView';
+import { arrivedAt, attentionText, guestName, moneyText, openFor } from '../lib/tableBoardView';
 import { usePunchMutation } from '../queries/hooks';
 import type { TableOrder } from '../types/tableOrders';
 import type { BoardSession, BoardTable } from '../types/tables';
@@ -36,6 +37,14 @@ interface TableCardProps extends TableOrderActions {
   onOpenPanel: () => void;
 }
 
+const HEAD_COLOR: Record<ThemeAccent, string> = {
+  navy: productChrome.cafeTableHeadNavy,
+  teal: productChrome.cafeTableHeadTeal,
+  indigo: productChrome.cafeTableHeadIndigo,
+  rose: productChrome.cafeTableHeadRose,
+  amber: productChrome.cafeTableHeadAmber,
+};
+
 /** A taken table: its name in the theme colour, then one block per customer. */
 export function TableCard({ table, open, opensPanel, id, onTap, ...rest }: TableCardProps) {
   return (
@@ -46,7 +55,7 @@ export function TableCard({ table, open, opensPanel, id, onTap, ...rest }: Table
     >
       <Button
         id={id}
-        className={productChrome.cafeTableCardHead}
+        className={cn(productChrome.cafeTableCardHead, table.color && HEAD_COLOR[table.color])}
         aria-expanded={open || opensPanel ? open : undefined}
         onClick={onTap}
       >
@@ -79,11 +88,13 @@ function CardSession({
   const punch = usePunchMutation(session.purchaseId ?? '');
   const [viewing, setViewing] = useState(false);
   const [naming, setNaming] = useState(false);
+  const [showArrival, setShowArrival] = useState(false);
   const [working, setWorking] = useState(false);
 
   const name = guestName(session);
   const attention = attentionText(session);
   const money = moneyText(session);
+  const paid = money === 'Paid';
   const { purchaseId } = session;
   const prepaid = session.amountDue === 0 && session.amountPaid > 0;
   const ofSession = (o: TableOrder) => o.groupId === session.groupId && o.status !== 'REJECTED';
@@ -102,7 +113,13 @@ function CardSession({
 
   const pay = () =>
     run(async () => {
-      if (!purchaseId) return;
+      if (!purchaseId) {
+        // A phone order has no bill until its ticket prints; its payment goes on the order itself.
+        const [order, ...more] = waiting;
+        if (order && !more.length && order.balance > 0) onAction('pay', order);
+        else onOpenPanel();
+        return;
+      }
       // An order not yet sent would be left off the bill; the panel says what to do with it.
       if (waiting.length) return onOpenPanel();
       if (session.billStatus !== 'PENDING') {
@@ -148,15 +165,6 @@ function CardSession({
       else if (!tickets.length) notify.error(`${table.name}: nothing new to send to the kitchen.`);
     });
 
-  const nameRow = (
-    <>
-      <Icon icon={UserRound} size="sm" aria-hidden />
-      <Text as="span" variant="label">
-        {name}
-      </Text>
-    </>
-  );
-
   return (
     <Box className={productChrome.cafeTableCardBody}>
       {attention ? (
@@ -164,47 +172,51 @@ function CardSession({
           <Badge variant="warning">{attention}</Badge>
         </Box>
       ) : null}
-      {purchaseId && session.billStatus === 'CREATED' ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          className={productChrome.cafeTableCardRow}
-          aria-label={`Customer: ${name}`}
-          onClick={() => setNaming(true)}
-        >
-          {nameRow}
-        </Button>
-      ) : (
-        <Box className={productChrome.cafeTableCardRow}>{nameRow}</Box>
-      )}
-      <Box className={productChrome.cafeTableCardRow}>
+      <Button
+        variant="ghost"
+        size="sm"
+        className={productChrome.cafeTableCardRow}
+        aria-label={`Customer: ${name}`}
+        // Only an open bill can take another customer; otherwise show the order and its actions.
+        onClick={() => (session.billStatus === 'CREATED' ? setNaming(true) : onOpenPanel())}
+      >
+        <Icon icon={UserRound} size="sm" aria-hidden />
+        <Text as="span" variant="label">
+          {name}
+        </Text>
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        className={productChrome.cafeTableCardRow}
+        title="When they came"
+        aria-expanded={showArrival}
+        onClick={() => setShowArrival((shown) => !shown)}
+      >
         <Icon icon={Timer} size="sm" aria-hidden />
         <Text as="span" variant="caption">
           {openFor(session.openedAt, now)}
+          {/* Unbroken, so a narrow card wraps before "came" and not inside the time. */}
+          {showArrival
+            ? ` · ${`came ${arrivedAt(session.openedAt, now)}`.replace(/\s/g, '\u00a0')}`
+            : ''}
         </Text>
-      </Box>
-      {purchaseId && money ? (
+      </Button>
+      {money ? (
         <Button
           variant="ghost"
           size="sm"
-          className={productChrome.cafeTableCardRow}
-          aria-label={`Take payment ${money}`}
+          className={cn(productChrome.cafeTableCardRow, paid && productChrome.cafeTableCardPaid)}
+          aria-label={session.amountDue > 0 ? `Take payment ${money}` : `${money}, ${name}`}
           disabled={working || busy}
           onClick={() => void pay()}
         >
           <Icon icon={Banknote} size="sm" aria-hidden />
-          <Text as="span" weight="bold">
+          <Text as="span" weight="bold" color={paid ? 'success' : 'primary'}>
             {money}
           </Text>
         </Button>
-      ) : (
-        <Box className={productChrome.cafeTableCardRow}>
-          <Icon icon={Banknote} size="sm" aria-hidden />
-          <Text as="span" weight="bold">
-            {money}
-          </Text>
-        </Box>
-      )}
+      ) : null}
       <Inline gap="xs" justify="between" flexWrap>
         <Button
           variant="ghost"

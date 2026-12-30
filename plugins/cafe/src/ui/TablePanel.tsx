@@ -17,6 +17,7 @@ import {
   Text,
   productChrome,
 } from '@inventory-platform/ui-kit';
+import { invoiceHistory } from '@inventory-platform/product';
 import {
   attentionText,
   billTarget,
@@ -53,6 +54,7 @@ export function TablePanel({
   table,
   multiple,
   orders,
+  cooking,
   ordersError,
   busy,
   printPending,
@@ -104,6 +106,9 @@ export function TablePanel({
           {table.sessions.map((session) => {
             const bill = billTarget(table, session, multiple);
             const attention = attentionText(session);
+            const paidBills = cooking.filter(
+              (o) => o.groupId === session.groupId && o.billed && o.invoiceNo,
+            );
             // With one customer per table the API puts a new bill on this session.
             const href =
               bill?.href ??
@@ -119,7 +124,9 @@ export function TablePanel({
               >
                 <Inline gap="sm" justify="between">
                   <Text weight="semibold">{guestName(session)}</Text>
-                  <Text weight="bold">{moneyText(session)}</Text>
+                  <Text weight="bold" color={moneyText(session) === 'Paid' ? 'success' : 'primary'}>
+                    {moneyText(session)}
+                  </Text>
                 </Inline>
                 {attention ? (
                   <Inline>
@@ -127,9 +134,26 @@ export function TablePanel({
                   </Inline>
                 ) : null}
                 <Inline gap="xs" flexWrap>
+                  {/* Paid orders have completed bills of their own, which Sell cannot open. */}
+                  {paidBills.map((order) => (
+                    <Button
+                      key={order.id}
+                      size="sm"
+                      onClick={() => {
+                        const { to, state } = invoiceHistory(order.invoiceNo ?? '');
+                        navigate(to, { state });
+                      }}
+                    >
+                      {paidBills.length > 1 ? `View bill #${order.orderNo}` : 'View bill'}
+                    </Button>
+                  ))}
                   {href ? (
-                    <Button size="sm" onClick={() => navigate(href)}>
-                      Open bill
+                    <Button
+                      size="sm"
+                      variant={bill ? 'solid' : 'outline'}
+                      onClick={() => navigate(href)}
+                    >
+                      {bill ? 'Open bill' : 'Add items'}
                     </Button>
                   ) : null}
                   {table.sessions.length > 1 ? (

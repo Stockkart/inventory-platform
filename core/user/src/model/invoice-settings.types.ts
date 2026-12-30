@@ -213,7 +213,7 @@ export const INVOICE_FIELD_TOGGLES: Array<{
   { key: 'showPaymentMethod', label: 'Payment method', group: 'parties' },
   {
     key: 'showTokenNo',
-    label: 'Token number (3-inch thermal bill)',
+    label: 'Token number (3-inch and A4 bills)',
     group: 'parties',
     verticalId: 'cafe',
   },

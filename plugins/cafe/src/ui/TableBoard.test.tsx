@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router';
-import { Input } from '@inventory-platform/ui-kit';
+import { Input, productChrome } from '@inventory-platform/ui-kit';
 import { TableBoard } from './TableBoard';
 import type { TableOrder } from '../types/tableOrders';
 import type { BoardSession, BoardTable } from '../types/tables';
@@ -134,6 +134,35 @@ describe('TableBoard', () => {
     expect(stalled.textContent).not.toContain('Paid');
   });
 
+  it('shows when the guest came once the timer is tapped, and hides it again', async () => {
+    renderBoard();
+    const timer = await screen.findByRole('button', { name: /^\d\d+:\d\d$/ });
+    fireEvent.click(timer);
+    expect(timer.textContent).toMatch(/came\s.*7:42\s?pm/i);
+    fireEvent.click(timer);
+    expect(timer.textContent).not.toContain('came');
+  });
+
+  it("colours the header with the table's own colour", async () => {
+    show({ ...table('T1', session()), color: 'rose' }, table('T3', session()));
+    renderBoard();
+    const own = await screen.findByRole('button', { name: 'T1' });
+    expect(own.className).toContain(productChrome.cafeTableHeadRose);
+    expect(screen.getByRole('button', { name: 'T3' }).className).not.toContain(
+      productChrome.cafeTableHeadRose,
+    );
+  });
+
+  it('marks a paid table in green, and only a paid one', async () => {
+    show(table('T1', session({ amountDue: 0, amountPaid: 150 })), table('T2', session()));
+    renderBoard();
+    const paid = await screen.findByRole('button', { name: 'Paid, Rahul' });
+    expect(paid.className).toContain(productChrome.cafeTableCardPaid);
+    expect(screen.getByRole('button', { name: 'Take payment ₹924.00' }).className).not.toContain(
+      productChrome.cafeTableCardPaid,
+    );
+  });
+
   it('starts payment when the amount is tapped', async () => {
     cart.updateStatus.mockResolvedValue({});
     renderBoard();
@@ -192,6 +221,31 @@ describe('TableBoard', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Print T1, Rahul' }));
     expect(onAction).toHaveBeenCalledWith('kot', order);
     expect(kot.punch).not.toHaveBeenCalled();
+  });
+
+  it('takes payment on a phone order that has no bill yet', async () => {
+    show(table('T1', session({ purchaseId: null, billStatus: null, waitingCount: 1 })));
+    const order = { id: 'o1', groupId: 'g1', status: 'READY', balance: 924 } as TableOrder;
+    renderBoard([order]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Take payment ₹924.00' }));
+    expect(onAction).toHaveBeenCalledWith('pay', order);
+    expect(cart.updateStatus).not.toHaveBeenCalled();
+  });
+
+  it('opens the table from the name or a paid amount when there is no bill to change', async () => {
+    show(
+      table('T1', session({ purchaseId: null, billStatus: null, amountDue: 0, amountPaid: 150 })),
+    );
+    renderBoard();
+    fireEvent.click(await screen.findByRole('button', { name: 'Customer: Rahul' }));
+    fireEvent.click(
+      within(await screen.findByRole('region', { name: 'T1' })).getByRole('button', {
+        name: 'Close T1',
+      }),
+    );
+    expect(screen.queryByRole('region', { name: 'T1' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Paid, Rahul' }));
+    expect(screen.getByRole('region', { name: 'T1' })).toBeTruthy();
   });
 
   it("changes the bill's customer from the card", async () => {

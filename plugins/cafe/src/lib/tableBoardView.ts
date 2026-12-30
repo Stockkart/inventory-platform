@@ -70,3 +70,16 @@ export function openFor(openedAt: string, now: number): string {
   const two = (n: number) => String(n).padStart(2, '0');
   return `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`;
 }
+
+/** When the session was opened: "4:41 pm" today, "29 Dec, 4:41 pm" before that. */
+export function arrivedAt(openedAt: string, now: number): string {
+  const day = (at: Date | number) =>
+    new Date(at).toLocaleDateString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      day: 'numeric',
+      month: 'short',
+    });
+  const time = orderTime(openedAt);
+  const opened = day(Date.parse(openedAt));
+  return opened === day(now) ? time : `${opened}, ${time}`;
+}

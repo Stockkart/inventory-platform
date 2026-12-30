@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { attentionText, guestName, moneyText, openFor, tileTarget } from './tableBoardView';
+import {
+  arrivedAt,
+  attentionText,
+  guestName,
+  moneyText,
+  openFor,
+  tileTarget,
+} from './tableBoardView';
 import type { BoardSession, BoardTable } from '../types/tables';
 
 const session = (over: Partial<BoardSession> = {}): BoardSession => ({
@@ -100,5 +107,13 @@ describe('what a session says', () => {
 
   it('reads nothing for a session with no open time', () => {
     expect(openFor('', Date.now())).toBe('');
+  });
+});
+
+describe('arrivedAt', () => {
+  const now = Date.parse('2026-12-30T12:00:00Z');
+  it('gives the time for today and adds the day for an older session', () => {
+    expect(arrivedAt('2026-12-30T11:11:00Z', now)).toMatch(/^4:41\s?pm$/i);
+    expect(arrivedAt('2026-12-29T11:11:00Z', now)).toMatch(/^29 Dec, 4:41\s?pm$/i);
   });
 });
