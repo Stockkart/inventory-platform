@@ -679,6 +679,20 @@ describe('one dish on two lines', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[1]);
     await waitFor(() => expect(sent()).toEqual([{ sellableRef: 'menu:tea', quantity: -3 }]));
   });
+
+  it('saves once when a typed quantity is entered with Enter', async () => {
+    twice();
+    await open(tableSellHref(T1, 'p1'));
+    const first = () => screen.getAllByRole('spinbutton')[0] as HTMLInputElement;
+    await waitFor(() => expect(first().value).toBe('1'));
+    const before = cart.add.mock.calls.length;
+    act(() => first().focus());
+    fireEvent.change(first(), { target: { value: '5' } });
+    fireEvent.keyDown(first(), { key: 'Enter' });
+    await settle();
+    expect(cart.add.mock.calls.length - before).toBe(1);
+    expect(sent()).toEqual([{ sellableRef: 'menu:tea', quantity: 4 }]);
+  });
 });
 
 describe('ordinary Sell', () => {
