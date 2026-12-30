@@ -126,7 +126,11 @@ interface Bill {
   customerId: string;
   customerName?: string;
   customerPhone?: string;
-  items: (ReturnType<typeof line> & { lineRef?: string })[];
+  /** A stock line has no menuItemId. */
+  items: (Omit<ReturnType<typeof line>, 'menuItemId'> & {
+    menuItemId?: string;
+    lineRef?: string;
+  })[];
 }
 let bills: Record<string, Bill>;
 
@@ -669,7 +673,9 @@ describe('one dish on two lines', () => {
     await waitFor(() => expect(second().value).toBe('3'));
     fireEvent.change(second(), { target: { value: '2' } });
     fireEvent.blur(second());
-    await waitFor(() => expect(sent()).toEqual([{ sellableRef: 'menu:tea', quantity: -1 }]));
+    await waitFor(() =>
+      expect(sent()).toEqual([{ sellableRef: 'menu:tea', quantity: -1, lineRef: 'b' }]),
+    );
     await settle();
 
     cleanup();
@@ -677,7 +683,27 @@ describe('one dish on two lines', () => {
     await open(tableSellHref(T1, 'p1'));
     await waitFor(() => expect(screen.getAllByRole('button', { name: 'Remove' })).toHaveLength(2));
     fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[1]);
-    await waitFor(() => expect(sent()).toEqual([{ sellableRef: 'menu:tea', quantity: -3 }]));
+    await waitFor(() =>
+      expect(sent()).toEqual([{ sellableRef: 'menu:tea', quantity: -3, lineRef: 'b' }]),
+    );
+  });
+
+  it('names the tapped stock line when one lot is on two', async () => {
+    const coke = (lineRef: string, quantity: number) => ({
+      ...line('coke', quantity),
+      sellableRef: 'inventory:l1',
+      menuItemId: undefined,
+      inventoryId: 'l1',
+      baseQuantity: quantity,
+      lineRef,
+    });
+    bills.p1 = bill('p1', { items: [coke('a', 1), coke('b', 3)] });
+    await open(tableSellHref(T1, 'p1'));
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Remove' })).toHaveLength(2));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[1]);
+    await waitFor(() =>
+      expect(sent()).toEqual([expect.objectContaining({ id: 'l1', lineRef: 'b', quantity: -3 })]),
+    );
   });
 
   it('saves once when a typed quantity is entered with Enter', async () => {
@@ -691,7 +717,7 @@ describe('one dish on two lines', () => {
     fireEvent.keyDown(first(), { key: 'Enter' });
     await settle();
     expect(cart.add.mock.calls.length - before).toBe(1);
-    expect(sent()).toEqual([{ sellableRef: 'menu:tea', quantity: 4 }]);
+    expect(sent()).toEqual([{ sellableRef: 'menu:tea', quantity: 4, lineRef: 'a' }]);
   });
 });
 
