@@ -105,4 +105,22 @@ export const hrChrome = {
   hrNoticeRecipient: styles.hrNoticeRecipient,
   /** Notices: the notice text, line breaks kept. */
   hrNoticeBody: styles.hrNoticeBody,
+  /** Payslip template card: controls beside the live preview, stacked under 900 px. */
+  hrPayslipLayout: styles.hrPayslipLayout,
+  hrPayslipControls: styles.hrPayslipControls,
+  /** Colour choices: one button per colour, a dot and its name. */
+  hrPayslipSwatches: styles.hrPayslipSwatches,
+  hrPayslipSwatch: styles.hrPayslipSwatch,
+  hrPayslipSwatchDot: styles.hrPayslipSwatchDot,
+  /** The show/hide switches, in columns as wide as the card allows. */
+  hrPayslipSections: styles.hrPayslipSections,
+  /** The preview column; `hrPayslipPreviewExpanded` makes it fill the window. */
+  hrPayslipPreview: styles.hrPayslipPreview,
+  hrPayslipPreviewExpanded: styles.hrPayslipPreviewExpanded,
+  hrPayslipPreviewToolbar: styles.hrPayslipPreviewToolbar,
+  /** Scrolls the page up and down inside the preview. */
+  hrPayslipStage: styles.hrPayslipStage,
+  /** The white sheet the preview frame sits on. */
+  hrPayslipPaper: styles.hrPayslipPaper,
+  hrPayslipFrame: styles.hrPayslipFrame,
 } as const;

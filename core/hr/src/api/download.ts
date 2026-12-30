@@ -56,6 +56,22 @@ export async function downloadHrBlob(
   return { blob: response.data as Blob, filename };
 }
 
+/**
+ * POST a JSON body to an HR path that answers HTML (the payslip preview). Errors come back as
+ * `ApiError` carrying the server's message, like the downloads above.
+ */
+export async function postHrHtml(path: string, body: unknown): Promise<string> {
+  const response = await axios
+    .post(`${API_BASE_URL}${path}`, body, {
+      responseType: 'text',
+      headers: { ...authHeaders(), 'Content-Type': 'application/json', Accept: 'text/html' },
+    })
+    .catch(async (e: unknown) => {
+      throw await toBlobRequestError(e);
+    });
+  return typeof response.data === 'string' ? response.data : String(response.data);
+}
+
 /** Save a file (Excel, or a PDF when the new tab is blocked). */
 export function triggerBlobDownload(blob: Blob, filename: string): void {
   const url = window.URL.createObjectURL(blob);

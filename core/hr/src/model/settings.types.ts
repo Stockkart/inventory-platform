@@ -123,6 +123,55 @@ export const MIN_RADIUS_METRES = 30;
 export const MAX_RADIUS_METRES = 1000;
 export const DEFAULT_RADIUS_METRES = 100;
 
+/** Backend `PayslipLayout` (payslip-template P3). */
+export type PayslipLayout = 'STANDARD' | 'COMPACT';
+
+/** Backend `PayslipAccent` (P4): header band, table headings and the net pay box. */
+export type PayslipAccent = 'GREY' | 'NAVY' | 'GREEN' | 'MAROON' | 'PURPLE';
+
+/** `PayslipTemplate.Sections`: which parts the payslip prints (P5). */
+export interface PayslipSections {
+  shopAddress: boolean;
+  designation: boolean;
+  joinDate: boolean;
+  /** Payment method and the last 4 digits of the account. */
+  bankAccount: boolean;
+  /** UAN and ESI number. */
+  statutoryIds: boolean;
+  dayCounts: boolean;
+  employerContributions: boolean;
+  advanceBalance: boolean;
+  /** Net pay in words. */
+  amountInWords: boolean;
+  paymentNote: boolean;
+}
+
+/**
+ * `PayslipTemplate` (payslip-template T1): how the shop's payslips look. The response fills in
+ * every default; on PUT and for the preview it is sent whole.
+ */
+export interface PayslipTemplate {
+  layout: PayslipLayout;
+  accent: PayslipAccent;
+  /** The bill's logo from Profile → Invoice. */
+  showLogo: boolean;
+  /** The bill's signature, above "Authorised Signatory". */
+  showSignature: boolean;
+  sections: PayslipSections;
+  /** 1–40 characters; blank = "Payslip". */
+  title: string;
+  /** Under the header, up to 100 characters; null = none. */
+  headerNote?: string | null;
+  /** In the footer, up to 300 characters; null = none. */
+  footerNote?: string | null;
+}
+
+/** `HrSettingsResponse.PayslipPicturesDto`: the bill pictures the payslip can show (T2.1). */
+export interface PayslipPictures {
+  logo: boolean;
+  signature: boolean;
+}
+
 /** `HrSettingsResponse`: settings with defaults filled in; `saved = false` = nothing stored yet. */
 export interface HrSettingsResponse {
   saved: boolean;
@@ -164,6 +213,10 @@ export interface HrSettingsResponse {
   pairedEmployeeCount?: number | null;
   /** The shop's named shifts (employee-shifts S1); missing on older backends (= none). */
   shifts?: ShiftDto[] | null;
+  /** The payslip template, defaults filled in; missing on older backends (= today's payslip). */
+  payslip?: PayslipTemplate | null;
+  /** Whether the bill logo and signature exist; missing on older backends (= none). */
+  payslipPictures?: PayslipPictures | null;
   /** Send back on PUT for lost-update protection; null = never saved. */
   revision?: number | null;
   updatedAt?: string | null;
@@ -254,6 +307,8 @@ export interface UpdateHrSettingsRequest {
    * today or later (409 `HR_SHIFT_IN_USE`).
    */
   shifts?: WorkShift[] | null;
+  /** Replaced as a whole; null = unchanged. */
+  payslip?: PayslipTemplate | null;
   revision?: number | null;
 }
 

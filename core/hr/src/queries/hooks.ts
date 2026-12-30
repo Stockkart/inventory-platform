@@ -59,6 +59,7 @@ import type {
   JoinRequestListParams,
   LeaveTypeResponse,
   PairingCodeResponse,
+  PayslipTemplate,
   ProfileChangeRequestResponse,
   ProfileChangeStatus,
   PairingStateResponse,
@@ -119,6 +120,21 @@ export function useUpdateHrSettingsMutation() {
       queryClient.setQueryData(hrKeys.settings(shopId), saved);
       void invalidateShop(queryClient, shopId);
     },
+  });
+}
+
+/**
+ * HTML of a sample payslip in an unsaved template (payslip-template T4). The last page stays up
+ * while the next one loads; null = do not ask (the template is not valid yet).
+ */
+export function usePayslipPreviewQuery(template: PayslipTemplate | null) {
+  const shopId = useHrShopId();
+  return useQuery({
+    queryKey: hrKeys.payslipPreview(shopId, template),
+    queryFn: () => hrSettingsApi.previewPayslip(template as PayslipTemplate),
+    enabled: Boolean(shopId) && template != null,
+    placeholderData: keepPreviousData,
+    retry: false,
   });
 }
 

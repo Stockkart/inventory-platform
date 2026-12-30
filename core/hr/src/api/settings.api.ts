@@ -11,9 +11,10 @@ import type {
   SaveHolidayRequest,
   SaveLeaveTypeRequest,
   UpdateHrRolePermissionsRequest,
+  PayslipTemplate,
   UpdateHrSettingsRequest,
 } from '@inventory-platform/hr/types';
-import { downloadHrBlob, type HrFile } from './download';
+import { downloadHrBlob, postHrHtml, type HrFile } from './download';
 import { HR_ENDPOINTS } from './endpoints';
 
 /** HR settings, holidays, leave types, role grid and setup status (`HrSettingsController` & co). */
@@ -34,6 +35,13 @@ export const hrSettingsApi = {
     );
     return response.data;
   },
+
+  /**
+   * HTML of a sample payslip in the unsaved template (MANAGE_SETTINGS, payslip-template T4): made-up
+   * figures with the shop's real name, address and bill pictures.
+   */
+  previewPayslip: (template: PayslipTemplate): Promise<string> =>
+    postHrHtml(HR_ENDPOINTS.PAYSLIP_PREVIEW, template),
 
   getSetupStatus: async (): Promise<HrSetupStatusResponse> => {
     const response = await apiClient.get<ApiResponse<HrSetupStatusResponse>>(
