@@ -126,7 +126,7 @@ interface Bill {
   customerId: string;
   customerName?: string;
   customerPhone?: string;
-  items: ReturnType<typeof line>[];
+  items: (ReturnType<typeof line> & { lineRef?: string })[];
 }
 let bills: Record<string, Bill>;
 
@@ -648,6 +648,36 @@ describe('stock lines at a table', () => {
     expect(cart.add.mock.calls[0][0].items).toMatchObject([{ id: 'lot1', quantity: -3 }]);
     expect(screen.getByText('Lassi')).toBeInTheDocument();
     expect(useNotify.error).toHaveBeenCalledWith('Network error');
+  });
+});
+
+describe('one dish on two lines', () => {
+  const twice = () => {
+    bills.p1 = bill('p1', {
+      items: [
+        { ...line('tea', 1), lineRef: 'a' },
+        { ...line('tea', 3), lineRef: 'b' },
+      ],
+    });
+  };
+  const sent = () => cart.add.mock.lastCall?.[0].items;
+
+  it('changes and removes by the quantity of the line that was tapped', async () => {
+    twice();
+    await open(tableSellHref(T1, 'p1'));
+    const second = () => screen.getAllByRole('spinbutton')[1] as HTMLInputElement;
+    await waitFor(() => expect(second().value).toBe('3'));
+    fireEvent.change(second(), { target: { value: '2' } });
+    fireEvent.blur(second());
+    await waitFor(() => expect(sent()).toEqual([{ sellableRef: 'menu:tea', quantity: -1 }]));
+    await settle();
+
+    cleanup();
+    twice();
+    await open(tableSellHref(T1, 'p1'));
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Remove' })).toHaveLength(2));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[1]);
+    await waitFor(() => expect(sent()).toEqual([{ sellableRef: 'menu:tea', quantity: -3 }]));
   });
 });
 

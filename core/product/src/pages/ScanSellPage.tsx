@@ -3360,14 +3360,14 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
     );
   };
 
-  const handleRemoveItem = (id: string) => {
+  const handleRemoveItem = (id: string, tapped?: CartItem) => {
     setActiveLineId((current) => {
       if (current !== id) return current;
       const rest = cartItems.filter((item) => item.inventoryItem.id !== id);
       return rest[rest.length - 1]?.inventoryItem.id ?? null;
     });
     if (table) {
-      const removed = cartItems.find((item) => item.inventoryItem.id === id);
+      const removed = tapped ?? cartItems.find((item) => item.inventoryItem.id === id);
       if (!removed) return;
       const rest = cartItems.filter((item) => item !== removed);
       syncCartToAPI(rest, id, -removed.quantity, removed).catch(() => undefined);
@@ -3459,23 +3459,20 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
   const handleMenuQtyChange = (sellableRef: string, delta: number): Promise<boolean> =>
     applyMenuCartDelta(sellableRef, delta);
 
-  const handleMenuSetQuantity = async (sellableRef: string, newQty: number): Promise<boolean> => {
-    const line = (cartData?.items ?? []).find((row) => lineSellableRef(row) === sellableRef);
-    if (!line) return true;
-    const current = Math.trunc(Number(line.quantity));
-    const next = Math.trunc(newQty);
-    const delta = next - current;
-    if (delta === 0) return true;
+  // Two lines can hold one dish, so these take the line that was tapped, not the first of its ref.
+  // The API carries a reduction bigger than the first such line over to the next one.
+  const handleMenuSetQuantity = async (
+    line: CheckoutItemResponse,
+    newQty: number,
+  ): Promise<boolean> => {
+    const sellableRef = lineSellableRef(line);
+    const delta = Math.trunc(newQty) - Math.trunc(Number(line.quantity));
+    if (!sellableRef || delta === 0) return true;
     return applyMenuCartDelta(sellableRef, delta);
   };
 
-  const handleMenuRemove = (sellableRef: string): Promise<boolean> => {
-    const line = (cartData?.items ?? []).find((row) => lineSellableRef(row) === sellableRef);
-    if (!line) return Promise.resolve(true);
-    const qty = Math.trunc(Number(line.quantity));
-    if (qty <= 0) return Promise.resolve(true);
-    return applyMenuCartDelta(sellableRef, -qty);
-  };
+  const handleMenuRemove = (line: CheckoutItemResponse): Promise<boolean> =>
+    handleMenuSetQuantity(line, 0);
 
   const forgetPickedRate = (inventoryId: string) => {
     setPickedRateNames((prev) => {
@@ -3959,24 +3956,27 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
     }
     return (
       <>
-        {menuCartLines.map((line) => (
+        {menuCartLines.map((line, index) => (
           <ScanSellMenuCartLine
-            key={lineSellableRef(line) ?? line.name}
+            key={line.lineRef ?? `${lineSellableRef(line) ?? line.name}-${index}`}
             line={line}
             disabled={isUpdatingCart}
             customerProductHistory={customerProductHistory}
             customerProductHistoryLoading={customerProductHistoryLoading}
             onChangeQty={handleMenuQtyChange}
-            onSetQuantity={handleMenuSetQuantity}
-            onRemove={handleMenuRemove}
+            onSetQuantity={(_, newQty) => handleMenuSetQuantity(line, newQty)}
+            onRemove={() => handleMenuRemove(line)}
           />
         ))}
-        {cartItems.map((cartItem) => {
+        {cartItems.map((cartItem, index) => {
+          const lotId = cartItem.inventoryItem.id;
+          // A merged bill can hold one lot on two lines.
+          const repeated = cartItems.findIndex((i) => i.inventoryItem.id === lotId) !== index;
           const lineTotal = cartItem.price * cartItem.quantity;
           const unitLabel = `${cartItem.quantity} ${cartItem.unit}`;
           return (
             <ScanSellCafeStockLine
-              key={cartItem.inventoryItem.id}
+              key={repeated ? `${lotId}-${index}` : lotId}
               name={cartItem.inventoryItem.name || 'Product'}
               unitLabel={unitLabel}
               price={cartItem.price}
@@ -3999,7 +3999,7 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
                   await handleUpdateQuantity(cartItem.inventoryItem.id, delta, false);
                 }
               }}
-              onRemove={() => void handleRemoveItem(cartItem.inventoryItem.id)}
+              onRemove={() => void handleRemoveItem(cartItem.inventoryItem.id, cartItem)}
             />
           );
         })}

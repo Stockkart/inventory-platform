@@ -107,10 +107,23 @@ describe('TablePanel', () => {
     expect(screen.getByText('No internet')).toBeTruthy();
   });
 
-  it('offers Open bill only with a bill, and its checkout once payment was started', () => {
-    renderPanel([session({ waitingCount: 1, purchaseId: null, billStatus: null })]);
+  it("opens a new bill for one customer's session that has none", () => {
+    const unbilled = session({ purchaseId: null, billStatus: null, paidOnly: true });
+    renderPanel([unbilled]);
+    fireEvent.click(screen.getByRole('button', { name: 'Open bill' }));
+    expect(navigate).toHaveBeenLastCalledWith('sell:new');
+    cleanup();
+    // Several customers: that would be another session, which New bill already offers.
+    renderPanel([unbilled], { multiple: true });
     expect(button('Open bill')).toBeNull();
     cleanup();
+    renderPanel([unbilled], {
+      table: { id: 't1', name: 'T1', active: false, sessions: [unbilled] },
+    });
+    expect(button('Open bill')).toBeNull();
+  });
+
+  it('opens the bill, or its checkout once payment was started', () => {
     renderPanel([session({ waitingCount: 1 })]);
     fireEvent.click(screen.getByRole('button', { name: 'Open bill' }));
     expect(navigate).toHaveBeenLastCalledWith('sell:p1');

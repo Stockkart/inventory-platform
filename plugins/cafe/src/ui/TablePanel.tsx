@@ -102,6 +102,12 @@ export function TablePanel({
           {table.sessions.map((session) => {
             const bill = billTarget(table, session, multiple);
             const attention = attentionText(session);
+            // With one customer per table the API puts a new bill on this session.
+            const href =
+              bill?.href ??
+              (!multiple && table.active && table.sessions.length === 1
+                ? newBillHref(table, multiple)
+                : null);
             return (
               <Box
                 key={session.groupId}
@@ -119,8 +125,8 @@ export function TablePanel({
                   </Inline>
                 ) : null}
                 <Inline gap="xs" flexWrap>
-                  {bill ? (
-                    <Button size="sm" onClick={() => navigate(bill.href)}>
+                  {href ? (
+                    <Button size="sm" onClick={() => navigate(href)}>
                       Open bill
                     </Button>
                   ) : null}

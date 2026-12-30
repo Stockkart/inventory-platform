@@ -25,9 +25,10 @@ export function CartQtyStepper({
 }: CartQtyStepperProps) {
   const [draft, setDraft] = useState(String(value));
 
+  // Also after a save (disabled ends): it may have changed another line and left this value as it was.
   useEffect(() => {
     setDraft(String(value));
-  }, [value]);
+  }, [value, disabled]);
 
   const commit = async () => {
     const qty = Number(draft);

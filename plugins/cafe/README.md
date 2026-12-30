@@ -154,7 +154,8 @@ whole sheet, with the stockkart.co.in credit line. Tokens, names and rules come 
 taken, from the table board API, which also says whether a table takes one customer or several. **All** / **Taken** filter it
 and **Add table** adds one. A tap opens the table's bill on the Sell screen (its checkout once payment was started). A table
 with several sessions, a waiting or unfinished order, or only paid orders opens `ui/TablePanel.tsx` instead: Open bill,
-New bill, Merge, Free table and that table's waiting orders. `lib/tableBoardView.ts` decides which; names, counts and
+New bill, Merge, Free table and that table's waiting orders. With one customer per table, Open bill also shows for a
+session with no bill yet (prepaid orders): the new bill joins that session. `lib/tableBoardView.ts` decides which; names, counts and
 amounts due are the API's. Selling on a table is described in `core/product`'s README.
 
 The guest page warns a phone with no session when its table is already taken (`tableTaken` on the guest menu). Ordering
