@@ -140,6 +140,7 @@ import type {
   SaleLineTax,
 } from '@inventory-platform/product/types';
 import type { PricingResponse } from '@inventory-platform/contracts';
+import { contactNotSavedMessage } from '@inventory-platform/user/customers';
 import type { CustomerResponse } from '@inventory-platform/user/types';
 import type {
   MenuChoice,
@@ -1955,6 +1956,25 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
     }
   };
 
+  /**
+   * Says when a typed email or phone was not saved, and takes it out of the form: left there, it
+   * would be sent (and refused) again on every cart save.
+   */
+  const showContactNotSaved = (cart: CartResponse) => {
+    const message = contactNotSavedMessage(cart);
+    if (!message) return;
+    notifyInfo(message);
+    if (cart.emailNotSaved) {
+      setCustomerEmail('');
+      setSelectedCustomer((current) => current && { ...current, email: null });
+    }
+    if (cart.phoneNotSaved) {
+      const phone = cart.customerPhone ?? '';
+      setCustomerPhone(phone);
+      setSelectedCustomer((current) => current && { ...current, phone });
+    }
+  };
+
   const normCustomerField = (value?: string | null) => (value ?? '').trim();
 
   const applyCartToState = (cart: CartResponse, previousItems: CartItem[] = []) => {
@@ -1962,6 +1982,7 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
     setActivePurchaseId(cart.purchaseId);
     rememberOpenQuotationId(cart.purchaseId);
     applyCustomerFieldsFromCart(cart);
+    showContactNotSaved(cart);
     setCartItems(mergeCartResponseToItems(cart, previousItems));
   };
 
@@ -2057,6 +2078,7 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
         customerEmail: email,
         customerAddress: address,
       });
+      showContactNotSaved(updatedCart);
       await refreshQuotationList();
     } catch (err) {
       notifyError(err instanceof Error ? err.message : 'Failed to save customer details');
@@ -3189,6 +3211,7 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
       // Only apply if no newer sync started (prevents stale response overwriting e.g. 15 with 10)
       if (thisSyncVersion !== syncVersionRef.current) return;
       setCartData(updatedCart);
+      showContactNotSaved(updatedCart);
       setActivePurchaseId(updatedCart.purchaseId);
       rememberOpenQuotationId(updatedCart.purchaseId);
       // Merge response into local state (no extra inventory/search API calls)
@@ -3721,6 +3744,7 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
 
         const updatedCart = await cartApi.add(cartPayload);
         setCartData(updatedCart);
+        showContactNotSaved(updatedCart);
         void refreshQuotationList();
       } catch (err) {
         const errorMessage = err instanceof Error ? err.message : 'Failed to clear cart';
@@ -3854,6 +3878,7 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
       };
 
       const upsertResponse = await cartApi.add(upsertPayload);
+      showContactNotSaved(upsertResponse);
 
       // Get purchaseId from upsert response or resolved id
       const finalPurchaseId = upsertResponse.purchaseId || purchaseId;

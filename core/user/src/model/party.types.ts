@@ -219,6 +219,9 @@ export interface CustomerResponse {
   userId?: string | null;
   createdAt: string;
   updatedAt: string;
+  /** True when the typed email / phone was not saved because the customer already has another. */
+  emailNotSaved?: boolean | null;
+  phoneNotSaved?: boolean | null;
 }
 
 export interface CustomerListResponse {

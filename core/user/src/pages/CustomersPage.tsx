@@ -25,8 +25,9 @@ import {
   surfaceChrome,
 } from '@inventory-platform/ui-kit';
 import { usePageGuide, useResolvedSellPath } from '@inventory-platform/routing';
-import { useAuthStore, useShopCapabilitiesStore } from '@inventory-platform/session';
+import { useAuthStore, useNotify, useShopCapabilitiesStore } from '@inventory-platform/session';
 import {
+  contactNotSavedMessage,
   customersApi,
   customerHasUniqueIdentifier,
   partyNameHasLetters,
@@ -160,7 +161,7 @@ export function CustomersPage() {
     setSaving(true);
     setSaveError(null);
     try {
-      await customersApi.create({
+      const created = await customersApi.create({
         name: createForm.name.trim(),
         partyType,
         phone: createForm.phone?.trim() || undefined,
@@ -173,6 +174,8 @@ export function CustomersPage() {
       });
       void load();
       handleCloseCreate();
+      const notSaved = contactNotSavedMessage(created);
+      if (notSaved) useNotify.info(notSaved);
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Failed to create customer');
     } finally {
