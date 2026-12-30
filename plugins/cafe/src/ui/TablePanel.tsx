@@ -124,7 +124,9 @@ export function TablePanel({
               >
                 <Inline gap="sm" justify="between">
                   <Text weight="semibold">{guestName(session)}</Text>
-                  <Text weight="bold">{moneyText(session)}</Text>
+                  <Text weight="bold" color={moneyText(session) === 'Paid' ? 'success' : 'primary'}>
+                    {moneyText(session)}
+                  </Text>
                 </Inline>
                 {attention ? (
                   <Inline>

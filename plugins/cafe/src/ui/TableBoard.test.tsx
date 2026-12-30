@@ -153,6 +153,16 @@ describe('TableBoard', () => {
     );
   });
 
+  it('marks a paid table in green, and only a paid one', async () => {
+    show(table('T1', session({ amountDue: 0, amountPaid: 150 })), table('T2', session()));
+    renderBoard();
+    const paid = await screen.findByRole('button', { name: 'Paid, Rahul' });
+    expect(paid.className).toContain(productChrome.cafeTableCardPaid);
+    expect(screen.getByRole('button', { name: 'Take payment ₹924.00' }).className).not.toContain(
+      productChrome.cafeTableCardPaid,
+    );
+  });
+
   it('starts payment when the amount is tapped', async () => {
     cart.updateStatus.mockResolvedValue({});
     renderBoard();

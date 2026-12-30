@@ -94,6 +94,7 @@ function CardSession({
   const name = guestName(session);
   const attention = attentionText(session);
   const money = moneyText(session);
+  const paid = money === 'Paid';
   const { purchaseId } = session;
   const prepaid = session.amountDue === 0 && session.amountPaid > 0;
   const ofSession = (o: TableOrder) => o.groupId === session.groupId && o.status !== 'REJECTED';
@@ -205,13 +206,13 @@ function CardSession({
         <Button
           variant="ghost"
           size="sm"
-          className={productChrome.cafeTableCardRow}
+          className={cn(productChrome.cafeTableCardRow, paid && productChrome.cafeTableCardPaid)}
           aria-label={session.amountDue > 0 ? `Take payment ${money}` : `${money}, ${name}`}
           disabled={working || busy}
           onClick={() => void pay()}
         >
           <Icon icon={Banknote} size="sm" aria-hidden />
-          <Text as="span" weight="bold">
+          <Text as="span" weight="bold" color={paid ? 'success' : 'primary'}>
             {money}
           </Text>
         </Button>

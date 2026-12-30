@@ -3698,6 +3698,11 @@ button.cafeTableCardRow {
   text-align: left;
 }
 
+/* Settled: the icon takes the button's colour, the word its own. */
+button.cafeTableCardRow.cafeTableCardPaid {
+  color: var(--sk-color-success-text);
+}
+
 .cafeTablePanel:focus {
   outline: none;
 }
