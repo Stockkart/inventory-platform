@@ -55,6 +55,8 @@ export interface SellActionSlotProps {
    * saved. On false the screen shows what failed and the action must not go ahead.
    */
   flushSaves?: () => Promise<boolean>;
+  /** True when all there is to send is a cancellation, so the action can say so. */
+  cancellationOnly?: boolean;
 }
 
 export interface VerticalPluginSellAction {

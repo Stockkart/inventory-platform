@@ -81,6 +81,7 @@ import {
   X,
 } from 'lucide-react';
 import { inventoryApi, resolveInventoryDocumentId } from '../api/inventory.api';
+import { unsentCancellationOnly } from '../lib/unsentCancellationOnly';
 import { canEditAnyPriceField, priceEditPath } from '../lib/priceEdit';
 import type { FacetValue } from '../model/search.types';
 import { CompanyChips, chipIndexForKey, visibleCompanyChips } from '../ui/search/CompanyChips';
@@ -4482,6 +4483,7 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
                         purchaseId={activePurchaseId ?? cartData?.purchaseId ?? null}
                         disabled={isUpdatingCart || isLoadingCart}
                         flushSaves={table ? () => flushTableSaves(table) : undefined}
+                        cancellationOnly={unsentCancellationOnly(cartData?.items ?? [])}
                       />
                     </Box>
                   ) : null}

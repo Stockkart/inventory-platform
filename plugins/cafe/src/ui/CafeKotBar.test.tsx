@@ -87,6 +87,7 @@ async function renderBar(
     purchaseId?: string | null;
     disabled?: boolean;
     flushSaves?: () => Promise<boolean>;
+    cancellationOnly?: boolean;
   } = {},
 ) {
   const client = new QueryClient({
@@ -98,6 +99,7 @@ async function renderBar(
         purchaseId={'purchaseId' in props ? props.purchaseId ?? null : 'p1'}
         disabled={props.disabled}
         flushSaves={props.flushSaves}
+        cancellationOnly={props.cancellationOnly}
       />
     </QueryClientProvider>,
   );
@@ -119,6 +121,12 @@ afterEach(() => {
 });
 
 describe('CafeKotBar', () => {
+  it('names the press for what it does when only a cancellation is unsent', async () => {
+    await renderBar({ cancellationOnly: true });
+    expect(screen.getByRole('button', { name: 'Send cancellation' })).toBeTruthy();
+    expect(screen.getByText('Cancellation not sent yet')).toBeTruthy();
+  });
+
   it('punches the open cart with no body and prints the tickets the server created', async () => {
     punch.mockResolvedValue([kot()]);
 
