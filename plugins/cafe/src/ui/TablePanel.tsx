@@ -24,6 +24,7 @@ import {
   guestName,
   moneyText,
   newBillHref,
+  oncePerBill,
 } from '../lib/tableBoardView';
 import type { TableOrder } from '../types/tableOrders';
 import type { BoardSession, BoardTable } from '../types/tables';
@@ -106,8 +107,8 @@ export function TablePanel({
           {table.sessions.map((session) => {
             const bill = billTarget(table, session, multiple);
             const attention = attentionText(session);
-            const paidBills = cooking.filter(
-              (o) => o.groupId === session.groupId && o.billed && o.invoiceNo,
+            const paidBills = oncePerBill(
+              cooking.filter((o) => o.groupId === session.groupId && o.billed && o.invoiceNo),
             );
             // With one customer per table the API puts a new bill on this session.
             const href =
@@ -134,7 +135,7 @@ export function TablePanel({
                   </Inline>
                 ) : null}
                 <Inline gap="xs" flexWrap>
-                  {/* Paid orders have completed bills of their own, which Sell cannot open. */}
+                  {/* A paid bill is completed, which Sell cannot open. */}
                   {paidBills.map((order) => (
                     <Button
                       key={order.id}

@@ -99,6 +99,8 @@ export const CART_ENDPOINTS = {
   CHARGES: '/cart/charges',
   QUOTATIONS: '/cart/quotations',
   QUOTATION_BY_ID: (purchaseId: string) => `/cart/quotations/${purchaseId}`,
+  /** Cafe: the kitchen note of one line. */
+  LINE_NOTE: (purchaseId: string) => `/cafe/purchases/${purchaseId}/line-note`,
 } as const;
 
 /** Estimate / quotation document paths (printable quotes → convert to invoice). */

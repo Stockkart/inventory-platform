@@ -136,10 +136,16 @@ describe('TablePanel', () => {
     expect(button('Open bill')).toBeNull();
     cleanup();
     renderPanel([paid], {
-      cooking: [billed, { ...billed, id: 'o2', orderNo: 8, invoiceNo: 'INV-8' }],
+      cooking: [
+        billed,
+        // Two orders on one paid table bill: one button.
+        { ...billed, id: 'o2', orderNo: 8, purchaseId: 'b1', invoiceNo: 'INV-8' },
+        { ...billed, id: 'o3', orderNo: 9, purchaseId: 'b1', invoiceNo: 'INV-8' },
+      ],
     });
     fireEvent.click(screen.getByRole('button', { name: 'View bill #8' }));
     expect(navigate).toHaveBeenLastCalledWith('history', { state: { invoiceNo: 'INV-8' } });
+    expect(button('View bill #9')).toBeNull();
   });
 
   it('opens the bill, or its checkout once payment was started', () => {

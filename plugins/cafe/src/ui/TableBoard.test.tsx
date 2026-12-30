@@ -12,11 +12,12 @@ const api = vi.hoisted(() => ({ board: vi.fn(), create: vi.fn() }));
 const cart = vi.hoisted(() => ({ get: vi.fn(), add: vi.fn(), updateStatus: vi.fn() }));
 const kot = vi.hoisted(() => ({ punch: vi.fn() }));
 const print = vi.hoisted(() => ({ kot: vi.fn(), bill: vi.fn() }));
+const orderApi = vi.hoisted(() => ({ captains: vi.fn(), setCaptain: vi.fn() }));
 const onAction = vi.hoisted(() => vi.fn());
 const notify = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 
 vi.mock('../api/cafe-tables.api', () => ({ cafeTablesApi: api }));
-vi.mock('../api/cafe-table-orders.api', () => ({ cafeTableOrdersApi: {} }));
+vi.mock('../api/cafe-table-orders.api', () => ({ cafeTableOrdersApi: orderApi }));
 vi.mock('../api/cafe-kot.api', () => ({ cafeKotApi: kot }));
 vi.mock('../lib/printKot', () => ({ printKot: print.kot }));
 vi.mock('../lib/printOrder', () => ({ reprintBill: print.bill }));
@@ -66,14 +67,14 @@ function Where() {
   return <output data-testid="where">{useLocation().pathname}</output>;
 }
 
-function renderBoard(orders: TableOrder[] = []) {
+function renderBoard(orders: TableOrder[] = [], cooking: TableOrder[] = []) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
         <TableBoard
           orders={orders}
-          cooking={[]}
+          cooking={cooking}
           ordersError={null}
           busy={false}
           printPending={() => false}
@@ -161,6 +162,43 @@ describe('TableBoard', () => {
     expect(screen.getByRole('button', { name: 'Take payment ₹924.00' }).className).not.toContain(
       productChrome.cafeTableCardPaid,
     );
+  });
+
+  it('sets the captain from the employees, or by typing', async () => {
+    orderApi.captains.mockResolvedValue(['Asha', 'Ravi']);
+    orderApi.setCaptain.mockResolvedValue(undefined);
+    show(table('T1', session({ captainName: 'Asha' })), table('T3', session({ groupId: 'g3' })));
+    renderBoard();
+    expect(await screen.findByRole('button', { name: 'Captain: Asha' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Select captain, Rahul' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ravi' }));
+    await waitFor(() => expect(orderApi.setCaptain).toHaveBeenCalledWith('g3', 'Ravi'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Select captain, Rahul' }));
+    fireEvent.change(screen.getByLabelText('Or type a name'), { target: { value: ' Bhola ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(orderApi.setCaptain).toHaveBeenLastCalledWith('g3', 'Bhola'));
+  });
+
+  it('still takes a typed captain when there is no employee list', async () => {
+    orderApi.captains.mockRejectedValue(new Error('offline'));
+    orderApi.setCaptain.mockResolvedValue(undefined);
+    renderBoard();
+    fireEvent.click(await screen.findByRole('button', { name: 'Select captain, Rahul' }));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ravi' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(orderApi.setCaptain).toHaveBeenCalledWith('g1', 'Ravi'));
+  });
+
+  it("prints a paid table's bill once, however many orders are on it", async () => {
+    show(
+      table('T1', session({ purchaseId: null, billStatus: null, amountDue: 0, paidOnly: true })),
+    );
+    const sent = { groupId: 'g1', status: 'SENT', purchaseId: 'b1', tableBillPaid: true };
+    renderBoard([], [{ ...sent, id: 'o1' } as TableOrder, { ...sent, id: 'o2' } as TableOrder]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Print T1, Rahul' }));
+    await waitFor(() => expect(onAction).toHaveBeenCalledTimes(1));
+    expect(onAction).toHaveBeenCalledWith('reprintBill', expect.objectContaining({ id: 'o1' }));
   });
 
   it('starts payment when the amount is tapped', async () => {

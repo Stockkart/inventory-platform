@@ -32,6 +32,14 @@ export function useTableOrderKitchenQuery() {
   });
 }
 
+/** Read when the captain dialog opens. */
+export function useCaptainsQuery() {
+  return useQuery({
+    queryKey: cafeTableOrderKeys.captains(),
+    queryFn: () => cafeTableOrdersApi.captains(),
+  });
+}
+
 /** Any cashier action: run it, then re-read the queue and the board (the server owns every amount and status). */
 export function useTableOrderAction<TVariables, TData = unknown>(
   action: (variables: TVariables) => Promise<TData>,

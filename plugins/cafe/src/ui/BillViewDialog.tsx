@@ -39,6 +39,7 @@ export function BillViewDialog({ title, purchaseId, waiting, sent, onClose }: Bi
     return {
       key: `bill-${index}`,
       name: item.name,
+      note: item.note,
       quantity: item.quantity,
       total: item.totalAmount,
       state:
@@ -54,6 +55,7 @@ export function BillViewDialog({ title, purchaseId, waiting, sent, onClose }: Bi
       (order.lines ?? []).map((line, index) => ({
         key: `${order.id}-${index}`,
         name: line.name,
+        note: line.note,
         quantity: line.quantity,
         total: line.lineTotal,
         state,
@@ -81,6 +83,7 @@ export function BillViewDialog({ title, purchaseId, waiting, sent, onClose }: Bi
                   <Stack gap="none">
                     <Text>
                       {line.quantity} × {line.name}
+                      {line.note ? ` (${line.note})` : ''}
                     </Text>
                     <Text variant="caption" color="secondary">
                       {line.state}

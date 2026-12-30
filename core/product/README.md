@@ -41,6 +41,11 @@ fails to load says so, because an empty space would read as nothing due. In cafe
 lists the customer's last 3 bills, with "See more" to Customer Analytics for logins that may open
 it, and the tag reads "Past purchases" when nothing is due. The cafe Dine In order cards show the same tag. Cafe order lines still carry no history.
 
+### Kitchen note on a cafe line
+
+A menu line in Sell has **Add note** ("less sugar"), saved with `cartApi.setLineNote` and printed on the kitchen ticket like a
+phone guest's note. It goes away once the whole line is with the kitchen. Stock items sold as they are have none.
+
 ### Sell for a cafe table
 
 With a table in the address (`lib/tableSell.ts`), `ScanSellPage` sells on that table's bill and has no

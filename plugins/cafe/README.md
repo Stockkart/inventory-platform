@@ -64,6 +64,9 @@ rejected, not refunded, until it is billed. Reprint KOT always asks for a REPRIN
 
 The desktop app carries its own copy of these screens, so it needs a release to get them.
 
+What the cashier punches on a table's bill in Sell shows here too, one card per KOT press with its token (the API records it);
+its money is on the table's bill. A bill without a table is not listed.
+
 Sent orders of the last 24 hours show under Cooking and Delivered, with Reprint KOT (stamped REPRINT
 by the API), Reprint bill once billed, Delivered and Undo. A billed order offers no Hand back money.
 
@@ -165,6 +168,10 @@ the name (popup to change it, until payment starts), time open as hours:minutes 
 (`ui/BillViewDialog.tsx`, what was ordered) and **Print**. A phone order
 has no bill until its ticket prints: its amount takes payment on the order, and its name opens the panel. Print sends a waiting order (ticket, plus its bill when prepaid);
 otherwise it punches the bill's unsent items, and prints the bill too when the guest has prepaid.
+
+A table that pays before its food came stays as a green **Paid** card until everything is delivered or it is freed; its panel
+has View bill, Add items and Free table. **Select Captain** (`ui/TableCaptainDialog.tsx`) says who serves the table: a tap on
+an employee's name (listed when the plan has HR) or any typed name.
 
 The guest page warns a phone with no session when its table is already taken (`tableTaken` on the guest menu). Ordering
 stays possible, because the same customer may have lost their session; the API refuses anyone else.

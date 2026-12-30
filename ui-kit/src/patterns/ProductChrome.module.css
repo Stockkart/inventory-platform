@@ -3698,6 +3698,11 @@ button.cafeTableCardRow {
   text-align: left;
 }
 
+/* A value that a tap changes. */
+.cafeTableCardPick {
+  border-bottom: 1px dashed currentColor;
+}
+
 /* Settled: the icon takes the button's colour, the word its own. */
 button.cafeTableCardRow.cafeTableCardPaid {
   color: var(--sk-color-success-text);

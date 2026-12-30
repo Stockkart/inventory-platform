@@ -71,6 +71,8 @@ export function TableOrderCard({
   // Paid in full: the same press makes the bill.
   const withBill = order.paid > 0 && order.balance <= 0;
   const takeAway = order.orderType === 'TAKE_AWAY';
+  const { counter } = order;
+  const who = order.customerName || 'Guest';
   const act = (action: TableOrderAction) => () => onAction(action, order);
   // Money to give back is a button. Otherwise it stays one tap away in More while anything is
   // paid, so a payment saved under the wrong mode can still be taken back and entered again.
@@ -78,6 +80,14 @@ export function TableOrderCard({
   // the drawer: reject the order first.
   const canHandBack = order.paid > 0 && !order.billed && !(order.kotPending && withBill);
   const handBackButton = canHandBack && owesMoneyBack(order);
+  const onABill = order.billed && order.balance > 0;
+  const moneyState = counter
+    ? order.tableBillPaid
+      ? 'Paid'
+      : "On the table's bill"
+    : onABill
+    ? 'Billed'
+    : balanceText(order);
   const paidHow = paidBreakdownText(order);
   const more = [
     ...(canHandBack && !handBackButton
@@ -101,13 +111,13 @@ export function TableOrderCard({
     >
       <Inline gap="sm" justify="between" align="start">
         <Inline gap="sm">
-          <Avatar name={order.customerName} size="md" />
+          <Avatar name={who} size="md" />
           <Stack gap="none">
             <Text as="h3" weight="semibold">
-              #{order.orderNo} · {order.customerName}
+              {counter && order.tokenNo ? `Token ${order.tokenNo}` : `#${order.orderNo}`} · {who}
             </Text>
             <Text variant="caption">
-              {order.customerPhone}
+              {counter ? 'Counter order' : order.customerPhone}
               {order.createdAt ? ` · Ordered ${orderTime(order.createdAt)}` : ''}
             </Text>
           </Stack>
@@ -129,7 +139,7 @@ export function TableOrderCard({
             <CustomerBalanceTag
               key={order.existingCustomerId}
               customerId={order.existingCustomerId}
-              customerName={order.existingCustomerName ?? order.customerName}
+              customerName={order.existingCustomerName ?? who}
               showPurchases
             />
           ) : null}
@@ -158,12 +168,10 @@ export function TableOrderCard({
       <Box className={productChrome.cafeOrderTotals}>
         <Inline gap="md">
           <Text variant="caption">Total {rupees(order.amount)}</Text>
-          <Text variant="caption">Paid {rupees(order.paid)}</Text>
+          {counter ? null : <Text variant="caption">Paid {rupees(order.paid)}</Text>}
         </Inline>
-        {/* Money of a billed order is settled on its bill, not here. */}
-        <Text weight="bold">
-          {order.billed && order.balance > 0 ? 'Billed' : balanceText(order)}
-        </Text>
+        {/* Money of a billed order is settled on its bill, not here; a counter order's always is. */}
+        <Text weight="bold">{moneyState}</Text>
       </Box>
       {order.voucherCode ? (
         <Text variant="caption">

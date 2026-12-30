@@ -10,6 +10,7 @@ import {
   Button,
   CartQtyStepper,
   Inline,
+  Input,
   Stack,
   Text,
   cn,
@@ -68,6 +69,8 @@ export interface ScanSellMenuCartLineProps {
   onChangeQty: (sellableRef: string, delta: number) => Promise<boolean>;
   onSetQuantity: (sellableRef: string, newQty: number) => Promise<boolean>;
   onRemove: (sellableRef: string) => Promise<boolean>;
+  /** Saves the kitchen note; blank takes it off. Without it the note is only shown. */
+  onSetNote?: (note: string) => Promise<boolean>;
 }
 
 export function ScanSellMenuCartLine({
@@ -76,8 +79,11 @@ export function ScanSellMenuCartLine({
   onChangeQty,
   onSetQuantity,
   onRemove,
+  onSetNote,
 }: ScanSellMenuCartLineProps) {
   const [withdrawError, setWithdrawError] = useState(false);
+  /** The note being typed; null while it is not being changed. */
+  const [noteDraft, setNoteDraft] = useState<string | null>(null);
   const ref = lineSellableRef(line) ?? line.name ?? '';
   const lineTotal = line.totalAmount ?? line.priceToRetail * line.quantity;
   const itemName = line.name || 'this item';
@@ -138,6 +144,12 @@ export function ScanSellMenuCartLine({
     void runWithdrawal(() => onRemove(ref));
   };
 
+  const saveNote = async () => {
+    if (noteDraft === null || !onSetNote) return;
+    const note = noteDraft.trim();
+    if (note === (line.note ?? '') || (await onSetNote(note))) setNoteDraft(null);
+  };
+
   return (
     <Stack className={cn(cartLineStyle, cartLineMenuStyle)} gap="xs" width="full">
       <Inline justify="between" align="start" width="full" gap="sm">
@@ -168,6 +180,7 @@ export function ScanSellMenuCartLine({
               {line.extras.map((extra) => extra.name).join(', ')}
             </Text>
           ) : null}
+          {line.note ? <Text variant="caption">Note: {line.note}</Text> : null}
           <Text variant="caption" className={cartLineMetaStyle}>
             {money(line.priceToRetail)} each
           </Text>
@@ -183,6 +196,31 @@ export function ScanSellMenuCartLine({
         </Stack>
       </Inline>
       {withdrawError ? <Alert variant="danger">{WITHDRAW_FAILURE_MESSAGE}</Alert> : null}
+      {noteDraft !== null ? (
+        <Stack gap="xs" width="full">
+          <Input
+            aria-label={`Note for ${itemName}`}
+            placeholder="Less sugar, no salt…"
+            value={noteDraft}
+            maxLength={120}
+            autoFocus
+            disabled={disabled}
+            onChange={(e) => setNoteDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void saveNote();
+              if (e.key === 'Escape') setNoteDraft(null);
+            }}
+          />
+          <Inline gap="xs" justify="end">
+            <Button type="button" variant="ghost" size="sm" onClick={() => setNoteDraft(null)}>
+              Cancel
+            </Button>
+            <Button type="button" size="sm" disabled={disabled} onClick={() => void saveNote()}>
+              Save note
+            </Button>
+          </Inline>
+        </Stack>
+      ) : null}
       <Inline className={cartLineFooterStyle} justify="between" align="center" width="full">
         <Button
           type="button"
@@ -194,6 +232,19 @@ export function ScanSellMenuCartLine({
         >
           Remove
         </Button>
+        {/* Once all of it is with the kitchen, no ticket would carry the note. */}
+        {onSetNote && noteDraft === null && totalQty > sentQty ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={`${line.note ? 'Edit' : 'Add'} note for ${itemName}`}
+            onClick={() => setNoteDraft(line.note ?? '')}
+            disabled={disabled}
+          >
+            {line.note ? 'Edit note' : 'Add note'}
+          </Button>
+        ) : null}
         <Text as="span" className={cartLineTotalStyle}>
           {money(lineTotal)}
         </Text>

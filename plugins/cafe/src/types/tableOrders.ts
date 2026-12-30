@@ -34,8 +34,9 @@ export interface TableOrder {
   /** What the guest chose. Absent from an older API. */
   orderType?: CafeOrderType;
   status: TableOrderStatus;
-  customerName: string;
-  customerPhone: string;
+  /** A counter order may have neither. */
+  customerName: string | null;
+  customerPhone: string | null;
   existingCustomerId: string | null;
   existingCustomerName: string | null;
   lines: TableOrderLine[];
@@ -54,6 +55,12 @@ export interface TableOrder {
   deliveredAt?: string | null;
   /** Its bill is completed. */
   billed?: boolean;
+  /** Punched by the cashier in Sell; it has no payments of its own. */
+  counter?: boolean;
+  /** The token on a counter order's ticket. */
+  tokenNo?: string | null;
+  /** Paid with the table's shared bill, which is `purchaseId`. */
+  tableBillPaid?: boolean;
   /** That bill's invoice number; missing from an older API. */
   invoiceNo?: string | null;
   /** SENT but the bill write did not finish: the cashier retries the KOT or rejects. */
