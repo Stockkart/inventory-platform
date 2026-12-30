@@ -7,7 +7,7 @@
  * The shell owns the one stream and re-dispatches each signal as a `window` event, so a domain
  * package can listen without importing the shell (FE layering: domains never import the shell).
  */
-export const SERVER_SIGNALS = ['HR_NOTIFICATIONS_CHANGED'] as const;
+export const SERVER_SIGNALS = ['HR_NOTIFICATIONS_CHANGED', 'PHONE_SCANNER'] as const;
 
 export type ServerSignal = (typeof SERVER_SIGNALS)[number];
 

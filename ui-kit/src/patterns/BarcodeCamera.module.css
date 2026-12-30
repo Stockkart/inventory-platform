@@ -1,0 +1,24 @@
+.root {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--sk-radius-md);
+  background: var(--sk-color-shadow);
+}
+
+.video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* A wide aiming box in the middle: barcodes are long and thin. */
+.aim {
+  position: absolute;
+  inset: 30% 10%;
+  border: 2px solid var(--sk-color-on-dark);
+  border-radius: var(--sk-radius-sm);
+  pointer-events: none;
+}

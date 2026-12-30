@@ -27,6 +27,7 @@ export const productKeys = {
   labelFieldCatalog: () => [...base.all, 'label-field-catalog'] as const,
   labelLayoutPreview: (request: unknown) => [...base.all, 'label-layout-preview', request] as const,
   rateRules: () => [...base.all, 'rate-rules'] as const,
+  phoneScannerScans: (sessionId: string) => [...base.all, 'phone-scanner', sessionId] as const,
   rateRulesPreview: (request: unknown) => [...base.all, 'rate-rules-preview', request] as const,
   cardLayouts: () => [...base.all, 'card-layouts'] as const,
   cardFieldCatalog: () => [...base.all, 'card-field-catalog'] as const,

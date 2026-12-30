@@ -86,6 +86,7 @@ export {
   vendorReturnRoutes,
   productDashboardRoutes,
   mobileUploadRoutes,
+  mobileScanRoutes,
 } from './routes';
 export { productNav, productReturnsNav, productHistoryNav } from './nav';
 

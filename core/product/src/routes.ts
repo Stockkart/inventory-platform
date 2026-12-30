@@ -117,6 +117,14 @@ export const mobileUploadRoutes: RouteModule = {
   ],
 };
 
+/** The phone side of the Scan & Sell phone scanner; no login (spec phone-scanner). */
+export const mobileScanRoutes: RouteModule = {
+  path: 'm/scan',
+  children: [
+    { path: '', file: 'routes/mobile-scan.tsx', lazy: () => import('./routes/mobile-scan') },
+  ],
+};
+
 export const productDashboardRoutes: RouteModule[] = [
   productEntryRoutes,
   importRoutes,

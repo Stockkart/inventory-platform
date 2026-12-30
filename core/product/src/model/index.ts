@@ -6,3 +6,4 @@ export * from './sell-catalog.types.js';
 export * from './labelLayout.types.js';
 export * from './search.types.js';
 export * from './print.types.js';
+export * from './phoneScanner.types.js';
