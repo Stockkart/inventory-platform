@@ -561,3 +561,58 @@ describe('CafeSellCatalogPanel extras', () => {
     );
   });
 });
+
+describe('the food type filter', () => {
+  const dish = (id: string, name: string, foodType?: MenuItem['foodType']) =>
+    menuItem({ id, name, foodType, rates: undefined, sellingPrice: 100 });
+  const menu = catalogOf(
+    dish('p', 'Kadai Paneer', 'VEG'),
+    dish('c', 'Chicken Curry', 'NON_VEG'),
+    dish('e', 'Egg Curry', 'EGG'),
+    dish('w', 'Water'),
+  );
+  const chip = (name: string) => screen.getByRole('button', { name });
+  const shown = (name: string) => screen.queryByRole('button', { name: new RegExp(name) }) !== null;
+
+  it('shows only the picked types, several at once, and everything when none is picked', () => {
+    renderPanel(menu);
+    fireEvent.click(chip('Veg'));
+    expect([shown('Kadai Paneer'), shown('Chicken Curry'), shown('Water')]).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    fireEvent.click(chip('Egg'));
+    expect([shown('Kadai Paneer'), shown('Egg Curry'), shown('Chicken Curry')]).toEqual([
+      true,
+      true,
+      false,
+    ]);
+    fireEvent.click(chip('Veg'));
+    fireEvent.click(chip('Egg'));
+    expect(shown('Water')).toBe(true);
+  });
+
+  it('offers only the types on the menu, and nothing on a menu without marks', () => {
+    renderPanel(catalogOf(dish('p', 'Kadai Paneer', 'VEG'), dish('w', 'Water')));
+    expect(screen.queryByRole('button', { name: 'Non-veg' })).toBeNull();
+    cleanup();
+    renderPanel(catalogOf(dish('w', 'Water')));
+    expect(screen.queryByRole('group', { name: 'Filter by food type' })).toBeNull();
+  });
+
+  it('keeps the filter on screen when a search leaves nothing', () => {
+    render(
+      <CafeSellCatalogPanel
+        catalog={menu}
+        filterQuery="chicken"
+        onAddMenuItem={vi.fn()}
+        onAddDirectStock={vi.fn()}
+      />,
+    );
+    fireEvent.click(chip('Veg'));
+    expect(screen.getByText('No items match your search')).toBeTruthy();
+    fireEvent.click(chip('Veg'));
+    expect(shown('Chicken Curry')).toBe(true);
+  });
+});

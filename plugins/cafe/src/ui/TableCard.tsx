@@ -12,10 +12,11 @@ import {
   Text,
   cn,
   productChrome,
+  type ThemeAccent,
 } from '@inventory-platform/ui-kit';
 import { printKot } from '../lib/printKot';
 import { reprintBill } from '../lib/printOrder';
-import { attentionText, guestName, moneyText, openFor } from '../lib/tableBoardView';
+import { arrivedAt, attentionText, guestName, moneyText, openFor } from '../lib/tableBoardView';
 import { usePunchMutation } from '../queries/hooks';
 import type { TableOrder } from '../types/tableOrders';
 import type { BoardSession, BoardTable } from '../types/tables';
@@ -36,6 +37,14 @@ interface TableCardProps extends TableOrderActions {
   onOpenPanel: () => void;
 }
 
+const HEAD_COLOR: Record<ThemeAccent, string> = {
+  navy: productChrome.cafeTableHeadNavy,
+  teal: productChrome.cafeTableHeadTeal,
+  indigo: productChrome.cafeTableHeadIndigo,
+  rose: productChrome.cafeTableHeadRose,
+  amber: productChrome.cafeTableHeadAmber,
+};
+
 /** A taken table: its name in the theme colour, then one block per customer. */
 export function TableCard({ table, open, opensPanel, id, onTap, ...rest }: TableCardProps) {
   return (
@@ -46,7 +55,7 @@ export function TableCard({ table, open, opensPanel, id, onTap, ...rest }: Table
     >
       <Button
         id={id}
-        className={productChrome.cafeTableCardHead}
+        className={cn(productChrome.cafeTableCardHead, table.color && HEAD_COLOR[table.color])}
         aria-expanded={open || opensPanel ? open : undefined}
         onClick={onTap}
       >
@@ -79,6 +88,7 @@ function CardSession({
   const punch = usePunchMutation(session.purchaseId ?? '');
   const [viewing, setViewing] = useState(false);
   const [naming, setNaming] = useState(false);
+  const [showArrival, setShowArrival] = useState(false);
   const [working, setWorking] = useState(false);
 
   const name = guestName(session);
@@ -177,12 +187,23 @@ function CardSession({
       ) : (
         <Box className={productChrome.cafeTableCardRow}>{nameRow}</Box>
       )}
-      <Box className={productChrome.cafeTableCardRow}>
+      <Button
+        variant="ghost"
+        size="sm"
+        className={productChrome.cafeTableCardRow}
+        title="When they came"
+        aria-expanded={showArrival}
+        onClick={() => setShowArrival((shown) => !shown)}
+      >
         <Icon icon={Timer} size="sm" aria-hidden />
         <Text as="span" variant="caption">
           {openFor(session.openedAt, now)}
+          {/* Unbroken, so a narrow card wraps before "came" and not inside the time. */}
+          {showArrival
+            ? ` · ${`came ${arrivedAt(session.openedAt, now)}`.replace(/\s/g, '\u00a0')}`
+            : ''}
         </Text>
-      </Box>
+      </Button>
       {purchaseId && money ? (
         <Button
           variant="ghost"

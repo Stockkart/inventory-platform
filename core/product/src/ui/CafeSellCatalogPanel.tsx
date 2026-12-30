@@ -6,7 +6,8 @@ import type {
   MenuRate,
   SellCatalog,
 } from '@inventory-platform/product/types';
-import { FoodTypeMark } from './FoodTypeMark';
+import type { FoodType } from '@inventory-platform/contracts';
+import { FOOD_MARKS, FoodTypeMark, type MarkedFoodType } from './FoodTypeMark';
 import { ExtrasDialog, dishExtraGroups, extrasSoldOut } from './ExtrasDialog';
 import {
   Box,
@@ -105,6 +106,13 @@ function portionPriceRange(portions: MenuRate[]): string {
   return low === high ? tileMoney(low) : `${tileMoney(low)} – ${tileMoney(high)}`;
 }
 
+const FOOD_TYPE_ORDER: MarkedFoodType[] = ['VEG', 'NON_VEG', 'EGG'];
+
+/** Whether a dish passes the picked types; an unmarked dish passes only when nothing is picked. */
+function matchesFood(foodType: FoodType | null | undefined, pickedKey: string): boolean {
+  return !pickedKey || (!!foodType && pickedKey.split(',').includes(foodType));
+}
+
 export interface CafeSellCatalogPanelProps {
   catalog: SellCatalog | null;
   loading?: boolean;
@@ -161,6 +169,16 @@ export function CafeSellCatalogPanel({
   const directStock = useMemo(() => catalog?.directStock ?? [], [catalog]);
   const normalizedFilter = filterQuery.trim().toLowerCase();
 
+  /** The food types picked above the menu; none picked shows everything. */
+  const [foodFilter, setFoodFilter] = useState<MarkedFoodType[]>([]);
+  /** Only the types this menu uses: a menu with no marks gets no filter. */
+  const foodTypes = useMemo(() => {
+    const used = new Set(sections.flatMap((s) => (s.items ?? []).map((item) => item.foodType)));
+    return FOOD_TYPE_ORDER.filter((type) => used.has(type));
+  }, [sections]);
+  const picked = foodFilter.filter((type) => foodTypes.includes(type));
+  const pickedKey = picked.join();
+
   const visibleSections = useMemo(
     () =>
       sections
@@ -174,6 +192,9 @@ export function CafeSellCatalogPanel({
             ) {
               return false;
             }
+            if (!matchesFood(item.foodType, pickedKey)) {
+              return false;
+            }
             if (!normalizedFilter) {
               return true;
             }
@@ -181,7 +202,7 @@ export function CafeSellCatalogPanel({
           }),
         }))
         .filter((section) => section.items.length > 0),
-    [sections, normalizedFilter, extraGroups],
+    [sections, normalizedFilter, extraGroups, pickedKey],
   );
 
   const lotsById = useMemo(
@@ -205,7 +226,8 @@ export function CafeSellCatalogPanel({
   const filteredDirectStock = useMemo(
     () =>
       directStock.filter((item) => {
-        if (!item.name?.trim() || linkedIds.has(item.id)) {
+        // Stock carries no veg / non-veg mark, so any food filter hides it.
+        if (!item.name?.trim() || linkedIds.has(item.id) || pickedKey) {
           return false;
         }
         if (!normalizedFilter) {
@@ -213,7 +235,7 @@ export function CafeSellCatalogPanel({
         }
         return item.name.toLowerCase().includes(normalizedFilter);
       }),
-    [directStock, normalizedFilter, linkedIds],
+    [directStock, normalizedFilter, linkedIds, pickedKey],
   );
 
   const tonesBySectionId = useMemo(
@@ -297,226 +319,261 @@ export function CafeSellCatalogPanel({
     );
   }
 
+  const foodBar = foodTypes.length ? (
+    <Inline
+      role="group"
+      aria-label="Filter by food type"
+      gap="xs"
+      flexWrap
+      className={productChrome.cafeCatalogFoodBar}
+    >
+      {foodTypes.map((type) => {
+        const on = picked.includes(type);
+        return (
+          <Button
+            key={type}
+            type="button"
+            size="sm"
+            variant={on ? 'solid' : 'outline'}
+            aria-pressed={on}
+            aria-label={FOOD_MARKS[type].label}
+            onClick={() =>
+              setFoodFilter(on ? picked.filter((other) => other !== type) : [...picked, type])
+            }
+          >
+            <FoodTypeMark foodType={type} /> {FOOD_MARKS[type].label}
+          </Button>
+        );
+      })}
+    </Inline>
+  ) : null;
+
   if (!hasMenu && !hasDirectStock) {
     return (
-      <Box padding="lg" className={productChrome.cafeCatalogStatus}>
-        <EmptyState
-          title={
-            normalizedFilter
-              ? 'No items match your search'
-              : 'No menu items yet. Add items in Menu admin.'
-          }
-        />
-      </Box>
+      <>
+        {foodBar}
+        <Box padding="lg" className={productChrome.cafeCatalogStatus}>
+          <EmptyState
+            title={
+              normalizedFilter || pickedKey
+                ? 'No items match your search'
+                : 'No menu items yet. Add items in Menu admin.'
+            }
+          />
+        </Box>
+      </>
     );
   }
 
   return (
-    <Box ref={shellRef} className={productChrome.cafeCatalogShell}>
-      {tabs.length > 1 ? (
-        <Box role="tablist" aria-label="Menu sections" className={productChrome.cafeCatalogTabs}>
-          {tabs.map((tab) => {
-            const isActive = resolvedTab === tab.id;
-            return (
-              <Button
-                key={tab.id}
-                type="button"
-                variant="ghost"
-                size="sm"
-                align="start"
-                role="tab"
-                aria-selected={isActive}
-                title={tab.label}
-                onClick={() => selectTab(tab.id)}
-                className={cn(
-                  productChrome.cafeCatalogTab,
-                  tab.tone && productChrome.cafeCatalogTabToned,
-                  tab.tone,
-                )}
-              >
-                <Text as="span" className={productChrome.cafeCatalogTabLabel}>
-                  {tab.label}
-                </Text>
-                <Text as="span" className={productChrome.cafeCatalogTabCount}>
-                  {tab.count}
-                </Text>
-              </Button>
-            );
-          })}
-        </Box>
-      ) : null}
+    <>
+      {foodBar}
+      <Box ref={shellRef} className={productChrome.cafeCatalogShell}>
+        {tabs.length > 1 ? (
+          <Box role="tablist" aria-label="Menu sections" className={productChrome.cafeCatalogTabs}>
+            {tabs.map((tab) => {
+              const isActive = resolvedTab === tab.id;
+              return (
+                <Button
+                  key={tab.id}
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  align="start"
+                  role="tab"
+                  aria-selected={isActive}
+                  title={tab.label}
+                  onClick={() => selectTab(tab.id)}
+                  className={cn(
+                    productChrome.cafeCatalogTab,
+                    tab.tone && productChrome.cafeCatalogTabToned,
+                    tab.tone,
+                  )}
+                >
+                  <Text as="span" className={productChrome.cafeCatalogTabLabel}>
+                    {tab.label}
+                  </Text>
+                  <Text as="span" className={productChrome.cafeCatalogTabCount}>
+                    {tab.count}
+                  </Text>
+                </Button>
+              );
+            })}
+          </Box>
+        ) : null}
 
-      <Box ref={scrollRef} className={productChrome.cafeCatalogScroll}>
-        {menuSectionsToRender.map((section) => (
-          <Box
-            key={section.id}
-            className={cn(productChrome.cafeCatalogSection, tonesBySectionId.get(section.id))}
-          >
-            <Inline align="center" gap="sm" className={productChrome.cafeCatalogSectionHeader}>
-              <Text as="h3" className={productChrome.cafeCatalogSectionTitle}>
-                {section.title || 'Menu'}
-              </Text>
-              <Text as="span" className={productChrome.cafeCatalogCount}>
-                {section.items.length}
-              </Text>
-            </Inline>
-            <Box className={productChrome.cafeCatalogGrid}>
-              {section.items.map((item) => {
-                if (item.sellMode === 'direct') {
-                  const { lot, blocked } = linkedStockState(item, lotsById);
+        <Box ref={scrollRef} className={productChrome.cafeCatalogScroll}>
+          {menuSectionsToRender.map((section) => (
+            <Box
+              key={section.id}
+              className={cn(productChrome.cafeCatalogSection, tonesBySectionId.get(section.id))}
+            >
+              <Inline align="center" gap="sm" className={productChrome.cafeCatalogSectionHeader}>
+                <Text as="h3" className={productChrome.cafeCatalogSectionTitle}>
+                  {section.title || 'Menu'}
+                </Text>
+                <Text as="span" className={productChrome.cafeCatalogCount}>
+                  {section.items.length}
+                </Text>
+              </Inline>
+              <Box className={productChrome.cafeCatalogGrid}>
+                {section.items.map((item) => {
+                  if (item.sellMode === 'direct') {
+                    const { lot, blocked } = linkedStockState(item, lotsById);
+                    return (
+                      <Button
+                        key={item.id}
+                        type="button"
+                        variant="outline"
+                        disabled={disabled || blocked !== null}
+                        onClick={() => {
+                          if (lot) onAddDirectStock(lot);
+                        }}
+                        className={productChrome.cafeCatalogTileStock}
+                      >
+                        <TileText
+                          name={lot?.name || item.name}
+                          foodType={item.foodType}
+                          price={lot ? tileMoney(stockPrice(lot)) : '—'}
+                          hint={
+                            blocked
+                              ? BLOCKED_LABEL[blocked]
+                              : `${stockAvailable(lot as InventoryItem)} in stock`
+                          }
+                        />
+                      </Button>
+                    );
+                  }
+                  const portions = sellablePortions(item);
+                  const isPortioned = portions.length > 0;
+                  const hasExtras = dishExtraGroups(item, extraGroups).length > 0;
                   return (
                     <Button
                       key={item.id}
                       type="button"
                       variant="outline"
-                      disabled={disabled || blocked !== null}
-                      onClick={() => {
-                        if (lot) onAddDirectStock(lot);
-                      }}
-                      className={productChrome.cafeCatalogTileStock}
+                      disabled={disabled}
+                      onClick={() => (isPortioned ? setPortionItem(item) : addOrAskExtras(item))}
+                      className={
+                        isPortioned
+                          ? productChrome.cafeCatalogTilePortioned
+                          : productChrome.cafeCatalogTile
+                      }
                     >
                       <TileText
-                        name={lot?.name || item.name}
+                        name={item.name}
                         foodType={item.foodType}
-                        price={lot ? tileMoney(stockPrice(lot)) : '—'}
+                        price={
+                          isPortioned
+                            ? portionPriceRange(portions)
+                            : tileMoney(item.sellingPrice ?? 0)
+                        }
                         hint={
-                          blocked
-                            ? BLOCKED_LABEL[blocked]
-                            : `${stockAvailable(lot as InventoryItem)} in stock`
+                          isPortioned
+                            ? `${portions.length} portions`
+                            : hasExtras
+                            ? 'Choose extras'
+                            : undefined
                         }
                       />
                     </Button>
                   );
-                }
-                const portions = sellablePortions(item);
-                const isPortioned = portions.length > 0;
-                const hasExtras = dishExtraGroups(item, extraGroups).length > 0;
-                return (
-                  <Button
-                    key={item.id}
-                    type="button"
-                    variant="outline"
-                    disabled={disabled}
-                    onClick={() => (isPortioned ? setPortionItem(item) : addOrAskExtras(item))}
-                    className={
-                      isPortioned
-                        ? productChrome.cafeCatalogTilePortioned
-                        : productChrome.cafeCatalogTile
-                    }
-                  >
-                    <TileText
-                      name={item.name}
-                      foodType={item.foodType}
-                      price={
-                        isPortioned
-                          ? portionPriceRange(portions)
-                          : tileMoney(item.sellingPrice ?? 0)
-                      }
-                      hint={
-                        isPortioned
-                          ? `${portions.length} portions`
-                          : hasExtras
-                          ? 'Choose extras'
-                          : undefined
-                      }
-                    />
-                  </Button>
-                );
-              })}
+                })}
+              </Box>
             </Box>
-          </Box>
-        ))}
+          ))}
 
-        {showStock && hasDirectStock ? (
-          <Box className={cn(productChrome.cafeCatalogSection, productChrome.cafeToneStock)}>
-            <Inline align="center" gap="sm" className={productChrome.cafeCatalogSectionHeader}>
-              <Text as="h3" className={productChrome.cafeCatalogSectionTitle}>
-                Direct stock
-              </Text>
-              <Text as="span" className={productChrome.cafeCatalogCount}>
-                {filteredDirectStock.length}
-              </Text>
-            </Inline>
-            <Box className={productChrome.cafeCatalogGrid}>
-              {filteredDirectStock.map((item) => {
-                const available = stockAvailable(item);
-                const outOfStock = available <= 0;
-                return (
-                  <Button
-                    key={item.id}
-                    type="button"
-                    variant="outline"
-                    disabled={disabled || outOfStock}
-                    onClick={() => onAddDirectStock(item)}
-                    className={productChrome.cafeCatalogTileStock}
-                  >
-                    <TileText
-                      name={item.name ?? ''}
-                      price={tileMoney(stockPrice(item))}
-                      hint={outOfStock ? 'Out of stock' : `${available} in stock`}
-                    />
-                  </Button>
-                );
-              })}
+          {showStock && hasDirectStock ? (
+            <Box className={cn(productChrome.cafeCatalogSection, productChrome.cafeToneStock)}>
+              <Inline align="center" gap="sm" className={productChrome.cafeCatalogSectionHeader}>
+                <Text as="h3" className={productChrome.cafeCatalogSectionTitle}>
+                  Direct stock
+                </Text>
+                <Text as="span" className={productChrome.cafeCatalogCount}>
+                  {filteredDirectStock.length}
+                </Text>
+              </Inline>
+              <Box className={productChrome.cafeCatalogGrid}>
+                {filteredDirectStock.map((item) => {
+                  const available = stockAvailable(item);
+                  const outOfStock = available <= 0;
+                  return (
+                    <Button
+                      key={item.id}
+                      type="button"
+                      variant="outline"
+                      disabled={disabled || outOfStock}
+                      onClick={() => onAddDirectStock(item)}
+                      className={productChrome.cafeCatalogTileStock}
+                    >
+                      <TileText
+                        name={item.name ?? ''}
+                        price={tileMoney(stockPrice(item))}
+                        hint={outOfStock ? 'Out of stock' : `${available} in stock`}
+                      />
+                    </Button>
+                  );
+                })}
+              </Box>
             </Box>
-          </Box>
-        ) : null}
-      </Box>
+          ) : null}
+        </Box>
 
-      {/*
+        {/*
         The picker is the only way a portioned item enters the cart. Each row carries its own
         price beside its own name: a cashier reading "Half" next to a range would have to guess
         which half of the range it is, and a guess at the counter becomes a wrong bill.
       */}
-      <Modal open={portionItem !== null} onClose={() => setPortionItem(null)} size="sm">
-        <Modal.Header
-          title={portionItem ? `Choose portion — ${portionItem.name}` : 'Choose portion'}
-        />
-        <Modal.Body>
-          <Box className={productChrome.cafeCatalogPortionList}>
-            {openPortions.map((rate) => (
-              <Button
-                key={rate.id}
-                type="button"
-                variant="outline"
-                disabled={disabled}
-                className={productChrome.cafeCatalogPortionRow}
-                onClick={() => {
-                  if (!portionItem) return;
-                  const item = portionItem;
-                  setPortionItem(null);
-                  addOrAskExtras(item, rate);
-                }}
-              >
-                <Inline justify="between" align="center" width="full" gap="md">
-                  <Text weight="semibold">{rate.name}</Text>
-                  <Text weight="semibold" className={productChrome.cafeCatalogPortionPrice}>
-                    {money(Number(rate.price) || 0)}
-                  </Text>
-                </Inline>
-              </Button>
-            ))}
-          </Box>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button type="button" variant="ghost" onClick={() => setPortionItem(null)}>
-            Cancel
-          </Button>
-        </Modal.Footer>
-      </Modal>
-      {extrasFor ? (
-        <ExtrasDialog
-          dish={extrasFor.item}
-          groups={dishExtraGroups(extrasFor.item, extraGroups)}
-          portion={extrasFor.rate ?? null}
-          onCancel={() => setExtrasFor(null)}
-          onConfirm={(picks) => {
-            const { item, rate } = extrasFor;
-            setExtrasFor(null);
-            onAddMenuItem(item, rate, picks);
-          }}
-        />
-      ) : null}
-    </Box>
+        <Modal open={portionItem !== null} onClose={() => setPortionItem(null)} size="sm">
+          <Modal.Header
+            title={portionItem ? `Choose portion — ${portionItem.name}` : 'Choose portion'}
+          />
+          <Modal.Body>
+            <Box className={productChrome.cafeCatalogPortionList}>
+              {openPortions.map((rate) => (
+                <Button
+                  key={rate.id}
+                  type="button"
+                  variant="outline"
+                  disabled={disabled}
+                  className={productChrome.cafeCatalogPortionRow}
+                  onClick={() => {
+                    if (!portionItem) return;
+                    const item = portionItem;
+                    setPortionItem(null);
+                    addOrAskExtras(item, rate);
+                  }}
+                >
+                  <Inline justify="between" align="center" width="full" gap="md">
+                    <Text weight="semibold">{rate.name}</Text>
+                    <Text weight="semibold" className={productChrome.cafeCatalogPortionPrice}>
+                      {money(Number(rate.price) || 0)}
+                    </Text>
+                  </Inline>
+                </Button>
+              ))}
+            </Box>
+          </Modal.Body>
+          <Modal.Footer>
+            <Button type="button" variant="ghost" onClick={() => setPortionItem(null)}>
+              Cancel
+            </Button>
+          </Modal.Footer>
+        </Modal>
+        {extrasFor ? (
+          <ExtrasDialog
+            dish={extrasFor.item}
+            groups={dishExtraGroups(extrasFor.item, extraGroups)}
+            portion={extrasFor.rate ?? null}
+            onCancel={() => setExtrasFor(null)}
+            onConfirm={(picks) => {
+              const { item, rate } = extrasFor;
+              setExtrasFor(null);
+              onAddMenuItem(item, rate, picks);
+            }}
+          />
+        ) : null}
+      </Box>
+    </>
   );
 }

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router';
-import { Input } from '@inventory-platform/ui-kit';
+import { Input, productChrome } from '@inventory-platform/ui-kit';
 import { TableBoard } from './TableBoard';
 import type { TableOrder } from '../types/tableOrders';
 import type { BoardSession, BoardTable } from '../types/tables';
@@ -132,6 +132,25 @@ describe('TableBoard', () => {
     expect(stalled.textContent).toContain('1 not finished');
     expect(waiting.textContent).not.toContain('Paid');
     expect(stalled.textContent).not.toContain('Paid');
+  });
+
+  it('shows when the guest came once the timer is tapped, and hides it again', async () => {
+    renderBoard();
+    const timer = await screen.findByRole('button', { name: /^\d\d+:\d\d$/ });
+    fireEvent.click(timer);
+    expect(timer.textContent).toMatch(/came\s.*7:42\s?pm/i);
+    fireEvent.click(timer);
+    expect(timer.textContent).not.toContain('came');
+  });
+
+  it("colours the header with the table's own colour", async () => {
+    show({ ...table('T1', session()), color: 'rose' }, table('T3', session()));
+    renderBoard();
+    const own = await screen.findByRole('button', { name: 'T1' });
+    expect(own.className).toContain(productChrome.cafeTableHeadRose);
+    expect(screen.getByRole('button', { name: 'T3' }).className).not.toContain(
+      productChrome.cafeTableHeadRose,
+    );
   });
 
   it('starts payment when the amount is tapped', async () => {

@@ -95,6 +95,23 @@ describe('CafeTablesPage', () => {
     );
   });
 
+  it("saves a table's own colour, and goes back to the app's", async () => {
+    api.list.mockResolvedValue([{ ...table('1', 'Table 1'), color: 'teal' }]);
+    api.update.mockResolvedValue(table('1', 'Table 1'));
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Colour for Table 1' }));
+    expect(screen.getByRole('radio', { name: 'Teal' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('radio', { name: 'Rose' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(api.update).toHaveBeenCalledWith('1', { color: 'rose' }));
+    await waitFor(() => expect(screen.queryByRole('radio', { name: 'Rose' })).toBeNull());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Colour for Table 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Same as the app' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(api.update).toHaveBeenCalledWith('1', { color: '' }));
+  });
+
   it('saves the QR ordering settings as edited', async () => {
     api.saveSettings.mockResolvedValue({ ...settings, enabled: true });
     renderPage();

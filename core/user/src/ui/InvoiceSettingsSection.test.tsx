@@ -573,7 +573,7 @@ describe('<InvoiceSettingsSection> logo, signature and watermark', () => {
 });
 
 describe('<InvoiceSettingsSection> token number', () => {
-  const TOKEN = { name: 'Token number (3-inch thermal bill)' };
+  const TOKEN = { name: 'Token number (3-inch and A4 bills)' };
 
   it('lets a cafe turn the token off', async () => {
     api.getActiveShop.mockResolvedValue({ name: 'Asha Cafe', verticalId: 'cafe' });

@@ -158,8 +158,9 @@ New bill, Merge, Free table and that table's waiting orders. With one customer p
 session with no bill yet (prepaid orders): the new bill joins that session. `lib/tableBoardView.ts` decides which; names, counts and
 amounts due are the API's. Selling on a table is described in `core/product`'s README.
 
-A taken table is a card (`ui/TableCard.tsx`): its name as a header in the theme colour (the tap above), then per customer
-the name (popup to change it, until payment starts), time open as hours:minutes, the amount (starts payment), **View**
+A taken table is a card (`ui/TableCard.tsx`): its name as a header in the theme colour, or the table's own picked with
+**Colour** on Tables & QR (the tap above), then per customer
+the name (popup to change it, until payment starts), time open as hours:minutes (tap it for when they came), the amount (starts payment), **View**
 (`ui/BillViewDialog.tsx`, what was ordered) and **Print**. Print sends a waiting order (ticket, plus its bill when prepaid);
 otherwise it punches the bill's unsent items, and prints the bill too when the guest has prepaid.
 

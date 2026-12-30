@@ -7,7 +7,8 @@ import type { ThemeAccent } from './types';
 import styles from './theme.module.css';
 
 export interface ThemeAccentPickerProps {
-  value: ThemeAccent;
+  /** Null when nothing is picked yet. */
+  value: ThemeAccent | null;
   onChange: (accent: ThemeAccent) => void;
   /** `sm` for the header menu, `lg` for the Appearance tab. */
   size?: 'sm' | 'lg';
@@ -58,7 +59,7 @@ export function ThemeAccentPicker({
             type="button"
             role="radio"
             aria-checked={checked}
-            tabIndex={checked ? 0 : -1}
+            tabIndex={checked || (value === null && index === 0) ? 0 : -1}
             className={cn(
               styles.accentOption,
               size === 'lg' && styles.accentOptionLg,

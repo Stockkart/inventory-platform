@@ -1,11 +1,13 @@
 import type { FoodType } from '@inventory-platform/contracts';
 import { Box, cn, productChrome } from '@inventory-platform/ui-kit';
 
-const MARKS = {
+export type MarkedFoodType = Exclude<FoodType, 'NONE'>;
+
+export const FOOD_MARKS = {
   VEG: { label: 'Veg', tone: productChrome.foodMarkVeg, triangle: false },
   EGG: { label: 'Egg', tone: productChrome.foodMarkEgg, triangle: false },
   NON_VEG: { label: 'Non-veg', tone: productChrome.foodMarkNonVeg, triangle: true },
-} as const;
+} as const satisfies Record<MarkedFoodType, object>;
 
 /**
  * The veg / non-veg mark beside a dish name: a square with a dot (veg green, egg amber) or a
@@ -13,7 +15,7 @@ const MARKS = {
  */
 export function FoodTypeMark({ foodType }: { foodType?: FoodType | null }) {
   if (!foodType || foodType === 'NONE') return null;
-  const mark = MARKS[foodType];
+  const mark = FOOD_MARKS[foodType];
   return (
     <Box
       as="span"

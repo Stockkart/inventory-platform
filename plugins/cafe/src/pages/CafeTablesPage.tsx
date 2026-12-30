@@ -23,8 +23,10 @@ import {
   Stack,
   Switch,
   Text,
+  ThemeAccentPicker,
   cn,
   productChrome,
+  type ThemeAccent,
 } from '@inventory-platform/ui-kit';
 import {
   useCafeQrSettingsQuery,
@@ -74,6 +76,9 @@ export function CafeTablesPage() {
   const [newName, setNewName] = useState('');
   const [renaming, setRenaming] = useState<CafeTable | null>(null);
   const [renameValue, setRenameValue] = useState('');
+  const [coloring, setColoring] = useState<{ table: CafeTable; color: ThemeAccent | null } | null>(
+    null,
+  );
   const [confirming, setConfirming] = useState<{ kind: 'qr' | 'delete'; table: CafeTable } | null>(
     null,
   );
@@ -206,6 +211,14 @@ export function CafeTablesPage() {
                         >
                           Rename
                         </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          aria-label={`Colour for ${table.name}`}
+                          onClick={() => setColoring({ table, color: table.color ?? null })}
+                        >
+                          Colour
+                        </Button>
                         <IconButton
                           size="sm"
                           label={`New QR code for ${table.name}`}
@@ -255,6 +268,53 @@ export function CafeTablesPage() {
                 update.mutateAsync({ tableId: renaming.id, input: { name: renameValue.trim() } }),
                 'Table renamed',
               ).then(() => setRenaming(null));
+            }}
+          >
+            Save
+          </Button>
+        </Modal.Footer>
+      </Modal>
+      <Modal open={coloring !== null} onClose={() => setColoring(null)} size="sm">
+        <Modal.Header
+          title={`Colour for ${coloring?.table.name ?? 'table'}`}
+          onClose={() => setColoring(null)}
+        />
+        <Modal.Body>
+          <Stack gap="md">
+            <Text variant="caption">
+              The table's card on Dine In uses it while guests are there.
+            </Text>
+            <ThemeAccentPicker
+              size="lg"
+              aria-label="Table colour"
+              value={coloring?.color ?? null}
+              onChange={(color) => setColoring((c) => c && { ...c, color })}
+            />
+            <Button
+              variant="outline"
+              size="sm"
+              aria-pressed={coloring?.color === null}
+              onClick={() => setColoring((c) => c && { ...c, color: null })}
+            >
+              Same as the app
+            </Button>
+          </Stack>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="outline" onClick={() => setColoring(null)}>
+            Cancel
+          </Button>
+          <Button
+            loading={update.isPending}
+            onClick={() => {
+              if (!coloring) return;
+              void run(
+                update.mutateAsync({
+                  tableId: coloring.table.id,
+                  input: { color: coloring.color ?? '' },
+                }),
+                'Table colour saved',
+              ).then(() => setColoring(null));
             }}
           >
             Save

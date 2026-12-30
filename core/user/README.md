@@ -59,5 +59,5 @@ Paid (CRM + Loyalty). `ui/ShopVoucherSettings` is the "Vouchers" profile tab. Cu
 
 ## Invoice settings: token number
 
-"Token number (3-inch thermal bill)" is listed only for a cafe (`verticalId` on the toggle in
+"Token number (3-inch and A4 bills)" is listed only for a cafe (`verticalId` on the toggle in
 `model/invoice-settings.types.ts`). It saves as `showTokenNo`; the API prints the token.
