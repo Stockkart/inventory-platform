@@ -290,6 +290,7 @@ export function CafeOrdersPage() {
             panel: (
               <TableBoard
                 orders={orders}
+                cooking={cooking}
                 ordersError={queue.error}
                 busy={busy}
                 printPending={(orderId) => orderId in unprinted}

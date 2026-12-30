@@ -63,13 +63,10 @@ export function attentionText({ waitingCount, stalledCount }: BoardSession): str
     .join(' · ');
 }
 
-/** How long the session has been open, e.g. "14 min"; empty without an open time. */
+/** How long the session has been open as hours:minutes; empty without an open time. */
 export function openFor(openedAt: string, now: number): string {
   const minutes = Math.max(0, Math.floor((now - Date.parse(openedAt)) / 60_000));
   if (Number.isNaN(minutes)) return '';
-  if (minutes < 60) return `${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} h ${minutes % 60} min`;
-  const days = Math.floor(hours / 24);
-  return days === 1 ? '1 day' : `${days} days`;
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`;
 }

@@ -2342,6 +2342,28 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
     }
   };
 
+  // Read when a late reply arrives, to see whether the cashier is still on that bill.
+  const shownBillRef = useRef<string | null>(null);
+  shownBillRef.current = activePurchaseId ?? cartData?.purchaseId ?? null;
+
+  /** A sent round drops cancelled lines and marks the rest, so the bill on screen is stale. */
+  const handleKitchenSent = () => {
+    if (table) {
+      void saveQueue.run(reloadTableBill);
+      return;
+    }
+    const purchaseId = shownBillRef.current;
+    if (!purchaseId) return;
+    void cartApi.get(purchaseId).then(
+      (cart) => {
+        if (shownBillRef.current !== cart.purchaseId) return;
+        setCartData(cart);
+        setCartItems((items) => mergeCartResponseToItems(cart, items));
+      },
+      () => undefined,
+    );
+  };
+
   const notifyTableError = (forTable: TableContext, err: unknown) => {
     // The alert on screen already says it; after leaving, the message has to name the table.
     if (!mountedRef.current) notifyError(`${forTable.tableName}: ${errorText(err)}`);
@@ -4484,6 +4506,7 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
                         disabled={isUpdatingCart || isLoadingCart}
                         flushSaves={table ? () => flushTableSaves(table) : undefined}
                         cancellationOnly={unsentCancellationOnly(cartData?.items ?? [])}
+                        onSent={handleKitchenSent}
                       />
                     </Box>
                   ) : null}

@@ -1,0 +1,249 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
+import { Banknote, Eye, Printer, Timer, UserRound } from 'lucide-react';
+import { cartApi, tableCheckoutHref } from '@inventory-platform/product';
+import { useNotify } from '@inventory-platform/session';
+import {
+  Badge,
+  Box,
+  Button,
+  Icon,
+  Inline,
+  Text,
+  cn,
+  productChrome,
+} from '@inventory-platform/ui-kit';
+import { printKot } from '../lib/printKot';
+import { reprintBill } from '../lib/printOrder';
+import { attentionText, guestName, moneyText, openFor } from '../lib/tableBoardView';
+import { usePunchMutation } from '../queries/hooks';
+import type { TableOrder } from '../types/tableOrders';
+import type { BoardSession, BoardTable } from '../types/tables';
+import { BillViewDialog } from './BillViewDialog';
+import { TableCustomerDialog } from './TableCustomerDialog';
+import type { TableOrderActions } from './TablePanel';
+
+interface TableCardProps extends TableOrderActions {
+  table: BoardTable;
+  multiple: boolean;
+  now: number;
+  open: boolean;
+  opensPanel: boolean;
+  /** The id of the header button, which takes focus back when the panel closes. */
+  id: string;
+  /** The header's tap: the table's bill, or its panel. */
+  onTap: () => void;
+  onOpenPanel: () => void;
+}
+
+/** A taken table: its name in the theme colour, then one block per customer. */
+export function TableCard({ table, open, opensPanel, id, onTap, ...rest }: TableCardProps) {
+  return (
+    <Box
+      role="group"
+      aria-label={table.name}
+      className={cn(productChrome.cafeTableCard, open && productChrome.cafeTableCardOpen)}
+    >
+      <Button
+        id={id}
+        className={productChrome.cafeTableCardHead}
+        aria-expanded={open || opensPanel ? open : undefined}
+        onClick={onTap}
+      >
+        {table.name}
+      </Button>
+      {table.sessions.map((session) => (
+        <CardSession key={session.groupId} table={table} session={session} {...rest} />
+      ))}
+    </Box>
+  );
+}
+
+type CardSessionProps = Omit<TableCardProps, 'open' | 'opensPanel' | 'id' | 'onTap'> & {
+  session: BoardSession;
+};
+
+function CardSession({
+  table,
+  session,
+  multiple,
+  now,
+  orders,
+  cooking,
+  busy,
+  onAction,
+  onOpenPanel,
+}: CardSessionProps) {
+  const navigate = useNavigate();
+  const notify = useNotify;
+  const punch = usePunchMutation(session.purchaseId ?? '');
+  const [viewing, setViewing] = useState(false);
+  const [naming, setNaming] = useState(false);
+  const [working, setWorking] = useState(false);
+
+  const name = guestName(session);
+  const attention = attentionText(session);
+  const money = moneyText(session);
+  const { purchaseId } = session;
+  const prepaid = session.amountDue === 0 && session.amountPaid > 0;
+  const ofSession = (o: TableOrder) => o.groupId === session.groupId && o.status !== 'REJECTED';
+  const waiting = orders.filter((o) => ofSession(o) && (o.status !== 'SENT' || o.kotPending));
+
+  const run = async (work: () => Promise<void>) => {
+    setWorking(true);
+    try {
+      await work();
+    } catch (error) {
+      notify.error(error instanceof Error ? error.message : 'Something went wrong. Try again.');
+    } finally {
+      setWorking(false);
+    }
+  };
+
+  const pay = () =>
+    run(async () => {
+      if (!purchaseId) return;
+      // An order not yet sent would be left off the bill; the panel says what to do with it.
+      if (waiting.length) return onOpenPanel();
+      if (session.billStatus !== 'PENDING') {
+        await cartApi.updateStatus({ purchaseId, status: 'PENDING', paymentMethod: 'CASH' });
+      }
+      navigate(
+        tableCheckoutHref({ tableId: table.id, tableName: table.name, multiple }, purchaseId),
+        { state: { purchaseId } },
+      );
+    });
+
+  const print = () =>
+    run(async () => {
+      if (waiting.length) {
+        const ready = waiting.filter((o) => o.status === 'READY' || o.kotPending);
+        // An unconfirmed payment is settled in the panel first.
+        if (!ready.length) return onOpenPanel();
+        // Sending prints the ticket, and the order's own bill when it is paid in full.
+        ready.forEach((o) => onAction('kot', o));
+        return;
+      }
+      if (!purchaseId) {
+        // Paid orders with bills of their own, already in the kitchen: print them again.
+        const sent = cooking.filter(ofSession);
+        if (!sent.length) notify.error(`${table.name}: Nothing left to print.`);
+        sent.forEach((o) => onAction('print', o));
+        return;
+      }
+      const tickets = await punch.mutateAsync({ orderType: 'DINE_IN' });
+      // The punch has already marked the items sent, so one failed slip must not drop the rest.
+      let unprinted = false;
+      for (const ticket of tickets) {
+        try {
+          await printKot(ticket.kotId);
+        } catch {
+          unprinted = true;
+        }
+      }
+      if (unprinted) {
+        notify.error(`${table.name}: Sent but not printed: open the bill and reprint the ticket.`);
+      }
+      if (prepaid) await reprintBill(purchaseId);
+      else if (!tickets.length) notify.error(`${table.name}: nothing new to send to the kitchen.`);
+    });
+
+  const nameRow = (
+    <>
+      <Icon icon={UserRound} size="sm" aria-hidden />
+      <Text as="span" variant="label">
+        {name}
+      </Text>
+    </>
+  );
+
+  return (
+    <Box className={productChrome.cafeTableCardBody}>
+      {attention ? (
+        <Box>
+          <Badge variant="warning">{attention}</Badge>
+        </Box>
+      ) : null}
+      {purchaseId && session.billStatus === 'CREATED' ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          className={productChrome.cafeTableCardRow}
+          aria-label={`Customer: ${name}`}
+          onClick={() => setNaming(true)}
+        >
+          {nameRow}
+        </Button>
+      ) : (
+        <Box className={productChrome.cafeTableCardRow}>{nameRow}</Box>
+      )}
+      <Box className={productChrome.cafeTableCardRow}>
+        <Icon icon={Timer} size="sm" aria-hidden />
+        <Text as="span" variant="caption">
+          {openFor(session.openedAt, now)}
+        </Text>
+      </Box>
+      {purchaseId && money ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          className={productChrome.cafeTableCardRow}
+          aria-label={`Take payment ${money}`}
+          disabled={working || busy}
+          onClick={() => void pay()}
+        >
+          <Icon icon={Banknote} size="sm" aria-hidden />
+          <Text as="span" weight="bold">
+            {money}
+          </Text>
+        </Button>
+      ) : (
+        <Box className={productChrome.cafeTableCardRow}>
+          <Icon icon={Banknote} size="sm" aria-hidden />
+          <Text as="span" weight="bold">
+            {money}
+          </Text>
+        </Box>
+      )}
+      <Inline gap="xs" justify="between" flexWrap>
+        <Button
+          variant="ghost"
+          size="sm"
+          leftIcon={<Icon icon={Eye} size="sm" aria-hidden />}
+          aria-label={`View ${table.name}, ${name}`}
+          onClick={() => setViewing(true)}
+        >
+          View
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          leftIcon={<Icon icon={Printer} size="sm" aria-hidden />}
+          aria-label={`Print ${table.name}, ${name}`}
+          disabled={working || busy}
+          onClick={() => void print()}
+        >
+          Print
+        </Button>
+      </Inline>
+
+      {viewing ? (
+        <BillViewDialog
+          title={`${table.name} · ${name}`}
+          purchaseId={purchaseId}
+          waiting={waiting}
+          sent={purchaseId ? [] : cooking.filter(ofSession)}
+          onClose={() => setViewing(false)}
+        />
+      ) : null}
+      {naming && purchaseId ? (
+        <TableCustomerDialog
+          title={`Customer at ${table.name}`}
+          purchaseId={purchaseId}
+          name={session.customerName ?? ''}
+          onClose={() => setNaming(false)}
+        />
+      ) : null}
+    </Box>
+  );
+}

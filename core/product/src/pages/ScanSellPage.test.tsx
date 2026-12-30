@@ -113,8 +113,17 @@ vi.mock('../ui/CustomerSearchPanel', () => ({
 }));
 vi.mock('@inventory-platform/routing', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@inventory-platform/routing')>()),
-  VerticalSellActions: ({ flushSaves }: { flushSaves?: () => Promise<boolean> }) => (
-    <Button onClick={() => void flushSaves?.().then((ok) => flushed.push(ok))}>Flush</Button>
+  VerticalSellActions: ({
+    flushSaves,
+    onSent,
+  }: {
+    flushSaves?: () => Promise<boolean>;
+    onSent?: () => void;
+  }) => (
+    <>
+      <Button onClick={() => void flushSaves?.().then((ok) => flushed.push(ok))}>Flush</Button>
+      <Button onClick={() => onSent?.()}>Ticket sent</Button>
+    </>
   ),
 }));
 const flushed: boolean[] = [];
@@ -706,6 +715,16 @@ describe('one dish on two lines', () => {
     );
   });
 
+  it('drops a cancelled line once its cancellation reaches the kitchen', async () => {
+    bills.p1 = bill('p1', { items: [line('tea'), line('coke')] });
+    await open(tableSellHref(T1, 'p1'));
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Remove' })).toHaveLength(2));
+    // The punch sweeps the line away on the server.
+    bills.p1.items.pop();
+    press('Ticket sent');
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Remove' })).toHaveLength(1));
+  });
+
   it('saves once when a typed quantity is entered with Enter', async () => {
     twice();
     await open(tableSellHref(T1, 'p1'));
@@ -752,6 +771,33 @@ describe('ordinary Sell', () => {
     expect(cart.get).toHaveBeenCalledWith(undefined, { excludeTableBills: true });
     expect(cart.get).not.toHaveBeenCalledWith('t');
     expect(screen.queryByText('Table guest')).toBeNull();
+  });
+
+  it('drops a late reread of a bill the cashier has switched away from', async () => {
+    openBills();
+    bills.c.items = [line('coke')];
+    // Stock lines: they are kept apart from menu lines, and were what a late reply overwrote.
+    bills.t.items = ['soap', 'salt'].map((id) => ({
+      ...line(id),
+      menuItemId: undefined,
+      inventoryId: id,
+    }));
+    shop.features = [];
+    await open('/dashboard/menu-sell');
+    await waitFor(() => expect(cart.get).toHaveBeenCalledWith('t'));
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Remove' })).toHaveLength(2));
+    let answerLate!: () => void;
+    const before = answer(bills.t);
+    cart.get.mockImplementationOnce(
+      () => new Promise((resolve) => (answerLate = () => resolve(before))),
+    );
+    press('Ticket sent');
+    fireEvent.click(screen.getByRole('tab', { name: /Counter guest/ }));
+    await settle();
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Remove' })).toHaveLength(1));
+    await act(async () => answerLate());
+    await settle();
+    expect(screen.getAllByRole('button', { name: 'Remove' })).toHaveLength(1);
   });
 
   it.each([
