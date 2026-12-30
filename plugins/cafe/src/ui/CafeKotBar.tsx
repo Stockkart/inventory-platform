@@ -39,7 +39,12 @@ import { KotTicketStrip } from './KotTicketStrip';
  * starts only once the punch has resolved: a ticket on paper that the server never recorded
  * is worse than no ticket at all.
  */
-export function CafeKotBar({ purchaseId, disabled = false, flushSaves }: SellActionSlotProps) {
+export function CafeKotBar({
+  purchaseId,
+  disabled = false,
+  flushSaves,
+  cancellationOnly = false,
+}: SellActionSlotProps) {
   const [tickets, setTickets] = useState<KotTicketView[]>([]);
   const [notice, setNotice] = useState<PunchNotice | null>(null);
   const punch = usePunchMutation(purchaseId ?? '');
@@ -186,7 +191,7 @@ export function CafeKotBar({ purchaseId, disabled = false, flushSaves }: SellAct
           {/* Short enough to sit on one line beside the button in the order column, which is
               narrow. The long form wrapped onto two lines and crowded the button. */}
           <Text variant="caption" color="secondary">
-            Only new items are sent
+            {cancellationOnly ? 'Cancellation not sent yet' : 'Only new items are sent'}
           </Text>
           <Inline align="center" gap="sm">
             <Checkbox
@@ -203,7 +208,7 @@ export function CafeKotBar({ purchaseId, disabled = false, flushSaves }: SellAct
               onClick={() => void handlePunch()}
               disabled={disabled || punch.isPending || !purchaseId}
             >
-              {punch.isPending ? 'Sending…' : 'Print KOT'}
+              {punch.isPending ? 'Sending…' : cancellationOnly ? 'Send cancellation' : 'Print KOT'}
             </Button>
           </Inline>
         </Inline>

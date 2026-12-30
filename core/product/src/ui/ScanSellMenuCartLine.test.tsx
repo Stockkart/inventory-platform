@@ -82,6 +82,11 @@ describe('ScanSellMenuCartLine', () => {
     expect(screen.queryByText('Sent · KITCHEN')).toBeNull();
   });
 
+  it('says a line cut to nothing is not yet cancelled in the kitchen', () => {
+    renderLine({ quantity: 0, baseQuantity: 0, kotSentQuantity: 1, department: 'KITCHEN' });
+    expect(screen.getByText('1 cancelled, not sent · KITCHEN')).toBeTruthy();
+  });
+
   it('asks for confirmation, naming the station, before reducing a sent line below what was sent', () => {
     (window.confirm as ReturnType<typeof vi.fn>).mockReturnValue(true);
     const { onChangeQty } = renderLine({ quantity: 3, kotSentQuantity: 3, department: 'KITCHEN' });

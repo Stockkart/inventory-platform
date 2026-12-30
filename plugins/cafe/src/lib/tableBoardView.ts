@@ -46,9 +46,10 @@ export function guestName(session: { customerName: string | null; openedAt: stri
   return time ? `Guest, opened ${time}` : 'Guest';
 }
 
-/** The amount due, or Paid. Empty when nothing is due but an order still waits: that is not paid. */
+/** The amount due, what goes back, or Paid. Empty when nothing is due but an order still waits: that is not paid. */
 export function moneyText(session: BoardSession): string {
   if (session.amountDue > 0) return rupees(session.amountDue);
+  if (session.amountToReturn) return `Return ${rupees(session.amountToReturn)}`;
   return needsAttention(session) ? '' : 'Paid';
 }
 

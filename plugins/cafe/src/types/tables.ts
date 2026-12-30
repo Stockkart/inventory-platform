@@ -44,6 +44,8 @@ export interface BoardSession {
   openedAt: string;
   amountDue: number;
   amountPaid: number;
+  /** Prepaid beyond the bill, to hand back; missing from an older API. */
+  amountToReturn?: number;
   waitingCount: number;
   stalledCount: number;
   /** Held only by paid orders not yet delivered, so the table can be freed by hand. */

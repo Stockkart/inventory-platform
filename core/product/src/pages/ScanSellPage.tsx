@@ -81,6 +81,7 @@ import {
   X,
 } from 'lucide-react';
 import { inventoryApi, resolveInventoryDocumentId } from '../api/inventory.api';
+import { unsentCancellationOnly } from '../lib/unsentCancellationOnly';
 import { canEditAnyPriceField, priceEditPath } from '../lib/priceEdit';
 import type { FacetValue } from '../model/search.types';
 import { CompanyChips, chipIndexForKey, visibleCompanyChips } from '../ui/search/CompanyChips';
@@ -323,6 +324,7 @@ function getRateOptions(item: InventoryItem, pricing?: PricingResponse | null): 
 }
 
 interface CartItem {
+  lineRef?: string | null;
   inventoryItem: InventoryItem;
   unit: string;
   baseQuantity: number;
@@ -2780,6 +2782,7 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
                 purchaseSchemePercentage: resItem.purchaseSchemePercentage ?? null,
               };
           return {
+            lineRef: resItem.lineRef,
             inventoryItem,
             unit: saleUnit,
             baseQuantity: apiBaseQuantity,
@@ -2865,6 +2868,7 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
 
     type CartItemPayload = {
       id: string;
+      lineRef?: string;
       unit?: string;
       quantity?: number;
       baseQuantity?: number;
@@ -3029,7 +3033,9 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
         ];
       } else if (changedItemId && quantityDelta !== undefined) {
         // Only send the changed item with the delta quantity (1 for increment, -1 for decrement)
-        const changedItem = items.find((item) => item.inventoryItem.id === changedItemId);
+        // At a table the tapped line is the one meant, also when another holds the same lot.
+        const changedItem =
+          (table && originalItem) || items.find((item) => item.inventoryItem.id === changedItemId);
         if (changedItem) {
           const effectiveBaseDelta = baseQuantityDeltaMode
             ? quantityDelta
@@ -3041,16 +3047,17 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
               (ci: CheckoutItemResponse) => ci.inventoryId === changedItemId,
             );
           // Send the actual delta value (1 for +, -1 for -)
+          const payload = withAdditionalDiscount(
+            changedItem.inventoryItem.id,
+            changedItem.unit,
+            effectiveQuantityDelta,
+            effectiveBaseDelta,
+            changedItem.price,
+            changedItem,
+            isNewLine,
+          );
           itemsToSend = [
-            withAdditionalDiscount(
-              changedItem.inventoryItem.id,
-              changedItem.unit,
-              effectiveQuantityDelta,
-              effectiveBaseDelta,
-              changedItem.price,
-              changedItem,
-              isNewLine,
-            ),
+            changedItem.lineRef ? { ...payload, lineRef: changedItem.lineRef } : payload,
           ];
         } else {
           // Item was removed from local state (quantity became 0)
@@ -3312,8 +3319,13 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
     });
   };
 
-  const handleUpdateQuantity = async (id: string, delta: number, isBaseUnitSelected = false) => {
-    const originalItem = cartItems.find((item) => item.inventoryItem.id === id);
+  const handleUpdateQuantity = async (
+    id: string,
+    delta: number,
+    isBaseUnitSelected = false,
+    tapped?: CartItem,
+  ) => {
+    const originalItem = tapped ?? cartItems.find((item) => item.inventoryItem.id === id);
 
     if (!originalItem) return;
 
@@ -3335,7 +3347,7 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
       cartItems,
       id,
       delta,
-      undefined,
+      tapped,
       undefined,
       undefined,
       undefined,
@@ -3396,9 +3408,15 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
    */
   // Resolves false when the write failed, so a caller (the KOT withdrawal confirm) can tell a
   // reduction that landed from one that did not.
-  const applyMenuCartDelta = async (sellableRef: string, delta: number): Promise<boolean> => {
+  const applyMenuCartDelta = async (
+    sellableRef: string,
+    delta: number,
+    lineRef?: string | null,
+  ): Promise<boolean> => {
+    // Names the tapped line, for a bill that holds one dish on several.
+    const changed = { sellableRef, quantity: delta, ...(lineRef ? { lineRef } : {}) };
     if (table && delta !== 0) {
-      return saveTableItems(table, [{ sellableRef, quantity: delta }]).then(
+      return saveTableItems(table, [changed]).then(
         () => true,
         () => false,
       );
@@ -3419,7 +3437,7 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
       const updated = await cartApi.add({
         businessType: cartBusinessType,
         purchaseId: targetPurchaseId,
-        items: [{ sellableRef, quantity: delta }],
+        items: [changed],
       });
       applyCartToState(updated, cartItems);
       await refreshQuotationList();
@@ -3456,9 +3474,6 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
     void handleAddToCart(item);
   };
 
-  const handleMenuQtyChange = (sellableRef: string, delta: number): Promise<boolean> =>
-    applyMenuCartDelta(sellableRef, delta);
-
   // Two lines can hold one dish, so these take the line that was tapped, not the first of its ref.
   // The API carries a reduction bigger than the first such line over to the next one.
   const handleMenuSetQuantity = async (
@@ -3468,7 +3483,7 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
     const sellableRef = lineSellableRef(line);
     const delta = Math.trunc(newQty) - Math.trunc(Number(line.quantity));
     if (!sellableRef || delta === 0) return true;
-    return applyMenuCartDelta(sellableRef, delta);
+    return applyMenuCartDelta(sellableRef, delta, line.lineRef);
   };
 
   const handleMenuRemove = (line: CheckoutItemResponse): Promise<boolean> =>
@@ -3963,7 +3978,7 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
             disabled={isUpdatingCart}
             customerProductHistory={customerProductHistory}
             customerProductHistoryLoading={customerProductHistoryLoading}
-            onChangeQty={handleMenuQtyChange}
+            onChangeQty={(ref, delta) => applyMenuCartDelta(ref, delta, line.lineRef)}
             onSetQuantity={(_, newQty) => handleMenuSetQuantity(line, newQty)}
             onRemove={() => handleMenuRemove(line)}
           />
@@ -3991,12 +4006,12 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
               }
               disabled={isUpdatingCart}
               onChangeQty={(delta) => {
-                void handleUpdateQuantity(cartItem.inventoryItem.id, delta, false);
+                void handleUpdateQuantity(cartItem.inventoryItem.id, delta, false, cartItem);
               }}
               onSetQuantity={async (newQty) => {
                 const delta = newQty - cartItem.quantity;
                 if (delta !== 0) {
-                  await handleUpdateQuantity(cartItem.inventoryItem.id, delta, false);
+                  await handleUpdateQuantity(cartItem.inventoryItem.id, delta, false, cartItem);
                 }
               }}
               onRemove={() => void handleRemoveItem(cartItem.inventoryItem.id, cartItem)}
@@ -4468,6 +4483,7 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
                         purchaseId={activePurchaseId ?? cartData?.purchaseId ?? null}
                         disabled={isUpdatingCart || isLoadingCart}
                         flushSaves={table ? () => flushTableSaves(table) : undefined}
+                        cancellationOnly={unsentCancellationOnly(cartData?.items ?? [])}
                       />
                     </Box>
                   ) : null}

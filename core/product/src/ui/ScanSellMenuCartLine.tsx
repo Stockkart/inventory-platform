@@ -94,6 +94,7 @@ export function ScanSellMenuCartLine({
   const totalQty = Math.trunc(Number(line.baseQuantity ?? toBaseQty(line.quantity)));
   const isFullySent = sentQty > 0 && sentQty === totalQty;
   const isPartlySent = sentQty > 0 && sentQty < totalQty;
+  const cancelledUnsent = Math.max(0, sentQty - totalQty);
   const station = line.department?.trim() || 'the kitchen';
 
   const runWithdrawal = async (action: () => Promise<boolean>) => {
@@ -147,6 +148,11 @@ export function ScanSellMenuCartLine({
             </Text>
             <Badge variant="info">Menu</Badge>
             {isFullySent ? <Badge variant="success">Sent · {station}</Badge> : null}
+            {cancelledUnsent ? (
+              <Badge variant="warning">
+                {cancelledUnsent} cancelled, not sent · {station}
+              </Badge>
+            ) : null}
             {isPartlySent ? (
               <Badge variant="warning">
                 {sentQty}/{totalQty} sent · {station}

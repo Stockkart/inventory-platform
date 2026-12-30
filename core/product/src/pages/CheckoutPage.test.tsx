@@ -389,6 +389,28 @@ describe('CheckoutPage for a cafe table', () => {
   });
 });
 
+describe('CheckoutPage with nothing left to collect', () => {
+  it('completes a prepaid zero bill without asking for a tender', async () => {
+    cart.get.mockResolvedValue({
+      ...bill('REGULAR'),
+      grandTotal: 0,
+      prepaidAmount: 150,
+      amountToCollect: 0,
+      amountToReturn: 150,
+    });
+    cart.updateStatus.mockResolvedValue({ purchaseId: 'p1', status: 'COMPLETED' });
+    renderPage();
+    const complete = await screen.findByRole('button', { name: /Complete sale/ });
+    expect(screen.queryByText('Pick cash')).toBeNull();
+    fireEvent.click(complete);
+    await waitFor(() =>
+      expect(cart.updateStatus).toHaveBeenCalledWith(
+        expect.objectContaining({ status: 'COMPLETED', paymentMethod: 'CASH', cashAmount: 0 }),
+      ),
+    );
+  });
+});
+
 describe('CheckoutPage without a table', () => {
   const latest = async () => {
     cart.get.mockImplementation(async (id?: string) => {

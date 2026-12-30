@@ -255,12 +255,16 @@ export function CheckoutPage() {
   const grandTotalNum = roundMoney(toCollect);
   const cashReceivedInput = parseCashReceived(cashReceived);
   const paymentValidation = validatePaymentSplit(paymentMethod, paymentSplit, grandTotalNum);
+  // A bill the guest's prepayment covers has no tender to pick.
+  const nothingToCollect = hasPrepaid && grandTotalNum === 0;
   const canSubmitPayment =
-    paymentValidation.ok &&
-    (grandTotalNum > 0 || hasPrepaid) &&
-    cashReceivedInput.kind !== 'invalid';
+    nothingToCollect ||
+    (paymentValidation.ok &&
+      (grandTotalNum > 0 || hasPrepaid) &&
+      cashReceivedInput.kind !== 'invalid');
   const isCompleted = checkoutData?.status === 'COMPLETED';
-  const cashDueNow = paymentMethod && paymentSplit.cashAmount > 0 ? paymentSplit.cashAmount : 0;
+  const cashDueNow =
+    !nothingToCollect && paymentMethod && paymentSplit.cashAmount > 0 ? paymentSplit.cashAmount : 0;
   const cashReceivedNum = cashReceivedInput.kind === 'amount' ? cashReceivedInput.amount : 0;
   // A typed amount belongs to the cash on screen: clear it when the tender, the cash or the total changes.
   useEffect(() => {
@@ -378,11 +382,13 @@ export function CheckoutPage() {
       notifyError('Checkout data not available');
       return;
     }
-    if (!paymentMethod) {
+    const method = nothingToCollect ? 'CASH' : paymentMethod;
+    const split = nothingToCollect ? emptyPaymentSplit() : paymentSplit;
+    if (!method) {
       notifyError('Select a payment method to continue.');
       return;
     }
-    if (!paymentValidation.ok) {
+    if (!nothingToCollect && !paymentValidation.ok) {
       notifyError(paymentValidation.message ?? 'Payment split is invalid');
       return;
     }
@@ -403,16 +409,16 @@ export function CheckoutPage() {
       const statusPayload: UpdateCartStatusDto = {
         purchaseId,
         status: 'COMPLETED',
-        paymentMethod,
-        cashAmount: paymentSplit.cashAmount,
-        onlineAmount: paymentSplit.onlineAmount,
-        creditAmount: paymentSplit.creditAmount,
+        paymentMethod: method,
+        cashAmount: split.cashAmount,
+        onlineAmount: split.onlineAmount,
+        creditAmount: split.creditAmount,
         // Legacy field for back-compat: tells older servers how much of a
         // CREDIT bill was paid up-front. New servers should prefer the
         // explicit split above.
-        ...(paymentSplit.creditAmount > 0
+        ...(split.creditAmount > 0
           ? {
-              creditPaidAmount: roundMoney(paymentSplit.cashAmount + paymentSplit.onlineAmount),
+              creditPaidAmount: roundMoney(split.cashAmount + split.onlineAmount),
             }
           : {}),
         ...(cashDueNow > 0 && cashReceivedNum > 0 ? { cashReceived: cashReceivedNum } : {}),
@@ -425,10 +431,10 @@ export function CheckoutPage() {
         ...completed,
         purchaseId: completed.purchaseId ?? checkoutData.purchaseId,
         status: 'COMPLETED',
-        paymentMethod: paymentMethod ?? checkoutData.paymentMethod,
-        cashAmount: paymentSplit.cashAmount,
-        onlineAmount: paymentSplit.onlineAmount,
-        creditAmount: paymentSplit.creditAmount,
+        paymentMethod: method,
+        cashAmount: split.cashAmount,
+        onlineAmount: split.onlineAmount,
+        creditAmount: split.creditAmount,
       });
 
       setShowSuccess(true);
@@ -892,20 +898,26 @@ export function CheckoutPage() {
                   Payment
                 </Text>
 
-                <Box data-payment-split="" data-guide={CHECKOUT_MARKS.payment}>
-                  <PaymentMethodSplit
-                    context="sale"
-                    title="How was this bill settled?"
-                    intro="Pick one of the six tenders. For split sales (e.g. Credit + Cash), enter the deposit and the remainder posts to Credit balances."
-                    total={grandTotalNum}
-                    value={{ method: paymentMethod, split: paymentSplit }}
-                    onChange={(next) => {
-                      setPaymentMethod(next.method);
-                      setPaymentSplit(next.split);
-                    }}
-                    disabled={isProcessingPayment || isUpdating}
-                  />
-                </Box>
+                {nothingToCollect ? (
+                  <Text variant="caption" color="secondary">
+                    Nothing left to collect.
+                  </Text>
+                ) : (
+                  <Box data-payment-split="" data-guide={CHECKOUT_MARKS.payment}>
+                    <PaymentMethodSplit
+                      context="sale"
+                      title="How was this bill settled?"
+                      intro="Pick one of the six tenders. For split sales (e.g. Credit + Cash), enter the deposit and the remainder posts to Credit balances."
+                      total={grandTotalNum}
+                      value={{ method: paymentMethod, split: paymentSplit }}
+                      onChange={(next) => {
+                        setPaymentMethod(next.method);
+                        setPaymentSplit(next.split);
+                      }}
+                      disabled={isProcessingPayment || isUpdating}
+                    />
+                  </Box>
+                )}
 
                 {cashDueNow > 0 ? (
                   <CashReceivedField

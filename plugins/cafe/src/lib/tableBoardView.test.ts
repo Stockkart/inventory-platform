@@ -70,6 +70,10 @@ describe('what a session says', () => {
     expect(moneyText(session({ amountDue: 0 }))).toBe('Paid');
   });
 
+  it('says what goes back instead of Paid', () => {
+    expect(moneyText(session({ amountDue: 0, amountToReturn: 350 }))).toBe('Return ₹350.00');
+  });
+
   it('never says Paid while an order is waiting or stalled', () => {
     expect(moneyText(session({ amountDue: 0, waitingCount: 1 }))).toBe('');
     expect(moneyText(session({ amountDue: 0, stalledCount: 1 }))).toBe('');
