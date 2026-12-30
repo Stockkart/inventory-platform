@@ -27,6 +27,7 @@ const api = vi.hoisted(() => ({
   listLeaveTypes: vi.fn(),
   createLeaveType: vi.fn(),
   updateLeaveType: vi.fn(),
+  previewPayslip: vi.fn(),
 }));
 vi.mock('../api/settings.api', () => ({ hrSettingsApi: api }));
 
@@ -73,6 +74,7 @@ function renderSection(path = '/') {
 
 beforeEach(() => {
   api.getSettings.mockResolvedValue(SETTINGS);
+  api.previewPayslip.mockResolvedValue('<html><head></head><body>Payslip</body></html>');
   api.listHolidays.mockResolvedValue([
     { id: 'h1', date: '2026-08-15', name: 'Independence Day', year: 2026 },
   ]);
@@ -241,6 +243,7 @@ describe('HrSettingsSection', () => {
     expect(
       screen.getByRole('heading', { name: 'PF, ESI and professional tax' }),
     ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Payslip' })).toBeInTheDocument();
     expect(screen.queryByLabelText('Shop opens at')).not.toBeInTheDocument();
     expect(router.state.location.search).toBe('?hrSection=payroll');
 

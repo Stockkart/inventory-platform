@@ -8,6 +8,7 @@ describe('hrKeys', () => {
   const builders: Array<[string, readonly unknown[]]> = [
     ['shop', hrKeys.shop(SHOP)],
     ['settings', hrKeys.settings(SHOP)],
+    ['payslipPreview', hrKeys.payslipPreview(SHOP, null)],
     ['setupStatus', hrKeys.setupStatus(SHOP)],
     ['rolePermissions', hrKeys.rolePermissions(SHOP)],
     ['holidays', hrKeys.holidays(SHOP, 2026)],

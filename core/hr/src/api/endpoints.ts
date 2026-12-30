@@ -9,6 +9,8 @@
 export const HR_ENDPOINTS = {
   BASE: '/hr',
   SETTINGS: '/hr/settings',
+  /** POST an unsaved payslip template → HTML of a sample payslip (payslip-template T4). */
+  PAYSLIP_PREVIEW: '/hr/settings/payslip-preview',
   SETUP_STATUS: '/hr/setup-status',
   ROLE_PERMISSIONS: '/hr/role-permissions',
   HOLIDAYS: '/hr/holidays',

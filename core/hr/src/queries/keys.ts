@@ -7,6 +7,7 @@ import type {
   LeaveRequestListParams,
   MyLeavePreviewParams,
   NoticeListParams,
+  PayslipTemplate,
   ProfileChangeStatus,
 } from '@inventory-platform/hr/types';
 
@@ -47,6 +48,9 @@ export const hrKeys = {
   ...base,
   shop,
   settings: (shopId: string) => [...shop(shopId), 'settings'] as const,
+  /** The payslip preview of an unsaved template (payslip-template T4). */
+  payslipPreview: (shopId: string, template: PayslipTemplate | null) =>
+    [...shop(shopId), 'payslip-preview', template] as const,
   setupStatus: (shopId: string) => [...shop(shopId), 'setup-status'] as const,
   rolePermissions: (shopId: string) => [...shop(shopId), 'role-permissions'] as const,
   holidays: (shopId: string, year: number) => [...shop(shopId), 'holidays', year] as const,
