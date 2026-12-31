@@ -8,6 +8,8 @@ import { CaptainPickerPanes } from './CaptainPicker';
 export interface GuestSheetProps {
   /** "T1 · Rahul". */
   title: string;
+  /** The captain picker's title: "T1", or "T1 · Rahul" on a table with more than one guest. */
+  captainTitle?: string;
   groupId: string;
   /** The guest's name as typed; '' when they gave none. */
   customerName: string;
@@ -32,6 +34,7 @@ export interface GuestSheetProps {
  */
 export function GuestSheet({
   title,
+  captainTitle,
   groupId,
   customerName,
   purchaseId,
@@ -56,7 +59,7 @@ export function GuestSheet({
     <Modal open onClose={onClose} size="sm">
       {picking ? (
         <CaptainPickerPanes
-          title={title}
+          title={captainTitle ?? title}
           groupId={groupId}
           current={captainName}
           onDone={() => setPicking(false)}

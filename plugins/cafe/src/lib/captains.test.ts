@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAPTAIN_MAX, captainKindText, captainLineText, captainList } from './captains';
+import { CAPTAIN_MAX, captainInitials, captainLineText, captainList } from './captains';
 
 const choices = {
   people: [
@@ -11,25 +11,32 @@ const choices = {
 };
 
 describe('captainList (cafe-dine-in-ux I6)', () => {
-  it('puts recent names first, once each, then everyone else by name', () => {
+  it('gives recent names once each as chips, then every employee by name; logins only via recent', () => {
     expect(captainList(choices, '')).toEqual({
       recent: [
         { name: 'Ravi', kind: 'EMPLOYEE' },
         { name: 'Bhola', kind: null },
       ],
-      everyone: [
+      staff: [
         { name: 'Asha', kind: 'EMPLOYEE' },
-        { name: 'Owner Sir', kind: 'LOGIN' },
+        { name: 'Ravi', kind: 'EMPLOYEE' },
       ],
       typed: null,
     });
   });
 
-  it('matches anywhere in the name, whatever the case', () => {
-    const list = captainList(choices, ' SH ');
+  it('keeps a login that was picked before among the chips', () => {
+    const list = captainList({ ...choices, recent: ['Owner Sir'] }, '');
+    expect(list.recent).toEqual([{ name: 'Owner Sir', kind: 'LOGIN' }]);
+    expect(list.staff.map((e) => e.name)).toEqual(['Asha', 'Ravi']);
+  });
+
+  it('while searching, lists every match once, recent first, and hides the chips', () => {
+    const list = captainList(choices, ' A ');
     expect(list.recent).toEqual([]);
-    expect(list.everyone.map((e) => e.name)).toEqual(['Asha']);
-    expect(list.typed).toBe('SH');
+    expect(list.staff.map((e) => e.name)).toEqual(['Ravi', 'Bhola', 'Asha']);
+    expect(list.typed).toBe('A');
+    expect(captainList(choices, 'owner').staff).toEqual([]);
   });
 
   it('offers a typed name only when it is new and not too long', () => {
@@ -37,13 +44,14 @@ describe('captainList (cafe-dine-in-ux I6)', () => {
     expect(captainList(choices, 'bhola').typed).toBeNull();
     expect(captainList(choices, 'Kiran').typed).toBe('Kiran');
     expect(captainList(choices, 'x'.repeat(CAPTAIN_MAX + 1)).typed).toBeNull();
-    expect(captainList(undefined, 'Kiran')).toEqual({ recent: [], everyone: [], typed: 'Kiran' });
+    expect(captainList(undefined, 'Kiran')).toEqual({ recent: [], staff: [], typed: 'Kiran' });
   });
 
-  it('words the kind and the card line', () => {
-    expect(captainKindText('EMPLOYEE')).toBe('Employee');
-    expect(captainKindText('LOGIN')).toBe('Login');
-    expect(captainKindText(null)).toBe('');
+  it('makes initials and the card line', () => {
+    expect(captainInitials('Ravi Kumar')).toBe('RK');
+    expect(captainInitials(' bhola ')).toBe('BH');
+    expect(captainInitials('Asha Devi Rao')).toBe('AR');
+    expect(captainInitials('')).toBe('?');
     expect(captainLineText(' Ravi ')).toBe('Captain: Ravi');
     expect(captainLineText(null)).toBe('Pick captain');
     expect(captainLineText('  ')).toBe('Pick captain');

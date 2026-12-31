@@ -12,6 +12,7 @@ export type {
   SellActionSlotProps,
   SellActionControls,
   SellActionTable,
+  SellActionCounter,
 } from './lib/types';
 export { VerticalSellActions } from './lib/VerticalSellActions';
 export {

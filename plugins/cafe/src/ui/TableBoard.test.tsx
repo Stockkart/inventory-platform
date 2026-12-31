@@ -316,7 +316,7 @@ describe('TableBoard', () => {
     expect(card.getByRole('button', { name: 'T1, needs you' })).toBeTruthy();
     expect(card.getByText('Not sent')).toBeTruthy();
     expect(card.queryByRole('button', { name: 'Pay ₹924' })).toBeNull();
-    fireEvent.click(card.getByRole('button', { name: 'Send to kitchen' }));
+    fireEvent.click(card.getByRole('button', { name: 'KOT' }));
     await waitFor(() => expect(print.kot).toHaveBeenCalledWith('k1'));
     expect(kot.punch).toHaveBeenCalledTimes(1);
     expect(print.bill).not.toHaveBeenCalled();
@@ -328,7 +328,7 @@ describe('TableBoard', () => {
     cart.get.mockResolvedValue({ status: 'CREATED', grandTotal: 924, items: [] });
     renderBoard();
     await menu('Pay ₹924');
-    expect(await screen.findByRole('dialog', { name: 'T1 · Rahul' })).toBeTruthy();
+    expect(await screen.findByRole('dialog', { name: 'Pay · T1 · Rahul' })).toBeTruthy();
   });
 
   it('gives each guest of a shared table their own block, button and menu', async () => {
@@ -348,7 +348,7 @@ describe('TableBoard', () => {
     const ananya = within(card.getByRole('group', { name: 'Guest 2, Ananya' }));
     expect(rahul.getByText('Guest 1')).toBeTruthy();
     expect(ananya.getByText('Guest 2')).toBeTruthy();
-    expect(rahul.getByRole('button', { name: 'Accept & send to kitchen' })).toBeTruthy();
+    expect(rahul.getByRole('button', { name: 'Accept & KOT' })).toBeTruthy();
     expect(rahul.getByText('Waiting for you')).toBeTruthy();
     expect(ananya.getByRole('button', { name: 'Pay ₹370' })).toBeTruthy();
     expect(rahul.getByRole('button', { name: 'Guest: Rahul, phone order, T1' })).toBeTruthy();
@@ -443,11 +443,12 @@ describe('TableBoard', () => {
     cart.updateStatus.mockResolvedValue({});
     renderBoard();
     fireEvent.click(await screen.findByRole('button', { name: 'Pay ₹924' }));
-    const sheet = within(await screen.findByRole('dialog', { name: 'T1 · Rahul' }));
+    const sheet = within(await screen.findByRole('dialog', { name: 'Pay · T1 · Rahul' }));
     // Nothing is written until a tender is picked, and the board stays behind the sheet.
     expect(cart.updateStatus).not.toHaveBeenCalled();
     expect(where()).toBe('/');
     fireEvent.click(await sheet.findByRole('button', { name: 'Cash' }));
+    fireEvent.click(await sheet.findByRole('button', { name: 'Confirm cash ₹924' }));
     await waitFor(() => expect(notify.success).toHaveBeenCalledWith('T1 paid ₹924 · Cash'));
     expect(cart.updateStatus.mock.calls.map(([call]) => call.status)).toEqual([
       'PENDING',
@@ -500,11 +501,11 @@ describe('TableBoard', () => {
     );
     // Only lines the kitchen has not got are marked.
     expect(lines.map((line) => line.textContent)).toEqual([
-      '2 × Veg Momos₹120.00',
-      '3 × Masala Chai2 not sent₹90.00',
-      '1 × LassiNot sent₹90.00',
+      '2Veg Momos₹120',
+      '3Masala Chai2 not sent₹90',
+      '1LassiNot sent₹90',
     ]);
-    expect(dialog.getByText('Total').parentElement?.textContent).toBe('Total₹300.00');
+    expect(dialog.getByText('Total').parentElement?.textContent).toBe('Total₹300');
     expect(cart.get).toHaveBeenCalledWith('p1');
   });
 
@@ -513,17 +514,17 @@ describe('TableBoard', () => {
     const lines = [{ name: 'Cold Coffee', quantity: 2, lineTotal: 240 }];
     renderBoard([{ ...phoneOrder, amount: 240, lines } as TableOrder]);
     const dialog = await viewItems();
-    expect(dialog.getByRole('listitem').textContent).toBe('2 × Cold CoffeeNot sent₹240.00');
-    expect(dialog.getByText('Total').parentElement?.textContent).toBe('Total₹240.00');
+    expect(dialog.getByRole('listitem').textContent).toBe('2Cold CoffeeNot sent₹240');
+    expect(dialog.getByText('Total').parentElement?.textContent).toBe('Total₹240');
     expect(cart.get).not.toHaveBeenCalled();
     // Every card opens the order panel (H1), and the main action is the card's.
     expect(dialog.getAllByRole('button').map((button) => button.textContent)).toEqual([
       '×',
       'Open order',
       'Print bill',
-      'Accept & send to kitchen',
+      'Accept & KOT',
     ]);
-    fireEvent.click(dialog.getByRole('button', { name: 'Accept & send to kitchen' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Accept & KOT' }));
     expect(onAction).toHaveBeenCalledWith('kot', expect.objectContaining({ id: 'o1' }));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
@@ -571,7 +572,7 @@ describe('TableBoard', () => {
     const dialog = await viewItems();
     fireEvent.click(dialog.getByRole('button', { name: 'Pay ₹924' }));
     // The items dialog has gone; the one dialog left is the sheet with its tenders.
-    const sheet = within(await screen.findByRole('dialog', { name: 'T1 · Rahul' }));
+    const sheet = within(await screen.findByRole('dialog', { name: 'Pay · T1 · Rahul' }));
     expect(await sheet.findByRole('button', { name: 'Cash' })).toBeTruthy();
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
     expect(cart.updateStatus).not.toHaveBeenCalled();
@@ -583,7 +584,7 @@ describe('TableBoard', () => {
     kot.punch.mockResolvedValue([{ kotId: 'k1' }]);
     renderBoard();
     const dialog = await viewItems();
-    fireEvent.click(dialog.getByRole('button', { name: 'Send to kitchen' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'KOT' }));
     await waitFor(() => expect(print.kot).toHaveBeenCalledWith('k1'));
     expect(kot.punch).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -648,7 +649,7 @@ describe('TableBoard', () => {
     );
   });
 
-  it('the captain line opens the picker: staff and logins, search, a typed name, No captain (I5, I6)', async () => {
+  it('the captain line opens the picker: recent chips, staff, search, a typed name, Remove (I5, I6)', async () => {
     orders.captainChoices.mockResolvedValue({
       people: [
         { name: 'Asha', kind: 'EMPLOYEE' },
@@ -663,21 +664,23 @@ describe('TableBoard', () => {
     expect(await screen.findByRole('button', { name: 'Captain: Ravi, T3, Rahul' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Pick captain, T1, Rahul' }));
     let picker = within(await screen.findByRole('dialog'));
+    expect(picker.getByRole('heading', { name: 'Pick captain · T1' })).toBeTruthy();
+    expect(picker.queryByRole('button', { name: 'Remove' })).toBeNull();
+    expect(picker.queryByRole('button', { name: 'Cancel' })).toBeNull();
     const recent = within(await picker.findByRole('group', { name: 'Recent' }));
-    expect(recent.getAllByRole('button').map((b) => b.textContent)).toEqual([
-      'Bhola',
-      'RaviEmployee',
+    expect(recent.getAllByRole('button').map((b) => b.textContent)).toEqual(['BHBhola', 'RARavi']);
+    const staff = within(picker.getByRole('group', { name: 'Staff' }));
+    // Logins stay out unless picked before.
+    expect(staff.getAllByRole('button').map((b) => b.textContent)).toEqual(['ASAsha', 'RARavi']);
+    fireEvent.change(picker.getByLabelText('Search or type a name'), { target: { value: 'ash' } });
+    expect(picker.queryByRole('group', { name: 'Recent' })).toBeNull();
+    const matches = within(picker.getByRole('group', { name: 'Matches' }));
+    expect(matches.getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'ASAsha',
+      'Use “ash”',
     ]);
-    const everyone = within(picker.getByRole('group', { name: 'Staff' }));
-    expect(everyone.getAllByRole('button').map((b) => b.textContent)).toEqual([
-      'AshaEmployee',
-      'Owner SirLogin',
-    ]);
-    fireEvent.change(picker.getByLabelText('Search or type a name'), { target: { value: 'own' } });
-    expect(picker.getAllByRole('button', { name: /Owner Sir/ })).toHaveLength(1);
-    expect(picker.queryByRole('button', { name: /Asha/ })).toBeNull();
-    fireEvent.click(picker.getByRole('button', { name: /Owner Sir/ }));
-    await waitFor(() => expect(orders.setCaptain).toHaveBeenCalledWith('g1', 'Owner Sir'));
+    fireEvent.click(matches.getByRole('button', { name: /Asha/ }));
+    await waitFor(() => expect(orders.setCaptain).toHaveBeenCalledWith('g1', 'Asha'));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
     fireEvent.click(screen.getByRole('button', { name: 'Pick captain, T1, Rahul' }));
@@ -691,8 +694,14 @@ describe('TableBoard', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Captain: Ravi, T3, Rahul' }));
     picker = within(await screen.findByRole('dialog'));
-    expect(picker.getByRole('button', { name: /^Ravi/, pressed: true })).toBeTruthy();
-    fireEvent.click(picker.getByRole('button', { name: 'No captain' }));
+    expect(picker.getByText('Now:')).toBeTruthy();
+    expect(
+      within(picker.getByRole('group', { name: 'Recent' })).getByRole('button', {
+        name: /Ravi/,
+        pressed: true,
+      }),
+    ).toBeTruthy();
+    fireEvent.click(picker.getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(orders.setCaptain).toHaveBeenLastCalledWith('g3', ''));
   });
 
@@ -749,7 +758,7 @@ describe('TableBoard', () => {
     show(table('T1', session({ amountDue: 0, amountPaid: 150, unsentCount: 2 })));
     kot.punch.mockResolvedValue([{ kotId: 'k1' }]);
     renderBoard();
-    fireEvent.click(await screen.findByRole('button', { name: 'Send to kitchen' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'KOT' }));
     await waitFor(() => expect(print.bill).toHaveBeenCalledWith('p1'));
     expect(print.kot).toHaveBeenCalledWith('k1');
   });
@@ -757,7 +766,7 @@ describe('TableBoard', () => {
   it('with an older API, sends to the kitchen from the menu and says when nothing is new', async () => {
     kot.punch.mockResolvedValue([]);
     renderBoard();
-    await menu('Send to kitchen');
+    await menu('KOT');
     await waitFor(() =>
       expect(notify.error).toHaveBeenCalledWith('T1: nothing new to send to the kitchen.'),
     );
@@ -768,7 +777,7 @@ describe('TableBoard', () => {
     show(table('T1', session({ waitingCount: 1 })));
     const order = { id: 'o1', groupId: 'g1', status: 'READY' } as TableOrder;
     renderBoard([order]);
-    fireEvent.click(await screen.findByRole('button', { name: 'Accept & send to kitchen' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Accept & KOT' }));
     expect(onAction).toHaveBeenCalledWith('kot', order);
     expect(kot.punch).not.toHaveBeenCalled();
   });
@@ -785,7 +794,7 @@ describe('TableBoard', () => {
   it('opens the table when the queue has not loaded the order the board counts', async () => {
     show(table('T1', session({ purchaseId: null, billStatus: null, waitingCount: 1 })));
     renderBoard();
-    fireEvent.click(await screen.findByRole('button', { name: 'Accept & send to kitchen' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Accept & KOT' }));
     expect(where()).toBe('/dashboard/cafe-orders?tableId=t1&guest=g1');
     expect(screen.getByRole('dialog', { name: 'Order for T1' })).toBeTruthy();
     expect(kot.punch).not.toHaveBeenCalled();
@@ -870,7 +879,7 @@ describe('TableBoard', () => {
     kot.punch.mockResolvedValue([{ kotId: 'k1' }, { kotId: 'k2' }]);
     print.kot.mockRejectedValueOnce(new Error('printer offline'));
     renderBoard();
-    fireEvent.click(await screen.findByRole('button', { name: 'Send to kitchen' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'KOT' }));
     await waitFor(() => expect(print.bill).toHaveBeenCalledWith('p1'));
     expect(print.kot).toHaveBeenCalledWith('k2');
     expect(notify.error).toHaveBeenCalledWith(
@@ -1352,7 +1361,7 @@ describe('one screen for every table (cafe-dine-in-ux Part H)', () => {
       ),
     ).toBeTruthy();
     const block = screen.getByRole('article', { name: 'Phone order 5' });
-    fireEvent.click(within(block).getByRole('button', { name: 'Accept & send to kitchen' }));
+    fireEvent.click(within(block).getByRole('button', { name: 'Accept & KOT' }));
     expect(onAction).toHaveBeenCalledWith('kot', order);
     // The accept made Meera's bill: the board says so, and the panel opens on it.
     showMany({

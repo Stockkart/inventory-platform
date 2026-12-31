@@ -9,9 +9,8 @@ import {
   Button,
   Checkbox,
   Icon,
-  Inline,
+  SegmentedControl,
   Stack,
-  Text,
   productChrome,
 } from '@inventory-platform/ui-kit';
 import {
@@ -30,7 +29,32 @@ import { readParkedAttempt } from '../lib/punchKeyStore';
 import { useBillKotsQuery, usePunchMutation, type PunchVariables } from '../queries/hooks';
 import type { CafeKot } from '../types/kot';
 import { KotTicketStrip } from './KotTicketStrip';
+import { CounterWaitingStrip } from './CounterWaitingStrip';
 import { PaySheet } from './PaySheet';
+
+type CounterOrderType = 'DINE_IN' | 'TAKE_AWAY';
+const ORDER_TYPES: { value: CounterOrderType; label: string }[] = [
+  { value: 'DINE_IN', label: 'Eat here' },
+  { value: 'TAKE_AWAY', label: 'Take away' },
+];
+const COUNTER_TYPE_KEY = 'stockkart.cafe.counter.orderType';
+
+/** The counter's last Eat here / Take away, so a take-away counter does not switch it every time. */
+function readCounterTakeAway(): boolean {
+  try {
+    return window.localStorage.getItem(COUNTER_TYPE_KEY) === 'TAKE_AWAY';
+  } catch {
+    return false;
+  }
+}
+
+function saveCounterTakeAway(on: boolean): void {
+  try {
+    window.localStorage.setItem(COUNTER_TYPE_KEY, on ? 'TAKE_AWAY' : 'DINE_IN');
+  } catch {
+    // Blocked storage only forgets the choice.
+  }
+}
 
 /**
  * Print KOT for the cafe Sell screen.
@@ -49,8 +73,10 @@ export function CafeKotBar({
   disabled = false,
   flushSaves,
   cancellationOnly = false,
+  newLineCount,
   onSent,
   table,
+  counter,
 }: SellActionSlotProps) {
   const notify = useNotify;
   const [tickets, setTickets] = useState<KotTicketView[]>([]);
@@ -62,7 +88,9 @@ export function CafeKotBar({
    * ignored without a word. Read on every render, because the store changes as a press settles.
    */
   const parked = readParkedAttempt<PunchVariables>(purchaseId ?? '');
-  const [takeAway, setTakeAway] = useState(parked?.variables?.orderType === 'TAKE_AWAY');
+  const [takeAway, setTakeAway] = useState(() =>
+    parked ? parked.variables?.orderType === 'TAKE_AWAY' : !table && readCounterTakeAway(),
+  );
   /** Rounds this bill sent before the bar mounted, so a lost slip can still be reprinted. */
   const earlier = useMemo(() => {
     const shown = new Set(tickets.map((ticket) => ticket.kot.kotId));
@@ -156,7 +184,7 @@ export function CafeKotBar({
         roundRef.current = { kotIds: fresh.map((kot) => kot.kotId), stayed: false };
       else tableRef.current?.onStay();
     } catch (error) {
-      setNotice(punchFailedNotice(error, tableRef.current ? 'Send to kitchen' : undefined));
+      setNotice(punchFailedNotice(error, tableRef.current ? 'KOT' : undefined));
       tableRef.current?.onStay();
     } finally {
       inFlightRef.current = false;
@@ -178,6 +206,28 @@ export function CafeKotBar({
       controls.current = null;
     };
   }, [controls, handlePunch]);
+  // On the counter every kitchen message is a toast, as elsewhere in the app: "Nothing new to send"
+  // and failures as errors, a sent round as a success. A table keeps its messages in the order.
+  const toastCounter = !table;
+  useEffect(() => {
+    if (!toastCounter || !notice) return;
+    if (notice.tone === 'success') notify.success(notice.text);
+    else notify.error(notice.text, notice.tone === 'danger' ? 8000 : undefined);
+    setNotice(null);
+  }, [toastCounter, notice, notify]);
+
+  /** Plain Sell (cafe counter): Process Payment opens the same quick pay sheet as a table. */
+  const counterControls = counter?.controls;
+  const [counterPaying, setCounterPaying] = useState<string | null>(null);
+  const counterPaidRef = useRef(false);
+  useEffect(() => {
+    if (!counterControls) return;
+    counterControls.current = { pay: (id) => setCounterPaying(id) };
+    return () => {
+      counterControls.current = null;
+    };
+  }, [counterControls]);
+
   const busy = sending || punch.isPending;
   useEffect(() => {
     tableRef.current?.onBusyChange(busy);
@@ -313,6 +363,7 @@ export function CafeKotBar({
         ) : null}
         {paying && purchaseId ? (
           <PaySheet
+            orderType={takeAway ? 'TAKE_AWAY' : 'DINE_IN'}
             table={{ id: table.tableId, name: table.tableName, active: true, sessions: [] }}
             session={{
               groupId: purchaseId,
@@ -343,50 +394,85 @@ export function CafeKotBar({
     );
   }
 
+  // One row: order type, then Print KOT with the count of new items. The count comes from the
+  // saved bill, so it can trail a dish just tapped: it only adds a word, and the button stays
+  // pressable (the server answers "Nothing new to send").
+  const label = punch.isPending
+    ? 'Sending…'
+    : cancellationOnly
+    ? 'Send cancellation'
+    : newLineCount
+    ? `Print KOT · ${newLineCount} new`
+    : 'Print KOT';
   return (
     <Stack gap="sm" width="full">
-      {/* px: the row sits flush against the order column's edges without it, so the caption
-          starts on the border and the button ends on it. */}
-      <Box px="md" py="xs" width="full">
-        {/* Wraps: a long button label must not run out of the order column. */}
-        <Inline justify="between" align="center" gap="sm" width="full" flexWrap>
-          {/* Short enough to sit on one line beside the button in the order column, which is
-              narrow. The long form wrapped onto two lines and crowded the button. */}
-          <Text variant="caption" color="secondary">
-            {cancellationOnly ? 'Cancellation not sent yet' : 'Only new items are sent'}
-          </Text>
-          <Inline align="center" gap="sm" flexWrap>
-            <Checkbox
-              label="Take away"
-              className={productChrome.nowrap}
-              checked={takeAway}
-              onChange={(e) => setTakeAway(e.target.checked)}
-              disabled={disabled || punch.isPending || !purchaseId || parked !== null}
-            />
-            <Button
-              type="button"
-              variant="solid"
-              className={productChrome.nowrap}
-              onClick={() => void handlePunch()}
-              disabled={disabled || punch.isPending || !purchaseId}
-            >
-              {punch.isPending ? 'Sending…' : cancellationOnly ? 'Send cancellation' : 'Print KOT'}
-            </Button>
-          </Inline>
-        </Inline>
-      </Box>
-      {/* Same inset as the cart lines and tickets, so every box in the column is one width. */}
-      {notice ? (
+      {counter ? (
         <Box px="md" width="full">
-          <Alert variant={notice.tone} role={notice.tone === 'danger' ? 'alert' : 'status'}>
-            {notice.text}
-          </Alert>
+          <CounterWaitingStrip />
         </Box>
       ) : null}
+      <Box px="md" width="full">
+        <Box className={productChrome.cafeCounterKot}>
+          <SegmentedControl<CounterOrderType>
+            size="sm"
+            aria-label="Order type"
+            value={takeAway ? 'TAKE_AWAY' : 'DINE_IN'}
+            options={ORDER_TYPES}
+            disabled={disabled || punch.isPending || !purchaseId || parked !== null}
+            onChange={(value) => {
+              setTakeAway(value === 'TAKE_AWAY');
+              saveCounterTakeAway(value === 'TAKE_AWAY');
+            }}
+          />
+          <Button
+            type="button"
+            variant="solid"
+            className={productChrome.cafeCounterKotButton}
+            title="Only new items go to the kitchen"
+            onClick={() => void handlePunch()}
+            disabled={disabled || punch.isPending || !purchaseId}
+          >
+            {label}
+          </Button>
+        </Box>
+      </Box>
+      {/* Same inset as the cart lines, so every box in the column is one width. */}
       {tickets.length > 0 || earlier.length > 0 ? (
         <Box px="md" width="full">
           <KotTicketStrip tickets={tickets} earlier={earlier} onRetry={handleRetry} />
         </Box>
+      ) : null}
+      {counter && counterPaying ? (
+        <PaySheet
+          counter
+          orderType={takeAway ? 'TAKE_AWAY' : 'DINE_IN'}
+          table={{ id: '', name: counter.label, active: true, sessions: [] }}
+          session={{
+            groupId: counterPaying,
+            purchaseId: counterPaying,
+            billStatus: 'CREATED',
+            customerName: null,
+            openedAt: '',
+            amountDue: 0,
+            amountPaid: 0,
+            waitingCount: 0,
+            stalledCount: 0,
+            paidOnly: false,
+          }}
+          multiple={false}
+          onPaid={() => {
+            counterPaidRef.current = true;
+          }}
+          onClose={() => {
+            setCounterPaying(null);
+            // Paid: a new bill for the next customer. Not paid: the sheet may have found the
+            // bill changed, so Sell reads it again.
+            if (counterPaidRef.current) {
+              counterPaidRef.current = false;
+              counter.onPaid();
+            } else onSent?.();
+          }}
+        />
       ) : null}
     </Stack>
   );

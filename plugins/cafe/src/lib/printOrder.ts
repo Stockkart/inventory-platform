@@ -4,6 +4,7 @@ import {
   NotPrintedError,
   printPdfOnDevice,
 } from '@inventory-platform/product/print';
+import { cafeKotApi } from '../api/cafe-kot.api';
 import { cafeTableOrdersApi } from '../api/cafe-table-orders.api';
 import { openForPrinting } from './printKot';
 
@@ -54,4 +55,28 @@ export async function reprintBill(purchaseId: string): Promise<void> {
   const fileName = `bill_${purchaseId}.pdf`;
   if (canPrintOnDevice()) await printPdfOnDevice('bill', blob, fileName);
   else await openForPrinting(blob, fileName);
+}
+
+/**
+ * Send & pay on paper (cafe-dine-in-ux I9): the round's kitchen tickets, then the paid bill when
+ * `bill` is set. The browser gets one PDF, one page after another; the desktop printer takes one
+ * paper length per job, so there the tickets go to the kitchen printer and the bill to the bill
+ * printer, each its own job.
+ */
+export async function printRound(
+  purchaseId: string,
+  kotIds: string[],
+  bill: boolean,
+): Promise<void> {
+  if (!canPrintOnDevice()) {
+    await openForPrinting(
+      await cafeKotApi.printRound(purchaseId, kotIds, bill),
+      `bill_${purchaseId}.pdf`,
+    );
+    return;
+  }
+  for (const kotId of kotIds) {
+    await printPdfOnDevice('kitchen', await cafeKotApi.getKotPdf(kotId), `kot_${kotId}.pdf`);
+  }
+  if (bill) await reprintBill(purchaseId);
 }

@@ -23,6 +23,11 @@ export interface ModalProps {
    */
   closeOnBackdrop?: boolean;
   size?: ModalSize;
+  /**
+   * On a phone, rise from the bottom as tall as its content instead of filling the screen. For
+   * short dialogs whose buttons should sit under what they act on. Default: false.
+   */
+  phoneSheet?: boolean;
   children: ReactNode;
   className?: string;
   style?: React.CSSProperties;
@@ -41,6 +46,7 @@ export function Modal({
   onClose,
   closeOnBackdrop = true,
   size = 'md',
+  phoneSheet = false,
   children,
   className,
   style,
@@ -74,7 +80,7 @@ export function Modal({
   return (
     <ModalContext.Provider value={{ titleId, onClose }}>
       <div
-        className={styles.backdrop}
+        className={cn(styles.backdrop, phoneSheet && styles.backdropPhoneSheet)}
         onClick={(event) => {
           if (closeOnBackdrop && event.target === event.currentTarget) {
             onClose?.();
@@ -87,7 +93,12 @@ export function Modal({
           aria-modal="true"
           aria-labelledby={titleId}
           tabIndex={-1}
-          className={cn(styles.modal, styles[`size-${size}`], className)}
+          className={cn(
+            styles.modal,
+            styles[`size-${size}`],
+            phoneSheet && styles.phoneSheet,
+            className,
+          )}
           style={style}
           onClick={(event) => event.stopPropagation()}
         >

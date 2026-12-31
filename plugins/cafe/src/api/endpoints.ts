@@ -7,6 +7,16 @@ export const CAFE_KOT_ENDPOINTS = {
   BILL_KOTS: (purchaseId: string) => `/cafe/purchases/${id(purchaseId)}/kots`,
   KOT_DOCUMENT: (kotId: string) => `/cafe/kots/${id(kotId)}/document`,
   KOT_REPRINT: (kotId: string) => `/cafe/kots/${id(kotId)}/reprint`,
+  /** Send & pay on paper: the round's tickets, then the paid bill, as one PDF (I9). */
+  ROUND_PRINT: (purchaseId: string, kotIds: string[], bill: boolean) => {
+    const q = new URLSearchParams(kotIds.map((k) => ['kotIds', k]));
+    q.set('bill', String(bill));
+    return `/cafe/purchases/${id(purchaseId)}/print?${q.toString()}`;
+  },
+  /** Today's paid counter bills still waiting for food (cafe-dine-in-ux I8). */
+  COUNTER_WAITING: '/cafe/counter/waiting',
+  /** POST marks a counter bill's food served; DELETE takes the last press back. */
+  COUNTER_SERVED: (purchaseId: string) => `/cafe/counter/${id(purchaseId)}/served`,
 } as const;
 
 export const CAFE_TABLE_ENDPOINTS = {

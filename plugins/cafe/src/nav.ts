@@ -37,6 +37,6 @@ export const cafeNav: NavContribution = {
     // Kitchen tickets are issued from this screen: Print KOT sits with the order it punches
     // (`ui/CafeKotBar.tsx`, mounted through `VerticalPlugin.sellActions`). There is no
     // separate KOT screen, and so no nav entry for one.
-    { path: '/dashboard/menu-sell', label: 'Sell', icon: 'shopping-cart' },
+    { path: '/dashboard/menu-sell', label: 'Counter', icon: 'shopping-cart' },
   ],
 };

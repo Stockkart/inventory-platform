@@ -87,7 +87,7 @@ export function resumeFailedNotice(error: unknown): PunchNotice {
   };
 }
 
-/** `button` is what the cashier presses to send: Print KOT, or Send to kitchen on a table. */
+/** `button` is what the cashier presses to send: Print KOT, or KOT on a table. */
 function errorText(error: unknown, button = 'Print KOT'): string {
   const response = (error as { response?: { data?: { message?: unknown } } })?.response;
   const apiMessage = response?.data?.message;

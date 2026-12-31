@@ -24,7 +24,7 @@ export const CAFE_INGREDIENTS_GUIDE_STEPS: PageGuideStep[] = [
   {
     target: guideTarget(CAFE_INGREDIENTS_MARKS.actions),
     title: 'View or sell',
-    body: 'View Details opens the full record. Add to Sell puts one on the current order, for items sold as they are.',
+    body: 'View Details opens the full record. Add to order puts one on the current order, for items sold as they are.',
   },
   {
     target: guideTarget(CAFE_INGREDIENTS_MARKS.links),

@@ -261,7 +261,7 @@ function mainOf(
   if (food === 'waiting') {
     // Until the queue has loaded, the button reads Accept & send; the press opens the panel then.
     if (!waiting.length || waiting.some((o) => o.status === 'READY' || o.kotPending)) {
-      return { kind: 'accept', label: 'Accept & send to kitchen' };
+      return { kind: 'accept', label: 'Accept & KOT' };
     }
     if (bill === 'claim') return { kind: 'checkPayment', label: 'Check payment' };
     return session.amountDue > 0
@@ -269,8 +269,7 @@ function mainOf(
       : { kind: 'checkPayment', label: 'Check payment' };
   }
   if (bill === 'claim') return { kind: 'checkPayment', label: 'Check payment' };
-  if (food === 'notFinished' || food === 'notSent')
-    return { kind: 'send', label: 'Send to kitchen' };
+  if (food === 'notFinished' || food === 'notSent') return { kind: 'send', label: 'KOT' };
   if (bill === 'unpaid') return { kind: 'pay', label: `Pay ${due}` };
   if (bill === 'return') {
     return { kind: 'return', label: `Return ${payAmountText(session.amountToReturn ?? 0)}` };

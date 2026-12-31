@@ -254,7 +254,7 @@ describe('CafeOrdersPage', () => {
     expect(where()).toBe(ASHA);
     const panel = await screen.findByRole('dialog', { name: 'Order for Table 1' });
     const block = await within(panel).findByRole('article', { name: 'Phone order 7' });
-    fireEvent.click(within(block).getByRole('button', { name: 'Accept & send to kitchen' }));
+    fireEvent.click(within(block).getByRole('button', { name: 'Accept & KOT' }));
     await waitFor(() => expect(api.kot).toHaveBeenCalledWith('o1'));
   });
 
@@ -283,7 +283,7 @@ describe('CafeOrdersPage', () => {
   it('prints the KOT and the bill in one press for a paid order', async () => {
     api.kot.mockResolvedValue({ order, tickets: [], purchaseId: 'p1' });
     renderPage();
-    fireEvent.click(await panelButton('Accept & send to kitchen'));
+    fireEvent.click(await panelButton('Accept & KOT'));
     await waitFor(() => expect(print.printOrder).toHaveBeenCalledWith('o1', 7, { bill: true }));
     expect(notify.success).toHaveBeenCalledWith('Table 1 sent to kitchen');
     expect(notify.error).not.toHaveBeenCalled();
@@ -297,7 +297,7 @@ describe('CafeOrdersPage', () => {
       billError: 'No stock',
     });
     renderPage();
-    fireEvent.click(await panelButton('Accept & send to kitchen'));
+    fireEvent.click(await panelButton('Accept & KOT'));
     await waitFor(() =>
       expect(notify.error).toHaveBeenCalledWith('Order #7: bill not made. No stock'),
     );
@@ -308,7 +308,7 @@ describe('CafeOrdersPage', () => {
     api.kot.mockResolvedValue({ order, tickets: [], purchaseId: 'p1' });
     print.printOrder.mockRejectedValueOnce(new Error('printer offline'));
     renderPage();
-    fireEvent.click(await panelButton('Accept & send to kitchen'));
+    fireEvent.click(await panelButton('Accept & KOT'));
     fireEvent.click(await screen.findByRole('button', { name: 'Print ticket again' }));
     await waitFor(() => expect(print.printOrder).toHaveBeenCalledTimes(2));
     expect(api.kot).toHaveBeenCalledTimes(1);
@@ -324,7 +324,7 @@ describe('CafeOrdersPage', () => {
     api.queue.mockResolvedValue([unpaid]);
     api.kot.mockResolvedValue({ order: unpaid, tickets: [], purchaseId: 'p1' });
     renderPage();
-    fireEvent.click(await panelButton('Accept & send to kitchen'));
+    fireEvent.click(await panelButton('Accept & KOT'));
     await waitFor(() => expect(notify.success).toHaveBeenCalledWith('Table 1 sent to kitchen'));
     expect(print.printOrder).not.toHaveBeenCalled();
   });
@@ -333,7 +333,7 @@ describe('CafeOrdersPage', () => {
     api.kot.mockResolvedValue({ order, tickets: [ticket], purchaseId: 'p1' });
     print.printOrder.mockRejectedValueOnce(new NotPrintedError('printer offline'));
     renderPage();
-    fireEvent.click(await panelButton('Accept & send to kitchen'));
+    fireEvent.click(await panelButton('Accept & KOT'));
     fireEvent.click(await screen.findByRole('button', { name: 'Print ticket again' }));
     await waitFor(() => expect(print.printOrder).toHaveBeenCalledTimes(2));
     expect(print.printOrder).toHaveBeenLastCalledWith('o1', 7, { bill: true, reprint: false });
@@ -344,7 +344,7 @@ describe('CafeOrdersPage', () => {
     api.queue.mockResolvedValue([failed]);
     api.kot.mockResolvedValue({ order: failed, tickets: [ticket], purchaseId: 'p1' });
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Send to kitchen again' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'KOT again' }));
     await waitFor(() =>
       expect(print.printOrder).toHaveBeenCalledWith('o1', 7, { bill: true, reprint: true }),
     );

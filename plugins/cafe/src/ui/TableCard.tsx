@@ -300,7 +300,7 @@ function CardSession({
       ? [
           {
             id: 'send',
-            label: 'Send to kitchen',
+            label: 'KOT',
             onSelect: fromSheet(() => void send()),
             disabled: stopped,
           },
@@ -560,6 +560,7 @@ function CardSession({
       {sheet ? (
         <GuestSheet
           title={`${table.name} · ${name}`}
+          captainTitle={table.sessions.length > 1 ? `${table.name} · ${name}` : table.name}
           groupId={session.groupId}
           customerName={session.customerName ?? ''}
           purchaseId={purchaseId}
@@ -581,7 +582,7 @@ function CardSession({
       ) : null}
       {pickingCaptain ? (
         <CaptainPickerDialog
-          title={`${table.name} · ${name}`}
+          title={table.sessions.length > 1 ? `${table.name} · ${name}` : table.name}
           groupId={session.groupId}
           current={session.captainName ?? ''}
           onDone={closing(() => setPickingCaptain(false), captainId)}

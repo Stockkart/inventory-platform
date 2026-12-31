@@ -22,7 +22,7 @@ export function MenuSellPage() {
 
 export function meta() {
   return [
-    { title: 'Sell - StockKart' },
-    { name: 'description', content: 'Sell menu items and direct stock' },
+    { title: 'Counter - StockKart' },
+    { name: 'description', content: 'Take-away and walk-in orders from the menu' },
   ];
 }

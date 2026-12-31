@@ -1,7 +1,7 @@
 import { apiClient } from '@inventory-platform/api-client';
 import type { ApiResponse } from '@inventory-platform/contracts';
 import { CAFE_KOT_ENDPOINTS } from './endpoints';
-import type { CafeKot, CafeOrderType } from '../types/kot';
+import type { CafeCounterWaiting, CafeKot, CafeOrderType } from '../types/kot';
 
 /**
  * Every call here goes through `apiClient`, including the kitchen-facing writes.
@@ -20,6 +20,28 @@ function idempotent(idempotencyKey: string) {
 }
 
 export const cafeKotApi = {
+  /** The round's tickets, then (with `bill`, once paid) the bill, as one PDF. Sends nothing. */
+  printRound: (purchaseId: string, kotIds: string[], bill: boolean): Promise<Blob> =>
+    apiClient.postBlob(CAFE_KOT_ENDPOINTS.ROUND_PRINT(purchaseId, kotIds, bill)),
+
+  /** Paid counter bills whose food is not served yet, oldest payment first. */
+  counterWaiting: async (): Promise<CafeCounterWaiting[]> => {
+    const response = await apiClient.get<ApiResponse<CafeCounterWaiting[]>>(
+      CAFE_KOT_ENDPOINTS.COUNTER_WAITING,
+    );
+    return response.data ?? [];
+  },
+
+  /** Served on a counter bill. Repeating it marks nothing again. */
+  counterServed: async (purchaseId: string): Promise<void> => {
+    await apiClient.post(CAFE_KOT_ENDPOINTS.COUNTER_SERVED(purchaseId));
+  },
+
+  /** "Not served yet": takes back the counter bill's last Served press. */
+  counterNotServed: async (purchaseId: string): Promise<void> => {
+    await apiClient.delete(CAFE_KOT_ENDPOINTS.COUNTER_SERVED(purchaseId));
+  },
+
   /**
    * Punches the pending round for `purchaseId` into kitchen tickets, and resolves with the
    * tickets the server created.

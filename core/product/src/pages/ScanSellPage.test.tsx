@@ -679,10 +679,10 @@ describe('the one main button of a table (cafe-dine-in-ux C1–C5, C9)', () => {
     }
     expect(screen.getByText('Take away tick')).toBeInTheDocument();
     press('Add Tea');
-    await waitFor(() => expect(button('Send to kitchen')).toBeEnabled());
-    expect(f8()?.label).toBe('Send to kitchen');
+    await waitFor(() => expect(button('KOT')).toBeEnabled());
+    expect(f8()?.label).toBe('KOT');
     expect(screen.queryByText(/^Sends /)).toBeNull();
-    press('Send to kitchen');
+    press('KOT');
     expect(slot.send).toHaveBeenCalledTimes(1);
     expect(slot.pay).not.toHaveBeenCalled();
     expect(cart.updateStatus).not.toHaveBeenCalled();
@@ -691,7 +691,7 @@ describe('the one main button of a table (cafe-dine-in-ux C1–C5, C9)', () => {
   it('says how much is new on a bill the kitchen partly has', async () => {
     bills.p1 = bill('p1', { items: [sent('cake'), sent('naan', 4), line('tea')], grandTotal: 60 });
     await open(tableSellHref(T1, 'p1'));
-    expect(button('Send to kitchen')).toBeEnabled();
+    expect(button('KOT')).toBeEnabled();
     expect(screen.getByText('Sends 1 new item')).toBeInTheDocument();
   });
 
@@ -699,7 +699,7 @@ describe('the one main button of a table (cafe-dine-in-ux C1–C5, C9)', () => {
     bills.p1 = bill('p1', { items: [sent('cake'), sent('naan', 4)], grandTotal: 860 });
     await open(tableSellHref(T1, 'p1'));
     expect(button('Pay ₹860')).toBeEnabled();
-    expect(button('Send to kitchen')).toBeNull();
+    expect(button('KOT')).toBeNull();
     expect(f8()).toMatchObject({ label: 'Pay ₹860', desktop: 'F8' });
     await act(async () => f8()?.run());
     await waitFor(() => expect(slot.pay).toHaveBeenCalledTimes(1));
@@ -709,7 +709,7 @@ describe('the one main button of a table (cafe-dine-in-ux C1–C5, C9)', () => {
   it('goes back to the board once the round is sent and printed', async () => {
     bills.p1 = bill('p1', { items: [line('cake')] });
     await open(tableSellHref(T1, 'p1'));
-    press('Send to kitchen');
+    press('KOT');
     await act(async () => slot.table?.onDone());
     await waitFor(() => expect(address()).toBe('/dashboard/cafe-orders'));
   });
@@ -717,7 +717,7 @@ describe('the one main button of a table (cafe-dine-in-ux C1–C5, C9)', () => {
   it('stays on Sell, on the order, when the ticket was sent but did not print', async () => {
     bills.p1 = bill('p1', { items: [line('cake')] });
     await open(tableSellHref(T1, 'p1'));
-    press('Send to kitchen');
+    press('KOT');
     await act(async () => {
       slot.table?.onBusyChange(true);
     });
@@ -884,7 +884,7 @@ describe('the order panel over the Dine In board (cafe-dine-in-ux Part E)', () =
   it('closes by itself after Send to kitchen and after a payment (E3)', async () => {
     bills.p1 = bill('p1', { items: [line('cake')] });
     await openPanel('p1');
-    press('Send to kitchen');
+    press('KOT');
     await act(async () => slot.table?.onDone());
     expect(host.onLeave).toHaveBeenCalledTimes(1);
     await act(async () => {
@@ -1157,7 +1157,7 @@ describe('ordinary Sell', () => {
     await screen.findByText('coke');
     expect(screen.getByRole('button', { name: 'Process Payment' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Clear Cart' })).toBeEnabled();
-    for (const name of ['Send to kitchen', 'Pay ₹10', 'Add items', /^More for/]) {
+    for (const name of ['KOT', 'Pay ₹10', 'Add items', /^More for/]) {
       expect(screen.queryByRole('button', { name })).toBeNull();
     }
     expect(slot.table).toBeUndefined();

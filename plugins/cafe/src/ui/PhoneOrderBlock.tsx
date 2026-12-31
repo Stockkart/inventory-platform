@@ -268,7 +268,7 @@ export function PhoneOrderBlock({
         {open && sendable ? (
           <Button size="sm" disabled={busy} onClick={act('kot')}>
             {/* The words of the table cards (G4); the press still prints the ticket. */}
-            {order.kotPending ? 'Send to kitchen again' : 'Accept & send to kitchen'}
+            {order.kotPending ? 'KOT again' : 'Accept & KOT'}
           </Button>
         ) : null}
         {open && !claim ? (

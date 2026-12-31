@@ -59,13 +59,13 @@ describe('PhoneOrderBlock', () => {
     render(<Block order={order()} busy={false} onAction={onAction} />);
     expect(screen.getByText('Phone order #7')).toBeTruthy();
     expect(screen.getByText('Paid ✓ ₹100 · Cash')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Accept & send to kitchen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Accept & KOT' }));
     expect(onAction).toHaveBeenCalledWith('kot', expect.objectContaining({ id: 'o1' }));
   });
 
   it('offers the KOT alone while the order is not fully paid', () => {
     render(<Block order={order({ paid: 0, balance: 100 })} busy={false} onAction={vi.fn()} />);
-    expect(screen.getByRole('button', { name: 'Accept & send to kitchen' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Accept & KOT' })).toBeTruthy();
   });
 
   it('offers no refund while a failed bill can still be retried', () => {
@@ -157,7 +157,7 @@ describe('PhoneOrderBlock', () => {
         onAction={onAction}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Send to kitchen again' }));
+    fireEvent.click(screen.getByRole('button', { name: 'KOT again' }));
     expect(onAction).toHaveBeenCalledWith('kot', expect.objectContaining({ id: 'o1' }));
     more();
     fireEvent.click(screen.getByRole('menuitem', { name: 'Reject' }));
@@ -171,7 +171,7 @@ describe('PhoneOrderBlock', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Print ticket again' }));
     expect(onAction).toHaveBeenCalledWith('print', expect.objectContaining({ id: 'o1' }));
-    expect(screen.queryByRole('button', { name: 'Send to kitchen again' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'KOT again' })).toBeNull();
   });
 
   it('a pay-first order: Add payment is the step, no send until paid, and it says what to collect', () => {
@@ -183,7 +183,7 @@ describe('PhoneOrderBlock', () => {
         onAction={onAction}
       />,
     );
-    expect(screen.queryByRole('button', { name: 'Accept & send to kitchen' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Accept & KOT' })).toBeNull();
     expect(screen.getByText('Collect ₹100.00 · total ₹100.00')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Add payment' }));
     expect(onAction).toHaveBeenCalledWith('pay', expect.objectContaining({ id: 'o1' }));
@@ -273,7 +273,7 @@ describe('PhoneOrderBlock', () => {
       />,
     );
     expect(screen.getByRole('button', { name: 'Hand back money' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Accept & send to kitchen' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Accept & KOT' })).toBeNull();
   });
 
   it('queueLineShowsExtrasUnderTheName', () => {

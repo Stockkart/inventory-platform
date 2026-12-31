@@ -82,7 +82,7 @@ import {
   X,
 } from 'lucide-react';
 import { inventoryApi, resolveInventoryDocumentId } from '../api/inventory.api';
-import { unsentCancellationOnly } from '../lib/unsentCancellationOnly';
+import { unsentCancellationOnly, unsentLineCount } from '../lib/unsentCancellationOnly';
 import { tableMainAction } from '../lib/tableMainAction';
 import { canEditAnyPriceField, priceEditPath } from '../lib/priceEdit';
 import type { FacetValue } from '../model/search.types';
@@ -241,6 +241,7 @@ import {
   KEYBOARD_NAV_SKIP,
   VerticalSellActions,
   type SellActionControls,
+  type SellActionCounter,
   isScanSellHidePurchaseKey,
   shouldSkipScanSellHidePurchaseKey,
 } from '@inventory-platform/routing';
@@ -1306,6 +1307,8 @@ function SellScreen({ forceEstimateMode, table, visit, host }: SellScreenProps) 
   // Sell on a table (cafe-dine-in-ux C1): the cafe's sell action does the sending and the paying
   // for the one main button, and draws its Take away tick beside it.
   const sellControlsRef = useRef<SellActionControls | null>(null);
+  /** Cafe counter: the quick pay sheet takes Process Payment instead of the checkout page. */
+  const counterPayRef = useRef<SellActionCounter['controls']['current']>(null);
   const [sellOptionsHost, setSellOptionsHost] = useState<HTMLElement | null>(null);
   const [kitchenBusy, setKitchenBusy] = useState(false);
   const [confirmingClear, setConfirmingClear] = useState(false);
@@ -2686,6 +2689,23 @@ function SellScreen({ forceEstimateMode, table, visit, host }: SellScreenProps) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /** A counter bill paid on the pay sheet: the next customer starts on a new, empty bill. */
+  const handleCounterPaid = () => {
+    void (async () => {
+      setIsUpdatingCart(true);
+      try {
+        rememberOpenQuotationId(null);
+        await ensureDefaultQuotation();
+      } catch (err) {
+        notifyError(err instanceof Error ? err.message : 'Failed to start a new bill');
+      } finally {
+        setIsUpdatingCart(false);
+        setActiveLineId(null);
+        focusScanBox();
+      }
+    })();
+  };
+
   const handleNewQuotation = async () => {
     if (isUpdatingRef.current || isLoadingCart) {
       return;
@@ -4020,6 +4040,13 @@ function SellScreen({ forceEstimateMode, table, visit, host }: SellScreenProps) 
         throw new Error('Purchase ID not found');
       }
 
+      // Cafe counter: the same one-tap pay sheet as a table; it moves the bill to PENDING itself.
+      const counterPay = isCafeSell ? counterPayRef.current : null;
+      if (counterPay) {
+        counterPay.pay(finalPurchaseId);
+        return;
+      }
+
       // Step 2: Call update status API with PENDING status and CASH payment method
       const statusPayload = {
         purchaseId: finalPurchaseId,
@@ -4213,6 +4240,13 @@ function SellScreen({ forceEstimateMode, table, visit, host }: SellScreenProps) 
       </>
     );
   };
+
+  const activeQuotation = quotations.find(
+    (q) => q.purchaseId === (activePurchaseId ?? cartData?.purchaseId),
+  );
+  const counterBillLabel = activeQuotation?.tokenNo?.trim()
+    ? `Token ${activeQuotation.tokenNo.trim()}`
+    : 'Counter';
 
   // The one main button of a table's Sell (C1); null on plain Sell, which keeps its own buttons (C8).
   const mainAction = tableMainAction(table !== null, cartData);
@@ -4774,7 +4808,17 @@ function SellScreen({ forceEstimateMode, table, visit, host }: SellScreenProps) 
                         disabled={isUpdatingCart || isLoadingCart}
                         flushSaves={table ? () => flushTableSaves(table) : undefined}
                         cancellationOnly={unsentCancellationOnly(cartData?.items ?? [])}
+                        newLineCount={cartData ? unsentLineCount(cartData.items ?? []) : undefined}
                         onSent={handleKitchenSent}
+                        counter={
+                          isCafeSell && !table
+                            ? {
+                                controls: counterPayRef,
+                                label: counterBillLabel,
+                                onPaid: handleCounterPaid,
+                              }
+                            : undefined
+                        }
                         table={
                           table
                             ? {

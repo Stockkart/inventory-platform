@@ -2,6 +2,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   amountToCollect,
+  billBreakdown,
+  breakdownAmountText,
+  cashQuickAmounts,
+  changeDue,
+  parseCash,
   paidMessage,
   payAmountText,
   payLines,
@@ -173,5 +178,90 @@ describe('paySheet', () => {
     expect(() => savePrintBill(false)).not.toThrow();
     blocked.mockRestore();
     full.mockRestore();
+  });
+});
+
+describe('cash received (I7)', () => {
+  it('reads what was typed, rupee sign and commas allowed', () => {
+    expect(parseCash('1,000')).toBe(1000);
+    expect(parseCash('₹ 500.5')).toBe(500.5);
+    expect(parseCash('')).toBeNull();
+    expect(parseCash('abc')).toBeNull();
+  });
+  it('offers the next round notes above the bill, and works out the change', () => {
+    expect(cashQuickAmounts(860)).toEqual([900, 1000, 2000]);
+    expect(cashQuickAmounts(45)).toEqual([50, 100, 500]);
+    expect(cashQuickAmounts(0)).toEqual([]);
+    expect(changeDue(860, 1000)).toBe(140);
+    expect(changeDue(860, 500)).toBe(-360);
+  });
+});
+
+describe('billBreakdown (I10)', () => {
+  const base = {
+    subTotal: 42.86,
+    taxTotal: 2.14,
+    sgstAmount: 1.07,
+    cgstAmount: 1.07,
+    saleAdditionalDiscountTotal: 0,
+    grandTotal: 45,
+    items: [{ sgst: '2.5', cgst: '2.5' }],
+  };
+  const text = (rows: ReturnType<typeof billBreakdown>) =>
+    rows.map((r) => `${r.label} ${breakdownAmountText(r.amount)}${r.strong ? '*' : ''}`);
+
+  it('adds up subtotal, CGST and SGST with their rate, and the total', () => {
+    expect(text(billBreakdown(base))).toEqual([
+      'Subtotal ₹42.86',
+      'CGST 2.5% ₹1.07',
+      'SGST 2.5% ₹1.07',
+      'Total ₹45.00*',
+    ]);
+  });
+
+  it('adds charges, a discount, round off and what was paid at the table, and drops zeros', () => {
+    const rows = billBreakdown({
+      ...base,
+      items: [
+        { sgst: '2.5', cgst: '2.5' },
+        { sgst: '9', cgst: '9' },
+      ],
+      deliveryCharge: 20,
+      otherCharges: 0,
+      saleAdditionalDiscountTotal: 5,
+      grandTotal: 60.2,
+      prepaidAmount: 30,
+      amountToCollect: 15,
+    });
+    expect(text(rows)).toEqual([
+      'Subtotal ₹42.86',
+      'Delivery charge ₹20.00',
+      'CGST ₹1.07',
+      'SGST ₹1.07',
+      'Discount −₹5.00',
+      'Round off ₹0.20',
+      'Total ₹60.20*',
+      'Paid at the table −₹30.00',
+      'To collect ₹15.00*',
+    ]);
+  });
+
+  it('shows the paisa the server rounded away, so the rows add up to the total', () => {
+    const rows = billBreakdown({
+      ...base,
+      subTotal: 819.05,
+      sgstAmount: 20.48,
+      cgstAmount: 20.48,
+      taxTotal: 40.96,
+      grandTotal: 860,
+    });
+    expect(text(rows)).toContain('Round off −₹0.01');
+  });
+
+  it('shows one Tax row when the bill has no CGST and SGST split, and none without tax', () => {
+    expect(text(billBreakdown({ ...base, sgstAmount: 0, cgstAmount: 0 }))).toContain('Tax ₹2.14');
+    expect(
+      text(billBreakdown({ ...base, taxTotal: 0, sgstAmount: 0, cgstAmount: 0, subTotal: 45 })),
+    ).toEqual(['Subtotal ₹45.00', 'Total ₹45.00*']);
   });
 });

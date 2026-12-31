@@ -30,6 +30,9 @@ const kotApi = vi.hoisted(() => ({
   reprint: vi.fn(),
   listBillKots: vi.fn(),
   getKotPdf: vi.fn(),
+  counterWaiting: vi.fn(),
+  counterServed: vi.fn(),
+  counterNotServed: vi.fn(),
 }));
 const cart = vi.hoisted(() => ({ get: vi.fn(), updateStatus: vi.fn() }));
 const print = vi.hoisted(() => ({ bill: vi.fn() }));
@@ -122,6 +125,7 @@ beforeEach(() => {
     () => ({ addEventListener: vi.fn(), print: vi.fn() } as unknown as Window),
   );
   kotApi.listBillKots.mockResolvedValue([]);
+  kotApi.counterWaiting.mockResolvedValue([]);
   kotApi.getKotPdf.mockResolvedValue(new Blob());
   cart.get.mockResolvedValue({
     purchaseId: 'p1',
@@ -262,9 +266,10 @@ describe('the pay sheet on Sell (C1, C3)', () => {
     await screen.findByRole('checkbox', { name: 'Take away' });
     expect(screen.queryByRole('dialog')).toBeNull();
     await pay();
-    const sheet = within(await screen.findByRole('dialog', { name: 'T3 · Rahul' }));
+    const sheet = within(await screen.findByRole('dialog', { name: 'Pay · T3 · Rahul' }));
     expect(cart.get).toHaveBeenCalledWith('p1');
     fireEvent.click(await sheet.findByRole('button', { name: 'Cash' }));
+    fireEvent.click(await sheet.findByRole('button', { name: 'Confirm cash ₹860' }));
     await waitFor(() => expect(screenOf.onDone).toHaveBeenCalledTimes(1));
     expect(cart.updateStatus.mock.calls.map(([call]) => call.status)).toEqual([
       'PENDING',
@@ -288,6 +293,7 @@ describe('the pay sheet on Sell (C1, C3)', () => {
     show();
     await pay();
     fireEvent.click(await screen.findByRole('button', { name: 'Cash' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm cash ₹860' }));
     expect(await screen.findByText('Paid. Bill not printed')).toBeTruthy();
     expect(screenOf.onPaid).toHaveBeenCalledTimes(1);
     expect(screenOf.onDone).not.toHaveBeenCalled();
@@ -299,13 +305,87 @@ describe('the pay sheet on Sell (C1, C3)', () => {
     cart.updateStatus.mockRejectedValueOnce(new Error('Server said no'));
     show();
     await pay();
-    const sheet = within(await screen.findByRole('dialog', { name: 'T3 · Guest' }));
+    const sheet = within(await screen.findByRole('dialog', { name: 'Pay · T3 · Guest' }));
     fireEvent.click(await sheet.findByRole('button', { name: 'Cash' }));
+    fireEvent.click(await sheet.findByRole('button', { name: 'Confirm cash ₹860' }));
     expect(await sheet.findByText('Server said no')).toBeTruthy();
-    fireEvent.click(sheet.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(sheet.getByRole('button', { name: 'Close dialog' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screenOf.onPaid).not.toHaveBeenCalled();
     expect(screenOf.onDone).not.toHaveBeenCalled();
     expect(screenOf.onSent).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the counter on plain Sell: quick pay', () => {
+  const counter = {
+    controls: { current: null as { pay: (purchaseId: string) => void } | null },
+    onPaid: vi.fn(),
+  };
+  function showCounter() {
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <MemoryRouter>
+          <CafeKotBar
+            purchaseId="p1"
+            onSent={screenOf.onSent}
+            newLineCount={2}
+            counter={{ controls: counter.controls, label: 'Token 14', onPaid: counter.onPaid }}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  }
+
+  it('keeps its own Print KOT, says how many items are new, and pays through the same sheet', async () => {
+    showCounter();
+    expect(await screen.findByRole('button', { name: 'Print KOT · 2 new' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Eat here' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    await act(async () => counter.controls.current?.pay('p1'));
+    const sheet = within(await screen.findByRole('dialog', { name: 'Pay · Token 14' }));
+    fireEvent.click(await sheet.findByRole('button', { name: 'Online UPI or card' }));
+    await waitFor(() => expect(counter.onPaid).toHaveBeenCalledTimes(1));
+    expect(notify.success).toHaveBeenCalledWith('Token 14 paid ₹860 · Online');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('starts no new bill when the sheet is closed unpaid, and reads the bill again', async () => {
+    showCounter();
+    await act(async () => counter.controls.current?.pay('p1'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Close dialog' }));
+    expect(counter.onPaid).not.toHaveBeenCalled();
+    expect(screenOf.onSent).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps paid tokens whose food is not served in view, until Served (I8)', async () => {
+    kotApi.counterWaiting.mockResolvedValue([
+      {
+        purchaseId: 'p0',
+        tokenNo: '13',
+        customerName: null,
+        grandTotal: 120,
+        paymentMethod: 'CASH',
+        paidAt: '2026-12-31T05:35:00Z',
+        itemCount: 2,
+        takeAway: true,
+      },
+    ]);
+    kotApi.counterServed.mockResolvedValue(undefined);
+    showCounter();
+    const strip = within(await screen.findByRole('region', { name: 'Paid, waiting for food' }));
+    expect(strip.getByText('Token 13')).toBeTruthy();
+    expect(strip.getByText('Take away')).toBeTruthy();
+    expect(strip.getByText('₹120 · Cash · 11:05 am · 2 items')).toBeTruthy();
+    kotApi.counterWaiting.mockResolvedValue([]);
+    fireEvent.click(strip.getByRole('button', { name: 'Served, Token 13' }));
+    await waitFor(() => expect(kotApi.counterServed).toHaveBeenCalledWith('p0'));
+    await waitFor(() => expect(notify.success).toHaveBeenCalledWith('Token 13 served'));
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Paid, waiting for food' })).toBeNull(),
+    );
   });
 });

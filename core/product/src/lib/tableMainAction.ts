@@ -36,7 +36,7 @@ function amountDue(bill: TableBill): number {
 }
 
 /**
- * What the main button does for this bill: Send to kitchen while the kitchen lacks something,
+ * What the main button does for this bill: KOT while the kitchen lacks something,
  * else Pay; an empty bill has only "Add items". Null without a table: plain Sell and retail keep
  * their own buttons (C8).
  */
@@ -57,7 +57,7 @@ export function tableMainAction(
     const sentBefore = lines.some((line) => (line.kotSentQuantity ?? 0) > 0);
     return {
       kind: 'send',
-      label: 'Send to kitchen',
+      label: 'KOT',
       caption: sentBefore ? `Sends ${fresh} new item${fresh === 1 ? '' : 's'}` : null,
     };
   }

@@ -111,6 +111,19 @@
   .footer {
     padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
   }
+
+  /* phoneSheet: a short dialog rises from the bottom, as tall as its content, above the keyboard. */
+  .backdrop.backdropPhoneSheet {
+    align-items: flex-end;
+    padding-bottom: var(--sk-keyboard-inset, 0px);
+  }
+
+  .modal.phoneSheet {
+    height: auto;
+    max-height: calc(92dvh - var(--sk-keyboard-inset, 0px));
+    border-radius: var(--sk-radius-xl) var(--sk-radius-xl) 0 0;
+    border-width: 1px 0 0;
+  }
 }
 
 .drawer {

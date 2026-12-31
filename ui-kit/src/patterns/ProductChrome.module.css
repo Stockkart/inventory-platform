@@ -3530,7 +3530,7 @@ button.cafeKitchenToggle {
 
 .printOption:focus-visible {
   outline: none;
-  border-color: var(--sk-color-brand);
+  border-color: var(--sk-color-accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--sk-color-brand) 22%, transparent);
 }
 
@@ -3540,13 +3540,13 @@ button.cafeKitchenToggle {
 }
 
 .printOptionSelected {
-  border-color: var(--sk-color-brand);
+  border-color: var(--sk-color-accent);
   background: color-mix(in srgb, var(--sk-color-brand) 6%, var(--sk-color-bg-elevated));
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--sk-color-brand) 16%, transparent);
 }
 
 .printOptionSelected:hover:not(:disabled) {
-  border-color: var(--sk-color-brand);
+  border-color: var(--sk-color-accent);
   background: color-mix(in srgb, var(--sk-color-brand) 7%, var(--sk-color-bg-elevated));
 }
 
@@ -3599,8 +3599,8 @@ button.cafeKitchenToggle {
 }
 
 .printOptionSelected .printOptionRadio {
-  border-color: var(--sk-color-brand);
-  background: var(--sk-color-brand);
+  border-color: var(--sk-color-accent);
+  background: var(--sk-color-accent);
   box-shadow: inset 0 0 0 3px var(--sk-color-bg-elevated);
 }
 
@@ -4001,32 +4001,105 @@ button.cafeGuestAction {
   min-height: 44px;
 }
 
-/* The captain picker: a list that scrolls inside the dialog, one name per row. */
-.cafeCaptainList {
+/* The captain picker: captain now, search, recent chips, then the staff list. The dialog body
+   scrolls, so the list takes the full height on a phone. */
+.cafeCaptainNow {
   display: flex;
-  flex-direction: column;
-  gap: var(--sk-space-xs);
-  max-height: min(46vh, 22rem);
-  overflow-y: auto;
+  align-items: center;
+  gap: var(--sk-space-sm);
+  padding: 8px 12px;
+  border-radius: var(--sk-radius-md, 8px);
+  background: var(--sk-color-bg-subtle);
+}
+
+.cafeCaptainSearch {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.cafeCaptainSearch > svg {
+  position: absolute;
+  left: 12px;
+  color: var(--sk-color-text-secondary);
+  pointer-events: none;
+}
+
+.cafeCaptainSearch > input {
+  width: 100%;
+  padding-left: 36px;
 }
 
 .cafeCaptainHead {
-  padding: 6px 8px 2px;
+  padding: 0 4px;
   font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cafeCaptainChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sk-space-xs);
+}
+
+button.cafeCaptainChip {
+  gap: 6px;
+  min-height: 36px;
+  padding: 2px 12px 2px 4px;
+  border-radius: 999px;
+}
+
+button.cafeCaptainChip[aria-pressed='true'] {
+  border-color: var(--sk-color-accent);
+  background: var(--sk-color-bg-subtle);
+  font-weight: 600;
+}
+
+.cafeCaptainList {
+  display: flex;
+  flex-direction: column;
 }
 
 button.cafeCaptainRow {
   justify-content: flex-start;
   gap: var(--sk-space-sm);
   width: 100%;
-  min-height: 44px;
-  padding-inline: 8px;
+  min-height: 48px;
+  padding-inline: 4px 8px;
   text-align: left;
+  font-weight: 400;
 }
 
 button.cafeCaptainRow[aria-pressed='true'] {
   background: var(--sk-color-bg-subtle);
   font-weight: 600;
+}
+
+.cafeCaptainAvatar {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--sk-color-accent-soft);
+  color: var(--sk-color-accent-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+button.cafeCaptainChip .cafeCaptainAvatar {
+  width: 26px;
+  height: 26px;
+  font-size: 0.6875rem;
+}
+
+button.cafeCaptainRow[aria-pressed='true'] .cafeCaptainAvatar,
+button.cafeCaptainChip[aria-pressed='true'] .cafeCaptainAvatar {
+  background: var(--sk-color-accent);
+  color: var(--sk-color-on-accent);
 }
 
 .cafeCaptainName {
@@ -4320,8 +4393,257 @@ button.cafeTableMenuDots {
 }
 
 .cafePayTotal {
+  font-size: 2.5rem;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The amount first, centred, with one line that opens the receipt under it. */
+.cafePayHead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding-top: var(--sk-space-xs);
+  text-align: center;
+}
+
+button.cafePaySummary {
+  color: var(--sk-color-text-secondary);
+  font-weight: 400;
+}
+
+/* The receipt: dishes, then subtotal and tax, in one quiet box. */
+.cafePayReceipt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sk-space-xs);
+  padding: var(--sk-space-xs) var(--sk-space-md) var(--sk-space-sm);
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-lg, 12px);
+}
+
+.cafePayReceipt .cafePayBreakdown {
+  padding: var(--sk-space-xs) 0 0;
+  border-top: 1px dashed var(--sk-color-border-default);
+  border-radius: 0;
+  background: none;
+}
+
+/* The bill added up under the amount: subtotal, tax, charges, total (I10). */
+.cafePayBreakdown {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--sk-space-sm) var(--sk-space-md);
+  border-radius: var(--sk-radius-md, 8px);
+  background: var(--sk-color-bg-subtle);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cafePayBreakdownRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sk-space-sm);
+}
+
+.cafePayBreakdownRow dt,
+.cafePayBreakdownRow dd {
+  margin: 0;
+}
+
+.cafePayBreakdownStrong {
+  margin-top: 2px;
+  padding-top: 4px;
+  border-top: 1px solid var(--sk-color-border-default);
+  font-weight: 600;
+}
+
+/* Cash received: the box, quick notes, the change, then Back and Confirm. */
+.cafePayCash {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sk-space-sm);
+  padding: var(--sk-space-md);
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-lg, 12px);
+}
+
+.cafePayCash input {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cafePayQuick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sk-space-xs);
+}
+
+.cafePayQuick > button[aria-pressed='true'] {
+  border-color: var(--sk-color-accent);
+  background: var(--sk-color-accent-soft);
+  font-weight: 600;
+}
+
+.cafePayChange {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: var(--sk-space-sm) 0;
   font-size: 1.5rem;
   font-variant-numeric: tabular-nums;
+}
+
+.cafePayChange > span:last-child {
+  font-size: 1.75rem;
+  line-height: 1.1;
+}
+
+.cafePayShort {
+  color: var(--sk-color-danger-text, var(--sk-color-danger));
+}
+
+.cafePayCashActions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--sk-space-sm);
+}
+
+.cafePayCashActions > button[type='submit'] {
+  min-height: 48px;
+}
+
+.cafePayFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sk-space-sm);
+  width: 100%;
+  padding-top: var(--sk-space-xs);
+}
+
+/* The dishes as Pay and Items both list them: quantity, dish, amount. */
+.cafeLineList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  max-height: min(40vh, 20rem);
+  overflow-y: auto;
+}
+
+.cafeLineRow {
+  display: grid;
+  grid-template-columns: 2.25rem 1fr auto;
+  align-items: start;
+  gap: var(--sk-space-sm);
+  padding: 8px 0;
+  border-bottom: 1px solid var(--sk-color-border-subtle, var(--sk-color-border-default));
+}
+
+.cafeLineRow:last-child {
+  border-bottom: 0;
+}
+
+.cafeLineQty {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.cafeLineQty::after {
+  content: ' ×';
+  color: var(--sk-color-text-secondary);
+  font-weight: 400;
+}
+
+.cafeLineName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--sk-space-xs);
+  min-width: 0;
+}
+
+.cafeLineDetail {
+  flex-basis: 100%;
+}
+
+.cafeLineAmount {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Plain Sell (cafe counter): order type and Print KOT on one row. */
+.cafeCounterKot {
+  display: flex;
+  align-items: center;
+  gap: var(--sk-space-sm);
+}
+
+button.cafeCounterKotButton {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* Counter: paid tokens waiting for food, each with Served (I8). */
+.cafeCounterWaiting {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--sk-space-sm) var(--sk-space-md);
+  border: 1px solid var(--sk-color-border-default);
+  border-left: 3px solid var(--sk-color-success, var(--sk-color-accent));
+  border-radius: var(--sk-radius-md, 8px);
+  background: var(--sk-color-bg-subtle);
+}
+
+.cafeCounterWaitingList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  max-height: 9.5rem;
+  overflow-y: auto;
+}
+
+.cafeCounterWaitingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sk-space-sm);
+  padding: 4px 0;
+}
+
+.cafeCounterWaitingRow + .cafeCounterWaitingRow {
+  border-top: 1px solid var(--sk-color-border-subtle, var(--sk-color-border-default));
+}
+
+.cafeCounterWaitingWho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--sk-space-xs);
+  min-width: 0;
+}
+
+/* Food and Bill under the Items dialog's title. */
+.cafeStatusChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sk-space-xs);
+}
+
+.cafeStatusChip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--sk-color-bg-subtle);
 }
 
 .cafePayTenders {
@@ -4330,13 +4652,20 @@ button.cafeTableMenuDots {
   gap: var(--sk-space-sm);
 }
 
+/* Two equal tiles: the icon above the name. Cash is solid, Online outlined. */
 button.cafePayTender {
   height: auto;
-  min-height: 64px;
-  justify-content: flex-start;
-  gap: var(--sk-space-sm);
+  min-height: 92px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
   padding: var(--sk-space-sm) var(--sk-space-md);
-  text-align: left;
+  border-radius: var(--sk-radius-lg, 12px);
+  text-align: center;
+}
+
+button.cafePayTender .cafePayTenderCaption {
+  opacity: 0.8;
 }
 
 /* The words take the button's own text colour in both themes, not the page's. */

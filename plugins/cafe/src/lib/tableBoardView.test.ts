@@ -287,22 +287,14 @@ describe('Food, Bill and buttons of every seeded case', () => {
       true,
     ],
     ['T2 counter, served', seeded.served, 'Served', '₹360 unpaid', 'toPay', 'Pay ₹360', false],
-    [
-      'T3 counter, not sent',
-      seeded.notSent,
-      'Not sent',
-      '₹579 unpaid',
-      'attention',
-      'Send to kitchen',
-      false,
-    ],
+    ['T3 counter, not sent', seeded.notSent, 'Not sent', '₹579 unpaid', 'attention', 'KOT', false],
     [
       'T4 partly sent',
       seeded.partlySent,
       '1 new item not sent',
       '₹730 unpaid',
       'attention',
-      'Send to kitchen',
+      'KOT',
       false,
     ],
     [
@@ -346,7 +338,7 @@ describe('Food, Bill and buttons of every seeded case', () => {
       billText: '₹560 unpaid',
       state: 'attention',
     });
-    expect(ready.main).toEqual({ kind: 'accept', label: 'Accept & send to kitchen' });
+    expect(ready.main).toEqual({ kind: 'accept', label: 'Accept & KOT' });
     expect(guestStatus(seeded.waiting).main?.kind).toBe('accept');
     // A sent order whose bill did not finish is sent again.
     expect(guestStatus(seeded.waiting, [order('SENT', { kotPending: true })]).main?.kind).toBe(

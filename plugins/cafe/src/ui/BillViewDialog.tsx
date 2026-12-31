@@ -2,17 +2,16 @@ import { useQuery } from '@tanstack/react-query';
 import { cartApi } from '@inventory-platform/product';
 import {
   Alert,
-  Badge,
   Box,
   Button,
   CenteredLoader,
-  Inline,
   Modal,
   Stack,
   Text,
   productChrome,
 } from '@inventory-platform/ui-kit';
-import { rupees } from '../lib/tableOrderView';
+import { payAmountText } from '../lib/paySheet';
+import { OrderLineList } from './OrderLineList';
 import type { TableOrder } from '../types/tableOrders';
 
 /** A button in the dialog's footer; the card hands over its own handlers. */
@@ -68,9 +67,11 @@ export function BillViewDialog({
     return {
       key: `bill-${index}`,
       name: item.name,
-      note: item.note,
+      detail: [...(item.extras ?? []).map((extra) => extra.name), item.note?.trim() ?? '']
+        .filter(Boolean)
+        .join(' · '),
       quantity: item.quantity,
-      total: item.totalAmount,
+      amount: item.totalAmount,
       // Only what still has to go to the kitchen is marked; a sent line needs no word.
       mark:
         kitchen > ordered
@@ -87,9 +88,11 @@ export function BillViewDialog({
       (order.lines ?? []).map((line, index) => ({
         key: `${order.id}-${index}`,
         name: line.name,
-        note: line.note,
+        detail: [...(line.extras ?? []).map((extra) => extra.name), line.note?.trim() ?? '']
+          .filter(Boolean)
+          .join(' · '),
         quantity: line.quantity,
-        total: line.lineTotal,
+        amount: line.lineTotal,
         mark,
       })),
     );
@@ -100,33 +103,37 @@ export function BillViewDialog({
     (bill.data?.grandTotal ?? 0) + [...sent, ...waiting].reduce((sum, o) => sum + o.amount, 0);
 
   return (
-    <Modal open onClose={onClose} size="sm">
+    <Modal open onClose={onClose} size="sm" phoneSheet>
       <Modal.Header title={title} onClose={onClose} />
       <Modal.Body>
-        <Stack gap="sm">
-          {note ? (
-            <Text variant="caption" color="secondary">
-              {note}
-            </Text>
-          ) : null}
-          {status ? (
-            <Stack gap="none">
-              <Text>
-                <Text as="span" color="secondary">
-                  Food:
-                </Text>{' '}
-                <Text as="span" weight="semibold">
-                  {status.food}
+        <Stack gap="md">
+          {note || status ? (
+            <Stack gap="xs">
+              {note ? (
+                <Text variant="caption" color="secondary">
+                  {note}
                 </Text>
-              </Text>
-              <Text>
-                <Text as="span" color="secondary">
-                  Bill:
-                </Text>{' '}
-                <Text as="span" weight="semibold">
-                  {status.bill}
-                </Text>
-              </Text>
+              ) : null}
+              {status ? (
+                <Box className={productChrome.cafeStatusChips}>
+                  <Text as="span" className={productChrome.cafeStatusChip}>
+                    <Text as="span" color="secondary">
+                      Food
+                    </Text>{' '}
+                    <Text as="span" weight="semibold">
+                      {status.food}
+                    </Text>
+                  </Text>
+                  <Text as="span" className={productChrome.cafeStatusChip}>
+                    <Text as="span" color="secondary">
+                      Bill
+                    </Text>{' '}
+                    <Text as="span" weight="semibold">
+                      {status.bill}
+                    </Text>
+                  </Text>
+                </Box>
+              ) : null}
             </Stack>
           ) : null}
           {loading ? <CenteredLoader /> : null}
@@ -134,27 +141,10 @@ export function BillViewDialog({
           {!loading && !bill.isError && !lines.length ? <Text>Nothing ordered yet.</Text> : null}
           {lines.length ? (
             <>
-              <Box
-                as="ul"
-                aria-label="Ordered"
-                className={`${productChrome.cafeOrderLines} ${productChrome.cafePayLines}`}
-              >
-                {lines.map((line) => (
-                  <Inline as="li" key={line.key} gap="sm" justify="between" align="start">
-                    <Inline gap="xs" flexWrap>
-                      <Text>
-                        {line.quantity} × {line.name}
-                        {line.note ? ` (${line.note})` : ''}
-                      </Text>
-                      {line.mark ? <Badge variant="warning">{line.mark}</Badge> : null}
-                    </Inline>
-                    <Text className={productChrome.nowrap}>{rupees(line.total)}</Text>
-                  </Inline>
-                ))}
-              </Box>
+              <OrderLineList label="Ordered" lines={lines} />
               <Box className={productChrome.cafeOrderTotals}>
                 <Text weight="semibold">Total</Text>
-                <Text weight="bold">{rupees(total)}</Text>
+                <Text weight="bold">{payAmountText(total)}</Text>
               </Box>
             </>
           ) : null}

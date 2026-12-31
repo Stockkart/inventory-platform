@@ -17,7 +17,7 @@ describe('tableMainAction (cafe-dine-in-ux C1)', () => {
   it('sends to the kitchen while nothing was sent, with no caption', () => {
     expect(tableMainAction(true, { items: [line(2), line(1)], grandTotal: 300 })).toEqual({
       kind: 'send',
-      label: 'Send to kitchen',
+      label: 'KOT',
       caption: null,
     });
   });

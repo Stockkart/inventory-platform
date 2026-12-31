@@ -57,10 +57,27 @@ export interface SellActionSlotProps {
   flushSaves?: () => Promise<boolean>;
   /** True when all there is to send is a cancellation, so the action can say so. */
   cancellationOnly?: boolean;
+  /** Lines with something the kitchen has not been sent yet; undefined when not known. */
+  newLineCount?: number;
   /** Call once a round has reached the kitchen: it changes the bill, so read it again. */
   onSent?: () => void;
   /** Set when Sell is open for a table; without it the action keeps its own button. */
   table?: SellActionTable;
+  /**
+   * Set on plain Sell when the vertical takes the counter's payment itself (cafe: the quick pay
+   * sheet). Sell's Process Payment then calls `controls.current.pay` instead of opening checkout.
+   */
+  counter?: SellActionCounter;
+}
+
+/** Plain Sell's payment handed to the action (cafe counter quick pay). */
+export interface SellActionCounter {
+  /** The action fills it in on mount; null while it is not on screen. */
+  controls: { current: { pay: (purchaseId: string) => void } | null };
+  /** "Token 14": what the bill is called on screen. */
+  label: string;
+  /** The bill is paid: Sell starts a new one. */
+  onPaid: () => void;
 }
 
 /** What the screen's main button runs; the action fills it in (cafe-dine-in-ux C1). */

@@ -387,7 +387,7 @@ export function OrderPanel({
       )}
       {pickingCaptain && session && table ? (
         <CaptainPickerDialog
-          title={`${table.name} · ${name}`}
+          title={table.sessions.length > 1 ? `${table.name} · ${name}` : table.name}
           groupId={session.groupId}
           current={session.captainName ?? ''}
           onDone={() => {
