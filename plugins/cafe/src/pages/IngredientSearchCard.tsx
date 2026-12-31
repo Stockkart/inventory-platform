@@ -115,7 +115,7 @@ export function IngredientSearchCard({
               ? 'Out of Stock'
               : priceMissing
               ? 'Price not set'
-              : 'Add to Sell'}
+              : 'Add to order'}
           </Button>
         ) : null}
       </CardFooter>

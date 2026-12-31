@@ -615,7 +615,7 @@ export function MenuAdminPage() {
   return (
     <Stack gap="md" className={productChrome.menuAdminShell}>
       <PageHeader
-        description="Organize sellable items into sections. Prices set here appear on Sell."
+        description="Organize sellable items into sections. Prices set here appear on Counter and Dine In."
         actions={
           <Inline gap="sm" flexWrap data-guide={CAFE_MENU_MARKS.save}>
             {isDirty ? <Badge variant="warning">Unsaved changes</Badge> : null}

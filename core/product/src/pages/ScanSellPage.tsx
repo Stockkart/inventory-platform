@@ -34,6 +34,7 @@ import {
   Modal,
   PageHeader,
   Select,
+  Skeleton,
   Stack,
   TableBody,
   TableHead,
@@ -81,7 +82,8 @@ import {
   X,
 } from 'lucide-react';
 import { inventoryApi, resolveInventoryDocumentId } from '../api/inventory.api';
-import { unsentCancellationOnly } from '../lib/unsentCancellationOnly';
+import { unsentCancellationOnly, unsentLineCount } from '../lib/unsentCancellationOnly';
+import { tableMainAction } from '../lib/tableMainAction';
 import { canEditAnyPriceField, priceEditPath } from '../lib/priceEdit';
 import type { FacetValue } from '../model/search.types';
 import { CompanyChips, chipIndexForKey, visibleCompanyChips } from '../ui/search/CompanyChips';
@@ -107,10 +109,12 @@ import {
   readTableContext,
   sameCustomer,
   tableCheckoutHref,
-  tableSellHref,
+  tablePageHref,
   type BillCustomer,
   type TableContext,
+  type TableSellHost,
 } from '../lib/tableSell';
+import { keepSellCatalog, keptSellCatalog } from '../lib/sellCatalogPreload';
 import {
   getCartAvailableBaseCount,
   getShopAvailableBaseCount,
@@ -158,6 +162,8 @@ import { CartQtyStepper } from '@inventory-platform/ui-kit';
 import {
   scanSellPageShell,
   scanSellCafePageShell,
+  scanSellCafePanelShell,
+  scanSellCafePanelKeysStyle,
   searchRowStyle,
   searchRowCafeStyle,
   searchInputWrapperStyle,
@@ -234,10 +240,17 @@ import {
   KEYBOARD_NAV_ATTR,
   KEYBOARD_NAV_SKIP,
   VerticalSellActions,
+  type SellActionControls,
+  type SellActionCounter,
   isScanSellHidePurchaseKey,
   shouldSkipScanSellHidePurchaseKey,
 } from '@inventory-platform/routing';
-import { usePageGuide, usePageShortcuts, type PageShortcut } from '@inventory-platform/shell';
+import {
+  PageKeyStrip,
+  usePageGuide,
+  usePageShortcuts,
+  type PageShortcut,
+} from '@inventory-platform/shell';
 import {
   CAFE_ESTIMATE_GUIDE_ID,
   CAFE_ESTIMATE_MARKS,
@@ -1112,18 +1125,58 @@ function errorText(err: unknown): string {
 
 export function ScanSellPage({ forceEstimateMode = false }: { forceEstimateMode?: boolean }) {
   const location = useLocation();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const estimate = forceEstimateMode || searchParams.get('mode') === 'estimate';
   const table = estimate ? null : readTableContext(searchParams);
   // Every visit to a table is a fresh screen, so no bill is ever carried to another table's address.
   // Writing the new bill's id into the address keeps the visit (`sellVisit`), so it stays this one.
   const visit = (location.state as { sellVisit?: string } | null)?.sellVisit ?? location.key;
+  // As a page, the table and its bill ride in this page's own address.
+  const host: TableSellHost | null = table
+    ? {
+        panel: false,
+        purchaseId: searchParams.get('purchaseId')?.trim() || null,
+        onBillOpened: (purchaseId) =>
+          navigate(tablePageHref(location.pathname, table, purchaseId), {
+            replace: true,
+            preventScrollReset: true,
+            state: { sellVisit: visit },
+          }),
+        onLeave: () => navigate(DINE_IN_PATH),
+        onNewBill: () => navigate(tablePageHref(location.pathname, table)),
+      }
+    : null;
   return (
     <SellScreen
       key={table ? visit : 'sell'}
       forceEstimateMode={forceEstimateMode}
       table={table}
       visit={visit}
+      host={host}
+    />
+  );
+}
+
+export interface TableSellScreenProps extends Omit<TableSellHost, 'panel'> {
+  table: TableContext;
+  /** One opening of the table; a new value gives a fresh screen (another table, a new bill). */
+  visit: string;
+}
+
+/**
+ * Sell for a cafe table as a screen inside another page: the order panel over the Dine In board
+ * (cafe-dine-in-ux E1). The same screen as Sell on a table; where that one moves between
+ * addresses, this one tells its host.
+ */
+export function TableSellScreen({ table, visit, ...host }: TableSellScreenProps) {
+  return (
+    <SellScreen
+      key={visit}
+      forceEstimateMode={false}
+      table={table}
+      visit={visit}
+      host={{ ...host, panel: true }}
     />
   );
 }
@@ -1133,9 +1186,16 @@ interface SellScreenProps {
   /** The cafe table this screen sells for; null on ordinary Sell and on estimates. */
   table: TableContext | null;
   visit: string;
+  /** Set with `table`: where the screen lives. */
+  host: TableSellHost | null;
 }
 
-function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
+function SellScreen({ forceEstimateMode, table, visit, host }: SellScreenProps) {
+  /** The order panel over the Dine In board (cafe-dine-in-ux Part E); false on every page. */
+  const inPanel = host?.panel === true;
+  // Read when a save or an action ends, which may be renders after it was started.
+  const hostRef = useRef(host);
+  hostRef.current = host;
   const fetchShopSchema = useVerticalSchemaStore((s) => s.fetchShopSchema);
   const activeShopId = useAuthStore((s) => s.user?.shopId ?? null);
   const productSearchAccess = useShopAccessStore((s) =>
@@ -1151,7 +1211,10 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
   }, [fetchCapabilities]);
   const [cartBusinessType, setCartBusinessType] = useState(table ? 'cafe' : 'medical');
   const isCafeSell = cartBusinessType === 'cafe';
-  const [sellCatalog, setSellCatalog] = useState<SellCatalog | null>(null);
+  // The panel starts from the menu the board read ahead (E7) and brings it up to date behind.
+  const [sellCatalog, setSellCatalog] = useState<SellCatalog | null>(() =>
+    inPanel ? keptSellCatalog(activeShopId ?? '__me__') : null,
+  );
   const [isLoadingCatalog, setIsLoadingCatalog] = useState(false);
   const catalogLoadedForShopRef = useRef<string | null>(null);
   const navigate = useNavigate();
@@ -1188,7 +1251,8 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
   const [activePurchaseId, setActivePurchaseId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [isLoadingCart, setIsLoadingCart] = useState(true);
+  // A panel on a table without a bill has nothing to read: it opens ready, with no loading flash.
+  const [isLoadingCart, setIsLoadingCart] = useState(!(inPanel && !host?.purchaseId));
   const [isSavingCart, setIsUpdatingCart] = useState(false);
   /** Table bills only: why nothing more can be written to this bill. */
   const [billClosed, setBillClosed] = useState<string | null>(null);
@@ -1240,6 +1304,14 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
   const mountedRef = useRef(false);
   const saveOnLeaveRef = useRef<() => void>(() => undefined);
   const [confirmingLeave, setConfirmingLeave] = useState(false);
+  // Sell on a table (cafe-dine-in-ux C1): the cafe's sell action does the sending and the paying
+  // for the one main button, and draws its Take away tick beside it.
+  const sellControlsRef = useRef<SellActionControls | null>(null);
+  /** Cafe counter: the quick pay sheet takes Process Payment instead of the checkout page. */
+  const counterPayRef = useRef<SellActionCounter['controls']['current']>(null);
+  const [sellOptionsHost, setSellOptionsHost] = useState<HTMLElement | null>(null);
+  const [kitchenBusy, setKitchenBusy] = useState(false);
+  const [confirmingClear, setConfirmingClear] = useState(false);
   const [showSearchDropdown, setShowSearchDropdown] = useState(false);
   // Keyboard on the result list: the row ArrowUp/Down is on; Enter in the scan box adds it.
   const [highlightIndex, setHighlightIndex] = useState(0);
@@ -1258,7 +1330,11 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
   }, []);
   const [customerSectionOpen, setCustomerSectionOpen] = useState(false);
   /** Cafe, narrow screens only: which of the two panes is showing. */
-  const [cafePane, setCafePane] = useState<'menu' | 'order'>('menu');
+  const [cafePane, setCafePane] = useState<'menu' | 'order'>(() =>
+    host?.startOnOrder ? 'order' : 'menu',
+  );
+  /** Dine In's panel says dishes cannot go on this guest's bill yet (cafe-dine-in-ux H1). */
+  const addsLocked = inPanel ? host?.addsLocked : undefined;
   // Which layout this shop sells in (medical or cafe) is known once the shop schema has answered;
   // until then no tour starts, so a cafe never gets the Scan & Sell tour for a moment.
   const [layoutKnown, setLayoutKnown] = useState(false);
@@ -1345,6 +1421,7 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
     sellCatalogApi
       .get()
       .then((catalog) => {
+        if (inPanel) keepSellCatalog(shopKey, catalog);
         if (!cancelled) setSellCatalog(catalog);
       })
       .catch((err) => {
@@ -1360,17 +1437,20 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
       // The next run must load it: this answer is ignored.
       catalogLoadedForShopRef.current = null;
     };
-  }, [isCafeSell, activeShopId]);
+  }, [isCafeSell, activeShopId, inPanel]);
 
   const refreshSellCatalog = useCallback(() => {
     if (!isCafeSell) return;
     void sellCatalogApi
       .get()
-      .then((catalog) => setSellCatalog(catalog))
+      .then((catalog) => {
+        if (inPanel) keepSellCatalog(activeShopId ?? '__me__', catalog);
+        setSellCatalog(catalog);
+      })
       .catch(() => {
         /* keep last catalog on refresh failure */
       });
-  }, [isCafeSell]);
+  }, [isCafeSell, inPanel, activeShopId]);
 
   useEffect(() => {
     if (!detailModalItem) {
@@ -2409,13 +2489,7 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
     });
     const purchaseId = cart.purchaseId;
     tableBillIdRef.current = purchaseId;
-    if (mountedRef.current) {
-      navigate(tableSellHref(forTable, purchaseId), {
-        replace: true,
-        preventScrollReset: true,
-        state: { sellVisit: visit },
-      });
-    }
+    if (mountedRef.current) hostRef.current?.onBillOpened(purchaseId);
     // A bill with a customer keeps its own; one without gets the typed customer with the next save.
     const existing = billCustomer(cart, typed);
     const hasOwn = hasCustomerDetails(existing);
@@ -2520,6 +2594,10 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
   const goFromTable = (to: string, options?: NavigateOptions) => {
     if (mountedRef.current) navigate(to, options);
   };
+  /** Back to the tables: the board as a page, or the order panel closes. */
+  const leaveTable = () => {
+    if (mountedRef.current) hostRef.current?.onLeave();
+  };
 
   const handleDineIn = (forTable: TableContext) =>
     runTableAction(async () => {
@@ -2533,12 +2611,12 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
         if (next === 'confirm') setConfirmingLeave(true);
         if (next !== 'leave') return;
       }
-      goFromTable(DINE_IN_PATH);
+      leaveTable();
     });
 
   const handleNewTableBill = (forTable: TableContext) =>
     runTableAction(async () => {
-      if (await flushTableSaves(forTable)) goFromTable(tableSellHref(forTable));
+      if ((await flushTableSaves(forTable)) && mountedRef.current) hostRef.current?.onNewBill();
     });
 
   const handleCancelTableBill = () =>
@@ -2549,7 +2627,7 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
         await cartApi.cancelQuotation(purchaseId);
         billClosedRef.current = BILL_CLOSED;
       });
-      goFromTable(DINE_IN_PATH);
+      leaveTable();
     });
 
   const payTableBill = (forTable: TableContext) =>
@@ -2564,9 +2642,15 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
       goFromTable(tableCheckoutHref(forTable, purchaseId), { state: { purchaseId } });
     });
 
+  /** The pay sheet opens on a bill that holds everything on screen (C1). */
+  const openTablePaySheet = (forTable: TableContext) =>
+    runTableAction(async () => {
+      if ((await flushTableSaves(forTable)) && mountedRef.current) sellControlsRef.current?.pay();
+    });
+
   /** Reads the bill named in the address; without one the first item will open it. */
   const initializeTableBill = async (forTable: TableContext): Promise<void> => {
-    const purchaseId = estimatePurchaseIdParam?.trim();
+    const purchaseId = hostRef.current?.purchaseId;
     if (purchaseId) {
       tableBillIdRef.current = purchaseId;
       try {
@@ -2598,8 +2682,29 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
     return () => {
       mountedRef.current = false;
       saveOnLeaveRef.current();
+      // The panel closed with the Back button: its saves still land, then the board is told (E9).
+      const settled = hostRef.current?.onSettled;
+      if (settled) void saveQueue.flush().then(() => settled());
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /** A counter bill paid on the pay sheet: the next customer starts on a new, empty bill. */
+  const handleCounterPaid = () => {
+    void (async () => {
+      setIsUpdatingCart(true);
+      try {
+        rememberOpenQuotationId(null);
+        await ensureDefaultQuotation();
+      } catch (err) {
+        notifyError(err instanceof Error ? err.message : 'Failed to start a new bill');
+      } finally {
+        setIsUpdatingCart(false);
+        setActiveLineId(null);
+        focusScanBox();
+      }
+    })();
+  };
 
   const handleNewQuotation = async () => {
     if (isUpdatingRef.current || isLoadingCart) {
@@ -3263,6 +3368,10 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
   };
 
   const handleAddToCart = async (item: InventoryItem, price?: number) => {
+    if (addsLocked) {
+      notifyError(addsLocked);
+      return false;
+    }
     // Use sellingPrice (effective) as default, or override with provided price
     const finalPrice = price !== undefined ? price : item.sellingPrice ?? item.priceToRetail;
     const incomingMode = normalizeBillingMode(item.billingMode);
@@ -3504,6 +3613,10 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
   };
 
   const handleAddMenuItem = async (item: MenuItem, rate?: MenuRate, picks?: MenuChoice[]) => {
+    if (addsLocked) {
+      notifyError(addsLocked);
+      return;
+    }
     if (item.available === false) {
       notifyError('This item is unavailable');
       return;
@@ -3927,6 +4040,13 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
         throw new Error('Purchase ID not found');
       }
 
+      // Cafe counter: the same one-tap pay sheet as a table; it moves the bill to PENDING itself.
+      const counterPay = isCafeSell ? counterPayRef.current : null;
+      if (counterPay) {
+        counterPay.pay(finalPurchaseId);
+        return;
+      }
+
       // Step 2: Call update status API with PENDING status and CASH payment method
       const statusPayload = {
         purchaseId: finalPurchaseId,
@@ -4042,10 +4162,21 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
       customerId={selectedCustomer.customerId}
       customerName={selectedCustomer.name}
       showPurchases={isCafeSell}
+      oldBalance={table !== null}
     />
   ) : null;
 
   const renderCafeOrderLines = () => {
+    if (isLoadingCart && inPanel) {
+      // The bill is being read: lines in the shape of the order, so nothing jumps when it lands.
+      return (
+        <Stack gap="md" aria-label="Loading order" role="status">
+          {[0, 1, 2].map((row) => (
+            <Skeleton key={row} height="4.75rem" />
+          ))}
+        </Stack>
+      );
+    }
     if (isLoadingCart) {
       return (
         <Text color="secondary" className={cafeOrderEmptyStyle}>
@@ -4054,7 +4185,7 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
       );
     }
     if (menuCartLines.length === 0 && cartItems.length === 0) {
-      return <EmptyState title="Tap menu or stock items to start an order" />;
+      return <EmptyState title={addsLocked ?? 'Tap menu or stock items to start an order'} />;
     }
     return (
       <>
@@ -4110,6 +4241,26 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
     );
   };
 
+  const activeQuotation = quotations.find(
+    (q) => q.purchaseId === (activePurchaseId ?? cartData?.purchaseId),
+  );
+  const counterBillLabel = activeQuotation?.tokenNo?.trim()
+    ? `Token ${activeQuotation.tokenNo.trim()}`
+    : 'Counter';
+
+  // The one main button of a table's Sell (C1); null on plain Sell, which keeps its own buttons (C8).
+  const mainAction = tableMainAction(table !== null, cartData);
+  const mainActionBusy = isUpdatingCart || isLoadingCart || tableActionRunning || kitchenBusy;
+  const runMainAction = () => {
+    if (!table || !mainAction || mainActionBusy) return;
+    if (mainAction.kind === 'send') sellControlsRef.current?.send();
+    else if (mainAction.kind === 'pay') void openTablePaySheet(table);
+    else if (mainAction.kind === 'close') void payTableBill(table);
+  };
+  /** Clear cart on a table sits in the header's menu and asks first (C4). */
+  const canClearTable =
+    table !== null && billClosed === null && (cartItems.length > 0 || menuCartLines.length > 0);
+
   /**
    * Totals and the pay buttons. One element, placed by CSS: under the order on a wide screen,
    * pinned to the bottom of the screen on a narrow one, where the order may be on the other tab.
@@ -4143,88 +4294,116 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
           </>
         )}
       </Stack>
-      <Box className={cafeCheckoutActionsStyle}>
-        <Button
-          type="button"
-          variant="outline"
-          className={shellChrome.nowrap}
-          onClick={() => void handleClearCart()}
-          disabled={isUpdatingCart || isLoadingCart || !isEstimateEditable}
-        >
-          Clear Cart
-        </Button>
-        {isEstimateMode ? (
-          <>
-            {estimateState === 'OPEN' ? (
-              <Button
-                type="button"
-                variant="solid"
-                className={cafeCheckoutPayBtnStyle}
-                onClick={() => void handleLockEstimate()}
-                data-guide={CAFE_ESTIMATE_MARKS.lock}
-                disabled={
-                  !activePurchaseId ||
-                  (cartItems.length === 0 && menuCartLines.length === 0) ||
-                  isLockingEstimate ||
-                  isUpdatingCart ||
-                  isLoadingCart
-                }
-              >
-                {isLockingEstimate ? 'Locking…' : 'Lock estimate'}
-              </Button>
-            ) : null}
+      {mainAction ? (
+        <>
+          <Box className={cafeCheckoutActionsStyle}>
+            {/* The cafe's sell action draws its Take away tick here (C7); it is about the round
+                being sent, so it steps aside once the button pays. */}
+            <Box
+              ref={setSellOptionsHost}
+              className={productChrome.cafeCheckoutOptions}
+              hidden={mainAction.kind === 'pay' || mainAction.kind === 'close'}
+            />
             <Button
               type="button"
-              variant="outline"
-              className={shellChrome.nowrap}
-              disabled={
-                !isEstimatePrintable ||
-                !activePurchaseId ||
-                (cartItems.length === 0 && menuCartLines.length === 0) ||
-                isUpdatingCart ||
-                isLoadingCart
-              }
-              onClick={() => setPrintEstimateOpen(true)}
-              data-guide={CAFE_ESTIMATE_MARKS.print}
+              variant="solid"
+              className={cafeCheckoutPayBtnStyle}
+              onClick={runMainAction}
+              disabled={mainAction.kind === 'add' || mainActionBusy}
             >
-              Print
+              {kitchenBusy ? 'Sending…' : isSavingCart ? 'Updating…' : mainAction.label}
             </Button>
-            {isEstimateConvertible ? (
+          </Box>
+          {mainAction.caption ? (
+            <Text variant="caption" color="secondary" className={productChrome.cafeCheckoutCaption}>
+              {mainAction.caption}
+            </Text>
+          ) : null}
+        </>
+      ) : (
+        <Box className={cafeCheckoutActionsStyle}>
+          <Button
+            type="button"
+            variant="outline"
+            className={shellChrome.nowrap}
+            onClick={() => void handleClearCart()}
+            disabled={isUpdatingCart || isLoadingCart || !isEstimateEditable}
+          >
+            Clear Cart
+          </Button>
+          {isEstimateMode ? (
+            <>
+              {estimateState === 'OPEN' ? (
+                <Button
+                  type="button"
+                  variant="solid"
+                  className={cafeCheckoutPayBtnStyle}
+                  onClick={() => void handleLockEstimate()}
+                  data-guide={CAFE_ESTIMATE_MARKS.lock}
+                  disabled={
+                    !activePurchaseId ||
+                    (cartItems.length === 0 && menuCartLines.length === 0) ||
+                    isLockingEstimate ||
+                    isUpdatingCart ||
+                    isLoadingCart
+                  }
+                >
+                  {isLockingEstimate ? 'Locking…' : 'Lock estimate'}
+                </Button>
+              ) : null}
               <Button
                 type="button"
-                variant="solid"
-                className={cafeCheckoutPayBtnStyle}
-                onClick={() => void handleConvertEstimate()}
-                data-guide={CAFE_ESTIMATE_MARKS.convert}
+                variant="outline"
+                className={shellChrome.nowrap}
                 disabled={
+                  !isEstimatePrintable ||
+                  !activePurchaseId ||
                   (cartItems.length === 0 && menuCartLines.length === 0) ||
-                  isConvertingEstimate ||
                   isUpdatingCart ||
                   isLoadingCart
                 }
+                onClick={() => setPrintEstimateOpen(true)}
+                data-guide={CAFE_ESTIMATE_MARKS.print}
               >
-                {isConvertingEstimate ? 'Converting…' : 'Convert to invoice'}
+                Print
               </Button>
-            ) : null}
-          </>
-        ) : (
-          <Button
-            type="button"
-            variant="solid"
-            className={cafeCheckoutPayBtnStyle}
-            onClick={() => void handleProcessPayment()}
-            disabled={
-              (cartItems.length === 0 && menuCartLines.length === 0) ||
-              isProcessing ||
-              isUpdatingCart ||
-              isLoadingCart ||
-              cartBillingMode === 'BASIC'
-            }
-          >
-            {isProcessing ? 'Processing…' : isSavingCart ? 'Updating…' : 'Process Payment'}
-          </Button>
-        )}
-      </Box>
+              {isEstimateConvertible ? (
+                <Button
+                  type="button"
+                  variant="solid"
+                  className={cafeCheckoutPayBtnStyle}
+                  onClick={() => void handleConvertEstimate()}
+                  data-guide={CAFE_ESTIMATE_MARKS.convert}
+                  disabled={
+                    (cartItems.length === 0 && menuCartLines.length === 0) ||
+                    isConvertingEstimate ||
+                    isUpdatingCart ||
+                    isLoadingCart
+                  }
+                >
+                  {isConvertingEstimate ? 'Converting…' : 'Convert to invoice'}
+                </Button>
+              ) : null}
+            </>
+          ) : (
+            <Button
+              type="button"
+              variant="solid"
+              className={cafeCheckoutPayBtnStyle}
+              onClick={() => void handleProcessPayment()}
+              disabled={
+                (cartItems.length === 0 && menuCartLines.length === 0) ||
+                isProcessing ||
+                isUpdatingCart ||
+                isLoadingCart ||
+                cartBillingMode === 'BASIC'
+              }
+            >
+              {isProcessing ? 'Processing…' : isSavingCart ? 'Updating…' : 'Process Payment'}
+            </Button>
+          )}
+        </Box>
+      )}
     </Box>
   );
 
@@ -4295,11 +4474,12 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
       },
       {
         id: 'scan-sell.payment',
-        label: 'Payment',
+        // On a table the key is the main button's, and the hint reads as the button does (C9).
+        label: mainAction ? mainAction.label : 'Payment',
         desktop: 'F8',
         browser: 'Alt+P',
         allowInInputs: true,
-        run: () => void handleProcessPayment(),
+        run: () => (mainAction ? runMainAction() : void handleProcessPayment()),
       },
       {
         id: 'scan-sell.clear',
@@ -4307,24 +4487,54 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
         desktop: 'F9',
         browser: 'Alt+X',
         allowInInputs: true,
-        run: () => void handleClearCart(),
+        run: () => {
+          if (!table) void handleClearCart();
+          else if (canClearTable && !mainActionBusy) setConfirmingClear(true);
+        },
       },
       {
         id: 'scan-sell.scan',
-        label: 'Scan box',
+        // In the order panel the hint says what the next Esc does (E5).
+        label: !inPanel
+          ? 'Scan box'
+          : !showSearchDropdown && searchQuery === '' && !customerSectionOpen
+          ? 'Tables'
+          : 'Clear',
         desktop: 'Esc',
         allowInInputs: true,
         run: () => {
+          // In the order panel Esc works on Sell while it has something to do there, then
+          // closes the panel (E5). A dialog, a menu or an option list takes its own Esc first.
+          const idle = !showSearchDropdown && searchQuery === '' && !customerSectionOpen;
           if (showSearchDropdown) setShowSearchDropdown(false);
+          if (inPanel && table) {
+            if (idle) {
+              void handleDineIn(table);
+              return;
+            }
+            // One thing per press: the search first, then the open customer block.
+            if (searchQuery !== '' || showSearchDropdown) setSearchQuery('');
+            else setCustomerSectionOpen(false);
+          }
           focusScanBox();
         },
       },
     ],
     // Handlers close over the latest state through the component scope on each render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [showSearchDropdown, activeLineId, cartItems],
+    [
+      showSearchDropdown,
+      activeLineId,
+      cartItems,
+      mainAction?.label,
+      canClearTable,
+      mainActionBusy,
+      inPanel,
+      searchQuery,
+      customerSectionOpen,
+    ],
   );
-  usePageShortcuts(pageShortcuts);
+  const pageKeys = usePageShortcuts(pageShortcuts, { layer: inPanel });
 
   // First-visit tours (spec guided-tour): Scan & Sell, the cafe layout, and the estimate
   // workspace in either layout each have their own. None starts by itself over an order in
@@ -4358,7 +4568,7 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
           }
         : {
             id: CAFE_SELL_GUIDE_ID,
-            steps: cafeSellGuideSteps({ showPane: showCafePane }),
+            steps: cafeSellGuideSteps({ showPane: showCafePane, onTable: table !== null }),
             ...cafeTour,
           }
       : isEstimateMode
@@ -4379,50 +4589,67 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
       gap="md"
       maxWidth={isCafeSell ? undefined : 'xl'}
       mx={isCafeSell ? undefined : 'auto'}
-      className={isCafeSell ? scanSellCafePageShell : scanSellPageShell}
+      className={cn(
+        isCafeSell ? scanSellCafePageShell : scanSellPageShell,
+        inPanel && scanSellCafePanelShell,
+      )}
     >
       <PendingCustomerSellFlow sellPath={location.pathname} />
       {table ? (
         <TableSellHeader
           table={table}
-          canAddBill={table.multiple && activePurchaseId !== null && billClosed === null}
+          canAddBill={
+            table.multiple &&
+            activePurchaseId !== null &&
+            billClosed === null &&
+            !(inPanel && host?.guestTabs)
+          }
+          moreItems={inPanel ? host?.moreItems : undefined}
+          extra={inPanel ? host?.headerExtra : undefined}
           canCancel={activePurchaseId !== null && billClosed === null}
+          canClear={canClearTable}
+          inPanel={inPanel}
           onDineIn={() => void handleDineIn(table)}
           onNewBill={() => void handleNewTableBill(table)}
           onCancelBill={() => void handleCancelTableBill()}
-          busy={tableActionRunning}
+          onClearCart={() => setConfirmingClear(true)}
+          busy={tableActionRunning || kitchenBusy}
         />
       ) : null}
+      {inPanel && host?.guestTabs ? host.guestTabs : null}
       {billClosed ? <Alert variant="danger">{billClosed}</Alert> : null}
       {error ? <Alert variant="danger">{error}</Alert> : null}
 
-      <PageHeader
-        description={
-          isEstimateMode
-            ? 'Lock to print. Convert REGULAR estimates to invoice anytime; BASIC stock is lock + print only.'
-            : isCafeSell
-            ? // The empty order already says "Tap menu or stock items to start an order"; a second
-              // line saying it again only takes height from the menu.
-              undefined
-            : 'Speed up sales with barcode scanning'
-        }
-        actions={
-          <>
-            {isEstimateMode ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => navigate(ESTIMATES_LIST_PATH)}
-                data-guide={ESTIMATE_WORKSPACE_MARKS.all}
-              >
-                All estimates
-              </Button>
-            ) : null}
-            <EntryLayoutSwitch />
-          </>
-        }
-      />
+      {/* The panel's header is the table's; the page title row would only take height. */}
+      {inPanel ? null : (
+        <PageHeader
+          description={
+            isEstimateMode
+              ? 'Lock to print. Convert REGULAR estimates to invoice anytime; BASIC stock is lock + print only.'
+              : isCafeSell
+              ? // The empty order already says "Tap menu or stock items to start an order"; a second
+                // line saying it again only takes height from the menu.
+                undefined
+              : 'Speed up sales with barcode scanning'
+          }
+          actions={
+            <>
+              {isEstimateMode ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => navigate(ESTIMATES_LIST_PATH)}
+                  data-guide={ESTIMATE_WORKSPACE_MARKS.all}
+                >
+                  All estimates
+                </Button>
+              ) : null}
+              <EntryLayoutSwitch />
+            </>
+          }
+        />
+      )}
 
       {isEstimateMode && cartData?.estimateNo ? (
         <Inline gap="sm" align="center" flexWrap data-guide={ESTIMATE_WORKSPACE_MARKS.status}>
@@ -4440,7 +4667,7 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
         </Inline>
       ) : null}
 
-      {isLoadingCart ? (
+      {isLoadingCart && !inPanel ? (
         <CenteredLoader label="Loading…" />
       ) : (
         <>
@@ -4505,6 +4732,7 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
                       cardLayoutFor={scanSellCardLayoutFor}
                       cardVisibility={scanSellCardVisibility}
                       addDisabled={(item) =>
+                        Boolean(addsLocked) ||
                         getShopAvailableBaseCount(item) <= 0 ||
                         (item.sellingPrice ?? item.priceToRetail) == null ||
                         isUpdatingCart
@@ -4513,8 +4741,9 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
                     <Box className={cafeCatalogHostStyle} data-guide={CAFE_SELL_MARKS.menu}>
                       <CafeSellCatalogPanel
                         catalog={sellCatalog}
-                        loading={isLoadingCatalog}
-                        disabled={isUpdatingCart || isLoadingCart}
+                        // The panel shows the menu it has while a fresher one is read.
+                        loading={isLoadingCatalog && !(inPanel && sellCatalog !== null)}
+                        disabled={isUpdatingCart || isLoadingCart || Boolean(addsLocked)}
                         filterQuery={searchQuery}
                         onAddMenuItem={(item, rate, picks) =>
                           void handleAddMenuItem(item, rate, picks)
@@ -4526,6 +4755,8 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
                 </Box>
 
                 <Box as="aside" className={cafeOrderColumnStyle}>
+                  {/* Dine In's own block: the guest's phone orders (cafe-dine-in-ux H2). */}
+                  {inPanel && host?.orderTop ? host.orderTop : null}
                   <CustomerSectionBlock
                     idPrefix="cafe"
                     customerSectionOpen={customerSectionOpen}
@@ -4551,11 +4782,16 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
                         <Text as="h3" className={cafeOrderHeaderTitleStyle}>
                           Current order
                         </Text>
-                        <Badge variant="neutral">
-                          {cafeOrderItemCount} item
-                          {cafeOrderItemCount === 1 ? '' : 's'}
-                        </Badge>
+                        {/* The panel does not say "0 items" while the bill is still read. */}
+                        {isLoadingCart && inPanel ? null : (
+                          <Badge variant="neutral">
+                            {cafeOrderItemCount} item
+                            {cafeOrderItemCount === 1 ? '' : 's'}
+                          </Badge>
+                        )}
                       </Inline>
+                      {/* Dine In's panel says where the guest's food is (cafe-dine-in-ux F-R4). */}
+                      {inPanel && host?.orderStatus ? host.orderStatus : null}
                       <Stack gap="md" className={cafeOrderListStyle}>
                         {renderCafeOrderLines()}
                       </Stack>
@@ -4572,7 +4808,34 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
                         disabled={isUpdatingCart || isLoadingCart}
                         flushSaves={table ? () => flushTableSaves(table) : undefined}
                         cancellationOnly={unsentCancellationOnly(cartData?.items ?? [])}
+                        newLineCount={cartData ? unsentLineCount(cartData.items ?? []) : undefined}
                         onSent={handleKitchenSent}
+                        counter={
+                          isCafeSell && !table
+                            ? {
+                                controls: counterPayRef,
+                                label: counterBillLabel,
+                                onPaid: handleCounterPaid,
+                              }
+                            : undefined
+                        }
+                        table={
+                          table
+                            ? {
+                                ...table,
+                                customerName: customerName.trim(),
+                                controls: sellControlsRef,
+                                optionsHost: sellOptionsHost,
+                                onBusyChange: setKitchenBusy,
+                                onStay: () => setCafePane('order'),
+                                // Settled: a late save must not reach this bill, and no alert is due.
+                                onPaid: () => {
+                                  billClosedRef.current = BILL_CLOSED;
+                                },
+                                onDone: leaveTable,
+                              }
+                            : undefined
+                        }
                       />
                     </Box>
                   ) : null}
@@ -5835,13 +6098,33 @@ function SellScreen({ forceEstimateMode, table, visit }: SellScreenProps) {
         confirmLabel="Leave"
         cancelLabel="Stay"
         onCancel={() => setConfirmingLeave(false)}
-        onConfirm={() => navigate(DINE_IN_PATH)}
+        onConfirm={leaveTable}
       />
+      {table ? (
+        <ConfirmDialog
+          open={confirmingClear}
+          title={`Clear the cart for ${table.tableName}?`}
+          message="Every item is removed from this bill."
+          confirmLabel="Clear cart"
+          cancelLabel="Keep items"
+          onCancel={() => setConfirmingClear(false)}
+          onConfirm={() => {
+            setConfirmingClear(false);
+            void handleClearCart();
+          }}
+        />
+      ) : null}
 
       {entryCards && !isCafeSell && !isLoadingCart ? (
         <StickyActionBar scroll>
           <ScanSellShortcutBar shortcuts={pageShortcuts} />
         </StickyActionBar>
+      ) : null}
+      {/* The shell's key strip is under the layer; the panel carries the same hints itself. */}
+      {inPanel ? (
+        <Box className={scanSellCafePanelKeysStyle}>
+          <PageKeyStrip shortcuts={pageKeys} />
+        </Box>
       ) : null}
     </Stack>
   );

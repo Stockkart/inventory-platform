@@ -50,6 +50,35 @@ export function paidBreakdownText(order: Pick<TableOrder, 'paidBreakdown'>): str
     .join(' · ');
 }
 
+/** "Guest says paid at 10:30 am, check it" (G5); without a time, the short words. */
+export function claimText(order: Pick<TableOrder, 'paidClaimedAt'>): string {
+  const at = order.paidClaimedAt ? orderTime(order.paidClaimedAt) : '';
+  return at ? `Guest says paid at ${at}, check it` : 'Guest says paid, check it';
+}
+
+function wholeRupees(amount: number): string {
+  const rounded = Math.round(amount * 100) / 100;
+  return `₹${Number.isInteger(rounded) ? rounded : rounded.toFixed(2)}`;
+}
+
+/**
+ * How and when the order was paid (G5): "Paid ✓ ₹350 · UPI · 10:30 am", or with two modes
+ * "Paid ✓ Cash ₹200 · UPI ₹150 · 10:30 am" (the time of the last payment). Empty when nothing
+ * is paid.
+ */
+export function paidHowText(
+  order: Pick<TableOrder, 'paid' | 'paidBreakdown'> & Partial<Pick<TableOrder, 'lastPaidAt'>>,
+): string {
+  const parts = order.paidBreakdown ?? [];
+  if (!(order.paid > 0) || !parts.length) return '';
+  const time = order.lastPaidAt ? orderTime(order.lastPaidAt) : '';
+  const how =
+    parts.length === 1
+      ? [wholeRupees(parts[0].amount), MODE_LABEL[parts[0].mode] ?? parts[0].mode]
+      : [parts.map((p) => `${MODE_LABEL[p.mode] ?? p.mode} ${wholeRupees(p.amount)}`).join(' · ')];
+  return `Paid ✓ ${[...how, time].filter(Boolean).join(' · ')}`;
+}
+
 /** Money to give back: the order owes the guest, or it is rejected or sold out with money held. */
 export function owesMoneyBack(
   order: Pick<TableOrder, 'balance' | 'paid' | 'status' | 'soldOut'>,
@@ -62,17 +91,6 @@ export function balanceText(order: Pick<TableOrder, 'balance'>): string {
   if (order.balance > 0) return `Collect ${rupees(order.balance)}`;
   if (order.balance < 0) return `Return ${rupees(-order.balance)}`;
   return 'Settled';
-}
-
-/** Orders by table, tables in the order they first appear (oldest order first, as the API sends). */
-export function groupByTable(orders: TableOrder[]): { tableName: string; orders: TableOrder[] }[] {
-  const out = new Map<string, { tableName: string; orders: TableOrder[] }>();
-  for (const order of orders) {
-    const entry = out.get(order.tableId) ?? { tableName: order.tableName, orders: [] };
-    entry.orders.push(order);
-    out.set(order.tableId, entry);
-  }
-  return [...out.values()];
 }
 
 /**

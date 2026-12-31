@@ -11,6 +11,12 @@
  * sits on `window` in the capture phase, which fires before the dashboard's `document` capture
  * listeners. They never run while a dialog or a Select list is open, and not while typing in a
  * text field unless the shortcut says `allowInInputs` (F-keys and Alt chords type nothing).
+ *
+ * A screen shown as a layer over its page (the cafe order panel over the Dine In board) declares
+ * its keys with `{ layer: true }` and marks its dialog element with `data-page-layer`: its keys
+ * run while that layer is open and stay quiet under any other dialog; the page's own keys are
+ * quiet under the layer as under any dialog. The layer shows its own hints, so its keys are not
+ * in the shell's strip (cafe-dine-in-ux E-R2).
  */
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { getDevice, normalizeKeyName, type KeyName } from '@inventory-platform/device';
@@ -81,13 +87,21 @@ export function isMacPlatform(): boolean {
   return /Mac|iPhone|iPod|iPad/i.test(navigator.userAgent);
 }
 
+/** Marks the dialog element of a screen shown as a layer over its page. */
+export const PAGE_LAYER_ATTR = 'data-page-layer';
+
+const ANY_DIALOG = '[role="dialog"], [role="alertdialog"], [aria-modal="true"]';
+/** Every dialog but a page layer: what a layer's own keys, tours and fields treat as "a dialog". */
+export const DIALOG_OVER_PAGE = `[role="dialog"]:not([${PAGE_LAYER_ATTR}]), [role="alertdialog"], [aria-modal="true"]:not([${PAGE_LAYER_ATTR}])`;
+
 /** Where a page shortcut must stay quiet: dialogs, open option lists, and (by default) text input. */
 export function shouldIgnoreShortcut(
   target: Element | null,
   shortcut: Pick<PageShortcut, 'allowInInputs'>,
   doc: Pick<Document, 'querySelector'> = document,
+  layer = false,
 ): boolean {
-  if (doc.querySelector('[role="dialog"], [role="alertdialog"], [aria-modal="true"]')) return true;
+  if (doc.querySelector(layer ? DIALOG_OVER_PAGE : ANY_DIALOG)) return true;
   if (!(target instanceof HTMLElement)) return false;
   if (target.closest('[role="listbox"], [role="menu"]')) return true;
   if (shortcut.allowInInputs) return false;
@@ -105,14 +119,16 @@ export function shouldIgnoreShortcut(
 // Store: the registrations of the pages currently mounted (normally one).
 // ---------------------------------------------------------------------------
 
-type Registration = { shortcuts: ResolvedShortcut[] };
+type Registration = { shortcuts: ResolvedShortcut[]; layer: boolean };
 
 const registrations = new Set<Registration>();
 const subscribers = new Set<() => void>();
 let snapshot: ResolvedShortcut[] = [];
 
 function recompute() {
-  snapshot = Array.from(registrations).flatMap((r) => r.shortcuts);
+  snapshot = Array.from(registrations)
+    .filter((r) => !r.layer)
+    .flatMap((r) => r.shortcuts);
   for (const notify of subscribers) notify();
 }
 
@@ -152,12 +168,13 @@ export function dispatchShortcut(
   shortcuts: ResolvedShortcut[],
   isMac: boolean,
   doc: Pick<Document, 'querySelector'> = document,
+  layer = false,
 ): ResolvedShortcut | null {
   if (e.defaultPrevented || e.repeat) return null;
   const target = (e.target instanceof Element ? e.target : null) ?? null;
   for (const s of shortcuts) {
     if (!matchesKey(e, s.key, isMac)) continue;
-    if (shouldIgnoreShortcut(target, s, doc)) return null;
+    if (shouldIgnoreShortcut(target, s, doc, layer)) return null;
     e.preventDefault();
     e.stopPropagation();
     s.run();
@@ -170,16 +187,20 @@ export function dispatchShortcut(
  * Declare the shortcuts of the current page. Pass a memoised array; the latest `run` functions
  * are used even when the array identity changes, so handlers may close over fresh state.
  */
-export function usePageShortcuts(shortcuts: PageShortcut[]): ResolvedShortcut[] {
+export function usePageShortcuts(
+  shortcuts: PageShortcut[],
+  options: { layer?: boolean } = {},
+): ResolvedShortcut[] {
   const resolved = useMemo(() => resolveShortcuts(shortcuts), [shortcuts]);
+  const layer = options.layer === true;
 
   useEffect(() => {
-    const registration: Registration = { shortcuts: resolved };
+    const registration: Registration = { shortcuts: resolved, layer };
     registrations.add(registration);
     recompute();
     const isMac = isMacPlatform();
     const onKeyDown = (e: KeyboardEvent) => {
-      dispatchShortcut(e, registration.shortcuts, isMac);
+      dispatchShortcut(e, registration.shortcuts, isMac, document, layer);
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => {
@@ -187,7 +208,7 @@ export function usePageShortcuts(shortcuts: PageShortcut[]): ResolvedShortcut[] 
       registrations.delete(registration);
       recompute();
     };
-  }, [resolved]);
+  }, [resolved, layer]);
 
   return resolved;
 }

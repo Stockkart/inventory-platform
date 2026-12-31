@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DINE_IN_PATH,
   canLeaveTable,
   customerRequest,
   hasCustomerDetails,
@@ -8,6 +9,7 @@ import {
   readTableContext,
   sameCustomer,
   tableCheckoutHref,
+  tablePageHref,
   tableSellHref,
   type BillCustomer,
 } from './tableSell';
@@ -19,16 +21,19 @@ const split = (href: string) => {
 };
 
 describe('tableSell', () => {
-  it('carries the table through the Sell address, whatever is in its name', () => {
+  it('opens a table as the order panel on the Dine In board: the ids ride in the address', () => {
     const { path, params } = split(tableSellHref(table));
-    expect(path).toBe('/dashboard/menu-sell');
-    expect(readTableContext(params)).toEqual(table);
-    expect(params.has('purchaseId')).toBe(false);
+    expect(path).toBe(DINE_IN_PATH);
+    expect(Array.from(params.keys())).toEqual(['tableId']);
+    expect(params.get('tableId')).toBe('t1');
+    expect(split(tableSellHref(table, 'p 1')).params.get('purchaseId')).toBe('p 1');
   });
 
-  it('carries the bill, on Sell and on checkout', () => {
+  it('carries the table and the bill through a page address, whatever is in its name', () => {
     const one = { ...table, multiple: false };
-    expect(split(tableSellHref(one, 'p 1')).params.get('purchaseId')).toBe('p 1');
+    expect(readTableContext(split(tablePageHref('/dashboard/menu-sell', table)).params)).toEqual(
+      table,
+    );
     const { path, params } = split(tableCheckoutHref(one, 'p1'));
     expect(path).toBe('/dashboard/checkout');
     expect(params.get('purchaseId')).toBe('p1');

@@ -24,7 +24,8 @@ function baseSkipRules(el: HTMLElement, opts: { skipDialogs: boolean }): boolean
   if (el.closest('[contenteditable="true"]')) return true;
   if (el.closest(`[${KEYBOARD_NAV_ATTR}="${KEYBOARD_NAV_SKIP}"]`)) return true;
   if (opts.skipDialogs) {
-    if (el.closest('[role="dialog"]')) return true;
+    // A screen shown as a layer over its page (`data-page-layer`) keeps the page's field keys.
+    if (el.closest('[role="dialog"]:not([data-page-layer])')) return true;
     if (el.closest('[role="alertdialog"]')) return true;
   }
   if (el.closest('[role="listbox"]')) return true;

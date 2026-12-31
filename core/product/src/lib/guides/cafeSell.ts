@@ -33,10 +33,12 @@ export const CAFE_SELL_SHARED_MARKS = [
 
 export function cafeSellGuideSteps(page: {
   showPane: (pane: 'menu' | 'order') => void;
+  /** Sell opened for a table: one main button stands in for Print KOT and Process Payment (cafe-dine-in-ux C1). */
+  onTable?: boolean;
 }): PageGuideStep[] {
   const menu = () => page.showPane('menu');
   const order = () => page.showPane('order');
-  return [
+  const steps: PageGuideStep[] = [
     {
       target: guideTarget(SCAN_SELL_MARKS.bills),
       title: 'Open orders',
@@ -74,7 +76,7 @@ export function cafeSellGuideSteps(page: {
     {
       target: guideTarget(CAFE_SELL_MARKS.kot),
       title: 'Print KOT',
-      body: 'Sends the new items to the kitchen as a ticket (KOT). Items sent before are not printed again.',
+      body: 'Pick Eat here or Take away, then send the new items to the kitchen as a ticket (KOT). Items sent before are not printed again.',
       prepare: order,
     },
     {
@@ -87,8 +89,12 @@ export function cafeSellGuideSteps(page: {
     {
       target: guideTarget(CAFE_SELL_MARKS.checkout),
       title: 'Total and payment',
-      body: 'Subtotal, tax and total so far. Process Payment goes on to take payment; Clear Cart empties the order.',
+      body: page.onTable
+        ? 'Subtotal, tax and total so far. The button sends new items to the kitchen; once everything is sent it takes the payment.'
+        : 'Subtotal, tax and total so far. Process Payment opens the quick pay: Cash or Online, and Split / Credit for anything else. Clear Cart empties the order.',
       prepare: order,
     },
   ];
+  // A table has no Print KOT, and its ticket line is folded: those two steps have nothing to show.
+  return page.onTable ? steps.filter((step) => !step.target.includes(CAFE_SELL_MARKS.kot)) : steps;
 }

@@ -13,6 +13,7 @@ export {
   type EditModalProps,
 } from './PaginationBar';
 export { EntryLayoutSwitch, type EntryLayoutSwitchProps } from './EntryLayoutSwitch';
+export { DotsMenu, type DotsMenuItem, type DotsMenuProps } from './DotsMenu';
 export { ViewModeToggle, type ViewMode, type ViewModeToggleProps } from './ViewModeToggle';
 export {
   SegmentedControl,

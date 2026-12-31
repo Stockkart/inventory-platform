@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import fc from 'fast-check';
 import { BROWSER_RESERVED_KEYS, createWebDevice, isReservedKey } from '@inventory-platform/device';
 import {
+  PAGE_LAYER_ATTR,
   dispatchShortcut,
   matchesKey,
   resetPageShortcutsForTests,
@@ -86,6 +87,26 @@ describe('shouldIgnoreShortcut', () => {
     const option = document.createElement('button');
     list.appendChild(option);
     expect(shouldIgnoreShortcut(option, { allowInInputs: true }, noDialog)).toBe(true);
+  });
+
+  it("a layer's keys run in the layer and stay quiet under a dialog opened in it", () => {
+    const layer = document.createElement('div');
+    layer.setAttribute('role', 'dialog');
+    layer.setAttribute('aria-modal', 'true');
+    layer.setAttribute(PAGE_LAYER_ATTR, '');
+    document.body.appendChild(layer);
+    try {
+      // The page's own keys are quiet under the layer, as under any dialog.
+      expect(shouldIgnoreShortcut(null, {}, document)).toBe(true);
+      expect(shouldIgnoreShortcut(null, {}, document, true)).toBe(false);
+      const inner = document.createElement('div');
+      inner.setAttribute('role', 'dialog');
+      inner.setAttribute('aria-modal', 'true');
+      layer.appendChild(inner);
+      expect(shouldIgnoreShortcut(null, {}, document, true)).toBe(true);
+    } finally {
+      layer.remove();
+    }
   });
 
   it('is quiet in text fields unless the shortcut allows it', () => {

@@ -1,8 +1,10 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
+import { Button } from '@inventory-platform/ui-kit';
 import { CafeOrdersPage, meta } from './CafeOrdersPage';
 import type { TableGroup, TableOrder } from '../types/tableOrders';
 import type { BoardSession } from '../types/tables';
@@ -17,11 +19,15 @@ const api = vi.hoisted(() => ({
   undoDelivered: vi.fn(),
   mergeGroup: vi.fn(),
   closeGroup: vi.fn(),
+  addPayment: vi.fn(),
+  reject: vi.fn(),
+  moveToTable: vi.fn(),
 }));
-const tablesApi = vi.hoisted(() => ({ board: vi.fn() }));
+const tablesApi = vi.hoisted(() => ({ board: vi.fn(), create: vi.fn() }));
 const print = vi.hoisted(() => ({ printOrder: vi.fn(), reprintBill: vi.fn() }));
 const NotPrintedError = vi.hoisted(() => class extends Error {});
 const notify = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+const preload = vi.hoisted(() => vi.fn(async () => undefined));
 
 vi.mock('../api/cafe-table-orders.api', () => ({ cafeTableOrdersApi: api }));
 vi.mock('../api/cafe-tables.api', () => ({ cafeTablesApi: tablesApi }));
@@ -31,8 +37,30 @@ vi.mock('@inventory-platform/session', () => ({ useNotify: notify }));
 // The field reaches the shop API; these tests are about the page.
 vi.mock('@inventory-platform/product', () => ({
   CustomerBalanceTag: () => null,
+  roundMoney: (n: number) => Math.round(n * 100) / 100,
   tableSellHref: () => '/sell',
   tableCheckoutHref: () => '/checkout',
+  DINE_IN_PATH: '/dashboard/cafe-orders',
+  preloadSellCatalog: preload,
+  // The Sell screen of the table, with the slots the board fills (cafe-dine-in-ux H1–H3).
+  TableSellScreen: (props: {
+    table: { tableName: string };
+    orderTop?: ReactNode;
+    guestTabs?: ReactNode;
+    moreItems?: { id: string; label: string; onSelect: () => void }[];
+  }) => (
+    <>
+      {props.guestTabs}
+      {props.orderTop}
+      {`Sell ${props.table.tableName}`}
+      {(props.moreItems ?? []).map((item) => (
+        <Button key={item.id} onClick={item.onSelect}>
+          {`Panel: ${item.label}`}
+        </Button>
+      ))}
+    </>
+  ),
+  cartApi: { updateStatus: vi.fn() },
 }));
 vi.mock('@inventory-platform/product/cash', () => ({ CashReceivedField: () => null }));
 
@@ -90,27 +118,50 @@ const session = (over: Partial<BoardSession> = {}): BoardSession => ({
 const showTable = (...sessions: BoardSession[]) =>
   tablesApi.board.mockResolvedValue({
     multipleCustomers: true,
-    tables: [{ id: 't1', name: 'Table 1', active: true, sessions }],
+    tables: [
+      { id: 't1', name: 'Table 1', active: true, sessions },
+      { id: 't11', name: 'T11', active: true, sessions: [] },
+    ],
   });
+/** Asha ordered from her phone; nothing is on a bill yet. */
+const phoneGuest = (over: Partial<BoardSession> = {}) =>
+  session({ purchaseId: null, billStatus: null, waitingCount: 1, phoneOrderCount: 1, ...over });
 
-function renderPage(tab: RegExp | null = /^New/) {
+function Where() {
+  const location = useLocation();
+  return <output data-testid="where">{location.pathname + location.search}</output>;
+}
+const where = () => screen.getByTestId('where').textContent;
+
+/** Asha's guest in the order panel: where every phone order action now lives (H1, H2). */
+const ASHA = '/dashboard/cafe-orders?tableId=t1&guest=g1';
+
+function renderPage(at = ASHA) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[at]}>
         <CafeOrdersPage />
+        <Where />
       </MemoryRouter>
     </QueryClientProvider>,
   );
-  if (tab) fireEvent.click(screen.getByRole('tab', { name: tab }));
 }
+const BOARD = '/';
+/** A button of the order panel, not of the card behind it. */
+const panelButton = async (name: string) =>
+  within(await screen.findByRole('article', { name: 'Phone order 7' })).getByRole('button', {
+    name,
+  });
+const moreFor = async (orderNo = 7) =>
+  fireEvent.click(await screen.findByRole('button', { name: `More for order ${orderNo}` }));
 
 describe('CafeOrdersPage', () => {
   beforeEach(() => {
     api.queue.mockResolvedValue([order]);
     api.kitchen.mockResolvedValue({ cooking: [], delivered: [] });
     api.groups.mockResolvedValue([]);
-    showTable();
+    showTable(phoneGuest());
     print.reprintBill.mockResolvedValue(undefined);
   });
   afterEach(() => {
@@ -118,22 +169,113 @@ describe('CafeOrdersPage', () => {
     vi.clearAllMocks();
   });
 
-  it('reads the open sessions only once Move is chosen, and offers the others at the table', async () => {
+  describe('Board options (cafe-dine-in-ux A8, H6)', () => {
+    const option = (name: string | RegExp) => {
+      fireEvent.click(screen.getByRole('button', { name: 'Board options' }));
+      return screen.getByRole('menuitem', { name });
+    };
+    afterEach(() => window.localStorage.clear());
+
+    it('has no help text or loose switches on the header, and no sound line in the menu', () => {
+      renderPage(BOARD);
+      expect(screen.queryByText(/Tap a table to sell on it/)).toBeNull();
+      expect(screen.queryByRole('checkbox')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Add table' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Board options' }));
+      expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual([
+        'Add table',
+        'Tables & QR',
+        'Colour key: On',
+      ]);
+    });
+
+    it('the bell beside the filters turns the sound for new orders on and off, remembered', async () => {
+      renderPage(BOARD);
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Sound for new phone orders: off' }),
+      );
+      expect(window.localStorage.getItem('stockkart.cafe.orderSound')).toBe('on');
+      fireEvent.click(screen.getByRole('button', { name: 'Sound for new phone orders: on' }));
+      expect(window.localStorage.getItem('stockkart.cafe.orderSound')).toBe('off');
+    });
+
+    it('hides and shows the colour key, remembered on the device (F7)', async () => {
+      showTable(session());
+      renderPage(BOARD);
+      expect(await screen.findByRole('note', { name: 'What the colours mean' })).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Hide' }));
+      expect(screen.queryByRole('note', { name: 'What the colours mean' })).toBeNull();
+      expect(window.localStorage.getItem('sk.cafe.boardKeyHidden')).toBe('1');
+      fireEvent.click(option('Colour key: Off'));
+      expect(screen.getByRole('note', { name: 'What the colours mean' })).toBeTruthy();
+      expect(window.localStorage.getItem('sk.cafe.boardKeyHidden')).toBeNull();
+    });
+
+    it('adds a table', async () => {
+      tablesApi.create.mockResolvedValue({});
+      renderPage(BOARD);
+      fireEvent.click(option('Add table'));
+      fireEvent.change(screen.getByLabelText(/Table name/), { target: { value: ' T9 ' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(tablesApi.create).toHaveBeenCalledWith({ name: 'T9' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(notify.success).toHaveBeenCalledWith('Table added');
+    });
+
+    it("keeps the dialog open with the API's message for a name already used", async () => {
+      tablesApi.create.mockRejectedValue(new Error('A table named T1 already exists'));
+      renderPage(BOARD);
+      fireEvent.click(option('Add table'));
+      fireEvent.change(screen.getByLabelText(/Table name/), { target: { value: 'T1' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      expect(await screen.findByText('A table named T1 already exists')).toBeTruthy();
+      expect(screen.getByRole('dialog')).toBeTruthy();
+    });
+
+    it('links to Tables & QR', () => {
+      renderPage(BOARD);
+      fireEvent.click(option('Tables & QR'));
+      expect(where()).toBe('/dashboard/cafe-tables');
+    });
+  });
+
+  it('has one board: no Tables | Phone orders switch and no phone orders view (H5)', async () => {
+    renderPage(BOARD);
+    expect(await screen.findByRole('button', { name: 'Needs you 1' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Phone orders/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Tables' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Phone orders' })).toBeNull();
+  });
+
+  it('opens a phone guest from the board in the order panel, phone order on top (H1, H2)', async () => {
+    api.kot.mockResolvedValue({ order, tickets: [], purchaseId: 'p1' });
+    renderPage(BOARD);
+    fireEvent.click(await screen.findByText('Food:'));
+    expect(where()).toBe(ASHA);
+    const panel = await screen.findByRole('dialog', { name: 'Order for Table 1' });
+    const block = await within(panel).findByRole('article', { name: 'Phone order 7' });
+    fireEvent.click(within(block).getByRole('button', { name: 'Accept & KOT' }));
+    await waitFor(() => expect(api.kot).toHaveBeenCalledWith('o1'));
+  });
+
+  it('reads the open sessions only once Move is chosen, and offers the other guests at the table', async () => {
+    showTable(phoneGuest(), session({ groupId: 'g2', customerName: 'Ravi' }));
     api.groups.mockResolvedValue([group(), group({ id: 'g2', customerName: 'Ravi' })]);
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+    await moreFor();
     expect(api.groups).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Move to another session' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Move to another guest' }));
     fireEvent.click(await screen.findByLabelText('Into session'));
     expect(await screen.findByRole('option', { name: /Ravi · 9876543210/ })).toBeTruthy();
     expect(screen.queryByRole('option', { name: /Asha/ })).toBeNull();
   });
 
   it('says the open sessions did not load, not that there are none', async () => {
+    showTable(phoneGuest(), session({ groupId: 'g2', customerName: 'Ravi' }));
     api.groups.mockRejectedValue(new Error('No internet'));
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'More actions' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Move to another session' }));
+    await moreFor();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Move to another guest' }));
     expect(await screen.findByText('No internet')).toBeTruthy();
     expect(screen.queryByText(/No other open session/)).toBeNull();
   });
@@ -141,9 +283,9 @@ describe('CafeOrdersPage', () => {
   it('prints the KOT and the bill in one press for a paid order', async () => {
     api.kot.mockResolvedValue({ order, tickets: [], purchaseId: 'p1' });
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Print KOT + bill' }));
+    fireEvent.click(await panelButton('Accept & KOT'));
     await waitFor(() => expect(print.printOrder).toHaveBeenCalledWith('o1', 7, { bill: true }));
-    expect(notify.success).toHaveBeenCalledWith('Order #7 sent to the kitchen');
+    expect(notify.success).toHaveBeenCalledWith('Table 1 sent to kitchen');
     expect(notify.error).not.toHaveBeenCalled();
   });
 
@@ -155,7 +297,7 @@ describe('CafeOrdersPage', () => {
       billError: 'No stock',
     });
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Print KOT + bill' }));
+    fireEvent.click(await panelButton('Accept & KOT'));
     await waitFor(() =>
       expect(notify.error).toHaveBeenCalledWith('Order #7: bill not made. No stock'),
     );
@@ -166,7 +308,7 @@ describe('CafeOrdersPage', () => {
     api.kot.mockResolvedValue({ order, tickets: [], purchaseId: 'p1' });
     print.printOrder.mockRejectedValueOnce(new Error('printer offline'));
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Print KOT + bill' }));
+    fireEvent.click(await panelButton('Accept & KOT'));
     fireEvent.click(await screen.findByRole('button', { name: 'Print ticket again' }));
     await waitFor(() => expect(print.printOrder).toHaveBeenCalledTimes(2));
     expect(api.kot).toHaveBeenCalledTimes(1);
@@ -182,10 +324,8 @@ describe('CafeOrdersPage', () => {
     api.queue.mockResolvedValue([unpaid]);
     api.kot.mockResolvedValue({ order: unpaid, tickets: [], purchaseId: 'p1' });
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Print KOT' }));
-    await waitFor(() =>
-      expect(notify.success).toHaveBeenCalledWith('Order #7 sent to the kitchen'),
-    );
+    fireEvent.click(await panelButton('Accept & KOT'));
+    await waitFor(() => expect(notify.success).toHaveBeenCalledWith('Table 1 sent to kitchen'));
     expect(print.printOrder).not.toHaveBeenCalled();
   });
 
@@ -193,7 +333,7 @@ describe('CafeOrdersPage', () => {
     api.kot.mockResolvedValue({ order, tickets: [ticket], purchaseId: 'p1' });
     print.printOrder.mockRejectedValueOnce(new NotPrintedError('printer offline'));
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Print KOT + bill' }));
+    fireEvent.click(await panelButton('Accept & KOT'));
     fireEvent.click(await screen.findByRole('button', { name: 'Print ticket again' }));
     await waitFor(() => expect(print.printOrder).toHaveBeenCalledTimes(2));
     expect(print.printOrder).toHaveBeenLastCalledWith('o1', 7, { bill: true, reprint: false });
@@ -204,45 +344,102 @@ describe('CafeOrdersPage', () => {
     api.queue.mockResolvedValue([failed]);
     api.kot.mockResolvedValue({ order: failed, tickets: [ticket], purchaseId: 'p1' });
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Retry KOT + bill' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'KOT again' }));
     await waitFor(() =>
       expect(print.printOrder).toHaveBeenCalledWith('o1', 7, { bill: true, reprint: true }),
     );
   });
 
-  it('always stamps Reprint KOT, whichever screen printed the first one', async () => {
+  it('always stamps Reprint KOT', async () => {
     api.queue.mockResolvedValue([]);
     api.kitchen.mockResolvedValue({ cooking: [{ ...order, status: 'SENT' }], delivered: [] });
+    showTable(phoneGuest({ waitingCount: 0, paidOnly: true, inKitchenCount: 1 }));
     renderPage();
-    fireEvent.click(await screen.findByRole('tab', { name: 'Cooking (1)' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Reprint KOT' }));
+    await moreFor();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Reprint KOT' }));
     await waitFor(() =>
       expect(print.printOrder).toHaveBeenCalledWith('o1', 7, { bill: false, reprint: true }),
     );
   });
 
-  it('marks a cooking order delivered and reprints its bill', async () => {
-    const cooking = { ...order, status: 'SENT' as const, purchaseId: 'p1', billed: true };
+  it('marks a paid phone order served and reprints its bill, as before', async () => {
+    const cooking = { ...order, status: 'SENT' as const, purchaseId: 'own1', billed: true };
     api.queue.mockResolvedValue([]);
     api.kitchen.mockResolvedValue({ cooking: [cooking], delivered: [] });
     api.delivered.mockResolvedValue(cooking);
+    showTable(phoneGuest({ waitingCount: 0, paidOnly: true, inKitchenCount: 1 }));
     renderPage();
-    fireEvent.click(await screen.findByRole('tab', { name: 'Cooking (1)' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Reprint bill' }));
-    await waitFor(() => expect(print.reprintBill).toHaveBeenCalledWith('p1'));
-    fireEvent.click(screen.getByRole('button', { name: 'Delivered' }));
+    await moreFor();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Reprint bill' }));
+    await waitFor(() => expect(print.reprintBill).toHaveBeenCalledWith('own1'));
+    fireEvent.click(screen.getByRole('button', { name: 'Served' }));
     await waitFor(() => expect(api.delivered).toHaveBeenCalledWith('o1'));
+    expect(notify.success).toHaveBeenCalledWith('Table 1 served');
   });
 
-  it('can undo delivered', async () => {
+  it('can undo served while the table is held', async () => {
     const done = { ...order, status: 'SENT' as const, deliveredAt: '2026-12-29T10:00:00Z' };
     api.queue.mockResolvedValue([]);
     api.kitchen.mockResolvedValue({ cooking: [], delivered: [done] });
     api.undoDelivered.mockResolvedValue(done);
+    showTable(phoneGuest({ waitingCount: 0, paidOnly: true }));
     renderPage();
-    fireEvent.click(await screen.findByRole('tab', { name: 'Delivered (1)' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Undo delivered' }));
+    await moreFor();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Not served yet' }));
     await waitFor(() => expect(api.undoDelivered).toHaveBeenCalledWith('o1'));
+    expect(notify.success).toHaveBeenCalledWith('Table 1: food is in the kitchen again');
+  });
+
+  it('Check payment: Confirm saves the payment as Add payment does (H2)', async () => {
+    const claim = { ...order, status: 'CUSTOMER_SAYS_PAID' as const, paid: 0, balance: 50 };
+    api.queue.mockResolvedValue([claim]);
+    api.addPayment.mockResolvedValue({ ...claim, status: 'READY', paid: 50, balance: 0 });
+    renderPage();
+    const check = within(await screen.findByRole('group', { name: 'Check payment for order 7' }));
+    fireEvent.click(check.getByRole('button', { name: 'Confirm' }));
+    await waitFor(() =>
+      expect(api.addPayment).toHaveBeenCalledWith('o1', { legs: [{ mode: 'UPI', amount: 50 }] }),
+    );
+    expect(notify.success).toHaveBeenCalledWith('Payment confirmed');
+  });
+
+  it('Check payment: Not received opens Reject with the reason filled in', async () => {
+    const claim = { ...order, status: 'CUSTOMER_SAYS_PAID' as const, paid: 0, balance: 50 };
+    api.queue.mockResolvedValue([claim]);
+    api.reject.mockResolvedValue({ ...claim, status: 'REJECTED' });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Not received' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Reject order #7' }));
+    expect((dialog.getByLabelText('Reason (optional)') as HTMLInputElement).value).toBe(
+      'Payment not received',
+    );
+    fireEvent.click(dialog.getByRole('button', { name: 'Reject order' }));
+    await waitFor(() => expect(api.reject).toHaveBeenCalledWith('o1', 'Payment not received'));
+  });
+
+  it('Add payment and Reject from the phone block call the same API as before', async () => {
+    const unpaidOrder = { ...order, paid: 0, balance: 50, paidBreakdown: [] };
+    api.queue.mockResolvedValue([unpaidOrder]);
+    api.addPayment.mockResolvedValue(unpaidOrder);
+    api.reject.mockResolvedValue(unpaidOrder);
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Add payment' }));
+    fireEvent.click(
+      within(await screen.findByRole('dialog', { name: 'Add payment' })).getByRole('button', {
+        name: 'Save',
+      }),
+    );
+    await waitFor(() =>
+      expect(api.addPayment).toHaveBeenCalledWith('o1', { legs: [{ mode: 'CASH', amount: 50 }] }),
+    );
+    await moreFor();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Reject' }));
+    fireEvent.click(
+      within(await screen.findByRole('dialog', { name: 'Reject order #7' })).getByRole('button', {
+        name: 'Reject order',
+      }),
+    );
+    await waitFor(() => expect(api.reject).toHaveBeenCalledWith('o1', undefined));
   });
 
   it('editOrderKeepsExtras', async () => {
@@ -275,33 +472,42 @@ describe('CafeOrdersPage', () => {
   });
 
   it('is titled Dine In and opens on the tables', async () => {
-    renderPage(null);
+    renderPage(BOARD);
     expect(meta()[0]).toEqual({ title: 'Dine In - StockKart' });
     expect(screen.getByRole('heading', { name: 'Dine In' })).toBeTruthy();
-    const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent);
-    expect(tabs[0]).toBe('Tables');
-    expect(screen.getByRole('tab', { name: 'Tables' }).getAttribute('aria-selected')).toBe('true');
-    expect(await screen.findByRole('button', { name: 'Table 1, Free' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'T11, Free' })).toBeTruthy();
   });
 
-  it('works a waiting order from the panel of its table', async () => {
-    showTable(session({ waitingCount: 1 }));
-    api.kot.mockResolvedValue({ order, tickets: [], purchaseId: 'p1' });
-    renderPage(null);
-    fireEvent.click(await screen.findByRole('button', { name: /^Table 1/ }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Print KOT + bill' }));
-    await waitFor(() => expect(api.kot).toHaveBeenCalledWith('o1'));
+  it('reads the menu ahead when the board opens, for the first order (cafe-dine-in-ux E7)', () => {
+    renderPage(BOARD);
+    expect(preload).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the order panel of the table named in the address (E4)', async () => {
+    renderPage('/dashboard/cafe-orders?tableId=t11');
+    const panel = await screen.findByRole('dialog', { name: 'Order for T11' });
+    expect(within(panel).getByText('Sell T11')).toBeTruthy();
   });
 
   it('never shows a blank or null session in the Move and Merge pickers', async () => {
+    showTable(phoneGuest(), session({ groupId: 'g2', customerName: null }));
     api.groups.mockResolvedValue([
       group(),
       group({ id: 'g2', customerName: null, customerPhone: null }),
     ]);
     renderPage();
-    for (const action of ['Move to another session', 'Merge session']) {
-      fireEvent.click(await screen.findByRole('button', { name: 'More actions' }));
-      fireEvent.click(screen.getByRole('menuitem', { name: action }));
+    const open = [
+      async () => {
+        await moreFor();
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Move to another guest' }));
+      },
+      async () =>
+        fireEvent.click(
+          await screen.findByRole('button', { name: 'Panel: Merge into another guest' }),
+        ),
+    ];
+    for (const action of open) {
+      await action();
       fireEvent.click(await screen.findByLabelText('Into session'));
       const options = await screen.findAllByRole('option');
       expect(options).toHaveLength(1);
@@ -310,13 +516,12 @@ describe('CafeOrdersPage', () => {
     }
   });
 
-  it("merges two bills from the panel, and shows the API's refusal", async () => {
+  it("merges two guests from the panel's More, and shows the API's refusal", async () => {
     showTable(session(), session({ groupId: 'g2', purchaseId: 'p2', customerName: 'Ravi' }));
     api.groups.mockResolvedValue([group(), group({ id: 'g2', customerName: 'Ravi' })]);
     api.mergeGroup.mockRejectedValue(new Error('This session is already closed'));
-    renderPage(null);
-    fireEvent.click(await screen.findByRole('button', { name: /^Table 1/ }));
-    fireEvent.click(screen.getAllByRole('button', { name: 'Merge into...' })[0]);
+    renderPage('/dashboard/cafe-orders?tableId=t1&purchaseId=p1');
+    fireEvent.click(await screen.findByRole('button', { name: 'Panel: Merge into another guest' }));
     fireEvent.click(await screen.findByLabelText('Into session'));
     fireEvent.click(await screen.findByRole('option', { name: /Ravi/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Merge' }));
@@ -326,13 +531,45 @@ describe('CafeOrdersPage', () => {
     );
   });
 
-  it('closes the session to free a table', async () => {
-    showTable(session({ purchaseId: null, billStatus: null, amountDue: 0, paidOnly: true }));
+  it("moves a guest to another table from the panel's More (H3)", async () => {
+    showTable(session());
+    api.moveToTable.mockResolvedValue(undefined);
+    renderPage('/dashboard/cafe-orders?tableId=t1&purchaseId=p1');
+    fireEvent.click(await screen.findByRole('button', { name: 'Panel: Move to another table' }));
+    const dialog = within(
+      await screen.findByRole('dialog', { name: 'Move Asha to another table' }),
+    );
+    fireEvent.click(dialog.getByLabelText('To table'));
+    fireEvent.click(await screen.findByRole('option', { name: 'T11 · Free' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Move' }));
+    await waitFor(() => expect(api.moveToTable).toHaveBeenCalledWith('g1', 't11'));
+    expect(notify.success).toHaveBeenCalledWith('Asha moved to T11');
+  });
+
+  it('closes the session of a phone guest from More: waiting orders are rejected', async () => {
     api.closeGroup.mockResolvedValue(undefined);
-    renderPage(null);
-    fireEvent.click(await screen.findByRole('button', { name: /^Table 1/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Free table' }));
-    fireEvent.click(screen.getAllByRole('button', { name: 'Free table' })[1]);
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Panel: Close session' }));
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'Close session?' })).getByRole('button', {
+        name: 'Close session',
+      }),
+    );
+    await waitFor(() => expect(api.closeGroup).toHaveBeenCalledWith('g1'));
+  });
+
+  it('frees a table from the card', async () => {
+    showTable(session({ purchaseId: null, billStatus: null, amountDue: 0, paidOnly: true }));
+    api.queue.mockResolvedValue([]);
+    api.closeGroup.mockResolvedValue(undefined);
+    renderPage(BOARD);
+    // The card's own button (cafe-dine-in-ux A3).
+    fireEvent.click(await screen.findByRole('button', { name: 'Free table' }));
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'Free Table 1?' })).getByRole('button', {
+        name: 'Free table',
+      }),
+    );
     await waitFor(() => expect(api.closeGroup).toHaveBeenCalledWith('g1'));
     await waitFor(() => expect(notify.success).toHaveBeenCalledWith('Table freed'));
   });
