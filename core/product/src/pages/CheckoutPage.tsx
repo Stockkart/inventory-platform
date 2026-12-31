@@ -44,7 +44,6 @@ import {
   SaleChargesFields,
   validatePaymentSplit,
 } from '../ui';
-import { FoodServedDialog } from '../ui/FoodServedDialog';
 import { schemeLabel } from '../lib/billedLineLabels';
 import { counterAmounts } from '../lib/counterAmounts';
 import { CASH_RECEIVED_INVALID, parseCashReceived } from '../lib/cashReceived';
@@ -57,7 +56,6 @@ import {
 } from '../lib/tableSell';
 import { checkoutTitle } from '../lib/checkoutTitle';
 import { useNormalSellBills } from '../queries/tableBills.queries';
-import { useTableParty } from '../queries/tableFood.queries';
 import { usePageGuide, useResolvedSellPath } from '@inventory-platform/routing';
 import {
   useAuthStore,
@@ -150,8 +148,6 @@ export function CheckoutPage() {
   const [showSuccess, setShowSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showPrintModal, setShowPrintModal] = useState(false);
-  /** The party that has just paid here, asked about its food once the success message is gone. */
-  const [paidParty, setPaidParty] = useState<string | null>(null);
   const cartLoadedRef = useRef(false);
   const mountedRef = useRef(false);
   useEffect(() => {
@@ -283,7 +279,6 @@ export function CheckoutPage() {
       (grandTotalNum > 0 || hasPrepaid) &&
       cashReceivedInput.kind !== 'invalid');
   const isCompleted = checkoutData?.status === 'COMPLETED';
-  const readParty = useTableParty(table && !isCompleted ? checkoutData?.purchaseId ?? null : null);
   const cashDueNow =
     !nothingToCollect && paymentMethod && paymentSplit.cashAmount > 0 ? paymentSplit.cashAmount : 0;
   const cashReceivedNum = cashReceivedInput.kind === 'amount' ? cashReceivedInput.amount : 0;
@@ -445,8 +440,6 @@ export function CheckoutPage() {
         ...(cashDueNow > 0 && cashReceivedNum > 0 ? { cashReceived: cashReceivedNum } : {}),
       };
 
-      // Not awaited: the question about the food must never hold up a payment.
-      const party = readParty();
       const completed = await cartApi.updateStatus(statusPayload);
 
       setCheckoutData({
@@ -460,7 +453,6 @@ export function CheckoutPage() {
         creditAmount: split.creditAmount,
       });
 
-      void party.then(setPaidParty);
       setShowSuccess(true);
       setIsProcessingPayment(false);
 
@@ -1002,14 +994,6 @@ export function CheckoutPage() {
           </StickyActionBar>
         ) : null}
       </Stack>
-
-      {table && paidParty ? (
-        <FoodServedDialog
-          tableName={table.tableName}
-          groupId={paidParty}
-          onClose={() => setPaidParty(null)}
-        />
-      ) : null}
 
       {checkoutData?.purchaseId && (
         <PrintInvoiceModal
