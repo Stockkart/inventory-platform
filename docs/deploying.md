@@ -34,11 +34,13 @@ config to `apps/inventory/build/server/wrangler.json`; `wrangler deploy` in
 Backend and frontend release independently. When a change needs both, merge the
 backend PR first, wait for its release run to go green, then merge the frontend PR.
 
-The desktop app ([docs/desktop.md](./desktop.md)) bundles its own copy of the frontend and
-updates on its own schedule, so an installed app may run a frontend that is days older than
-the API. **API changes must keep working for the previous desktop release**: add fields and
-endpoints freely; rename or remove only after a desktop release that no longer uses them has
-been out for a week.
+The desktop app ([docs/desktop.md](./desktop.md)) shows the live website from shell version
+0.3.0 on, so its screens and the API move together with the web deploy. Shells up to 0.2.x
+still carry their own bundled copy of the frontend (origin `app://stockkart`) until they update
+themselves: until no 0.2.x shell is in use, **API changes must keep working for that bundled
+frontend** (add fields and endpoints freely; rename or remove only later), and the API's
+`CLIENT_URL` keeps `app://stockkart`. The website itself must keep working with an older shell
+(a missing bridge function means that feature is off).
 
 ## Trying a branch on staging
 

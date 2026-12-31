@@ -3,7 +3,10 @@
   "include": [],
   "references": [
     {
-      "path": "./tsconfig.app.json"
+      "path": "../../platform/shell"
+    },
+    {
+      "path": "../../platform/device"
     },
     {
       "path": "./tsconfig.main.json"
@@ -11,7 +14,6 @@
   ],
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "jsx": "react-jsx",
     "moduleResolution": "bundler",
     "types": ["node"]
   }

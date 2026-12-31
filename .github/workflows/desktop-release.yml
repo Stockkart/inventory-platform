@@ -2,7 +2,8 @@
 # from that commit → one GitHub Release `vX.Y.Z` with the installers and the update metadata that
 # installed apps read (electron-updater). See docs/desktop.md.
 #
-# Repository variable DESKTOP_API_URL: the production API base baked into the renderer.
+# The app shows the live website (https://stockkart.co.in, built into the shell); its screens are
+# not part of the installer, so a release is needed only when the shell itself changes.
 name: Desktop release
 
 on:
@@ -91,15 +92,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
-      VITE_API_URL: ${{ vars.DESKTOP_API_URL }}
       VITE_BUILD_SHA: ${{ github.sha }}
       DESKTOP_RELEASES_URL: https://github.com/${{ github.repository }}/releases/tag/v${{ needs.check.outputs.version }}
     steps:
-      - name: Check configuration
-        shell: bash
-        run: |
-          [[ -n "$VITE_API_URL" ]] || { echo "::error::repository variable DESKTOP_API_URL is not set"; exit 1; }
-
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -118,8 +113,20 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build renderer and main process
+      - name: Build the shell (main process, preload, print page)
         run: pnpm exec nx build @inventory-platform/desktop --skip-nx-cache
+
+      # A release must show the production website and carry no test hooks.
+      - name: Check what the shell trusts
+        shell: bash
+        run: |
+          info=apps/desktop/dist/build-info.json
+          origin=$(node -p "require('./$info').webOrigin")
+          smoke=$(node -p "require('./$info').smoke")
+          [[ "$origin" == "https://stockkart.co.in" && "$smoke" == "false" ]] || {
+            echo "::error::release shell trusts $origin (smoke=$smoke); unset DESKTOP_WEB_ORIGIN / DESKTOP_SMOKE"
+            exit 1
+          }
 
       # Draft release: both jobs upload into the same draft; `publish` below makes it visible once
       # every file is there, so an installed app never sees a half-finished release.

@@ -1,40 +1,90 @@
 # StockKart Desktop
 
 The desktop app is the same StockKart as the website, installed on a shop's counter PC. It is
-built mainly for Windows; a Mac build is produced on every release for testing. Everything a user
-sees comes from the shared code (`core/*`, `platform/*`, `plugins/*`); `apps/desktop` holds only
-the shell around it: the window, the menu, the keys a browser would keep, self-updates.
+built mainly for Windows; a Mac build is produced on every release for testing. Its window shows
+the **live website** (https://stockkart.co.in); `apps/desktop` holds only the shell around it:
+the window, the menu, the keys a browser would keep, printing to a chosen printer, self-updates.
 
-Spec: `.kiro/specs/desktop-app/` (requirements, design, tasks).
+Specs: `.kiro/specs/desktop-app/` (the shell) and `.kiro/specs/desktop-live-screens/` (showing
+the live website instead of a bundled copy).
+
+## What needs a desktop release
+
+| Change                                                                                                                 | Desktop release?                                                                            |
+| ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Any screen, route, text, style or rule in `core/*`, `platform/*`, `plugins/*`, `ui-kit`, `apps/inventory`              | **No.** It reaches desktop users with the web deploy (they press F5 or restart to load it). |
+| `platform/device` (how the website reads the shell)                                                                    | No, but keep it working with older shells: check each bridge function before use.           |
+| `apps/desktop/**` (main process, preload, menu, shortcuts, printing, updater, offline page, icons, installer settings) | **Yes**: bump the version and tag (below).                                                  |
+| Electron upgrade, new bridge function, new permission the screens need                                                 | **Yes**.                                                                                    |
+
+A new bridge function needs both: the shell release that adds it, and website code that uses it
+only when it is there (`getDevice().printing`, `getDevice().updates`, … are undefined otherwise).
 
 ## What is where
 
-| Path                                    | What                                                                                                               |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `apps/desktop/app/`                     | Renderer entry: the same route list as `apps/inventory` (`publicRoutes({ webOnly: false })`), built in SPA mode.   |
-| `apps/desktop/src/main/`                | Main process (Node): window, `app://stockkart` protocol, shortcuts, menu, updater, IPC.                            |
-| `apps/desktop/src/preload/`             | Exposes `window.stockkartDevice` to the page: exactly the functions in `src/shared/bridge.types.ts`, nothing else. |
-| `apps/desktop/src/renderer/`            | `createDesktopDevice()`: the desktop implementation of the shared `Device` interface.                              |
-| `platform/device/`                      | The `Device` interface (`host`, `canCapture`, `externalSignIn`, `updates`) and its web implementation.             |
-| `apps/desktop/electron-builder.yml`     | Installer settings (Windows NSIS x64, Mac dmg for Apple Silicon and Intel) and the GitHub Releases publish target. |
-| `.github/workflows/desktop-release.yml` | Builds and publishes a release when a tag `desktop/vX.Y.Z` is pushed.                                              |
+| Path                                    | What                                                                                                                       |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `apps/desktop/src/main/`                | Main process (Node): window, trust rules (`trust.ts`, `harden.ts`), offline page, shortcuts, menu, updater, IPC, printing. |
+| `apps/desktop/src/preload/`             | Puts `window.stockkartDevice` on the trusted website only: exactly the functions in `StockkartDeviceBridge`, nothing else. |
+| `apps/desktop/src/print-page/`          | Hidden page that draws a PDF for the printer.                                                                              |
+| `platform/device/`                      | The `Device` interface, its web and desktop implementations, and `detectHostDevice()`, which the website build runs.       |
+| `apps/desktop/electron-builder.yml`     | Installer settings (Windows NSIS x64, Mac dmg for Apple Silicon and Intel) and the GitHub Releases publish target.         |
+| `.github/workflows/desktop-release.yml` | Builds and publishes a release when a tag `desktop/vX.Y.Z` is pushed.                                                      |
 
 How the pieces fit:
 
 ```
-┌──────────── StockKart window (Electron) ─────────────┐
-│ Renderer: shared React app, loaded from app://stockkart │  ← identical screens to the web
-│   uses getDevice() → createDesktopDevice()             │
-│          │ window.stockkartDevice (preload)            │
-├──────────┼─────────────────────────────────────────────┤
-│ Main process: window, menu, shortcuts, updater, IPC    │  ← desktop only
-└──────────┴─────────────────────────────────────────────┘
-                     │ HTTPS
-              StockKart API (CLIENT_URL must list app://stockkart)
+┌──────────── StockKart window (Electron) ──────────────────┐
+│ https://stockkart.co.in  (the website, same build as Chrome) │
+│   getDevice() → desktop, because the bridge is on the page   │
+│          │ window.stockkartDevice (preload, this site only)  │
+├──────────┼───────────────────────────────────────────────────┤
+│ Main process: window, menu, shortcuts, printing, updater,    │  ← the only desktop code
+│ IPC (every message checked: top frame of this site only)     │
+└──────────┴───────────────────────────────────────────────────┘
 ```
 
 Rule: no `if (isElectron)` in shared code. Anything host-specific goes through the `Device`
-interface so a screen never knows which host it runs in.
+interface so a screen never knows which host it runs in. The website recognises the shell by the
+bridge alone (`detectHostDevice` in `platform/device`): with it, sign-in is email only, the
+update notice and printing work, F-keys and Ctrl+P reach the page; without it (any browser), the
+website is exactly as before.
+
+## Security
+
+The window runs remote content, so it follows Electron's security checklist
+(https://www.electronjs.org/docs/latest/tutorial/security):
+
+- **One trusted origin**, fixed at build time (`DESKTOP_WEB_ORIGIN`, default
+  `https://stockkart.co.in`; https only, or `http://localhost:<port>` for a test shell). Never
+  read from the user, a file or the network. Origins are compared whole, never by prefix.
+- **Navigation**: the window stays on that origin. Other https links, redirects off the site
+  (e.g. `/download/windows` → GitHub) and `window.open` go to the default browser; http, file:,
+  javascript: and custom schemes go nowhere. No second app window, no `<webview>`.
+- **Bridge**: the preload exposes it only when the top document is the trusted origin; subframes
+  never run the preload. The main process checks every IPC message again: the sender frame must
+  be the top frame and its origin the trusted one, otherwise invoke calls fail and messages are
+  dropped (`guardIpc`). Main → page messages go only to the trusted page.
+- **Renderer**: `contextIsolation`, `sandbox`, no Node integration (page, subframes, workers),
+  `webSecurity` on, no insecure content, no experimental features.
+- **Permissions**: only `fullscreen`, `clipboard-sanitized-write` (copy buttons) and `geolocation`
+  (HR settings: shop location), and `mailto:`/`tel:` links, for the site's top frame. Camera,
+  microphone, notifications, clipboard reading, USB/serial/HID and everything else are refused,
+  in every session.
+- **Certificates**: errors are never ignored (no handler overrides Electron's refusal); a bad
+  certificate shows the offline page. Downloads use the normal save dialog.
+- **CSP** is the website's job (HTTP header). The offline page is a script-free `data:` page with
+  `default-src 'none'`.
+
+The website currently sends no `Content-Security-Policy` header; adding one there is the next
+step to make an XSS on the site less useful (it would apply to browsers too).
+
+## Offline
+
+Without internet, or when the website is down (502/503/504 or a Cloudflare 52x), the window shows
+"Can't reach StockKart. Check the internet connection." with a Retry button, and tries again by
+itself every 5 seconds; it never shows a blank window. A screen already open keeps working as
+far as the website itself allows (API calls fail as in a browser).
 
 ## Keyboard
 
@@ -78,22 +128,55 @@ box, so the next scan always lands. On a Mac, Alt is ⌥ and Ctrl is ⌘.
 
 ## Running it while developing
 
-Electron does not run inside the Alpine dev container, so this runs on your own machine:
+Electron does not run inside the Alpine dev container, so the shell runs on your own machine,
+pointed at a website you run yourself:
 
 ```sh
-pnpm install                       # once; downloads Electron (~100 MB)
-cp apps/desktop/.env.example apps/desktop/.env   # VITE_API_URL=http://localhost:8080/api/v1
-pnpm nx dev @inventory-platform/desktop
+pnpm install                                   # once; downloads Electron (~100 MB)
+pnpm nx dev @inventory-platform/inventory      # the website on http://localhost:4200
+pnpm nx dev @inventory-platform/desktop        # the shell, trusting http://localhost:4200
 ```
 
-That starts the renderer on Vite (port 4210, hot reload), rebuilds the main process on change and
-opens Electron pointed at the dev server. Sign in needs the API running with
-`CLIENT_URL` including `http://localhost:4210`.
+`DESKTOP_WEB_ORIGIN=http://localhost:4300 pnpm nx dev @inventory-platform/desktop` points it at
+another local port. Sign-in needs the API's `CLIENT_URL` to include that origin.
+
+### A test shell for a local or staging website
+
+The address is baked in when the shell is built, so a test shell is a separate build:
+
+```sh
+# staging (any https origin)
+DESKTOP_WEB_ORIGIN=https://stockkart-web-staging.stockkart.workers.dev pnpm nx build @inventory-platform/desktop
+# or a website on this computer
+DESKTOP_WEB_ORIGIN=http://localhost:4200 pnpm nx build @inventory-platform/desktop
+cd apps/desktop && pnpm exec electron-builder --config electron-builder.yml --publish never   # installer for this OS
+```
+
+`apps/desktop/dist/build-info.json` says which origin a build trusts. Never publish such a build:
+the release workflow refuses any origin other than `https://stockkart.co.in`. Help → About shows
+the origin too. The API behind that website must allow its origin in `CLIENT_URL`.
+
+### Smoke test
+
+`scripts/smoke.mjs` starts a test shell under a virtual display against a local website and checks
+the first screen and the bridge, that other origins are refused (and get no bridge, also in a
+subframe), and that the offline page shows and recovers (automatically and with Retry):
+
+```sh
+DESKTOP_WEB_ORIGIN=http://localhost:47820 DESKTOP_SMOKE=1 pnpm nx build @inventory-platform/desktop
+cd apps/desktop && pnpm exec electron-builder --config electron-builder.yml --linux --dir --publish never && cd ../..
+xvfb-run -a node apps/desktop/scripts/smoke.mjs --packaged          # stand-in website (CI)
+STOCKKART_SMOKE_UPSTREAM=http://127.0.0.1:4200 xvfb-run -a node apps/desktop/scripts/smoke.mjs --packaged
+```
+
+The second form proxies the real website dev server and also checks that the website recognised
+the shell (no Google sign-in on the login page). `DESKTOP_SMOKE=1` is refused for the production
+origin, and the smoke code is left out of builds without it.
 
 Other commands:
 
 ```sh
-pnpm nx build @inventory-platform/desktop     # build/client (renderer) + dist/main, dist/preload
+pnpm nx build @inventory-platform/desktop     # dist/main, dist/preload, dist/print-page
 pnpm nx test @inventory-platform/desktop      # unit tests of the main-process logic
 pnpm nx package @inventory-platform/desktop   # installer for this OS into apps/desktop/release/
 ```
@@ -103,7 +186,8 @@ The dev container skips the Electron download (`ELECTRON_SKIP_BINARY_DOWNLOAD=1`
 
 ## Releasing
 
-Releases are cut on purpose, not on every merge: each one is a download for every shop.
+Releases are cut on purpose, not on every merge: each one is a download for every shop, and
+only shell changes need one (see "What needs a desktop release").
 
 1. Bump `version` in `apps/desktop/package.json` (for example `0.1.0` → `0.2.0`) in a PR and merge it.
 2. Tag that commit and push the tag:
@@ -111,9 +195,9 @@ Releases are cut on purpose, not on every merge: each one is a download for ever
    git tag desktop/v0.2.0 && git push origin desktop/v0.2.0
    ```
 3. The **Desktop release** workflow checks that the tag and `package.json` agree, runs the checks,
-   builds the Windows installer and the Mac disk image from that commit (renderer built with the
-   production API from the repository variable `DESKTOP_API_URL` and `VITE_BUILD_SHA=<commit>`),
-   and publishes GitHub Release `v0.2.0` with:
+   builds the Windows installer and the Mac disk image from that commit (`VITE_BUILD_SHA=<commit>`;
+   it fails if the shell would trust anything but `https://stockkart.co.in`), and publishes GitHub
+   Release `v0.2.0` with:
 
    - `StockKart-Setup.exe` and its `.blockmap` (differential updates), `latest.yml`
    - `StockKart-mac-arm64.dmg`, `StockKart-mac-x64.dmg`, the matching `.zip`s, `latest-mac.yml`
@@ -142,17 +226,19 @@ never change if the files move:
 | `https://stockkart.co.in/download/mac`       | `StockKart-mac-arm64.dmg` |
 | `https://stockkart.co.in/download/mac-intel` | `StockKart-mac-x64.dmg`   |
 
-Both routes need the web server, so they are `webOnly` in the route registry and absent from the
-desktop build.
+Both routes need the web server (`webOnly` in the route registry). Inside the desktop window the
+page works too: its download links redirect to GitHub, which opens in the default browser.
 
-Rollback: there is none in place; publish a new version. Every release names its commit in
-Help → About (and in `<meta name="build-sha">`).
+Rollback: there is none in place; publish a new version. Every shell names its commit in
+Help → About; `<meta name="build-sha">` now names the website's commit.
 
 ## One-time setup (owner)
 
-- Repository variable `DESKTOP_API_URL` = the production API base, e.g. `https://api.stockkart.co.in/api/v1`.
-- API: `CLIENT_URL` becomes a comma-separated list that includes `app://stockkart`.
-- Nothing else for phase 1. Code signing (below) comes later.
+- API: `CLIENT_URL` = `https://stockkart.co.in,app://stockkart`. The shell now calls the API from
+  `https://stockkart.co.in`; keep `app://stockkart` until no shell older than 0.3.0 is in use.
+- The repository variable `DESKTOP_API_URL` is no longer read (the API address comes with the
+  website); it can be deleted.
+- Code signing (below) comes later.
 
 ## Printing (Windows)
 
@@ -184,6 +270,8 @@ for a kitchen ticket Windows was holding (retrying it after the printer returns 
 - **Email + password sign-in only.** Google refuses OAuth inside embedded windows, so the Google
   button is hidden on the desktop (`device.externalSignIn`). A system-browser flow needs a backend
   change and is a separate piece of work.
-- **Online only.** The window opens without internet, but every screen needs the API.
+- **Online only.** The window opens without internet but shows the offline page until the
+  website answers. Updating to the first live-website shell (0.3.0) signs users out once: the
+  session was stored under `app://stockkart`, and is now kept for `https://stockkart.co.in`.
 - Cash drawer and weighing scale (phase 2) and the keyboard-first billing screen (phase 3) have
   their own specs.

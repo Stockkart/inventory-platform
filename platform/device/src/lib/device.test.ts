@@ -3,6 +3,8 @@ import fc from 'fast-check';
 import { getDevice, installDevice, resetDeviceForTests, type Device } from './device';
 import { BROWSER_RESERVED_KEYS, isReservedKey, normalizeKeyName } from './keys';
 import { createWebDevice } from './web';
+// Registers the host detection that `getDevice()` falls back to, as the package entry does.
+import './desktop';
 
 afterEach(() => {
   resetDeviceForTests();

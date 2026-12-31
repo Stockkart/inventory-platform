@@ -21,3 +21,6 @@ export type {
 } from './lib/printing';
 export { BROWSER_RESERVED_KEYS, isReservedKey, normalizeKeyName } from './lib/keys';
 export { createWebDevice } from './lib/web';
+export type { AppInfo, StockkartDeviceBridge } from './lib/bridge';
+export { SHELL_RESERVED_KEYS } from './lib/bridge';
+export { createDesktopDevice, detectHostDevice, readDesktopBridge } from './lib/desktop';

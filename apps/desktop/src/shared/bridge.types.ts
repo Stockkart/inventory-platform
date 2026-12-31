@@ -1,21 +1,15 @@
 /**
- * The whole surface between the page (renderer) and the Electron main process. Preload exposes
- * exactly `StockkartDeviceBridge` as `window.stockkartDevice`; main handles exactly these IPC
- * channels. Anything not listed here cannot cross the boundary.
+ * The whole surface between the page and the Electron main process. Preload exposes exactly
+ * `StockkartDeviceBridge` as `window.stockkartDevice`, and only to the trusted website; main
+ * handles exactly these IPC channels, and only from that website. Anything not listed here cannot
+ * cross the boundary.
+ *
+ * The page-side types live in platform/device, because the website build reads the bridge to
+ * recognise the desktop shell (desktop-live-screens L5).
  */
-import type { DevicePrinting, UpdateStatus } from '@inventory-platform/device';
+import type { AppInfo, StockkartDeviceBridge, UpdateStatus } from '@inventory-platform/device';
 
-export type { UpdateStatus };
-
-export interface AppInfo {
-  /** Release version from package.json, e.g. 1.4.0. */
-  version: string;
-  /** Commit the renderer was built from (VITE_BUILD_SHA), 'local' in dev. */
-  buildSha: string;
-  platform: NodeJS.Platform;
-  /** False when started from `nx dev desktop`. */
-  isPackaged: boolean;
-}
+export type { AppInfo, StockkartDeviceBridge, UpdateStatus };
 
 /** A key the native menu asks the page to act on, as a synthetic keydown. */
 export interface MenuKey {
@@ -43,17 +37,6 @@ export const IPC_EVENTS = {
   menuKey: 'menu:key',
 } as const;
 
-/** What the page sees as `window.stockkartDevice`. */
-export interface StockkartDeviceBridge {
-  getInfo(): Promise<AppInfo>;
-  onUpdateStatus(callback: (status: UpdateStatus) => void): () => void;
-  checkForUpdates(): void;
-  installUpdate(): void;
-  openUpdateDownload(): void;
-  /** Windows only: the Mac build prints as a browser does. */
-  printing?: DevicePrinting;
-}
-
 export const BRIDGE_KEYS: ReadonlyArray<keyof StockkartDeviceBridge> = [
   'getInfo',
   'onUpdateStatus',
@@ -61,9 +44,3 @@ export const BRIDGE_KEYS: ReadonlyArray<keyof StockkartDeviceBridge> = [
   'installUpdate',
   'openUpdateDownload',
 ];
-
-declare global {
-  interface Window {
-    stockkartDevice?: StockkartDeviceBridge;
-  }
-}
