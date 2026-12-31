@@ -3669,21 +3669,190 @@ button.cafeKitchenToggle {
   border: 1px solid color-mix(in srgb, var(--sk-color-accent) 20%, transparent);
 }
 
+/* Tables & QR (cafe menu-tables T1–T4). */
+.cafeTablesPage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sk-space-md);
+}
+
+.cafeTablesBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sk-space-sm);
+  flex-wrap: wrap;
+  margin-top: var(--sk-space-sm);
+}
+
+.cafeTablesBarActions {
+  display: flex;
+  gap: var(--sk-space-sm);
+}
+
+/* Small tiles: six a row on a wide screen, two on a phone. */
 .cafeQrTableGrid {
   display: grid;
   gap: var(--sk-space-md);
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+}
+
+@media (max-width: 767.98px) {
+  .cafeQrTableGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sk-space-sm);
+  }
 }
 
 .cafeQrTableTile {
   display: flex;
   flex-direction: column;
-  gap: var(--sk-space-sm);
-  padding: var(--sk-space-md);
+  align-items: stretch;
+  gap: var(--sk-space-xs);
+  padding: var(--sk-space-sm) var(--sk-space-md) var(--sk-space-md);
 }
 
-.cafeQrTableTileOff {
-  opacity: 0.65;
+.cafeQrTableTileOff .cafeQrTileCode {
+  opacity: 0.35;
+}
+
+.cafeQrTileHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sk-space-xs);
+  min-height: 36px;
+}
+
+.cafeQrTileName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1.0625rem;
+}
+
+.cafeQrTileCode {
+  display: flex;
+  justify-content: center;
+  padding: var(--sk-space-xs) 0;
+}
+
+.cafeQrTileCode svg {
+  /* A QR code needs a light ground to scan, in dark mode too. */
+  --cafe-qr-paper: #fff;
+  border-radius: 6px;
+  background: var(--cafe-qr-paper);
+  padding: 6px;
+}
+
+.cafeQrTileState {
+  text-align: center;
+}
+
+.cafeQrTileOn {
+  color: var(--sk-color-success-text, var(--sk-color-success));
+}
+
+.cafeQrTileOffText {
+  color: var(--sk-color-text-secondary);
+}
+
+/* QR ordering: one line that opens. */
+.cafeQrPanel {
+  padding: 0;
+  overflow: hidden;
+}
+
+button.cafeQrPanelHead {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--sk-space-md);
+  width: 100%;
+  height: auto;
+  min-height: 56px;
+  padding: var(--sk-space-sm) var(--sk-space-lg);
+  border-radius: 0;
+  text-align: left;
+  font-weight: 400;
+}
+
+.cafeQrPanelTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sk-space-xs);
+}
+
+.cafeQrPanelSummary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cafeQrPanelChange {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--sk-color-accent-text, var(--sk-color-accent));
+  font-weight: 600;
+}
+
+@media (max-width: 767.98px) {
+  button.cafeQrPanelHead {
+    grid-template-columns: 1fr auto;
+    padding: var(--sk-space-sm) var(--sk-space-md);
+  }
+
+  .cafeQrPanelSummary {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    white-space: normal;
+  }
+}
+
+.cafeQrPanelBody {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--sk-space-lg);
+  padding: var(--sk-space-md) var(--sk-space-lg) var(--sk-space-lg);
+  border-top: 1px solid var(--sk-color-border-default);
+}
+
+.cafeQrUpi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sk-space-sm);
+}
+
+.cafeQrScanner {
+  display: flex;
+  align-items: center;
+  gap: var(--sk-space-md);
+}
+
+.cafeQrScannerImg {
+  width: 88px;
+  height: 88px;
+  object-fit: contain;
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-md, 8px);
+  --cafe-qr-paper: #fff;
+  background: var(--cafe-qr-paper);
+}
+
+/* Add tables. */
+.cafeTablesForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sk-space-md);
+}
+
+.cafeTablesRange {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: var(--sk-space-sm);
 }
 
 /* At most five cards a row, each at least 200px: five on a wide screen, four around 1280px,
@@ -4819,4 +4988,220 @@ button.cafeGuestTab > span {
   padding: var(--sk-space-sm) var(--sk-space-md);
   border-radius: var(--sk-radius-md);
   background: var(--sk-color-bg-muted);
+}
+
+/* Menu as a list (cafe menu-tables M1–M3): one row per dish, edited in a side panel. */
+.menuListTop {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sk-space-xs);
+}
+
+.menuListStats {
+  padding: 0 var(--sk-space-xs);
+}
+
+.menuSectionChips {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  gap: var(--sk-space-xs);
+  overflow-x: auto;
+  padding: var(--sk-space-xs) 0;
+  background: var(--sk-color-bg-page, var(--sk-color-bg-surface));
+  scrollbar-width: thin;
+}
+
+button.menuSectionChip {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.menuListSection {
+  scroll-margin-top: 56px;
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-lg, 12px);
+  background: var(--sk-color-bg-surface);
+  overflow: hidden;
+}
+
+.menuListSectionHead {
+  display: flex;
+  align-items: center;
+  gap: var(--sk-space-sm);
+  padding: var(--sk-space-xs) var(--sk-space-sm) var(--sk-space-xs) var(--sk-space-xs);
+  background: var(--sk-color-bg-subtle);
+  border-bottom: 1px solid var(--sk-color-border-default);
+}
+
+button.menuListSectionToggle {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  gap: var(--sk-space-sm);
+  min-width: 0;
+  text-align: left;
+}
+
+.menuListSectionTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-transform: capitalize;
+}
+
+.menuDishList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menuDishRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sk-space-sm);
+  padding-right: var(--sk-space-md);
+}
+
+.menuDishRow + .menuDishRow {
+  border-top: 1px solid var(--sk-color-border-subtle, var(--sk-color-border-default));
+}
+
+.menuDishRowOff .menuDishText {
+  opacity: 0.55;
+}
+
+button.menuDishOpen {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  gap: var(--sk-space-sm);
+  min-width: 0;
+  height: auto;
+  min-height: 56px;
+  padding: var(--sk-space-xs) var(--sk-space-md);
+  border-radius: 0;
+  text-align: left;
+  font-weight: 400;
+}
+
+.menuDishText {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.menuDishName,
+.menuDishMeta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menuDishSale {
+  flex: 0 0 auto;
+  min-width: 112px;
+}
+
+.menuDishEmpty {
+  display: block;
+  padding: var(--sk-space-md);
+}
+
+/* The veg / egg / non-veg mark, as printed on Indian menus: a dot in a square. */
+.menuFoodDot {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid transparent;
+  border-radius: 3px;
+  position: relative;
+}
+
+.menuFoodDot::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.menuFoodVeg {
+  border-color: var(--sk-color-success);
+}
+
+.menuFoodVeg::after {
+  background: var(--sk-color-success);
+}
+
+.menuFoodEgg {
+  border-color: var(--sk-color-warning);
+}
+
+.menuFoodEgg::after {
+  background: var(--sk-color-warning);
+}
+
+.menuFoodNonVeg {
+  border-color: var(--sk-color-danger);
+}
+
+.menuFoodNonVeg::after {
+  background: var(--sk-color-danger);
+}
+
+@media (max-width: 767.98px) {
+  .menuDishSale {
+    min-width: 0;
+  }
+
+  .menuDishSale label > span:last-child {
+    display: none;
+  }
+}
+
+/* The dish's edit panel. */
+.menuDishPanel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.menuDishPanelHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sk-space-sm);
+  padding: var(--sk-space-md) var(--sk-space-lg);
+  border-bottom: 1px solid var(--sk-color-border-default);
+}
+
+.menuDishPanelBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--sk-space-md) var(--sk-space-lg);
+}
+
+.menuDishPanelFoot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sk-space-sm);
+  padding: var(--sk-space-md) var(--sk-space-lg)
+    calc(var(--sk-space-md) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--sk-color-border-default);
+}
+
+.menuDishFields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sk-space-md);
+}
+
+.menuDishPanelBody .menuAdminItem {
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+  background: none;
 }

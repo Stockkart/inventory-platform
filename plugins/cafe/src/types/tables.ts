@@ -31,6 +31,8 @@ export interface CafeQrSettings {
   showUpi: boolean;
   upiId: string | null;
   upiQrImageUrl: string | null;
+  /** The scanner picture uploaded like a menu photo; shown to guests instead of the link. */
+  upiQrPhotoKey?: string | null;
   /** Missing from an older API, which means allowed. */
   multipleCustomersPerTable?: boolean;
   updatedAt: string | null;

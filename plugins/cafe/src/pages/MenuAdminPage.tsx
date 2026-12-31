@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, ChevronRight, Search } from 'lucide-react';
+import { ChevronDown, ChevronRight, Search, Settings } from 'lucide-react';
 import { shopMenuApi } from '@inventory-platform/product/api';
-import type { InventoryItem } from '@inventory-platform/product/types';
 import type {
   ExtraGroup,
   MenuItem,
@@ -12,16 +11,20 @@ import type {
 import { useAuthStore, useNotify, useShopAccessStore } from '@inventory-platform/session';
 import {
   Alert,
-  Badge,
   Box,
   Button,
   CenteredLoader,
   Checkbox,
+  ConfirmDialog,
+  DotsMenu,
+  Drawer,
   EmptyState,
+  FormField,
   Icon,
   IconButton,
   Inline,
   Input,
+  Modal,
   PageHeader,
   SearchInput,
   Stack,
@@ -207,7 +210,6 @@ export function MenuAdminPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [savedMessage, setSavedMessage] = useState<string | null>(null);
   const loadedRef = useRef(false);
   const savedSnapshotRef = useRef('');
   // Whether the menu's prices already contain GST. A menu that never chose is billed that way.
@@ -229,6 +231,32 @@ export function MenuAdminPage() {
     : null;
   /** Section whose "Add stock item" picker is open. */
   const [pickerSectionId, setPickerSectionId] = useState<string | null>(null);
+  /**
+   * The dish open in the edit panel (cafe menu-tables M1). Its fields edit the page's menu
+   * directly; `before` is the menu as it was when the panel opened, put back on Discard.
+   */
+  const [editing, setEditing] = useState<{
+    sectionId: string;
+    itemId: string;
+    isNew: boolean;
+    before: MenuSection[];
+  } | null>(null);
+  const [discarding, setDiscarding] = useState(false);
+  const [deletingDish, setDeletingDish] = useState(false);
+  /** A section dialog: rename, a station for all its dishes, delete; or a new section. */
+  const [sectionDialog, setSectionDialog] = useState<
+    | { kind: 'new' | 'rename'; sectionId: string | null; title: string }
+    | { kind: 'station'; sectionId: string; station: string }
+    | { kind: 'delete'; sectionId: string }
+    | null
+  >(null);
+  /** Menu settings (prices include GST, shared extras), and what they were when it opened. */
+  const [settingsOpen, setSettingsOpen] = useState<{
+    pricesIncludeGst: boolean;
+    extraGroups: ExtraGroup[] | null;
+  } | null>(null);
+  /** Dishes whose On sale switch is being saved. */
+  const [availabilityPending, setAvailabilityPending] = useState<ReadonlySet<string>>(new Set());
   const lotsById = useMemo(() => new Map(lots.map((lot) => [lot.id, lot] as const)), [lots]);
   const linkedIds = useMemo(
     () =>
@@ -325,10 +353,6 @@ export function MenuAdminPage() {
     setSearchQuery('');
   };
 
-  const updateSection = (sectionId: string, patch: Partial<MenuSection>) => {
-    setSections((prev) => prev.map((s) => (s.id === sectionId ? { ...s, ...patch } : s)));
-  };
-
   const updateItem = (sectionId: string, itemId: string, patch: Partial<MenuItem>) => {
     setSections((prev) =>
       prev.map((s) =>
@@ -339,48 +363,6 @@ export function MenuAdminPage() {
               items: s.items.map((item) => (item.id === itemId ? { ...item, ...patch } : item)),
             },
       ),
-    );
-  };
-
-  const addStockItem = (sectionId: string, lot: InventoryItem) => {
-    setSections((prev) =>
-      prev.map((s) => {
-        if (s.id !== sectionId) return s;
-        // An untouched blank row is dropped rather than left beside the placement.
-        const kept = s.items.filter((i) => i.name.trim() || i.sellMode === 'direct');
-        return {
-          ...s,
-          items: [
-            ...kept,
-            {
-              id: newId(),
-              name: lot.name ?? 'Stock item',
-              sellingPrice: null,
-              sellMode: 'direct' as const,
-              inventoryId: lot.id,
-              available: true,
-              department: '',
-            },
-          ],
-        };
-      }),
-    );
-    setPickerSectionId(null);
-  };
-
-  const addItem = (sectionId: string) => {
-    setSections((prev) =>
-      prev.map((s) => (s.id === sectionId ? { ...s, items: [...s.items, emptyItem()] } : s)),
-    );
-  };
-
-  const removeItem = (sectionId: string, itemId: string) => {
-    setSections((prev) =>
-      prev.map((s) => {
-        if (s.id !== sectionId) return s;
-        const next = s.items.filter((i) => i.id !== itemId);
-        return { ...s, items: next.length ? next : [emptyItem()] };
-      }),
     );
   };
 
@@ -436,18 +418,6 @@ export function MenuAdminPage() {
     );
   };
 
-  const removeSection = (sectionId: string) => {
-    setSections((prev) => {
-      const next = prev.filter((s) => s.id !== sectionId);
-      return next.length ? next : [emptySection()];
-    });
-    setCollapsedSections((prev) => {
-      const next = new Set(prev);
-      next.delete(sectionId);
-      return next;
-    });
-  };
-
   const toggleSectionCollapsed = (sectionId: string) => {
     setCollapsedSections((prev) => {
       const next = new Set(prev);
@@ -457,12 +427,23 @@ export function MenuAdminPage() {
     });
   };
 
-  const handleSave = async () => {
+  /**
+   * Saves the menu (one document). `next` saves a change that is not on screen yet (a section
+   * renamed in its dialog, a stock item just picked), so the press and the save are one step.
+   * Resolves true when the server kept it.
+   */
+  const handleSave = async (next?: {
+    sections?: MenuSection[];
+    pricesIncludeGst?: boolean;
+    extraGroups?: ExtraGroup[] | null;
+  }): Promise<boolean> => {
+    const nextSections = next?.sections ?? sections;
+    const nextIncludeGst = next?.pricesIncludeGst ?? pricesIncludeGst;
+    const nextGroups = next && 'extraGroups' in next ? next.extraGroups ?? null : extraGroups;
     setIsSaving(true);
     setError(null);
-    setSavedMessage(null);
     try {
-      const cleaned: MenuSection[] = sections
+      const cleaned: MenuSection[] = nextSections
         .map((s, idx) => ({
           ...s,
           sortOrder: idx,
@@ -502,10 +483,10 @@ export function MenuAdminPage() {
       const payload: ShopMenu = {
         revision: menu?.revision ?? 0,
         sections: cleaned.length ? cleaned : [emptySection()],
-        menuPricesIncludeGst: pricesIncludeGst,
+        menuPricesIncludeGst: nextIncludeGst,
         // Sent as loaded when untouched (each dish's extraGroupIds rides on the item above), so a
         // save never depends on the server keeping what it was not sent.
-        ...(extraGroups ? { extraGroups: cleanExtraGroups(extraGroups) } : {}),
+        ...(nextGroups ? { extraGroups: cleanExtraGroups(nextGroups) } : {}),
       };
 
       const saved = await shopMenuApi.put(payload);
@@ -519,12 +500,13 @@ export function MenuAdminPage() {
       const savedGroups = saved.extraGroups ?? payload.extraGroups ?? null;
       setExtraGroups(savedGroups);
       savedExtraGroupsRef.current = normalizeGroupsForCompare(savedGroups);
-      setSavedMessage('Menu saved successfully.');
       notifySuccess('Menu saved');
+      return true;
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to save menu';
       setError(message);
       notifyError(message);
+      return false;
     } finally {
       setIsSaving(false);
     }
@@ -612,115 +594,430 @@ export function MenuAdminPage() {
     );
   }
 
-  return (
-    <Stack gap="md" className={productChrome.menuAdminShell}>
-      <PageHeader
-        description="Organize sellable items into sections. Prices set here appear on Counter and Dine In."
-        actions={
-          <Inline gap="sm" flexWrap data-guide={CAFE_MENU_MARKS.save}>
-            {isDirty ? <Badge variant="warning">Unsaved changes</Badge> : null}
+  const findItem = (sectionId: string, itemId: string) =>
+    sections.find((x) => x.id === sectionId)?.items.find((i) => i.id === itemId) ?? null;
+
+  /** Opens a dish in the edit panel; a new one is added to its section first. */
+  const openDish = (sectionId: string, itemId: string | null) => {
+    const before = sections;
+    if (itemId) {
+      setEditing({ sectionId, itemId, isNew: false, before });
+      return;
+    }
+    const fresh = emptyItem();
+    setSections((prev) =>
+      prev.map((x) =>
+        x.id === sectionId
+          ? {
+              ...x,
+              items: [...x.items.filter((i) => i.name.trim() || i.sellMode === 'direct'), fresh],
+            }
+          : x,
+      ),
+    );
+    setEditing({ sectionId, itemId: fresh.id, isNew: true, before });
+  };
+
+  const closeDish = (force = false) => {
+    if (!editing) return;
+    if (!force && isDirty) {
+      setDiscarding(true);
+      return;
+    }
+    setEditing(null);
+  };
+
+  const discardDish = () => {
+    if (editing) setSections(editing.before);
+    setDiscarding(false);
+    setEditing(null);
+  };
+
+  const saveDish = async () => {
+    if (await handleSave()) setEditing(null);
+  };
+
+  const deleteDish = async () => {
+    if (!editing) return;
+    const next = sections
+      .map((x) =>
+        x.id === editing.sectionId
+          ? { ...x, items: x.items.filter((i) => i.id !== editing.itemId) }
+          : x,
+      )
+      .filter((x) => x.items.some((i) => i.name.trim() || i.sellMode === 'direct'));
+    if (editing.isNew) {
+      setSections(editing.before);
+      setEditing(null);
+      return;
+    }
+    if (await handleSave({ sections: next })) setEditing(null);
+  };
+
+  /** On sale or sold out, saved at once like the cashier's list: no menu save needed. */
+  const setOnSale = async (itemId: string, available: boolean) => {
+    setAvailabilityPending((prev) => new Set(prev).add(itemId));
+    try {
+      const { revision } = await shopMenuApi.setAvailability([{ id: itemId, available }]);
+      setSections((prev) => {
+        const next = prev.map((x) => ({
+          ...x,
+          items: x.items.map((i) => (i.id === itemId ? { ...i, available } : i)),
+        }));
+        savedSnapshotRef.current = normalizeSectionsForCompare(next);
+        return next;
+      });
+      setMenu((prev) => (prev ? { ...prev, revision } : prev));
+    } catch (err) {
+      notifyError(err instanceof Error ? err.message : 'Could not change the dish');
+    } finally {
+      setAvailabilityPending((prev) => {
+        const next = new Set(prev);
+        next.delete(itemId);
+        return next;
+      });
+    }
+  };
+
+  const submitSectionDialog = async () => {
+    const d = sectionDialog;
+    if (!d) return;
+    if (d.kind === 'new') {
+      const title = d.title.trim();
+      if (!title) return;
+      // A section is kept once it has a dish, so the new one opens with its first dish.
+      const section = { ...emptySection(), title, items: [] as MenuItem[] };
+      const before = sections;
+      const fresh = emptyItem();
+      setSections((prev) => [...prev, { ...section, items: [fresh] }]);
+      setSectionDialog(null);
+      setEditing({ sectionId: section.id, itemId: fresh.id, isNew: true, before });
+      return;
+    }
+    let next = sections;
+    if (d.kind === 'rename') {
+      if (!d.title.trim()) return;
+      next = sections.map((x) => (x.id === d.sectionId ? { ...x, title: d.title.trim() } : x));
+    } else if (d.kind === 'station') {
+      next = sections.map((x) =>
+        x.id === d.sectionId
+          ? { ...x, items: x.items.map((i) => ({ ...i, department: d.station })) }
+          : x,
+      );
+    } else if (d.kind === 'delete') {
+      next = sections.filter((x) => x.id !== d.sectionId);
+    }
+    if (await handleSave({ sections: next.length ? next : [emptySection()] }))
+      setSectionDialog(null);
+  };
+
+  const pricesOf = (item: MenuItem): string => {
+    if (item.sellMode === 'direct') {
+      const lot = item.inventoryId ? lotsById.get(item.inventoryId) : null;
+      return lot
+        ? `₹${lot.sellingPrice ?? lot.priceToRetail ?? 0} · stock item`
+        : 'Stock item missing';
+    }
+    const portions = namedPortions(item);
+    if (portions.length) return portions.map((r) => `${r.name.trim()} ₹${r.price}`).join(' · ');
+    return `₹${Number(item.sellingPrice) || 0}`;
+  };
+
+  const editingSection = editing ? sections.find((x) => x.id === editing.sectionId) ?? null : null;
+  const editingItem = editing ? findItem(editing.sectionId, editing.itemId) : null;
+  const soldOut = totalItems - availableItems;
+
+  /** The fields of one dish, in the edit panel. */
+  const dishFields = (section: MenuSection, item: MenuItem) => {
+    if (item.sellMode === 'direct') {
+      return (
+        <LinkedStockRow
+          item={item}
+          lot={item.inventoryId ? lotsById.get(item.inventoryId) ?? null : null}
+          knownStations={knownStations}
+          onChange={(patch) => updateItem(section.id, item.id, patch)}
+          onRemove={() => void deleteDish()}
+          details={
+            <DishDetailsFields
+              item={item}
+              stockItem
+              canUploadPhoto={false}
+              onChange={(patch) => updateItem(section.id, item.id, patch)}
+              onUploadingChange={trackUpload}
+            />
+          }
+        />
+      );
+    }
+    const portions = item.rates ?? [];
+    const isPortioned = namedPortions(item).length > 0;
+    return (
+      <Box className={productChrome.menuDishFields}>
+        <FormField label="Dish name" htmlFor={`dish-name-${item.id}`} required>
+          <Input
+            id={`dish-name-${item.id}`}
+            value={item.name}
+            autoFocus={editing?.isNew}
+            onChange={(e) => updateItem(section.id, item.id, { name: e.target.value })}
+            placeholder="Paneer Tikka"
+          />
+        </FormField>
+
+        {isPortioned ? null : (
+          <FormField label="Price" htmlFor={`dish-price-${item.id}`}>
+            <Box className={productChrome.menuAdminItemPriceRow}>
+              <Text as="span" className={productChrome.menuAdminItemPricePrefix}>
+                ₹
+              </Text>
+              <Input
+                id={`dish-price-${item.id}`}
+                type="number"
+                min={0}
+                step="0.01"
+                value={item.sellingPrice || ''}
+                onChange={(e) =>
+                  updateItem(section.id, item.id, { sellingPrice: Number(e.target.value) })
+                }
+                placeholder="0.00"
+                className={productChrome.menuAdminItemPrice}
+                aria-label="Price"
+              />
+            </Box>
+          </FormField>
+        )}
+
+        <Box className={productChrome.menuAdminPortionSection}>
+          <Box className={productChrome.menuAdminPortionHead}>
+            <Text as="span" weight="semibold">
+              Portions
+            </Text>
             <Button
               type="button"
               variant="outline"
-              onClick={() => setSections((prev) => [...prev, emptySection()])}
+              size="sm"
+              onClick={() => addPortion(section.id, item.id)}
             >
-              + Add section
+              Add portion
+            </Button>
+          </Box>
+          {portions.length === 0 ? (
+            <Text as="p" className={productChrome.menuAdminPortionHint}>
+              None: the dish sells at the price above. Add Half and Full to price it by size.
+            </Text>
+          ) : (
+            portions.map((rate, i) => (
+              <Box
+                // By position, not by `rate.id`: the id is frozen on the first letter typed, and
+                // a key that changes mid-keystroke remounts the row and drops focus.
+                key={i}
+                className={productChrome.menuAdminPortionRow}
+              >
+                <Input
+                  value={rate.name}
+                  onChange={(e) => renamePortion(section.id, item.id, i, e.target.value)}
+                  placeholder="e.g. Half"
+                  aria-label={`Portion ${i + 1} name for ${item.name.trim() || 'new item'}`}
+                />
+                <Input
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={rate.price || ''}
+                  onChange={(e) => repricePortion(section.id, item.id, i, e.target.value)}
+                  placeholder="0.00"
+                  className={productChrome.menuAdminPortionPrice}
+                  aria-label={`Portion ${i + 1} price for ${item.name.trim() || 'new item'}`}
+                />
+                <IconButton
+                  size="sm"
+                  label={`Remove portion ${rate.name.trim() || i + 1}`}
+                  onClick={() => removePortion(section.id, item.id, i)}
+                >
+                  ×
+                </IconButton>
+              </Box>
+            ))
+          )}
+        </Box>
+
+        <DishDetailsFields
+          item={item}
+          stockItem={false}
+          canUploadPhoto={canApprove}
+          onChange={(patch) => updateItem(section.id, item.id, patch)}
+          onUploadingChange={trackUpload}
+        />
+
+        {attachableGroups.length > 0 ? (
+          <Box className={productChrome.menuAdminPortionSection}>
+            <Text as="span" weight="semibold">
+              Extras
+            </Text>
+            {attachableGroups.map((group) => {
+              const groupId = group.id as string;
+              const attached = item.extraGroupIds ?? [];
+              const on = attached.includes(groupId);
+              return (
+                <Checkbox
+                  key={groupId}
+                  id={`extra-${item.id}-${groupId}`}
+                  label={group.name}
+                  aria-label={`${group.name} on ${item.name.trim() || 'this item'}`}
+                  checked={on}
+                  onChange={() =>
+                    updateItem(section.id, item.id, {
+                      extraGroupIds: on
+                        ? attached.filter((id) => id !== groupId)
+                        : [...attached, groupId],
+                    })
+                  }
+                />
+              );
+            })}
+          </Box>
+        ) : null}
+
+        <FormField label="Kitchen station" htmlFor={`dish-station-${item.id}`}>
+          <StationSelect
+            id={`dish-station-${item.id}`}
+            value={item.department ?? ''}
+            knownStations={knownStations}
+            ariaLabel={`Station for ${item.name || 'this item'}`}
+            onChange={(next) => updateItem(section.id, item.id, { department: next })}
+          />
+        </FormField>
+
+        <Switch
+          label="On sale"
+          checked={item.available !== false}
+          onChange={() => updateItem(section.id, item.id, { available: item.available === false })}
+        />
+      </Box>
+    );
+  };
+
+  return (
+    <Stack gap="md" className={productChrome.menuAdminShell}>
+      <PageHeader
+        description="Your dishes and prices for Counter and Dine In. Tap a dish to change it."
+        actions={
+          <Inline gap="sm" flexWrap>
+            <Button
+              type="button"
+              variant="ghost"
+              leftIcon={<Icon icon={Settings} size="sm" aria-hidden />}
+              onClick={() => setSettingsOpen({ pricesIncludeGst, extraGroups })}
+            >
+              Menu settings
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setSectionDialog({ kind: 'new', sectionId: null, title: '' })}
+            >
+              + Section
             </Button>
             <Button
               type="button"
               variant="solid"
-              disabled={isSaving || !isDirty || uploads > 0}
-              onClick={() => void handleSave()}
-              loading={isSaving}
+              disabled={!sections.length || editing !== null}
+              onClick={() => {
+                const first = displaySections[0] ?? sections[0];
+                if (first) openDish(first.id, null);
+              }}
             >
-              {isSaving ? 'Saving…' : 'Save menu'}
+              + Dish
             </Button>
           </Inline>
         }
       />
 
-      <Box className={productChrome.menuAdminStats} data-guide={CAFE_MENU_MARKS.stats}>
-        <Box as="span" className={productChrome.menuAdminStat}>
-          <Box as="span" className={productChrome.menuAdminStatValue}>
-            {sections.length}
+      <Box className={productChrome.menuListTop}>
+        <Box className={surfaceChrome.searchFilterBar} data-guide={CAFE_MENU_MARKS.search}>
+          <Box className={surfaceChrome.searchFilterGrow}>
+            <SearchInput
+              grow
+              flush
+              buttonVariant="solid"
+              leadingIcon={<Icon icon={Search} size="sm" />}
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Search dishes or sections…"
+              showSearchButton={false}
+            />
           </Box>
-          {sections.length === 1 ? 'section' : 'sections'}
+          {hasActiveSearch ? (
+            <>
+              <Box className={surfaceChrome.searchFilterDivider} aria-hidden />
+              <Button type="button" variant="ghost" size="sm" onClick={handleClearSearch}>
+                Clear
+              </Button>
+            </>
+          ) : null}
         </Box>
-        <Box as="span" className={productChrome.menuAdminStat}>
-          <Box as="span" className={productChrome.menuAdminStatValue}>
-            {totalItems}
-          </Box>
-          {totalItems === 1 ? 'item' : 'items'}
-        </Box>
-        <Box as="span" className={productChrome.menuAdminStat}>
-          <Icon icon={Check} size="sm" />
-          <Box as="span" className={productChrome.menuAdminStatValue}>
-            {availableItems}
-          </Box>
-          available
-        </Box>
-      </Box>
-
-      <Box className={productChrome.menuAdminItemMeta}>
-        <Switch
-          label="Menu prices include GST"
-          checked={pricesIncludeGst}
-          onChange={() => setPricesIncludeGst((prev) => !prev)}
-        />
-        <Text as="span" className={productChrome.menuAdminItemMetaLabel}>
-          {pricesIncludeGst
-            ? 'A price of ₹120 is what the customer pays; the GST inside it is shown on the bill.'
-            : 'GST is added on top of the price: ₹120 plus GST. Bills already open keep how they were priced.'}
+        <Text
+          variant="caption"
+          color="secondary"
+          className={productChrome.menuListStats}
+          data-guide={CAFE_MENU_MARKS.stats}
+        >
+          {hasActiveSearch
+            ? `${searchResultCount} ${
+                searchResultCount === 1 ? 'match' : 'matches'
+              } for “${searchQuery.trim()}”`
+            : `${sections.length} ${
+                sections.length === 1 ? 'section' : 'sections'
+              } · ${totalItems} ${totalItems === 1 ? 'dish' : 'dishes'}${
+                soldOut ? ` · ${soldOut} sold out` : ''
+              } · prices ${pricesIncludeGst ? 'include' : 'plus'} GST`}
         </Text>
       </Box>
 
-      {error ? <Alert variant="danger">{error}</Alert> : null}
-      {savedMessage ? <Alert variant="success">{savedMessage}</Alert> : null}
-
-      <ExtraGroupsEditor groups={extraGroups ?? []} onChange={setExtraGroups} />
-
-      <Box className={surfaceChrome.searchFilterBar} data-guide={CAFE_MENU_MARKS.search}>
-        <Box className={surfaceChrome.searchFilterGrow}>
-          <SearchInput
-            grow
-            flush
-            buttonVariant="solid"
-            leadingIcon={<Icon icon={Search} size="sm" />}
-            value={searchQuery}
-            onChange={setSearchQuery}
-            placeholder="Search menu items or sections…"
-            showSearchButton={false}
-          />
+      {!hasActiveSearch && sections.length > 1 ? (
+        <Box as="nav" aria-label="Sections" className={productChrome.menuSectionChips}>
+          {sections.map((section) => {
+            const count = section.items.filter((i) => i.name.trim()).length;
+            return (
+              <Button
+                key={section.id}
+                type="button"
+                size="sm"
+                variant="outline"
+                className={productChrome.menuSectionChip}
+                onClick={() =>
+                  document
+                    .getElementById(`menu-section-${section.id}`)
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                }
+              >
+                {`${section.title.trim() || 'Untitled'} ${count}`}
+              </Button>
+            );
+          })}
         </Box>
-        {hasActiveSearch ? (
-          <>
-            <Box className={surfaceChrome.searchFilterDivider} aria-hidden />
-            <Button type="button" variant="ghost" size="sm" onClick={handleClearSearch}>
-              Clear
-            </Button>
-          </>
-        ) : null}
-      </Box>
-      {hasActiveSearch ? (
-        <Text variant="caption" color="secondary">
-          {searchResultCount} {searchResultCount === 1 ? 'match' : 'matches'} for &ldquo;
-          {searchQuery.trim()}&rdquo;
-        </Text>
+      ) : null}
+
+      {error && !editing && !sectionDialog && !settingsOpen ? (
+        <Alert variant="danger">{error}</Alert>
       ) : null}
 
       {sections.length === 0 ? (
         <EmptyState
           title="No menu sections yet"
-          description="Create a section for mains, beverages, or combos."
+          description="Make a section like Main course or Drinks, then add its dishes."
           action={
-            <Button type="button" variant="solid" onClick={() => setSections([emptySection()])}>
+            <Button
+              type="button"
+              variant="solid"
+              onClick={() => setSectionDialog({ kind: 'new', sectionId: null, title: '' })}
+            >
               Create first section
             </Button>
           }
         />
       ) : hasActiveSearch && displaySections.length === 0 ? (
         <EmptyState
-          title="No menu items found"
+          title="No dishes found"
           description="Try a different name or section, or clear the search."
           action={
             <Button type="button" variant="solid" onClick={handleClearSearch}>
@@ -732,310 +1029,181 @@ export function MenuAdminPage() {
         <Box className={productChrome.menuAdminSections} data-guide={CAFE_MENU_MARKS.sections}>
           {displaySections.map((section, si) => {
             const isCollapsed = !hasActiveSearch && collapsedSections.has(section.id);
-            const namedItems = section.items.filter((i) => i.name.trim());
-            const sectionTitle = section.title.trim() || 'section';
+            const shown = section.items.filter((i) => i.name.trim() || i.sellMode === 'direct');
+            const sectionTitle = section.title.trim() || 'Untitled';
             return (
-              <Box key={section.id} className={productChrome.menuAdminSection}>
+              <Box
+                key={section.id}
+                id={`menu-section-${section.id}`}
+                as="section"
+                aria-label={sectionTitle}
+                className={productChrome.menuListSection}
+              >
                 <Box
-                  className={productChrome.menuAdminSectionHeader}
+                  className={productChrome.menuListSectionHead}
                   data-guide={si === 0 ? CAFE_MENU_MARKS.section : undefined}
                 >
-                  <IconButton
-                    size="sm"
-                    label={isCollapsed ? 'Expand section' : 'Collapse section'}
-                    onClick={() => toggleSectionCollapsed(section.id)}
-                  >
-                    <Icon icon={isCollapsed ? ChevronRight : ChevronDown} size="sm" />
-                  </IconButton>
-                  <Input
-                    value={section.title}
-                    onChange={(e) => updateSection(section.id, { title: e.target.value })}
-                    placeholder="Section title (e.g. Main course)"
-                    className={productChrome.menuAdminSectionTitle}
-                  />
-                  <Badge variant="neutral">
-                    {namedItems.length || section.items.length}{' '}
-                    {(namedItems.length || section.items.length) === 1 ? 'item' : 'items'}
-                  </Badge>
                   <Button
                     type="button"
                     variant="ghost"
-                    size="sm"
-                    className={productChrome.menuAdminDeleteSection}
-                    onClick={() => removeSection(section.id)}
+                    className={productChrome.menuListSectionToggle}
+                    aria-expanded={!isCollapsed}
+                    onClick={() => toggleSectionCollapsed(section.id)}
+                    leftIcon={
+                      <Icon icon={isCollapsed ? ChevronRight : ChevronDown} size="sm" aria-hidden />
+                    }
                   >
-                    Delete
+                    <Text
+                      as="span"
+                      weight="semibold"
+                      className={productChrome.menuListSectionTitle}
+                    >
+                      {sectionTitle}
+                    </Text>
+                    <Text as="span" variant="caption" color="secondary">
+                      {shown.length}
+                    </Text>
                   </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={editing !== null}
+                    onClick={() => openDish(section.id, null)}
+                    data-guide={si === 0 ? CAFE_MENU_MARKS.add : undefined}
+                    aria-label={`Add dish to ${sectionTitle}`}
+                  >
+                    + Dish
+                  </Button>
+                  <DotsMenu
+                    label={`More for ${sectionTitle}`}
+                    items={[
+                      {
+                        id: 'rename',
+                        label: 'Rename section',
+                        onSelect: () =>
+                          setSectionDialog({
+                            kind: 'rename',
+                            sectionId: section.id,
+                            title: section.title,
+                          }),
+                      },
+                      {
+                        id: 'station',
+                        label: 'Kitchen station for all its dishes',
+                        onSelect: () =>
+                          setSectionDialog({
+                            kind: 'station',
+                            sectionId: section.id,
+                            station: shown[0]?.department ?? '',
+                          }),
+                      },
+                      {
+                        id: 'stock',
+                        label: 'Add a stock item',
+                        onSelect: () => setPickerSectionId(section.id),
+                      },
+                      {
+                        id: 'delete',
+                        label: 'Delete section',
+                        onSelect: () => setSectionDialog({ kind: 'delete', sectionId: section.id }),
+                      },
+                    ]}
+                  />
                 </Box>
 
                 {!isCollapsed ? (
-                  <Box className={productChrome.menuAdminSectionBody}>
-                    <Box className={productChrome.menuAdminItemGrid}>
-                      {section.items.map((item) => {
-                        if (item.sellMode === 'direct') {
-                          return (
-                            <LinkedStockRow
-                              key={item.id}
-                              item={item}
-                              lot={item.inventoryId ? lotsById.get(item.inventoryId) ?? null : null}
-                              knownStations={knownStations}
-                              onChange={(patch) => updateItem(section.id, item.id, patch)}
-                              onRemove={() => removeItem(section.id, item.id)}
-                              details={
-                                <DishDetailsFields
-                                  item={item}
-                                  stockItem
-                                  canUploadPhoto={false}
-                                  onChange={(patch) => updateItem(section.id, item.id, patch)}
-                                  onUploadingChange={trackUpload}
-                                />
-                              }
-                            />
-                          );
-                        }
-                        const isAvailable = item.available !== false;
-                        const portions = item.rates ?? [];
-                        const isPortioned = namedPortions(item).length > 0;
-                        return (
-                          <Box
-                            key={item.id}
-                            className={cn(
-                              productChrome.menuAdminItem,
-                              !isAvailable && productChrome.menuAdminItemUnavailable,
-                            )}
+                  <Box as="ul" className={productChrome.menuDishList}>
+                    {shown.map((item) => {
+                      const onSale = item.available !== false;
+                      const food = item.foodType && item.foodType !== 'NONE' ? item.foodType : null;
+                      const station = (item.department ?? '').trim().toUpperCase();
+                      return (
+                        <Box
+                          as="li"
+                          key={item.id}
+                          className={cn(
+                            productChrome.menuDishRow,
+                            !onSale && productChrome.menuDishRowOff,
+                          )}
+                          data-guide={
+                            si === 0 && item.id === firstDishId ? CAFE_MENU_MARKS.item : undefined
+                          }
+                        >
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            className={productChrome.menuDishOpen}
+                            aria-label={`Edit ${item.name.trim() || 'dish'}`}
                             data-guide={
-                              si === 0 && item.id === firstDishId ? CAFE_MENU_MARKS.item : undefined
+                              si === 0 && item.id === firstDishId ? CAFE_MENU_MARKS.save : undefined
+                            }
+                            disabled={editing !== null}
+                            onClick={() => openDish(section.id, item.id)}
+                          >
+                            <Box
+                              as="span"
+                              aria-hidden
+                              className={cn(
+                                productChrome.menuFoodDot,
+                                food === 'VEG' && productChrome.menuFoodVeg,
+                                food === 'EGG' && productChrome.menuFoodEgg,
+                                food === 'NON_VEG' && productChrome.menuFoodNonVeg,
+                              )}
+                            />
+                            <Box as="span" className={productChrome.menuDishText}>
+                              <Text
+                                as="span"
+                                weight="semibold"
+                                className={productChrome.menuDishName}
+                              >
+                                {item.name.trim() || 'Stock item'}
+                                {item.spicy ? ' 🌶' : ''}
+                              </Text>
+                              <Text
+                                as="span"
+                                variant="caption"
+                                color="secondary"
+                                className={productChrome.menuDishMeta}
+                              >
+                                {pricesOf(item)}
+                                {station && station !== 'KITCHEN'
+                                  ? ` · ${station === 'NONE' ? 'No ticket' : station}`
+                                  : ''}
+                              </Text>
+                            </Box>
+                            <Icon icon={ChevronRight} size="sm" aria-hidden />
+                          </Button>
+                          <Box
+                            className={productChrome.menuDishSale}
+                            data-guide={
+                              si === 0 && item.id === firstDishId
+                                ? CAFE_MENU_MARKS.available
+                                : undefined
                             }
                           >
-                            <Inline gap="sm" align="start" width="full">
-                              <Input
-                                value={item.name}
-                                onChange={(e) =>
-                                  updateItem(section.id, item.id, {
-                                    name: e.target.value,
-                                  })
-                                }
-                                placeholder="Item name"
-                                className={productChrome.menuAdminItemName}
-                              />
-                              <IconButton
-                                size="sm"
-                                label="Remove item"
-                                title="Remove item"
-                                onClick={() => removeItem(section.id, item.id)}
-                              >
-                                ×
-                              </IconButton>
-                            </Inline>
-
-                            {isPortioned ? null : (
-                              <Box className={productChrome.menuAdminItemPriceRow}>
-                                <Text as="span" className={productChrome.menuAdminItemPricePrefix}>
-                                  ₹
-                                </Text>
-                                <Input
-                                  type="number"
-                                  min={0}
-                                  step="0.01"
-                                  value={item.sellingPrice || ''}
-                                  onChange={(e) =>
-                                    updateItem(section.id, item.id, {
-                                      sellingPrice: Number(e.target.value),
-                                    })
-                                  }
-                                  placeholder="0.00"
-                                  className={productChrome.menuAdminItemPrice}
-                                  aria-label="Price"
-                                />
-                              </Box>
-                            )}
-
-                            {/*
-                              Portions are named and priced here exactly as custom rates are on
-                              the pricing screen: a row of name + price, added and removed one at
-                              a time. An item is priced one way or the other — once a portion is
-                              named, the single price above steps aside.
-                            */}
-                            <Box className={productChrome.menuAdminPortionSection}>
-                              <Box className={productChrome.menuAdminPortionHead}>
-                                <Text as="span" className={productChrome.menuAdminItemPricePrefix}>
-                                  Portions
-                                </Text>
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => addPortion(section.id, item.id)}
-                                >
-                                  Add portion
-                                </Button>
-                              </Box>
-                              {portions.length === 0 ? (
-                                <Text as="p" className={productChrome.menuAdminPortionHint}>
-                                  None — this item sells at the single price above. Add Qtr, Half or
-                                  Full to price it by portion instead.
-                                </Text>
-                              ) : (
-                                <>
-                                  {portions.map((rate, i) => (
-                                    <Box
-                                      // By position, not by `rate.id`: the id is frozen on the first
-                                      // letter typed, and a key that changes mid-keystroke remounts
-                                      // the row and drops focus after one character. The inputs are
-                                      // fully controlled, so a positional key loses nothing.
-                                      key={i}
-                                      className={productChrome.menuAdminPortionRow}
-                                    >
-                                      <Input
-                                        value={rate.name}
-                                        onChange={(e) =>
-                                          renamePortion(section.id, item.id, i, e.target.value)
-                                        }
-                                        placeholder="e.g. Half"
-                                        aria-label={`Portion ${i + 1} name for ${
-                                          item.name.trim() || 'new item'
-                                        }`}
-                                      />
-                                      <Input
-                                        type="number"
-                                        min={0}
-                                        step="0.01"
-                                        value={rate.price || ''}
-                                        onChange={(e) =>
-                                          repricePortion(section.id, item.id, i, e.target.value)
-                                        }
-                                        placeholder="0.00"
-                                        className={productChrome.menuAdminPortionPrice}
-                                        aria-label={`Portion ${i + 1} price for ${
-                                          item.name.trim() || 'new item'
-                                        }`}
-                                      />
-                                      <IconButton
-                                        size="sm"
-                                        label={`Remove portion ${rate.name.trim() || i + 1}`}
-                                        onClick={() => removePortion(section.id, item.id, i)}
-                                      >
-                                        ×
-                                      </IconButton>
-                                    </Box>
-                                  ))}
-                                </>
-                              )}
-                            </Box>
-
-                            <DishDetailsFields
-                              item={item}
-                              stockItem={false}
-                              canUploadPhoto={canApprove}
-                              onChange={(patch) => updateItem(section.id, item.id, patch)}
-                              onUploadingChange={trackUpload}
+                            <Switch
+                              id={`on-sale-${item.id}`}
+                              label={onSale ? 'On sale' : 'Sold out'}
+                              aria-label={`${item.name.trim() || 'Dish'} on sale`}
+                              checked={onSale}
+                              disabled={availabilityPending.has(item.id) || editing !== null}
+                              onChange={(e) => void setOnSale(item.id, e.target.checked)}
                             />
-
-                            {attachableGroups.length > 0 ? (
-                              <Box className={productChrome.menuAdminPortionSection}>
-                                <Text as="span" className={productChrome.menuAdminItemPricePrefix}>
-                                  Extras
-                                </Text>
-                                {attachableGroups.map((group) => {
-                                  const groupId = group.id as string;
-                                  const attached = item.extraGroupIds ?? [];
-                                  const on = attached.includes(groupId);
-                                  return (
-                                    <Checkbox
-                                      key={groupId}
-                                      id={`extra-${item.id}-${groupId}`}
-                                      label={group.name}
-                                      aria-label={`${group.name} on ${
-                                        item.name.trim() || 'this item'
-                                      }`}
-                                      checked={on}
-                                      onChange={() =>
-                                        updateItem(section.id, item.id, {
-                                          extraGroupIds: on
-                                            ? attached.filter((id) => id !== groupId)
-                                            : [...attached, groupId],
-                                        })
-                                      }
-                                    />
-                                  );
-                                })}
-                              </Box>
-                            ) : null}
-
-                            <Box className={productChrome.menuAdminItemPriceRow}>
-                              <Text as="span" className={productChrome.menuAdminItemPricePrefix}>
-                                Station
-                              </Text>
-                              <StationSelect
-                                value={item.department ?? ''}
-                                knownStations={knownStations}
-                                ariaLabel={`Station for ${item.name || 'this item'}`}
-                                onChange={(next) =>
-                                  updateItem(section.id, item.id, { department: next })
-                                }
-                              />
-                            </Box>
-
-                            <Box
-                              className={productChrome.menuAdminItemMeta}
-                              data-guide={
-                                si === 0 && item.id === firstDishId
-                                  ? CAFE_MENU_MARKS.available
-                                  : undefined
-                              }
-                            >
-                              <Text as="span" className={productChrome.menuAdminItemMetaLabel}>
-                                {isAvailable ? 'Available' : 'Hidden'}
-                              </Text>
-                              <Switch
-                                label={isAvailable ? 'Mark unavailable' : 'Mark available'}
-                                checked={isAvailable}
-                                onChange={() =>
-                                  updateItem(section.id, item.id, {
-                                    available: !isAvailable,
-                                  })
-                                }
-                                aria-pressed={isAvailable}
-                              />
-                            </Box>
-
-                            {/* Same save as the header: the menu is saved as one document, and a
-                                 card-level button saves it from where the cashier is editing. */}
-                            <Button
-                              type="button"
-                              variant="solid"
-                              size="sm"
-                              fullWidth
-                              disabled={isSaving || !isDirty || uploads > 0}
-                              onClick={() => void handleSave()}
-                              loading={isSaving}
-                            >
-                              {isSaving ? 'Saving…' : 'Save'}
-                            </Button>
                           </Box>
-                        );
-                      })}
-                    </Box>
-
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className={productChrome.menuAdminAddItem}
-                      onClick={() => addItem(section.id)}
-                      data-guide={si === 0 ? CAFE_MENU_MARKS.add : undefined}
-                    >
-                      + Add item to {sectionTitle}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className={productChrome.menuAdminAddItem}
-                      onClick={() => setPickerSectionId(section.id)}
-                    >
-                      + Add stock item to {sectionTitle}
-                    </Button>
+                        </Box>
+                      );
+                    })}
+                    {!shown.length ? (
+                      <Text
+                        as="li"
+                        variant="caption"
+                        color="secondary"
+                        className={productChrome.menuDishEmpty}
+                      >
+                        No dishes yet.
+                      </Text>
+                    ) : null}
                   </Box>
                 ) : null}
               </Box>
@@ -1043,13 +1211,229 @@ export function MenuAdminPage() {
           })}
         </Box>
       )}
+
+      <Drawer
+        open={editing !== null && editingItem !== null}
+        side="right"
+        size="lg"
+        labelledBy="menu-dish-title"
+        onClose={() => closeDish()}
+      >
+        {editing && editingItem && editingSection ? (
+          <Box className={productChrome.menuDishPanel}>
+            <Box className={productChrome.menuDishPanelHead}>
+              <Stack gap="none">
+                <Text as="h2" id="menu-dish-title" variant="title">
+                  {editing.isNew ? 'New dish' : editingItem.name.trim() || 'Dish'}
+                </Text>
+                <Text variant="caption" color="secondary">
+                  {editingSection.title.trim() || 'Untitled'}
+                </Text>
+              </Stack>
+              <IconButton label="Close" onClick={() => closeDish()}>
+                ×
+              </IconButton>
+            </Box>
+            <Box className={productChrome.menuDishPanelBody}>
+              {error ? <Alert variant="danger">{error}</Alert> : null}
+              {dishFields(editingSection, editingItem)}
+            </Box>
+            <Box className={productChrome.menuDishPanelFoot}>
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={isSaving}
+                onClick={() => (editing.isNew ? void deleteDish() : setDeletingDish(true))}
+              >
+                {editing.isNew ? 'Discard' : 'Delete dish'}
+              </Button>
+              <Button
+                type="button"
+                variant="solid"
+                loading={isSaving}
+                disabled={
+                  isSaving ||
+                  uploads > 0 ||
+                  !isDirty ||
+                  (editingItem.sellMode !== 'direct' && !editingItem.name.trim())
+                }
+                onClick={() => void saveDish()}
+              >
+                {isSaving ? 'Saving…' : uploads > 0 ? 'Photo uploading…' : 'Save dish'}
+              </Button>
+            </Box>
+          </Box>
+        ) : null}
+      </Drawer>
+
+      <ConfirmDialog
+        open={deletingDish}
+        title="Delete this dish?"
+        message={`Delete ${editingItem?.name.trim() || 'this dish'} from the menu?`}
+        confirmLabel="Delete"
+        onCancel={() => setDeletingDish(false)}
+        onConfirm={() => {
+          setDeletingDish(false);
+          void deleteDish();
+        }}
+      />
+      <ConfirmDialog
+        open={discarding}
+        title="Discard your changes?"
+        message={`Your changes to ${editingItem?.name.trim() || 'this dish'} are not saved.`}
+        confirmLabel="Discard"
+        onCancel={() => setDiscarding(false)}
+        onConfirm={discardDish}
+      />
+
+      {sectionDialog && sectionDialog.kind !== 'delete' ? (
+        <Modal open onClose={() => setSectionDialog(null)} size="sm" phoneSheet>
+          <Modal.Header
+            title={
+              sectionDialog.kind === 'new'
+                ? 'New section'
+                : sectionDialog.kind === 'rename'
+                ? 'Rename section'
+                : 'Kitchen station'
+            }
+            onClose={() => setSectionDialog(null)}
+          />
+          <Modal.Body>
+            {sectionDialog.kind === 'station' ? (
+              <Stack gap="sm">
+                <Text variant="caption" color="secondary">
+                  Every dish in this section sends its ticket here. You can still change one dish.
+                </Text>
+                <StationSelect
+                  value={sectionDialog.station}
+                  knownStations={knownStations}
+                  ariaLabel="Station for the section"
+                  onChange={(station) => setSectionDialog({ ...sectionDialog, station })}
+                />
+              </Stack>
+            ) : (
+              <FormField label="Section name" htmlFor="menu-section-name" required>
+                <Input
+                  id="menu-section-name"
+                  value={sectionDialog.title}
+                  autoFocus
+                  placeholder="Main course, Drinks…"
+                  onChange={(e) => setSectionDialog({ ...sectionDialog, title: e.target.value })}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      void submitSectionDialog();
+                    }
+                  }}
+                />
+              </FormField>
+            )}
+          </Modal.Body>
+          <Modal.Footer>
+            <Button variant="outline" onClick={() => setSectionDialog(null)}>
+              Cancel
+            </Button>
+            <Button
+              loading={isSaving}
+              disabled={sectionDialog.kind !== 'station' && !sectionDialog.title.trim()}
+              onClick={() => void submitSectionDialog()}
+            >
+              {sectionDialog.kind === 'new' ? 'Add and add its first dish' : 'Save'}
+            </Button>
+          </Modal.Footer>
+        </Modal>
+      ) : null}
+      <ConfirmDialog
+        open={sectionDialog?.kind === 'delete'}
+        title="Delete section?"
+        message={`Delete ${
+          sections.find((x) => x.id === sectionDialog?.sectionId)?.title.trim() || 'this section'
+        } and all its dishes?`}
+        confirmLabel="Delete"
+        onCancel={() => setSectionDialog(null)}
+        onConfirm={() => void submitSectionDialog()}
+      />
+
+      {settingsOpen ? (
+        <Modal
+          open
+          onClose={() => {
+            setPricesIncludeGst(settingsOpen.pricesIncludeGst);
+            setExtraGroups(settingsOpen.extraGroups);
+            setSettingsOpen(null);
+          }}
+          size="md"
+        >
+          <Modal.Header title="Menu settings" />
+          <Modal.Body>
+            <Stack gap="lg">
+              <Stack gap="xs">
+                <Switch
+                  label="Menu prices include GST"
+                  checked={pricesIncludeGst}
+                  onChange={() => setPricesIncludeGst((prev) => !prev)}
+                />
+                <Text variant="caption" color="secondary">
+                  {pricesIncludeGst
+                    ? 'A price of ₹120 is what the customer pays; the GST inside it is shown on the bill.'
+                    : 'GST is added on top of the price: ₹120 plus GST. Bills already open keep how they were priced.'}
+                </Text>
+              </Stack>
+              <ExtraGroupsEditor groups={extraGroups ?? []} onChange={setExtraGroups} />
+              {error ? <Alert variant="danger">{error}</Alert> : null}
+            </Stack>
+          </Modal.Body>
+          <Modal.Footer>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setPricesIncludeGst(settingsOpen.pricesIncludeGst);
+                setExtraGroups(settingsOpen.extraGroups);
+                setSettingsOpen(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              loading={isSaving}
+              disabled={isSaving || !isDirty}
+              onClick={() => void handleSave().then((ok) => ok && setSettingsOpen(null))}
+            >
+              Save settings
+            </Button>
+          </Modal.Footer>
+        </Modal>
+      ) : null}
+
       <StockItemPicker
         open={pickerSectionId !== null}
         lots={lots}
         linkedIds={linkedIds}
         loadError={lotsError}
         onPick={(lot) => {
-          if (pickerSectionId) addStockItem(pickerSectionId, lot);
+          if (!pickerSectionId) return;
+          const sectionId = pickerSectionId;
+          setPickerSectionId(null);
+          const next = sections.map((x) =>
+            x.id !== sectionId
+              ? x
+              : {
+                  ...x,
+                  items: [
+                    ...x.items.filter((i) => i.name.trim() || i.sellMode === 'direct'),
+                    {
+                      id: newId(),
+                      name: lot.name ?? 'Stock item',
+                      sellingPrice: null,
+                      sellMode: 'direct' as const,
+                      inventoryId: lot.id,
+                      available: true,
+                      department: '',
+                    },
+                  ],
+                },
+          );
+          void handleSave({ sections: next });
         }}
         onClose={() => setPickerSectionId(null)}
       />
