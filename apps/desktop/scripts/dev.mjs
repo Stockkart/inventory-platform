@@ -1,6 +1,9 @@
-// `nx dev desktop`: the renderer on Vite with hot reload, the main process rebuilt on change, and
-// Electron pointed at the dev server. Runs natively (Electron cannot run in the Alpine dev
-// container). Needs VITE_API_URL in apps/desktop/.env or the environment, like the web app.
+// `nx dev desktop`: the shell (main + preload rebuilt on change) pointed at a website you run
+// yourself, by default the web app's dev server (`nx dev @inventory-platform/inventory`, port
+// 4200). Screens come from that website with its own hot reload; this only runs the shell.
+// Runs natively (Electron cannot run in the Alpine dev container).
+//
+//   DESKTOP_WEB_ORIGIN=http://localhost:4200 pnpm nx dev @inventory-platform/desktop
 import { spawn } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,8 +13,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const appDir = resolve(here, '..');
 const require = createRequire(import.meta.url);
 const electronBinary = require('electron');
-const PORT = 4210;
-const devUrl = `http://localhost:${PORT}`;
+const webOrigin = process.env.DESKTOP_WEB_ORIGIN || 'http://localhost:4200';
 
 const children = [];
 const run = (cmd, args, extraEnv = {}) => {
@@ -19,7 +21,7 @@ const run = (cmd, args, extraEnv = {}) => {
     cwd: appDir,
     stdio: 'inherit',
     shell: process.platform === 'win32',
-    env: { ...process.env, ...extraEnv },
+    env: { ...process.env, DESKTOP_WEB_ORIGIN: webOrigin, ...extraEnv },
   });
   children.push(child);
   return child;
@@ -31,26 +33,26 @@ const stopAll = () => {
 process.on('SIGINT', stopAll);
 process.on('SIGTERM', stopAll);
 
-run('pnpm', ['exec', 'react-router', 'dev', '--port', String(PORT)]);
 run('node', ['scripts/build-main.mjs', '--watch']);
 
-const waitForVite = async () => {
-  for (let i = 0; i < 120; i++) {
+const waitForWeb = async () => {
+  for (let i = 0; i < 240; i++) {
     try {
-      const res = await fetch(devUrl);
+      const res = await fetch(`${webOrigin}/login`);
       if (res.ok) return;
     } catch {
       // not up yet
     }
+    if (i === 4) console.log(`[desktop] waiting for the website on ${webOrigin} …`);
     await new Promise((r) => setTimeout(r, 500));
   }
-  throw new Error(`Vite did not answer on ${devUrl} within 60 s`);
+  throw new Error(`no website answered on ${webOrigin} within 2 minutes`);
 };
 
-await waitForVite();
+await waitForWeb();
 // Give esbuild a moment to write the first main bundle.
 await new Promise((r) => setTimeout(r, 1500));
-const electron = run(electronBinary, ['.'], { STOCKKART_DEV_URL: devUrl });
+const electron = run(electronBinary, ['.']);
 electron.on('exit', () => {
   stopAll();
   process.exit(0);

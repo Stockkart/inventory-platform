@@ -1,7 +1,10 @@
-import { type Device, registerWebFallback } from './device';
+import type { Device } from './device';
 import { BROWSER_RESERVED_KEYS, isReservedKey } from './keys';
 
-/** What a browser tab can do. Installed automatically when no host installs anything else. */
+/**
+ * What a browser tab can do. Used automatically when no host installs anything else and no
+ * desktop bridge is on the page (see `detectHostDevice`).
+ */
 export function createWebDevice(): Device {
   return {
     host: 'web',
@@ -10,5 +13,3 @@ export function createWebDevice(): Device {
     externalSignIn: true,
   };
 }
-
-registerWebFallback(createWebDevice);

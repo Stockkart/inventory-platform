@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router';
 import { GoogleLogin, type CredentialResponse } from '@react-oauth/google';
-import { getDevice } from '@inventory-platform/device';
 import { useAuthStore } from '@inventory-platform/session';
 import {
   Alert,
@@ -14,8 +13,10 @@ import {
   Text,
   journeyChrome,
 } from '@inventory-platform/ui-kit';
+import { useExternalSignIn } from './useExternalSignIn';
 
 export function LoginForm() {
+  const externalSignIn = useExternalSignIn();
   const navigate = useNavigate();
   const location = useLocation();
   const { login, isAuthenticated, isLoading, error, clearError } = useAuthStore();
@@ -165,7 +166,7 @@ export function LoginForm() {
             </Button>
 
             {/* Google refuses sign-in inside embedded windows, so the desktop app hides it (device.externalSignIn). */}
-            {getDevice().externalSignIn ? (
+            {externalSignIn ? (
               <>
                 <Divider label="or" />
 

@@ -1,14 +1,12 @@
 /**
- * The one application window: a sandboxed renderer with the preload bridge, remembered size and
- * position, and every navigation away from the app refused (https links open in the default
- * browser instead).
+ * The one application window: a sandboxed renderer showing the StockKart website with the preload
+ * bridge, and remembered size and position. Navigation, new windows and permissions are ruled for
+ * every web contents in harden.ts.
  */
-import { BrowserWindow, screen, shell } from 'electron';
+import { BrowserWindow, screen } from 'electron';
 import {
   boundsOnSomeDisplay,
   DEFAULT_SIZE,
-  externalTarget,
-  isAllowedNavigation,
   MIN_SIZE,
   readWindowState,
   windowStateFile,
@@ -19,15 +17,12 @@ export interface CreateWindowOptions {
   preloadPath: string;
   iconPath?: string;
   userDataDir: string;
-  /** Vite dev server URL from `nx dev desktop`; undefined in a packaged app. */
-  devUrl?: string;
 }
 
 export function createMainWindow({
   preloadPath,
   iconPath,
   userDataDir,
-  devUrl,
 }: CreateWindowOptions): BrowserWindow {
   const stateFile = windowStateFile(userDataDir);
   const saved = readWindowState(stateFile);
@@ -50,30 +45,25 @@ export function createMainWindow({
     // shortcut list). On a Mac the menu lives in the system menu bar anyway.
     autoHideMenuBar: process.platform !== 'darwin',
     backgroundColor: '#111113',
+    // Remote content (desktop-live-screens L3, Electron security checklist): no Node in the page
+    // or its subframes and workers, isolated preload world, OS sandbox, same-origin policy on,
+    // no mixed content, no experimental or extra Blink features, no <webview>.
     webPreferences: {
       preload: preloadPath,
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
+      nodeIntegrationInSubFrames: false,
+      nodeIntegrationInWorker: false,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
+      experimentalFeatures: false,
       webviewTag: false,
       spellcheck: false,
       devTools: true,
     },
   });
   if (saved.maximized) win.maximize();
-
-  // Links that leave the app open in the default browser; everything else is refused.
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    const target = externalTarget(url);
-    if (target) void shell.openExternal(target);
-    return { action: 'deny' };
-  });
-  win.webContents.on('will-navigate', (event, url) => {
-    if (isAllowedNavigation(url, devUrl)) return;
-    event.preventDefault();
-    const target = externalTarget(url);
-    if (target) void shell.openExternal(target);
-  });
 
   const persist = () => {
     if (win.isDestroyed()) return;
