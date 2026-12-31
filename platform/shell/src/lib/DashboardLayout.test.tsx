@@ -1,5 +1,5 @@
 // What an HR-only shop does and does not see in the dashboard frame.
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -70,13 +70,16 @@ const MENU: DashboardMenuGroup[] = [
   },
 ];
 
-function renderShop(verticalId: string) {
+/** `verticalId` null = neither plan status nor schema has answered yet. */
+function renderShop(verticalId: string | null, role = 'OWNER') {
   useAuthStore.setState({
-    user: { userId: 'u1', role: 'OWNER', shopId: SHOP },
+    user: { userId: 'u1', role, shopId: SHOP },
     isAuthenticated: true,
     isLoading: false,
   } as never);
-  usePlanStatusStore.setState({ byShopId: { [SHOP]: { shopId: SHOP, verticalId } as never } });
+  usePlanStatusStore.setState({
+    byShopId: verticalId === null ? {} : { [SHOP]: { shopId: SHOP, verticalId } as never },
+  });
   useShopAccessStore.setState({
     byShopId: {
       [SHOP]: {
@@ -202,5 +205,25 @@ describe('DashboardLayout of any other shop', () => {
     expect(screen.getByText(/Which printer for/)).toBeInTheDocument();
     await userEvent.keyboard('{F2}');
     expect(router.state.location.pathname).toBe('/dashboard/scan-sell');
+  });
+});
+
+describe('DashboardLayout of a worker login', () => {
+  it('holds the stock and reminder rows until the shop type is known', async () => {
+    renderShop(null, 'WORKER');
+    expect(screen.getByText('page')).toBeInTheDocument();
+    expect(screen.getByLabelText('1 unread notifications')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+    expect(screen.queryByText('Low Stock Alert')).not.toBeInTheDocument();
+    expect(screen.queryByText('Expiry Reminder')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    expect(bell.clearAll).not.toHaveBeenCalled();
+
+    act(() =>
+      usePlanStatusStore.setState({
+        byShopId: { [SHOP]: { shopId: SHOP, verticalId: 'medical' } as never },
+      }),
+    );
+    expect(screen.getByLabelText('3 unread notifications')).toBeInTheDocument();
   });
 });

@@ -51,7 +51,7 @@ import {
 } from '@inventory-platform/ui-kit';
 import { ToastProvider } from './ToastProvider';
 import { getDashboardMenuGroupsWithCapabilities } from './capabilityNav';
-import { useIsHrShop } from './useIsHrShop';
+import { useIsHrShop, useShopVerticalId } from './useIsHrShop';
 import { lockedPlanFeatureForPath } from './planEntitlementNav';
 import { CommandPalette } from './CommandPalette';
 import { KeyboardShortcutsModal } from './KeyboardShortcutsModal';
@@ -208,6 +208,7 @@ export function DashboardLayout({
     user?.shopId ? s.byShopId[user.shopId] : undefined,
   );
   const hrShop = useIsHrShop();
+  const shopVerticalId = useShopVerticalId();
   const fetchAccess = useShopAccessStore((s) => s.fetchAccess);
   const shopAccess = useShopAccessStore((s) =>
     user?.shopId ? s.byShopId[user.shopId] : undefined,
@@ -366,8 +367,10 @@ export function DashboardLayout({
   // Those are stored per device, so they can be another shop's: hidden here, never cleared.
   const stockBell = useNotifications(user?.shopId ?? undefined);
   const { markAsRead, clearAll } = stockBell;
-  const notifications = hrShop ? NO_STOCK_ROWS : stockBell.notifications;
-  const unreadCount = hrShop ? 0 : stockBell.unreadCount;
+  // A worker's page is not held for the shop type, so these rows are until it is known.
+  const holdStockRows = hrShop || (isWorkerRole(user?.role) && shopVerticalId === undefined);
+  const notifications = holdStockRows ? NO_STOCK_ROWS : stockBell.notifications;
+  const unreadCount = holdStockRows ? 0 : stockBell.unreadCount;
   const domainNotifications = useDomainNotifications();
   const bellRows = useMemo<BellRow[]>(
     () =>
@@ -1121,7 +1124,7 @@ export function DashboardLayout({
                                 size="sm"
                                 className={shellChrome.notificationClearBtn}
                                 onClick={() => {
-                                  if (!hrShop) clearAll();
+                                  if (!holdStockRows) clearAll();
                                   domainNotifications.clearAll();
                                 }}
                               >
