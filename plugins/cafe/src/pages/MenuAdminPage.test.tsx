@@ -152,8 +152,15 @@ describe('MenuAdminPage list', () => {
   it('shows one row per dish with its prices, and a section line', async () => {
     await renderPage([portionedItem, plainItem], null);
     const mains = within(screen.getByRole('region', { name: 'Mains' }));
-    expect(mains.getByText('Half ₹180 · Full ₹320')).toBeTruthy();
-    expect(mains.getByText('₹30')).toBeTruthy();
+    const biryani = within(mains.getByRole('button', { name: 'Edit Chicken Biryani' }));
+    expect(biryani.getByText('Half')).toBeTruthy();
+    expect(biryani.getByText('₹180')).toBeTruthy();
+    expect(biryani.getByText('₹320')).toBeTruthy();
+    expect(
+      within(mains.getByRole('button', { name: 'Edit Masala Chai' })).getByText('₹30'),
+    ).toBeTruthy();
+    // No photo: the dish's initials stand in.
+    expect(biryani.getByText('CB')).toBeTruthy();
     expect(screen.getByText(/1 section · 2 dishes · prices include GST/)).toBeTruthy();
     // No form is open until a dish is tapped.
     expect(screen.queryByLabelText('Price')).toBeNull();
@@ -272,6 +279,36 @@ describe('MenuAdminPage dish panel', () => {
 });
 
 describe('MenuAdminPage portions', () => {
+  it('switches between one price and portions, keeping the price that was typed', async () => {
+    menuPut.mockImplementation(async (menu: ShopMenu) => menu);
+    await renderPage([plainItem]);
+    fireEvent.click(screen.getByRole('button', { name: 'By portion' }));
+    expect(
+      (screen.getByLabelText('Portion 1 price for Masala Chai') as HTMLInputElement).value,
+    ).toBe('30');
+    fireEvent.change(screen.getByLabelText('Portion 1 name for Masala Chai'), {
+      target: { value: 'Cup' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '+ Add portion' }));
+    expect(screen.getByLabelText('Portion 2 name for Masala Chai')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'One price' }));
+    expect((screen.getByLabelText('Price') as HTMLInputElement).value).toBe('30');
+    expect(screen.queryByLabelText('Portion 1 name for Masala Chai')).toBeNull();
+  });
+
+  it('shows the photo, name, section and On sale at the top, with Cancel and Delete below', async () => {
+    await renderPage([plainItem]);
+    expect(screen.getByRole('heading', { name: 'Masala Chai' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add a photo of Masala Chai' })).toBeTruthy();
+    expect((screen.getByLabelText('On sale') as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByLabelText('On sale'));
+    expect(screen.getByLabelText('Sold out')).toBeTruthy();
+    expect(saveButton().disabled).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Save dish' })).toBeNull());
+  });
+
   it('opens clean, with Save dish disabled', async () => {
     await renderPage([portionedItem]);
     expect(saveButton().disabled).toBe(true);
@@ -313,7 +350,7 @@ describe('MenuAdminPage portions', () => {
 
   it('stays clean while a newly added portion row is still blank', async () => {
     await renderPage([plainItem]);
-    fireEvent.click(screen.getByRole('button', { name: 'Add portion' }));
+    fireEvent.click(screen.getByRole('button', { name: 'By portion' }));
     // An empty row is not yet a portion; it becomes one, and makes the menu dirty, on naming.
     expect(saveButton().disabled).toBe(true);
     fireEvent.change(screen.getByLabelText('Portion 1 name for Masala Chai'), {
@@ -325,7 +362,7 @@ describe('MenuAdminPage portions', () => {
   it('freezes a new portion id as a slug of its first name and keeps it through a rename', async () => {
     await renderPage([plainItem]);
     menuPut.mockImplementation(async (menu: ShopMenu) => menu);
-    fireEvent.click(screen.getByRole('button', { name: 'Add portion' }));
+    fireEvent.click(screen.getByRole('button', { name: 'By portion' }));
     fireEvent.change(screen.getByLabelText('Portion 1 name for Masala Chai'), {
       target: { value: 'Half Cup' },
     });
@@ -363,7 +400,7 @@ describe('MenuAdminPage portions', () => {
 
   it('keeps the same portion name input while its first letters are typed', async () => {
     await renderPage([plainItem]);
-    fireEvent.click(screen.getByRole('button', { name: 'Add portion' }));
+    fireEvent.click(screen.getByRole('button', { name: 'By portion' }));
     const input = screen.getByLabelText('Portion 1 name for Masala Chai');
     input.focus();
     fireEvent.change(input, { target: { value: 'H' } });

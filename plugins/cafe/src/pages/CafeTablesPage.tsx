@@ -97,10 +97,7 @@ export function CafeTablesPage() {
 
   return (
     <Box className={productChrome.cafeTablesPage}>
-      <PageHeader
-        title="Tables & QR"
-        description="Each table has a QR code. Guests scan it to see the menu and order."
-      />
+      <PageHeader description="Each table has a QR code. Guests scan it to see the menu and order." />
 
       {settings.data ? <QrSettingsPanel saved={settings.data} /> : null}
 

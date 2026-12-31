@@ -4990,7 +4990,26 @@ button.cafeGuestTab > span {
   background: var(--sk-color-bg-muted);
 }
 
-/* Menu as a list (cafe menu-tables M1–M3): one row per dish, edited in a side panel. */
+/* Menu as a menu card (cafe menu-tables M1–M4): one bar on top (not sticky: the app's
+   overflow-x: hidden on html and body stops position: sticky), sections as headings, a row per
+   dish with its photo or initials, the name and description, and the prices on the right. */
+.menuToolbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sk-space-sm);
+}
+
+.menuToolbarRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sk-space-md);
+  flex-wrap: wrap;
+}
+
+.menuToolbarRow > :first-child {
+  flex: 1 1 320px;
+}
+
 .menuListTop {
   display: flex;
   flex-direction: column;
@@ -4998,18 +5017,13 @@ button.cafeGuestTab > span {
 }
 
 .menuListStats {
-  padding: 0 var(--sk-space-xs);
+  white-space: nowrap;
 }
 
 .menuSectionChips {
-  position: sticky;
-  top: 0;
-  z-index: 2;
   display: flex;
   gap: var(--sk-space-xs);
   overflow-x: auto;
-  padding: var(--sk-space-xs) 0;
-  background: var(--sk-color-bg-page, var(--sk-color-bg-surface));
   scrollbar-width: thin;
 }
 
@@ -5017,23 +5031,20 @@ button.menuSectionChip {
   flex: 0 0 auto;
   border-radius: 999px;
   white-space: nowrap;
+  text-transform: capitalize;
 }
 
 .menuListSection {
-  scroll-margin-top: 56px;
-  border: 1px solid var(--sk-color-border-default);
-  border-radius: var(--sk-radius-lg, 12px);
-  background: var(--sk-color-bg-surface);
-  overflow: hidden;
+  scroll-margin-top: var(--sk-space-md);
+  margin-top: var(--sk-space-lg);
 }
 
 .menuListSectionHead {
   display: flex;
   align-items: center;
   gap: var(--sk-space-sm);
-  padding: var(--sk-space-xs) var(--sk-space-sm) var(--sk-space-xs) var(--sk-space-xs);
-  background: var(--sk-color-bg-subtle);
-  border-bottom: 1px solid var(--sk-color-border-default);
+  padding-bottom: var(--sk-space-xs);
+  border-bottom: 2px solid var(--sk-color-text-primary);
 }
 
 button.menuListSectionToggle {
@@ -5041,6 +5052,8 @@ button.menuListSectionToggle {
   justify-content: flex-start;
   gap: var(--sk-space-sm);
   min-width: 0;
+  height: auto;
+  padding-left: 0;
   text-align: left;
 }
 
@@ -5049,6 +5062,8 @@ button.menuListSectionToggle {
   text-overflow: ellipsis;
   white-space: nowrap;
   text-transform: capitalize;
+  font-size: 1.375rem;
+  letter-spacing: -0.01em;
 }
 
 .menuDishList {
@@ -5061,52 +5076,151 @@ button.menuListSectionToggle {
   display: flex;
   align-items: center;
   gap: var(--sk-space-sm);
-  padding-right: var(--sk-space-md);
+  padding-right: var(--sk-space-sm);
+  border-radius: var(--sk-radius-lg, 12px);
+  transition: background-color 0.15s ease;
+}
+
+.menuDishRow:hover {
+  background: var(--sk-color-bg-subtle);
 }
 
 .menuDishRow + .menuDishRow {
-  border-top: 1px solid var(--sk-color-border-subtle, var(--sk-color-border-default));
+  border-top: 1px dashed var(--sk-color-border-default);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
 }
 
-.menuDishRowOff .menuDishText {
-  opacity: 0.55;
+.menuDishRowOff .menuThumb,
+.menuDishRowOff .menuDishName,
+.menuDishRowOff .menuDishPrices {
+  opacity: 0.5;
 }
 
 button.menuDishOpen {
   flex: 1 1 auto;
   justify-content: flex-start;
-  gap: var(--sk-space-sm);
+  gap: var(--sk-space-md);
   min-width: 0;
   height: auto;
-  min-height: 56px;
-  padding: var(--sk-space-xs) var(--sk-space-md);
-  border-radius: 0;
+  min-height: 76px;
+  padding: var(--sk-space-sm) var(--sk-space-sm) var(--sk-space-sm) var(--sk-space-xs);
+  border-radius: var(--sk-radius-lg, 12px);
   text-align: left;
   font-weight: 400;
+}
+
+button.menuDishOpen:hover {
+  background: none;
+}
+
+.menuThumb {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 14px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.menuThumbImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.menuThumbToneA {
+  background: var(--sk-color-accent-soft);
+  color: var(--sk-color-accent-text);
+}
+
+.menuThumbToneB {
+  background: var(--sk-color-success-soft);
+  color: var(--sk-color-success-text);
+}
+
+.menuThumbToneC {
+  background: var(--sk-color-warning-soft);
+  color: var(--sk-color-warning-text);
+}
+
+.menuThumbToneD {
+  background: var(--sk-color-info-soft);
+  color: var(--sk-color-info-text);
+}
+
+.menuThumbToneE {
+  background: var(--sk-color-danger-soft);
+  color: var(--sk-color-danger-text);
 }
 
 .menuDishText {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
+  gap: 2px;
   min-width: 0;
 }
 
-.menuDishName,
-.menuDishMeta {
+.menuDishTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--sk-space-xs);
+  min-width: 0;
+}
+
+.menuDishName {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.menuDishMeta {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  max-width: 52ch;
+}
+
+.menuDishPrices {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: baseline;
+  gap: var(--sk-space-md);
+}
+
+.menuDishPrice {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 52px;
+  line-height: 1.2;
+}
+
+.menuDishAmount {
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .menuDishSale {
   flex: 0 0 auto;
-  min-width: 112px;
+}
+
+.menuDishSale label {
+  gap: 0;
 }
 
 .menuDishEmpty {
   display: block;
-  padding: var(--sk-space-md);
+  padding: var(--sk-space-md) 0;
 }
 
 /* The veg / egg / non-veg mark, as printed on Indian menus: a dot in a square. */
@@ -5114,7 +5228,7 @@ button.menuDishOpen {
   flex: 0 0 auto;
   width: 14px;
   height: 14px;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--sk-color-border-default);
   border-radius: 3px;
   position: relative;
 }
@@ -5152,11 +5266,44 @@ button.menuDishOpen {
 }
 
 @media (max-width: 767.98px) {
-  .menuDishSale {
+  .menuListStats {
+    white-space: normal;
+  }
+
+  button.menuDishOpen {
+    flex-wrap: wrap;
+    gap: var(--sk-space-sm);
+    min-height: 64px;
+  }
+
+  .menuThumb {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    font-size: 0.8125rem;
+  }
+
+  .menuDishText {
+    flex-basis: calc(100% - 80px);
+  }
+
+  .menuDishPrices {
+    margin-left: 52px;
+    gap: var(--sk-space-sm);
+  }
+
+  .menuDishPrice {
+    flex-direction: row;
+    gap: 4px;
+    align-items: baseline;
     min-width: 0;
   }
 
-  .menuDishSale label > span:last-child {
+  .menuListSectionTitle {
+    font-size: 1.1875rem;
+  }
+
+  button.menuDishOpen > svg {
     display: none;
   }
 }
@@ -5171,10 +5318,185 @@ button.menuDishOpen {
 .menuDishPanelHead {
   display: flex;
   align-items: flex-start;
+  gap: var(--sk-space-md);
+  padding: var(--sk-space-lg);
+  border-bottom: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-subtle);
+}
+
+/* The dish panel's parts (cafe menu-tables M5). */
+.dishHeadText {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dishHeadName {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.dishHeadSection {
+  text-transform: capitalize;
+  margin-bottom: 4px;
+}
+
+.dishPhotoBlock {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+button.dishPhotoTile {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 18px;
+  box-shadow: var(--sk-shadow-sm);
+}
+
+.dishPhotoInitials {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: inherit;
+}
+
+.dishPhotoBadge {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--sk-color-bg-surface);
+  color: var(--sk-color-text-primary);
+  box-shadow: var(--sk-shadow-sm);
+}
+
+.dishGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sk-space-sm);
+}
+
+.dishGroup + .dishGroup {
+  padding-top: var(--sk-space-lg);
+  border-top: 1px solid var(--sk-color-border-default);
+}
+
+.dishGroupHead {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: var(--sk-space-sm);
-  padding: var(--sk-space-md) var(--sk-space-lg);
-  border-bottom: 1px solid var(--sk-color-border-default);
+}
+
+.dishGroupTitle {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sk-color-text-secondary);
+}
+
+.dishTypeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sk-space-sm);
+  flex-wrap: wrap;
+}
+
+.dishTypeChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sk-space-xs);
+}
+
+button.dishTypeChip {
+  gap: 6px;
+  border-radius: 999px;
+}
+
+button.dishTypeChip[aria-pressed='true'] {
+  border-color: var(--sk-color-accent);
+  background: var(--sk-color-accent-soft);
+  font-weight: 600;
+}
+
+.dishAbout {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dishAboutCount {
+  align-self: flex-end;
+}
+
+.dishPortions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sk-space-xs);
+}
+
+.dishPortionsHead,
+.dishPortionRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 132px 32px;
+  align-items: center;
+  gap: var(--sk-space-sm);
+}
+
+.dishPortionsHead > :last-child {
+  grid-column: 2;
+}
+
+.dishMoney {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dishMoney input {
+  font-variant-numeric: tabular-nums;
+}
+
+.dishMoneyOne {
+  max-width: 180px;
+}
+
+button.dishAddPortion {
+  align-self: flex-start;
+  padding-left: 0;
+  color: var(--sk-color-accent-text, var(--sk-color-accent));
+}
+
+.dishExtras {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sk-space-xs);
+}
+
+button.dishDelete {
+  color: var(--sk-color-danger-text, var(--sk-color-danger));
 }
 
 .menuDishPanelBody {

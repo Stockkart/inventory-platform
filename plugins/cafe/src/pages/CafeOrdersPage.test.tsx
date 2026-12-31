@@ -471,10 +471,11 @@ describe('CafeOrdersPage', () => {
     );
   });
 
-  it('is titled Dine In and opens on the tables', async () => {
+  it('is titled Dine In by the app header only, and opens on the tables', async () => {
     renderPage(BOARD);
     expect(meta()[0]).toEqual({ title: 'Dine In - StockKart' });
-    expect(screen.getByRole('heading', { name: 'Dine In' })).toBeTruthy();
+    // The shell header names the page; the page does not repeat it.
+    expect(screen.queryByRole('heading', { name: 'Dine In' })).toBeNull();
     expect(await screen.findByRole('button', { name: 'T11, Free' })).toBeTruthy();
   });
 
