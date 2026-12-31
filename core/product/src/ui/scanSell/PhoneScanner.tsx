@@ -12,6 +12,7 @@ import {
   Spinner,
   Stack,
   Text,
+  useMatchMedia,
 } from '@inventory-platform/ui-kit';
 import type { PhoneScannerLink } from '../../queries/phoneScanner.queries';
 import { pageStyles } from '../registration-layout-styles';
@@ -47,6 +48,9 @@ function useNow(intervalMs = 5_000): number {
   return now;
 }
 
+/** Below this width the Phone button is hidden. */
+export const PHONE_SCANNER_HIDDEN_QUERY = '(max-width: 767px)';
+
 interface PhoneScannerButtonProps {
   state: PhoneScannerLink['state'];
   onClick: () => void;
@@ -54,7 +58,11 @@ interface PhoneScannerButtonProps {
 
 /** Next to the scan box: opens the phone scanner dialog and shows whether a phone is connected. */
 export function PhoneScannerButton({ state, onClick }: PhoneScannerButtonProps) {
+  // On a phone-sized screen this page is already on a phone: no second phone needed, and the
+  // search box keeps its room.
+  const narrow = useMatchMedia(PHONE_SCANNER_HIDDEN_QUERY);
   const connected = state === 'connected';
+  if (narrow) return null;
   return (
     <Button
       type="button"
@@ -74,10 +82,19 @@ interface PhoneScannerDialogProps {
   open: boolean;
   onClose: () => void;
   link: PhoneScannerLink;
+  /** What happens to a scan on this page, shown once the phone is connected. */
+  connectedHint?: string;
 }
 
+const DEFAULT_CONNECTED_HINT = 'Scan barcodes with the phone; each one is added to the bill here.';
+
 /** Pair a phone with this computer's Scan & Sell, see its state, or disconnect it. */
-export function PhoneScannerDialog({ open, onClose, link }: PhoneScannerDialogProps) {
+export function PhoneScannerDialog({
+  open,
+  onClose,
+  link,
+  connectedHint = DEFAULT_CONNECTED_HINT,
+}: PhoneScannerDialogProps) {
   const now = useNow();
   const { state, pairing, busy, error } = link;
   const pairingExpired = pairing != null && new Date(pairing.pairExpiresAt).getTime() <= now;
@@ -90,11 +107,7 @@ export function PhoneScannerDialog({ open, onClose, link }: PhoneScannerDialogPr
         <Box className={pageStyles.qrModalBody}>
           {error ? <Alert variant="danger">{error}</Alert> : null}
 
-          {connected ? (
-            <Alert variant="success">
-              Phone connected. Scan barcodes with the phone; each one is added to the bill here.
-            </Alert>
-          ) : null}
+          {connected ? <Alert variant="success">Phone connected. {connectedHint}</Alert> : null}
 
           {pairing && !pairingExpired ? (
             <>

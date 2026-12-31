@@ -39,6 +39,8 @@ import { SearchFilterStrip } from '../ui/search/SearchFilterStrip';
 import { ActiveFilterChips } from '../ui/search/ActiveFilterChips';
 import { SortSelect } from '../ui/search/SortSelect';
 import { useProductSearch } from '../search/useProductSearch';
+import { PhoneScannerButton, PhoneScannerDialog } from '../ui/scanSell/PhoneScanner';
+import { usePhoneScannerLink } from '../queries/phoneScanner.queries';
 import { PAGE_SIZE_OPTIONS } from '../search/searchState';
 import { productKeys } from '../queries/keys';
 import { rememberOpenQuotationId } from '../lib/sellSession';
@@ -410,6 +412,14 @@ export function ProductSearchPage() {
     }
   };
 
+  // A paired phone's barcode searches here, as if typed and Search pressed (spec phone-scanner).
+  const phoneScanner = usePhoneScannerLink(activeShopId ?? null, search.searchFor);
+  const [phoneScannerOpen, setPhoneScannerOpen] = useState(false);
+  const openPhoneScanner = () => {
+    setPhoneScannerOpen(true);
+    if (phoneScanner.state === 'off' && !phoneScanner.busy) phoneScanner.start();
+  };
+
   usePageGuide({
     id: PRODUCT_SEARCH_GUIDE_ID,
     steps: PRODUCT_SEARCH_GUIDE_STEPS,
@@ -419,6 +429,13 @@ export function ProductSearchPage() {
   return (
     <Stack gap="md">
       <PageHeader description="Search by name, company, barcode, HSN or batch, narrow down with the filters, then press Search" />
+
+      <PhoneScannerDialog
+        open={phoneScannerOpen}
+        onClose={() => setPhoneScannerOpen(false)}
+        link={phoneScanner}
+        connectedHint="Scan a barcode with the phone to search for it here."
+      />
 
       <Box className={surfaceChrome.searchFilterBar} data-guide={PRODUCT_SEARCH_MARKS.search}>
         <Box className={surfaceChrome.searchFilterGrow}>
@@ -436,6 +453,7 @@ export function ProductSearchPage() {
             searchLabel={isLoading ? 'Searching…' : 'Search'}
           />
         </Box>
+        <PhoneScannerButton state={phoneScanner.state} onClick={openPhoneScanner} />
         <Box className={surfaceChrome.searchFilterDivider} aria-hidden />
         <Switch
           className={surfaceChrome.searchFilterSwitchRow}

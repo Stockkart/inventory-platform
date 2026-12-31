@@ -54,6 +54,20 @@ describe('PhoneScannerDialog', () => {
     expect(l.disconnect).toHaveBeenCalled();
   });
 
+  it('says what a scan does on the page it is open on', () => {
+    render(
+      <PhoneScannerDialog
+        open
+        onClose={vi.fn()}
+        link={link({ state: 'connected' })}
+        connectedHint="Scan a barcode with the phone to search for it here."
+      />,
+    );
+    expect(
+      screen.getByText('Phone connected. Scan a barcode with the phone to search for it here.'),
+    ).toBeInTheDocument();
+  });
+
   it('with no session offers to show the QR code', () => {
     const l = link({ state: 'off' });
     render(<PhoneScannerDialog open onClose={vi.fn()} link={l} />);
@@ -64,6 +78,20 @@ describe('PhoneScannerDialog', () => {
 });
 
 describe('PhoneScannerButton', () => {
+  it('is hidden on a phone-sized screen', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(max-width: 767px)',
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    try {
+      render(<PhoneScannerButton state="connected" onClick={vi.fn()} />);
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('says when a phone is connected', () => {
     const { rerender } = render(<PhoneScannerButton state="off" onClick={vi.fn()} />);
     expect(screen.getByRole('button', { name: 'Use a phone as the scanner' })).toBeInTheDocument();

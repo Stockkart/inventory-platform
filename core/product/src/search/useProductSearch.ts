@@ -60,6 +60,8 @@ export interface ProductSearchController {
   textDirty: boolean;
   /** Run the search with the current text and panel state. */
   submit: () => void;
+  /** Put `text` in the search box and run the search at once (a phone scanner's barcode). */
+  searchFor: (text: string) => void;
   /** Panel changes: applied after a short debounce so a run of ticks is one request. */
   applyPanel: (next: SearchState) => void;
   removeFilter: (group: FilterGroup) => void;
@@ -188,6 +190,16 @@ export function useProductSearch(): ProductSearchController {
     flush(next);
   }, [draft, textInput, flush]);
 
+  const searchFor = useCallback(
+    (text: string) => {
+      setTextInput(text);
+      const next = setText(draft, text);
+      setDraft(next);
+      flush(next);
+    },
+    [draft, flush],
+  );
+
   const reset = useCallback(() => {
     if (pending.current) clearTimeout(pending.current);
     lastGood.current = undefined;
@@ -256,6 +268,7 @@ export function useProductSearch(): ProductSearchController {
     setTextInput,
     textDirty: textInput !== committed.text,
     submit,
+    searchFor,
     applyPanel,
     removeFilter: (group) => applyNow(removeGroup(draft, group)),
     clearAllFilters: () => applyNow(clearFilters(draft)),
