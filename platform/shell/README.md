@@ -28,6 +28,15 @@ Authenticated app chrome: dashboard layout, sidebar/nav rendering, header action
 - While the entitlements load, or if the load fails, nothing is locked. The backend check is the real gate.
 - An expired plan or trial sends every dashboard path except the renewal screens (`PLAN_EXPIRY_ALLOWED_PATHS` in contracts) to `/dashboard/plan-status`. The guard learns of it from the plan status or from any call the API answers with a plan-expired 402: `AuthInitializer` (always mounted) registers the api-client handler, which records it in `usePlanStatusStore`. While redirecting, the guard renders a loader instead of the screen, so no screen fetches, fails and toasts; the redirect is re-sent after every navigation (`planExpiryRedirect.ts`).
 
+## HR-only shops
+
+A shop whose business type is HR only (`isHrShop`, in contracts) sees HR, Team & Collaboration, Shops, Profile and Plan & Billing, and nothing else.
+
+- `hrShop.ts` holds the allow-list and the home page. A new module stays hidden from these shops until its path is added there. The list only removes: shop access and plan rules apply on top.
+- `useIsHrShop` reads the business type from the plan status, or from the shop schema when the plan status failed. An API that sends none leaves the shop a normal one.
+- `DashboardRouteGuard` renders no page until one of the two has answered or both requests have ended, once per shop. It then sends an HR-only shop from any other page to HR Attendance, else to the first HR page the login may open, else to Profile.
+- The sidebar, palette, favourite keys and preloading all read the filtered menu (`capabilityNav.ts`). The bell drops stock and reminder rows, and the printer question is not mounted.
+
 ## Calculator
 
 A desk calculator opens from the header button or `Alt+C` on every dashboard screen. It is a non-modal `FloatingPanel`, so the page underneath stays usable.

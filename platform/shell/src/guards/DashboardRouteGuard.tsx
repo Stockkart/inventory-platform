@@ -1,7 +1,9 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useLocation } from 'react-router';
+import { apiClient } from '@inventory-platform/api-client';
 import {
   isShopPlanExpired,
+  shopSchemaCacheKey,
   useAuthStore,
   usePlanStatusStore,
   useVerticalSchemaStore,
@@ -10,6 +12,8 @@ import {
 import { isWorkerRole } from '@inventory-platform/access';
 import { CenteredLoader } from '@inventory-platform/ui-kit';
 import { WORKER_HOME_PATH, canAccessDashboardPath } from '../lib/accessNav';
+import { hrShopHome, isHrShopPath } from '../lib/hrShop';
+import { useIsHrShop } from '../lib/useIsHrShop';
 import { NotInShopPage } from '../lib/NotInShopPage';
 import { loginReturnPath } from '../lib/loginReturnPath';
 import { mustLeaveForPlanStatus, PLAN_STATUS_PATH } from '../lib/planExpiryRedirect';
@@ -17,6 +21,14 @@ import { mustLeaveForPlanStatus, PLAN_STATUS_PATH } from '../lib/planExpiryRedir
 export type DashboardRouteGuardState = {
   isReady: boolean;
   blockingContent: ReactNode | null;
+};
+
+/** Which of a shop's first requests have ended, however they ended. */
+const NOTHING_ENDED = {
+  shopId: null as string | null,
+  planStatus: false,
+  access: false,
+  schema: false,
 };
 
 function isWorkerHomePath(pathname: string): boolean {
@@ -30,6 +42,10 @@ function isWorkerHomePath(pathname: string): boolean {
  * A WORKER login (worker-app R2.2) is sent straight to My HR. With no shop, or when
  * `/shops/me/access` fails or names no linked employee, it sees the "not part of a shop yet" page
  * and nothing else; the plan-expiry redirect does not apply to it (the backend decides what a worker's own pages may answer while the shop's plan is expired).
+ *
+ * Nothing renders until the shop's business type is known, so an HR-only shop never flashes the
+ * full menu: from the plan status, else from the shop schema, else (both failed) the shop is
+ * treated as a normal one. An HR-only shop is sent from every page outside its few to its HR home.
  */
 export function useDashboardRouteGuard(): DashboardRouteGuardState {
   const navigate = useNavigate();
@@ -55,6 +71,25 @@ export function useDashboardRouteGuard(): DashboardRouteGuardState {
   const accessError = useShopAccessStore((s) => s.error);
   const fetchAccess = useShopAccessStore((s) => s.fetchAccess);
   const fetchShopSchema = useVerticalSchemaStore((s) => s.fetchShopSchema);
+  const shopSchema = useVerticalSchemaStore((s) =>
+    user?.shopId ? s.shopSchemaByKey[shopSchemaCacheKey(user.shopId, 'regular')] : undefined,
+  );
+  // Kept here and not read from the stores' `loading`/`error`: those are shared by all shops and
+  // start as "not loading".
+  const [endedRequests, setEnded] = useState(NOTHING_ENDED);
+  const ended = endedRequests.shopId === user?.shopId ? endedRequests : NOTHING_ENDED;
+  const verticalPending =
+    !isWorker && !planStatus && !(ended.planStatus && (shopSchema || ended.schema));
+  const isHr = useIsHrShop();
+  const leaveForHrHome =
+    isAuthenticated &&
+    !isWorker &&
+    Boolean(user?.shopId) &&
+    !verticalPending &&
+    isHr &&
+    !leaveForPlanStatus &&
+    !isHrShopPath(location.pathname);
+  const accessKnown = Boolean(shopAccess) || ended.access;
   const hasCheckedAuth = useRef(false);
   const isCheckingRef = useRef(false);
 
@@ -62,9 +97,22 @@ export function useDashboardRouteGuard(): DashboardRouteGuardState {
     if (!isAuthenticated || !user?.shopId) {
       return;
     }
-    void fetchPlanStatus({ force: true });
-    void fetchAccess({ force: true });
-    void fetchShopSchema();
+    // The stores ask about the api-client's shop. AuthInitializer sets it too, but only after this
+    // effect; without it these calls would do nothing and the shop would pass for a normal one.
+    apiClient.setShopId(user.shopId);
+    let current = true;
+    setEnded({ ...NOTHING_ENDED, shopId: user.shopId });
+    const end = (request: 'planStatus' | 'access' | 'schema') => () => {
+      if (current) setEnded((prev) => ({ ...prev, [request]: true }));
+    };
+    // Joined: on a reload the guard mounts twice (the page goes through /login while it hydrates).
+    void fetchPlanStatus({ force: true, joinInFlight: true }).finally(end('planStatus'));
+    void fetchAccess({ force: true }).finally(end('access'));
+    void fetchShopSchema().finally(end('schema'));
+    return () => {
+      // Another shop: late answers for this one no longer count.
+      current = false;
+    };
   }, [isAuthenticated, user?.shopId, fetchPlanStatus, fetchAccess, fetchShopSchema]);
 
   // WORKER: every dashboard path other than My HR goes to My HR (R2.2), before access has loaded.
@@ -80,11 +128,13 @@ export function useDashboardRouteGuard(): DashboardRouteGuardState {
       return;
     }
     if (!canAccessDashboardPath(location.pathname, shopAccess, user.role)) {
-      navigate(isWorker ? WORKER_HOME_PATH : '/dashboard', { replace: true });
+      const home = isHr ? hrShopHome(shopAccess) : '/dashboard';
+      navigate(isWorker ? WORKER_HOME_PATH : home, { replace: true });
     }
   }, [
     isAuthenticated,
     isWorker,
+    isHr,
     user?.shopId,
     user?.role,
     accessLoading,
@@ -161,13 +211,21 @@ export function useDashboardRouteGuard(): DashboardRouteGuardState {
     }
   }, [leaveForPlanStatus, location.key, navigate]);
 
+  useEffect(() => {
+    if (leaveForHrHome && accessKnown) {
+      navigate(hrShopHome(shopAccess), { replace: true });
+    }
+  }, [leaveForHrHome, accessKnown, shopAccess, location.key, navigate]);
+
   // An expired shop's screens are not rendered on the way to My Plan: each would ask the API,
   // be refused, and show its own error.
   if (
     isLoading ||
     (token && !hasCheckedAuth.current && !isAuthenticated) ||
     (isAuthenticated && user?.shopId && planStatusLoading && !planStatus) ||
-    leaveForPlanStatus
+    (isAuthenticated && user?.shopId && verticalPending) ||
+    leaveForPlanStatus ||
+    leaveForHrHome
   ) {
     return {
       isReady: false,

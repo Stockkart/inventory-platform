@@ -77,6 +77,8 @@ export interface PlanOptionResponse {
 
 export interface ShopPlanStatusResponse {
   shopId: string;
+  /** The shop's business type (medical, cafe, ...). Absent on older APIs. */
+  verticalId?: string | null;
   planId: string | null;
   plan: PlanResponse | null;
   planExpiryDate: string | null;

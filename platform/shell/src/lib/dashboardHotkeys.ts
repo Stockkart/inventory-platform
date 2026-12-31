@@ -52,9 +52,9 @@ export type ShortcutHelpRow = {
   alternatives: string[][];
 };
 
-export function getShortcutHelpRows(modLabel: string): ShortcutHelpRow[] {
+export function getShortcutHelpRows(modLabel: string, hrShop = false): ShortcutHelpRow[] {
   const h = DASHBOARD_HOTKEY;
-  return [
+  const rows: ShortcutHelpRow[] = [
     {
       action: 'Open quick navigation',
       alternatives: [[modLabel, h.quickNavToggleModKey.toUpperCase()], [h.quickNavOpenSlash]],
@@ -85,12 +85,15 @@ export function getShortcutHelpRows(modLabel: string): ShortcutHelpRow[] {
       action: 'Exit full screen',
       alternatives: [['Esc']],
     },
-    {
+  ];
+  if (!hrShop) {
+    rows.push({
       action:
         'Scan & Sell: hide or show purchase scheme, purchase add. discount and margins (sale fields stay visible)',
       alternatives: [[h.scanSellHidePurchaseKeyLabel]],
-    },
-  ];
+    });
+  }
+  return rows;
 }
 
 export type QuickNavFooterHint = { keys: string[]; description: string };

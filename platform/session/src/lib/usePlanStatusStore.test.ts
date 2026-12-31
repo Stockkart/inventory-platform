@@ -45,6 +45,34 @@ describe('usePlanStatusStore plan expiry', () => {
     expect(isShopPlanExpired(usePlanStatusStore.getState(), SHOP)).toBe(true);
   });
 
+  it("does not record another shop's status under the shop that was asked about", async () => {
+    vi.spyOn(apiClient, 'getShopId').mockReturnValue('shop-2');
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ success: true, data: status(true) });
+    expect(await usePlanStatusStore.getState().fetchPlanStatus({ force: true })).toBeNull();
+    expect(usePlanStatusStore.getState().byShopId).toEqual({});
+    expect(usePlanStatusStore.getState().loading).toBe(false);
+  });
+
+  it('asks once when a caller joins the request already on its way', async () => {
+    vi.spyOn(apiClient, 'getShopId').mockReturnValue(SHOP);
+    const get = vi
+      .spyOn(apiClient, 'get')
+      .mockResolvedValue({ success: true, data: status(false) });
+    const { fetchPlanStatus } = usePlanStatusStore.getState();
+    const first = fetchPlanStatus({ force: true });
+    const joined = fetchPlanStatus({ force: true, joinInFlight: true });
+    expect(await joined).toEqual(await first);
+    expect(get).toHaveBeenCalledTimes(1);
+
+    // A plain force (after a payment) must not get an answer that may predate it.
+    const before = fetchPlanStatus({ force: true });
+    await Promise.all([before, fetchPlanStatus({ force: true })]);
+    expect(get).toHaveBeenCalledTimes(3);
+    // Nothing on its way: joining asks.
+    await fetchPlanStatus({ force: true, joinInFlight: true });
+    expect(get).toHaveBeenCalledTimes(4);
+  });
+
   it('forgets every shop on clear (sign-out, shop switch)', () => {
     vi.spyOn(apiClient, 'getShopId').mockReturnValue(SHOP);
     usePlanStatusStore.getState().markPlanExpired();

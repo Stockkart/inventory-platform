@@ -22,6 +22,7 @@ export {
   canAccessDashboardPath,
   WORKER_HOME_PATH,
 } from './lib/accessNav';
+export { hrShopHome, isHrShop, isHrShopPath, keepHrShopMenu } from './lib/hrShop';
 export { NotInShopPage, NOT_IN_SHOP_MESSAGE } from './lib/NotInShopPage';
 export { AuthInitializer } from './lib/AuthInitializer';
 export { ScrollbarReveal } from './lib/ScrollbarReveal';

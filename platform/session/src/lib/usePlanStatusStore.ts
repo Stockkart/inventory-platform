@@ -13,11 +13,17 @@ interface PlanStatusState {
   expiredByShopId: Record<string, boolean>;
   loading: boolean;
   error: string | null;
-  fetchPlanStatus: (options?: { force?: boolean }) => Promise<ShopPlanStatusResponse | null>;
+  /** `joinInFlight` shares a request for this shop that is already on its way, instead of a second one. */
+  fetchPlanStatus: (options?: {
+    force?: boolean;
+    joinInFlight?: boolean;
+  }) => Promise<ShopPlanStatusResponse | null>;
   /** The API refused a call for the active shop because its plan or trial has expired. */
   markPlanExpired: () => void;
   clear: () => void;
 }
+
+let inFlight: { shopId: string; promise: Promise<ShopPlanStatusResponse | null> } | null = null;
 
 function resolveShopId(): string | null {
   return apiClient.getShopId();
@@ -45,23 +51,38 @@ export const usePlanStatusStore = create<PlanStatusState>((set, get) => ({
     if (!options?.force && get().byShopId[shopId]) {
       return get().byShopId[shopId] ?? null;
     }
-    set({ loading: true, error: null });
-    try {
-      const response = await apiClient.get<ApiResponse<ShopPlanStatusResponse>>(
-        '/plans/shop/status',
-      );
-      const status = response.data;
-      set((state) => ({
-        byShopId: { ...state.byShopId, [shopId]: status },
-        expiredByShopId: { ...state.expiredByShopId, [shopId]: status.planExpired },
-        loading: false,
-      }));
-      return status;
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to load plan status';
-      set({ loading: false, error: message });
-      return null;
+    if (options?.joinInFlight && inFlight?.shopId === shopId) {
+      return inFlight.promise;
     }
+    const promise = (async () => {
+      set({ loading: true, error: null });
+      try {
+        const response = await apiClient.get<ApiResponse<ShopPlanStatusResponse>>(
+          '/plans/shop/status',
+        );
+        const status = response.data;
+        // The API answers for the login's own active shop when it refuses the shop it was asked about.
+        if (status.shopId && status.shopId !== shopId) {
+          set({ loading: false });
+          return null;
+        }
+        set((state) => ({
+          byShopId: { ...state.byShopId, [shopId]: status },
+          expiredByShopId: { ...state.expiredByShopId, [shopId]: status.planExpired },
+          loading: false,
+        }));
+        return status;
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Failed to load plan status';
+        set({ loading: false, error: message });
+        return null;
+      }
+    })();
+    inFlight = { shopId, promise };
+    void promise.finally(() => {
+      if (inFlight?.promise === promise) inFlight = null;
+    });
+    return promise;
   },
 
   markPlanExpired: () => {
@@ -72,5 +93,8 @@ export const usePlanStatusStore = create<PlanStatusState>((set, get) => ({
     set((state) => ({ expiredByShopId: { ...state.expiredByShopId, [shopId]: true } }));
   },
 
-  clear: () => set({ byShopId: {}, expiredByShopId: {}, loading: false, error: null }),
+  clear: () => {
+    inFlight = null;
+    set({ byShopId: {}, expiredByShopId: {}, loading: false, error: null });
+  },
 }));

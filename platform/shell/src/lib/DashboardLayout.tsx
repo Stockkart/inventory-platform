@@ -11,7 +11,7 @@ import { useFullscreen } from './useFullscreen';
 import { shopsApi } from '@inventory-platform/user/shops';
 import { isWorkerRole } from '@inventory-platform/access';
 import type { DashboardLayoutProps } from '@inventory-platform/shell/types';
-import type { HeaderNotificationSource } from '@inventory-platform/contracts';
+import type { HeaderNotificationSource, ReminderNotification } from '@inventory-platform/contracts';
 import type { Location as LocationType } from '@inventory-platform/user/types';
 import {
   Alert,
@@ -51,6 +51,7 @@ import {
 } from '@inventory-platform/ui-kit';
 import { ToastProvider } from './ToastProvider';
 import { getDashboardMenuGroupsWithCapabilities } from './capabilityNav';
+import { useIsHrShop } from './useIsHrShop';
 import { lockedPlanFeatureForPath } from './planEntitlementNav';
 import { CommandPalette } from './CommandPalette';
 import { KeyboardShortcutsModal } from './KeyboardShortcutsModal';
@@ -169,6 +170,8 @@ const NO_DOMAIN_NOTIFICATIONS: HeaderNotificationSource = {
   markRead: () => undefined,
   clearAll: () => undefined,
 };
+const NO_STOCK_ROWS: ReminderNotification[] = [];
+
 function useNoDomainNotifications(): HeaderNotificationSource {
   return NO_DOMAIN_NOTIFICATIONS;
 }
@@ -203,6 +206,7 @@ export function DashboardLayout({
   const shopCapabilities = useShopCapabilitiesStore((s) =>
     user?.shopId ? s.byShopId[user.shopId] : undefined,
   );
+  const hrShop = useIsHrShop();
   const fetchAccess = useShopAccessStore((s) => s.fetchAccess);
   const shopAccess = useShopAccessStore((s) =>
     user?.shopId ? s.byShopId[user.shopId] : undefined,
@@ -319,8 +323,17 @@ export function DashboardLayout({
         shopAccess ?? null,
         verticalPlugin ?? null,
         planEntitlements,
+        hrShop,
       ),
-    [baseMenuGroups, user?.role, shopCapabilities, shopAccess, verticalPlugin, planEntitlements],
+    [
+      baseMenuGroups,
+      user?.role,
+      shopCapabilities,
+      shopAccess,
+      verticalPlugin,
+      planEntitlements,
+      hrShop,
+    ],
   );
 
   // A screen the plan lacks stays reachable from the menu; its page is replaced by the upgrade
@@ -348,9 +361,12 @@ export function DashboardLayout({
     saveFavoritePageShortcuts(favoritePageShortcuts);
   }, [favoritePageShortcuts]);
 
-  const { notifications, unreadCount, markAsRead, clearAll } = useNotifications(
-    user?.shopId ?? undefined,
-  );
+  // An HR-only shop still needs the live stream (HR signals), but not its stock and reminder rows.
+  // Those are stored per device, so they can be another shop's: hidden here, never cleared.
+  const stockBell = useNotifications(user?.shopId ?? undefined);
+  const { markAsRead, clearAll } = stockBell;
+  const notifications = hrShop ? NO_STOCK_ROWS : stockBell.notifications;
+  const unreadCount = hrShop ? 0 : stockBell.unreadCount;
   const domainNotifications = useDomainNotifications();
   const bellRows = useMemo<BellRow[]>(
     () =>
@@ -1098,7 +1114,7 @@ export function DashboardLayout({
                                 size="sm"
                                 className={shellChrome.notificationClearBtn}
                                 onClick={() => {
-                                  clearAll();
+                                  if (!hrShop) clearAll();
                                   domainNotifications.clearAll();
                                 }}
                               >
@@ -1114,7 +1130,9 @@ export function DashboardLayout({
                               You’re all caught up
                             </Text>
                             <Text as="p" className={shellChrome.notificationEmptyHint}>
-                              Low-stock alerts, reminders and HR requests show up here.
+                              {hrShop
+                                ? 'HR requests show up here.'
+                                : 'Low-stock alerts, reminders and HR requests show up here.'}
                             </Text>
                           </Box>
                         ) : (
@@ -1326,7 +1344,7 @@ export function DashboardLayout({
         </Box>
       </AppShell>
 
-      <PrinterPrompt />
+      {hrShop ? null : <PrinterPrompt />}
 
       <Modal open={editModalOpen} onClose={closeEditModal}>
         <Modal.Header title="Edit tagline & location" onClose={closeEditModal} />

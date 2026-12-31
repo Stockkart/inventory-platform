@@ -36,6 +36,7 @@ import {
   removeFavoritePageShortcut,
 } from './favoritePageShortcuts';
 import { KEYBOARD_NAV_SKIP } from './formKeyboardNav';
+import { useIsHrShop } from './useIsHrShop';
 
 type KeyboardShortcutsModalProps = {
   open: boolean;
@@ -54,7 +55,8 @@ export function KeyboardShortcutsModal({
   favorites,
   onFavoritesChange,
 }: KeyboardShortcutsModalProps) {
-  const helpRows = useMemo(() => getShortcutHelpRows(modLabel), [modLabel]);
+  const hrShop = useIsHrShop();
+  const helpRows = useMemo(() => getShortcutHelpRows(modLabel, hrShop), [modLabel, hrShop]);
   // Keys the open page declared (platform/shell pageShortcuts); they win over favourites there.
   const pageShortcuts = usePageShortcutList();
   const altLabel = getAltLabel();
