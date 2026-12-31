@@ -28,11 +28,14 @@ import {
 export function meta() {
   return [
     { title: 'Phone scanner - StockKart' },
-    { name: 'description', content: 'Use this phone as the barcode scanner of Scan & Sell' },
+    {
+      name: 'description',
+      content: 'Use this phone as the barcode scanner of Scan & Sell and Product Search',
+    },
   ];
 }
 
-/** How often the phone asks whether Scan & Sell is still open on the computer (R2.5). */
+/** How often the phone asks whether Scan & Sell or Product Search is open on the computer (R2.5). */
 const STATUS_POLL_MS = 10_000;
 const RECENT_SCANS = 5;
 
@@ -225,8 +228,8 @@ export default function MobileScanPage() {
         <Stack gap="md">
           <Text variant="heading2">Phone scanner</Text>
           <Text color="secondary">
-            On the computer, open Scan &amp; Sell and press Phone. Scan the QR code, or type the
-            6-digit code here.
+            On the computer, open Scan &amp; Sell or Product Search and press Phone. Scan the QR
+            code, or type the 6-digit code here.
           </Text>
           {message ? <Alert variant="warning">{message}</Alert> : null}
           <FormField label="Code from the computer" htmlFor="pair-code">
@@ -259,8 +262,8 @@ export default function MobileScanPage() {
       </Stack>
       {!computerOnline ? (
         <Alert variant="warning">
-          The computer is not connected. Open Scan &amp; Sell on the computer; scans are kept until
-          then.
+          The computer is not connected. Open Scan &amp; Sell or Product Search on the computer;
+          scans are kept until then.
         </Alert>
       ) : null}
       {cameraProblem ? (
