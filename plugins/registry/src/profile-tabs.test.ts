@@ -1,9 +1,5 @@
-// The tabs the app registers on Profile. Here because this package has a test setup and may
-// import plugin-registry; only the Shop tab is built in, the rest opt in with `hrShops`.
 import { describe, expect, it, vi } from 'vitest';
-// The package's index also builds every route; this is the one module under test.
-// eslint-disable-next-line @nx/enforce-module-boundaries
-import { registerComposedProfileTabs } from '../../../../plugins/registry/src/profile-tabs';
+import { registerComposedProfileTabs } from './profile-tabs';
 
 const register = vi.hoisted(() => vi.fn());
 // Only what registration reads; the sections render only when their tab is open.
