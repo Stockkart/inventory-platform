@@ -32,9 +32,11 @@ jobs:
       # - run: pnpm dlx nx start-ci-run --distribute-on="3 linux-medium-js" --stop-agents-after="build"
 
       # Cache node_modules
+      # Node 22, as the deploy and desktop jobs use (Wrangler needs it). On Node 20 pnpm skips
+      # Wrangler's Linux binaries (esbuild, workerd) and `pnpm install` fails.
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'pnpm'
 
       - run: pnpm install --frozen-lockfile
