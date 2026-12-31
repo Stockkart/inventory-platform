@@ -57,6 +57,7 @@ A shop of the HR business type (`useIsHrShop`) has its own plans, sold with a nu
 - **Not enough staff:** `STAFF_NOT_COVERED` (409) from quote or checkout shows the API's message and **Add N extra staff** in place of **Try again**. `extraNeeded` is the total the cart must hold, so the button sets the stepper to it (`readStaffNotCovered`).
 - **Years:** a line with `years` above 1 reads "1 staff x 2 years" (`staffYearsLabel`) with the API's amount, in the order summary, past purchases and the result page.
 - **My Plan** shows "8 of 8 staff used" when the API sends a limit, and **Buy extra staff** at the limit when add-ons can be bought alone. Billing, bills, SMS, WhatsApp and scan tiles, features no HR plan has, and the sale banner are left out. Plan cards start with the staff covered and have no billing or stock lines.
+- **After expiry** My Plan shows the `expiredStaffPanel` prop above the plan cards, for an HR shop whose plan or trial has ended and nobody else, so the shop can mark staff as left and renew for fewer. The panel is core/hr's; `plugins/registry` passes it in.
 
 ## Add-ons & top-ups (add-on-only orders)
 

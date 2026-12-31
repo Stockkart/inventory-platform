@@ -15,6 +15,10 @@ Staff records, attendance, leave, payroll, salary advances and staff self-servic
 
 When the plan covers no more staff, adding or approving an employee answers `HR_STAFF_LIMIT_REACHED` (8053, 402). `ui/StaffLimitAlert.tsx` shows the API's message with **Buy extra staff** (`EXTRA_STAFF_PAYMENT_PATH`), or "Ask the owner to buy extra staff." for a login without the Payment module (`useHrAccess().canPay`). The error toast stays too, because the alert can be scrolled out of sight. A bulk approval lists the API's message per request.
 
+## Expired plan
+
+After an HR shop's plan or trial ends, the API answers only `GET /hr/employees` and `POST /hr/employees/{id}/exit` (leaving date today or earlier, Asia/Kolkata); any other HR call gets a 402 that the shell treats as plan-expired. `ui/ExpiredStaffPanel.tsx` works within that: it lists staff not marked as left, page by page, and marks one as left after a confirmation. It must call nothing else, so it saves with `useExpiredShopExitMutation`, which fetches only the employee list again, and it lets the API's 403 decide who may ("Ask the owner to do this."). `plugins/registry` puts it on My Plan and passes the staff count. The dialog, `ui/ExitEmployeeModal.tsx`, is the one the employee's Profile tab uses.
+
 ## Does not own
 
 - Permission types in `/shops/me/access` (`HrAccess`, `HrPermission` live in `@inventory-platform/access`)

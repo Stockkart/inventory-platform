@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import { EXTRA_STAFF_PAYMENT_PATH } from '@inventory-platform/contracts';
 import { useIsHrShop } from '@inventory-platform/session';
 import { usePageGuide } from '@inventory-platform/routing';
@@ -32,7 +32,12 @@ import {
   useShopPlanStatusQuery,
 } from '../queries/hooks';
 
-export function PlanStatusPage() {
+export interface PlanStatusPageProps {
+  /** Lets an HR shop whose plan or trial has ended mark staff as left; `plugins/registry` fills it. */
+  expiredStaffPanel?: ReactNode;
+}
+
+export function PlanStatusPage({ expiredStaffPanel }: PlanStatusPageProps) {
   const navigate = useNavigate();
   const {
     data: status,
@@ -323,6 +328,8 @@ export function PlanStatusPage() {
           <AddOnTopUpSection status={status} onBuy={handleBuyAddOn} />
         </Box>
       ) : null}
+
+      {hrShop && (status.planExpired || status.trialExpired) ? expiredStaffPanel : null}
 
       <Stack gap="sm">
         <Box className={surfaceChrome.planSectionHeader}>

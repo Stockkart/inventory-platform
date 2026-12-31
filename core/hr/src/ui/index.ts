@@ -16,6 +16,7 @@ export {
 export { EmployeeForm, type EmployeeFormProps } from './EmployeeForm';
 export { EmployeeProfileTab, type EmployeeProfileTabProps } from './EmployeeProfileTab';
 export { EmployeeSalaryTab, type EmployeeSalaryTabProps } from './EmployeeSalaryTab';
+export { ExpiredStaffPanel, type ExpiredStaffPanelProps } from './ExpiredStaffPanel';
 export { LoginLinkPicker, type LoginLinkPickerProps } from './LoginLinkPicker';
 export { AttendanceMark, AttendanceLegend, type AttendanceMarkProps } from './AttendanceMark';
 export { AttendanceDailyRow, type AttendanceDailyRowProps } from './AttendanceDailyRow';

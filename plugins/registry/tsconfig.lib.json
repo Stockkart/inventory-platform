@@ -10,6 +10,7 @@
     "moduleResolution": "bundler",
     "forceConsistentCasingInFileNames": true,
     "lib": ["es2022"],
+    "jsx": "react-jsx",
     "types": ["node"],
     "paths": {
       "@inventory-platform/routing": ["../../platform/routing/src/index.ts"],
@@ -26,9 +27,15 @@
       "@inventory-platform/user/nav": ["../../core/user/src/nav.ts"]
     }
   },
-  "include": ["src/**/*.ts"],
-  "exclude": ["src/**/*.spec.ts", "src/**/*.test.ts"],
+  "include": ["src/**/*.ts", "src/**/*.tsx"],
+  "exclude": ["src/**/*.spec.ts", "src/**/*.test.ts", "src/**/*.spec.tsx", "src/**/*.test.tsx"],
   "references": [
+    {
+      "path": "../../platform/session/tsconfig.lib.json"
+    },
+    {
+      "path": "../../platform/api-client/tsconfig.lib.json"
+    },
     {
       "path": "../../platform/shell/tsconfig.lib.json"
     },

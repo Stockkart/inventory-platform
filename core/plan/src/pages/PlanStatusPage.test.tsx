@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EXTRA_STAFF_PAYMENT_PATH } from '@inventory-platform/contracts';
@@ -70,10 +71,13 @@ function entitlements(over: object = {}) {
   };
 }
 
-function renderPage() {
+function renderPage(expiredStaffPanel?: ReactNode) {
   const router = createMemoryRouter(
     [
-      { path: '/dashboard/plan-status', element: <PlanStatusPage /> },
+      {
+        path: '/dashboard/plan-status',
+        element: <PlanStatusPage expiredStaffPanel={expiredStaffPanel} />,
+      },
       { path: '*', element: null },
     ],
     { initialEntries: ['/dashboard/plan-status'] },
@@ -170,5 +174,39 @@ describe('PlanStatusPage for a shop that is not HR', () => {
     expect(api.getActiveCampaign).toHaveBeenCalled();
     expect(await screen.findByRole('heading', { name: 'Growth' })).toBeInTheDocument();
     expect(api.list).not.toHaveBeenCalled();
+  });
+});
+
+describe('PlanStatusPage staff panel of an expired HR shop', () => {
+  const status = (over: object) =>
+    api.getShopStatus.mockResolvedValue({
+      shopId: SHOP,
+      planId: 'hr-a',
+      planExpiryDate: null,
+      trial: false,
+      ...over,
+    });
+
+  it.each([
+    ['an ended plan', { planExpired: true }],
+    ['an ended trial', { trial: true, trialExpired: true, planExpired: true }],
+  ])('shows above the plan cards after %s', async (_, over) => {
+    status(over);
+    renderPage(<>STAFF PANEL</>);
+    const panel = await screen.findByText('STAFF PANEL');
+    const plans = screen.getByRole('heading', { name: 'Choose a plan' });
+    expect(panel.compareDocumentPosition(plans) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it.each([
+    ['an HR shop on a running plan', 'hr', {}],
+    ['an HR shop on trial', 'hr', { trial: true }],
+    ['an expired shop that is not HR', 'medical', { planExpired: true }],
+  ])('stays out for %s', async (_, verticalId, over) => {
+    signIn(verticalId);
+    status(over);
+    renderPage(<>STAFF PANEL</>);
+    await screen.findByText('Current plan');
+    expect(screen.queryByText('STAFF PANEL')).not.toBeInTheDocument();
   });
 });
