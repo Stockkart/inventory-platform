@@ -91,7 +91,7 @@ const sent = () => JSON.parse(JSON.stringify(api.register.mock.calls[0][0]));
 
 async function startMedical() {
   renderPage();
-  type(/Shop Name/, 'My Shop');
+  type(/Business Name/, 'My Shop');
   await next();
   await chooseVertical('medical');
   await next();
@@ -100,7 +100,7 @@ async function startMedical() {
 describe('onboarding', () => {
   it('registers an HR shop with no selling fields, even ones typed before switching', async () => {
     const router = renderPage();
-    type(/Shop Name/, 'My Shop');
+    type(/Business Name/, 'My Shop');
     await next();
     await chooseVertical('medical');
     await next();
@@ -146,7 +146,7 @@ describe('onboarding', () => {
   it('asks an HR shop for no tax number, and sends the referral code from the last step', async () => {
     api.checkReferralCode.mockResolvedValue({ valid: true });
     renderPage();
-    type(/Shop Name/, 'My Shop');
+    type(/Business Name/, 'My Shop');
     await next();
     await chooseVertical('HR only');
     await next();
@@ -190,7 +190,7 @@ describe('onboarding', () => {
     api.checkReferralCode.mockReturnValue(new Promise((resolve) => (answer = resolve)));
     api.register.mockReturnValue(new Promise(() => undefined));
     renderPage();
-    type(/Shop Name/, 'My Shop');
+    type(/Business Name/, 'My Shop');
     await next();
     await chooseVertical('HR only');
     await next();
@@ -208,7 +208,7 @@ describe('onboarding', () => {
   it('offers no HR option when the list has none', async () => {
     api.listActive.mockResolvedValue([vertical('medical')]);
     renderPage();
-    type(/Shop Name/, 'My Shop');
+    type(/Business Name/, 'My Shop');
     await next();
     await user().click(screen.getByLabelText(/Business vertical/));
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['medical']);

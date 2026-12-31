@@ -24,8 +24,8 @@ const ROLE_OPTIONS = AVAILABLE_ROLES.map((r) => ({ value: r, label: r }));
 
 export function meta() {
   return [
-    { title: 'Request to Join Shop - StockKart' },
-    { name: 'description', content: 'Request to join an existing shop' },
+    { title: 'Request to Join a Business - StockKart' },
+    { name: 'description', content: 'Request to join an existing business' },
   ];
 }
 
@@ -80,7 +80,7 @@ export default function RequestJoinShopPage() {
 
   const handleFindShops = async () => {
     if (!ownerEmail.trim() || !ownerEmail.includes('@')) {
-      notifyError('Please enter a valid shop owner email');
+      notifyError('Please enter a valid business owner email');
       return;
     }
     setError(null);
@@ -91,12 +91,12 @@ export default function RequestJoinShopPage() {
       const shops = await shopsApi.getShopsByOwnerEmail(ownerEmail.trim());
       setOwnerShops(shops);
       if (shops.length === 0) {
-        notifyError('No shops found for this email address');
+        notifyError('No businesses found for this email address');
       } else if (shops.length === 1) {
         setSelectedShopId(shops[0].shopId);
       }
     } catch (err) {
-      notifyError(err instanceof Error ? err.message : 'Failed to find shops');
+      notifyError(err instanceof Error ? err.message : 'Failed to find businesses');
     } finally {
       setIsFindingShops(false);
     }
@@ -107,7 +107,7 @@ export default function RequestJoinShopPage() {
     setSuccess(null);
 
     if (!ownerEmail.trim()) {
-      notifyError('Please enter the shop owner email');
+      notifyError('Please enter the business owner email');
       return;
     }
 
@@ -117,7 +117,7 @@ export default function RequestJoinShopPage() {
     }
 
     if (!selectedShopId) {
-      notifyError('Please find and select a shop first');
+      notifyError('Please find and select a business first');
       return;
     }
 
@@ -132,7 +132,7 @@ export default function RequestJoinShopPage() {
       });
 
       notifySuccess(
-        `Request sent successfully! You requested to join "${response.shopName}". The shop owner will review your request.`,
+        `Request sent successfully! You requested to join "${response.shopName}". The owner will review your request.`,
       );
 
       setOwnerEmail('');
@@ -179,7 +179,7 @@ export default function RequestJoinShopPage() {
   };
 
   const shopOptions = [
-    { value: '', label: 'Choose a shop...' },
+    { value: '', label: 'Choose a business...' },
     ...ownerShops.map((s) => ({ value: s.shopId, label: s.shopName })),
   ];
 
@@ -189,9 +189,9 @@ export default function RequestJoinShopPage() {
         <Button variant="ghost" onClick={handleBack}>
           ← Back
         </Button>
-        <Text variant="heading1">Request to Join a Shop</Text>
+        <Text variant="heading1">Request to Join a Business</Text>
         <Text color="secondary">
-          Enter the shop owner&apos;s email address to send a join request
+          Enter the business owner&apos;s email address to send a join request
         </Text>
       </Stack>
 
@@ -202,9 +202,9 @@ export default function RequestJoinShopPage() {
         <CardBody>
           <Stack gap="md" width="full">
             <FormField
-              label="Shop Owner Email *"
+              label="Business Owner Email *"
               id="ownerEmail"
-              hint="Enter the email address of the shop owner and click Find shops."
+              hint="Enter the email address of the business owner and click Find businesses."
             >
               <Inline gap="sm" width="full" align="stretch" flexWrap="phone">
                 <Input
@@ -227,16 +227,16 @@ export default function RequestJoinShopPage() {
                   disabled={isLoading || isFindingShops || !ownerEmail.trim()}
                   loading={isFindingShops}
                 >
-                  {isFindingShops ? 'Finding...' : 'Find shops'}
+                  {isFindingShops ? 'Finding...' : 'Find businesses'}
                 </Button>
               </Inline>
             </FormField>
 
             {ownerShops.length > 0 ? (
               <FormField
-                label="Select Shop *"
+                label="Select Business *"
                 id="shopSelect"
-                hint="Select the shop you want to join."
+                hint="Select the business you want to join."
               >
                 <Select
                   id="shopSelect"
@@ -255,7 +255,7 @@ export default function RequestJoinShopPage() {
             <FormField
               label="Requested Role *"
               id="role"
-              hint="Select the role you would like to have in the shop."
+              hint="Select the role you would like to have in the business."
             >
               <Select
                 id="role"
@@ -273,7 +273,7 @@ export default function RequestJoinShopPage() {
             <FormField label="Message (Optional)" id="message">
               <Textarea
                 id="message"
-                placeholder="Add a message to the shop owner (optional)"
+                placeholder="Add a message to the owner (optional)"
                 value={message}
                 onChange={(e) => {
                   setMessage(e.target.value);

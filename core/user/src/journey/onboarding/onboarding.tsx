@@ -44,7 +44,7 @@ import {
 import { onboardingSteps } from './onboardingSteps';
 
 const STEP_LABELS: Record<OnboardingStep, string> = {
-  name: 'Shop Name',
+  name: 'Business Name',
   vertical: 'Business vertical',
   shopType: 'Shop Type',
   contactPhone: 'Mobile number',
@@ -58,12 +58,12 @@ const STEP_LABELS: Record<OnboardingStep, string> = {
 
 const STEP_COPY: Record<OnboardingStep, { title: string; subtitle: string }> = {
   name: {
-    title: 'Name your shop',
+    title: 'Name your business',
     subtitle: 'This is how your business will appear across StockKart.',
   },
   vertical: {
     title: 'Choose your vertical',
-    subtitle: 'Pick the business category that best matches your shop.',
+    subtitle: 'Pick the business category that best matches yours.',
   },
   shopType: {
     title: 'Select shop type',
@@ -71,7 +71,7 @@ const STEP_COPY: Record<OnboardingStep, { title: string; subtitle: string }> = {
   },
   tagline: {
     title: 'Add a tagline',
-    subtitle: 'A short line that captures what makes your shop special. Optional.',
+    subtitle: 'A short line that captures what makes your business special. Optional.',
   },
   contactPhone: {
     title: 'Add a mobile number',
@@ -79,10 +79,10 @@ const STEP_COPY: Record<OnboardingStep, { title: string; subtitle: string }> = {
   },
   contactEmail: {
     title: 'Confirm contact email',
-    subtitle: 'We’ll use this for important account and shop updates.',
+    subtitle: 'We’ll use this for important account and business updates.',
   },
   location: {
-    title: 'Where is your shop?',
+    title: 'Where is your business?',
     subtitle: 'Add the address customers and partners will associate with you.',
   },
   businessDetails: {
@@ -91,7 +91,7 @@ const STEP_COPY: Record<OnboardingStep, { title: string; subtitle: string }> = {
   },
   referral: {
     title: 'Were you referred?',
-    subtitle: 'Enter the referral code from the shop that told you about StockKart. Optional.',
+    subtitle: 'Enter the referral code from the business that told you about StockKart. Optional.',
   },
   invoiceNumbering: {
     title: 'Invoice numbering',
@@ -109,7 +109,7 @@ const SHOP_TYPES: { value: ShopType; label: string }[] = [
 export function meta() {
   return [
     { title: 'Onboarding - StockKart' },
-    { name: 'description', content: 'Complete your shop registration' },
+    { name: 'description', content: 'Complete your business registration' },
   ];
 }
 
@@ -449,17 +449,17 @@ export default function OnboardingPage() {
             notifyError(
               seriesErr instanceof Error
                 ? seriesErr.message
-                : 'Shop created, but invoice numbering could not be saved. Set it in Profile.',
+                : 'Business created, but invoice numbering could not be saved. Set it in Profile.',
             );
           }
         }
         navigate('/dashboard');
       } else {
-        throw new Error('Shop registration failed - invalid response');
+        throw new Error('Business registration failed - invalid response');
       }
     } catch (err) {
       const errorMessage =
-        err instanceof Error ? err.message : 'Failed to register shop. Please try again.';
+        err instanceof Error ? err.message : 'Failed to register business. Please try again.';
       notifyError(errorMessage);
       setIsLoading(false);
     }
@@ -502,7 +502,7 @@ export default function OnboardingPage() {
           <FormField
             label="Primary Address"
             id="primaryAddress"
-            placeholder="Shop No. 12, Main Market Road"
+            placeholder="No. 12, Main Market Road"
             value={getCurrentValue('primaryAddress')}
             onChange={(v) => updateLocationField('primaryAddress', v)}
             disabled={isLoading}
@@ -654,7 +654,7 @@ export default function OnboardingPage() {
           <FormField
             label="No code? Who referred you"
             id="referredByName"
-            placeholder="Shop or person's name"
+            placeholder="Business or person's name"
             value={formData.referredByName}
             onChange={(v) => {
               setFormData({ ...formData, referredByName: v.slice(0, REFERRED_BY_NAME_MAX) });
@@ -774,12 +774,12 @@ export default function OnboardingPage() {
       return (
         <>
           <Text color="secondary" variant="caption">
-            Add a tagline for your shop. This field is optional.
+            Add a tagline for your business. This field is optional.
           </Text>
           <FormField
             label="Tagline"
             id="tagline"
-            placeholder="Enter shop tagline (e.g., Your Trusted Pharmacy)"
+            placeholder="Enter a tagline (e.g., Your Trusted Pharmacy)"
             value={getCurrentValue('tagline')}
             onChange={(v) => {
               setFormData({ ...formData, tagline: v });
@@ -811,7 +811,7 @@ export default function OnboardingPage() {
 
     const inputType = step === 'contactEmail' ? 'email' : 'text';
 
-    const placeholder = step === 'name' ? 'Enter shop name' : 'Enter contact email';
+    const placeholder = step === 'name' ? 'Enter business name' : 'Enter contact email';
 
     return (
       <FormField
@@ -854,7 +854,7 @@ export default function OnboardingPage() {
 
         <Box>
           <Text as="p" className={journeyChrome.onboardingSidebarTitle}>
-            Shop registration
+            Business registration
           </Text>
           <Text as="p" className={journeyChrome.onboardingProgressMeta}>
             Step {currentStep + 1} of {steps.length}

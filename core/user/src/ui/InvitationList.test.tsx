@@ -28,7 +28,7 @@ describe('<InvitationList>', () => {
     api.getMyInvitations.mockResolvedValue([invitation]);
     render(<InvitationList showMyInvitations showAcceptButton />);
     const shop = (await screen.findByText('Sample Pharmacy')).closest('td');
-    expect(shop).toHaveAttribute('data-label', 'Shop');
+    expect(shop).toHaveAttribute('data-label', 'Business');
     expect(screen.getByText('Ramesh').closest('td')).toHaveAttribute('data-label', 'Invited by');
     expect(screen.getByText('—').closest('td')).toHaveAttribute('data-label', 'Accepted');
     expect(screen.getByRole('button', { name: 'Accept' })).toBeInTheDocument();
