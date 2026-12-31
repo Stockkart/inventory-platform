@@ -41,6 +41,9 @@ export const CAFE_TABLE_ORDER_ENDPOINTS = {
   CLOSE: (groupId: string) => `/cafe/table-groups/${id(groupId)}/close`,
   CAPTAIN: (groupId: string) => `/cafe/table-groups/${id(groupId)}/captain`,
   CAPTAINS: '/cafe/captains',
+  MOVE_TABLE: (groupId: string) => `/cafe/table-groups/${id(groupId)}/table`,
+  /** POST: the guest's food is served; DELETE: "Not served yet" (cafe-dine-in-ux F3). */
+  SERVED: (groupId: string) => `/cafe/table-groups/${id(groupId)}/served`,
 } as const;
 
 /** The target goes in the body or the query, never the path: it contains `: @ =`. */

@@ -4,6 +4,7 @@ import type {
   CheckoutItemResponse,
   UpdateCartStatusDto,
 } from '@inventory-platform/product/types';
+import type { TableBoard } from '../types/tables';
 
 /** The two tenders the pay sheet takes in one tap (cafe-dine-in-ux B2). */
 export type PayTender = 'CASH' | 'ONLINE';
@@ -44,9 +45,25 @@ export function payAmountText(amount: number): string {
   return `₹${Number.isInteger(rounded) ? rounded : rounded.toFixed(2)}`;
 }
 
-/** The message after a payment: "T2 paid ₹360 · Cash" (B5). */
-export function paidMessage(tableName: string, amount: number, tender: PayTender): string {
-  return `${tableName} paid ${payAmountText(amount)} · ${TENDER_LABEL[tender]}`;
+/**
+ * The message after a payment: "T2 paid ₹360 · Cash" (B5); "T1 paid ₹860 · Cash · mark Served
+ * when the food is out" when the guest keeps the table because their food is still out (G6).
+ */
+export function paidMessage(
+  tableName: string,
+  amount: number,
+  tender: PayTender,
+  staysTaken = false,
+): string {
+  const paid = `${tableName} paid ${payAmountText(amount)} · ${TENDER_LABEL[tender]}`;
+  return staysTaken ? `${paid} · mark Served when the food is out` : paid;
+}
+
+/** The board after a payment still holds the bill's guest, paid and not served (G1, G6). */
+export function staysTaken(board: TableBoard | undefined, purchaseId: string): boolean {
+  return (board?.tables ?? []).some((t) =>
+    t.sessions.some((s) => s.purchaseId === purchaseId && s.paidNotServed === true),
+  );
 }
 
 export interface PaySheetLine {

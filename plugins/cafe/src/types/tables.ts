@@ -58,6 +58,32 @@ export interface BoardSession {
   stalledCount: number;
   /** Held only by paid food not yet delivered, so the table can be freed by hand. */
   paidOnly: boolean;
+  /** Lines the guest has, on the bill and on orders not on it; missing from an older API. */
+  itemCount?: number;
+  /** Bill lines the kitchen has not been sent; missing from an older API. */
+  unsentCount?: number;
+  /** Phone orders in the kitchen and not delivered; missing from an older API. */
+  cookingCount?: number;
+  /**
+   * Food with the kitchen: counter rounds not marked served plus `cookingCount` (cafe-dine-in-ux
+   * F3). Missing from an older API, which has no Served step.
+   */
+  inKitchenCount?: number;
+  /** The last Served press, which "Not served yet" takes back; null or missing when none. */
+  servedAt?: string | null;
+  /** Orders this guest placed from a phone (F2); missing from an older API. */
+  phoneOrderCount?: number;
+  /**
+   * The shared bill is paid and food is still out, so the guest keeps the table until Served or
+   * Free table (cafe-dine-in-ux G1, G2). Missing from an older API, which frees the table on pay.
+   */
+  paidNotServed?: boolean;
+  /** The last payment: how (CASH, ONLINE, UPI, CARD, CREDIT…), when and how much (G5). */
+  lastPaymentMode?: string | null;
+  lastPaymentAt?: string | null;
+  lastPaymentAmount?: number | null;
+  /** When a guest said they paid, on an order the cashier has not checked yet (G5). */
+  paidClaimedAt?: string | null;
 }
 
 export interface BoardTable {

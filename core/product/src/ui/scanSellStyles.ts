@@ -3,6 +3,8 @@ import { productChrome } from '@inventory-platform/ui-kit';
 
 export const scanSellPageShell = productChrome.pageShell;
 export const scanSellCafePageShell = productChrome.cafePageShell;
+export const scanSellCafePanelShell = productChrome.cafePanelShell;
+export const scanSellCafePanelKeysStyle = productChrome.cafePanelKeys;
 export const searchRowStyle = productChrome.searchRow;
 export const searchRowCafeStyle = productChrome.searchRowCafe;
 export const searchInputWrapperStyle = productChrome.searchInputWrapper;

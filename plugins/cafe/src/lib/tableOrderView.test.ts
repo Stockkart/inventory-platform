@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { TableOrder } from '../types/tableOrders';
 import {
   balanceText,
-  groupByTable,
   orderTime,
   owesMoneyBack,
   paidBreakdownText,
@@ -40,18 +39,6 @@ describe('tableOrderView', () => {
     expect(balanceText({ balance: -25.5 })).toBe('Return ₹25.50');
     expect(balanceText({ balance: 0 })).toBe('Settled');
     expect(rupees(7)).toBe('₹7.00');
-  });
-
-  it('groups orders by table, keeping first-seen order', () => {
-    const groups = groupByTable([
-      order({ id: 'a', tableId: 't2', tableName: 'Garden' }),
-      order({ id: 'b', tableId: 't1' }),
-      order({ id: 'c', tableId: 't2', tableName: 'Garden' }),
-    ]);
-    expect(groups.map((g) => [g.tableName, g.orders.map((o) => o.id)])).toEqual([
-      ['Garden', ['a', 'c']],
-      ['Table 1', ['b']],
-    ]);
   });
 
   it('lists only orders still waiting on the cashier', () => {

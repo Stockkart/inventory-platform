@@ -26,9 +26,11 @@ import {
   payPayload,
   readPrintBill,
   savePrintBill,
+  staysTaken,
   unsentCount,
   type PayTender,
 } from '../lib/paySheet';
+import { cafeTablesApi } from '../api/cafe-tables.api';
 import { reprintBill } from '../lib/printOrder';
 import { guestName } from '../lib/tableBoardView';
 import { cafeTableKeys } from '../queries/keys';
@@ -39,6 +41,8 @@ interface PaySheetProps {
   /** A session with a bill; the board opens the sheet for no other. */
   session: BoardSession;
   multiple: boolean;
+  /** The sale is saved; the sheet may still be printing (Sell leaves for the board on close, C3). */
+  onPaid?: () => void;
   onClose: () => void;
 }
 
@@ -51,11 +55,11 @@ const messageOf = (error: unknown, fallback: string) =>
   error instanceof Error && error.message ? error.message : fallback;
 
 /**
- * Settles a table's bill over the board: Cash or Online takes the whole amount in one tap
- * (cafe-dine-in-ux B2). It makes the payment page's two calls, bill to PENDING and then
+ * Settles a table's bill over the board, or over Sell on that table (C1): Cash or Online takes the
+ * whole amount in one tap (cafe-dine-in-ux B2). It makes the payment page's two calls, bill to PENDING and then
  * COMPLETED (B7).
  */
-export function PaySheet({ table, session, multiple, onClose }: PaySheetProps) {
+export function PaySheet({ table, session, multiple, onPaid, onClose }: PaySheetProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const notify = useNotify;
@@ -136,8 +140,17 @@ export function PaySheet({ table, session, multiple, onClose }: PaySheetProps) {
       setSaving(null);
       return;
     }
-    notify.success(paidMessage(table.name, amount, tender));
-    void refreshBoard();
+    // The board read again says whether the guest keeps the table until Served (G6). A failed
+    // read only loses the hint; the next poll shows the table as it is.
+    const board = await queryClient
+      .fetchQuery({
+        queryKey: cafeTableKeys.board(),
+        queryFn: () => cafeTablesApi.board(),
+        staleTime: 0,
+      })
+      .catch(() => undefined);
+    notify.success(paidMessage(table.name, amount, tender, staysTaken(board, purchaseId)));
+    onPaid?.();
     if (!printBill) return onClose();
     setPhase('printing');
     await print();

@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import type { SellActionSlotProps } from '@inventory-platform/routing';
+import { useNotify } from '@inventory-platform/session';
 import {
   Alert,
   Box,
   Button,
   Checkbox,
+  Icon,
   Inline,
   Stack,
   Text,
@@ -26,6 +30,7 @@ import { readParkedAttempt } from '../lib/punchKeyStore';
 import { useBillKotsQuery, usePunchMutation, type PunchVariables } from '../queries/hooks';
 import type { CafeKot } from '../types/kot';
 import { KotTicketStrip } from './KotTicketStrip';
+import { PaySheet } from './PaySheet';
 
 /**
  * Print KOT for the cafe Sell screen.
@@ -45,7 +50,9 @@ export function CafeKotBar({
   flushSaves,
   cancellationOnly = false,
   onSent,
+  table,
 }: SellActionSlotProps) {
+  const notify = useNotify;
   const [tickets, setTickets] = useState<KotTicketView[]>([]);
   const [notice, setNotice] = useState<PunchNotice | null>(null);
   const punch = usePunchMutation(purchaseId ?? '');
@@ -104,18 +111,32 @@ export function CafeKotBar({
    */
   const queuedKotIdsRef = useRef<Set<string>>(new Set());
 
+  // Read inside handlers, which outlive the render that made them.
+  const tableRef = useRef(table);
+  tableRef.current = table;
+
   const takeFresh = useCallback(
     (punched: CafeKot[]): CafeKot[] => {
       const fresh = punched.filter((kot) => !queuedKotIdsRef.current.has(kot.kotId));
       fresh.forEach((kot) => queuedKotIdsRef.current.add(kot.kotId));
       setTickets((current) => appendTickets(current, fresh));
       // Only the first: see `appendTickets`. The rest are READY and print from their own row.
-      if (fresh.length > 0) queue.enqueue(fresh[0].kotId);
+      // On a table every ticket of the round is printed in turn, as the board's own Send to
+      // kitchen does, so a round for two stations does not hold the waiter on this screen (C2).
+      (tableRef.current ? fresh : fresh.slice(0, 1)).forEach((kot) => queue.enqueue(kot.kotId));
       return fresh;
       // `queue` is created once per mount and never changes identity.
     },
     [queue],
   );
+
+  /** From the press to the kitchen's answer, the wait for the bill's saves included. */
+  const [sending, setSending] = useState(false);
+  /**
+   * The round the main button just sent. Once every ticket of it is on paper the screen goes
+   * back to the board (C2); a ticket that failed keeps the cashier here with its row in view.
+   */
+  const roundRef = useRef<{ kotIds: string[]; stayed: boolean } | null>(null);
 
   const handlePunch = useCallback(async () => {
     // `isPending` already disables the button; this guard covers a keyboard or
@@ -123,18 +144,77 @@ export function CafeKotBar({
     if (inFlightRef.current || punch.isPending || !purchaseId) return;
     inFlightRef.current = true;
     setNotice(null);
+    setSending(true);
     try {
       if (flushSaves && !(await flushSaves())) return;
       const punched = await punch.mutateAsync({ orderType: takeAway ? 'TAKE_AWAY' : 'DINE_IN' });
-      setNotice(punchedNotice(punched));
-      takeFresh(punched);
+      setNotice(punchedNotice(punched, tableRef.current !== undefined));
+      const fresh = takeFresh(punched);
       onSent?.();
+      // On a table the round is followed to paper (C2); nothing new to print stays to be read.
+      if (fresh.length > 0)
+        roundRef.current = { kotIds: fresh.map((kot) => kot.kotId), stayed: false };
+      else tableRef.current?.onStay();
     } catch (error) {
-      setNotice(punchFailedNotice(error));
+      setNotice(punchFailedNotice(error, tableRef.current ? 'Send to kitchen' : undefined));
+      tableRef.current?.onStay();
     } finally {
       inFlightRef.current = false;
+      setSending(false);
     }
   }, [punch, purchaseId, takeAway, takeFresh, flushSaves, onSent]);
+
+  /**
+   * Sell on a table (cafe-dine-in-ux C1–C3): the screen's main button sends and pays, so this bar
+   * hands it both and draws no button of its own.
+   */
+  const controls = table?.controls;
+  const [paying, setPaying] = useState(false);
+  const paidRef = useRef(false);
+  useEffect(() => {
+    if (!controls) return;
+    controls.current = { send: () => void handlePunch(), pay: () => setPaying(true) };
+    return () => {
+      controls.current = null;
+    };
+  }, [controls, handlePunch]);
+  const busy = sending || punch.isPending;
+  useEffect(() => {
+    tableRef.current?.onBusyChange(busy);
+  }, [busy]);
+
+  useEffect(() => {
+    const round = roundRef.current;
+    const forTable = tableRef.current;
+    if (!round || !forTable) return;
+    const states = round.kotIds.map(
+      (kotId) => tickets.find((entry) => entry.kot.kotId === kotId)?.state,
+    );
+    if (states.some((state) => state === 'QUEUED' || state === 'PRINTING')) return;
+    if (states.every((state) => state === 'PRINTED')) {
+      roundRef.current = null;
+      notify.success(`${forTable.tableName} sent to kitchen`);
+      forTable.onDone();
+      return;
+    }
+    if (!round.stayed) {
+      round.stayed = true;
+      forTable.onStay();
+    }
+    // A failed print ends the wait: Retry is a press on this screen, and so is what follows.
+    if (states.includes('FAILED')) roundRef.current = null;
+  }, [tickets, notify]);
+
+  /** Null until the cashier opens or closes the list; until then it opens by itself when a ticket needs a press. */
+  const [ticketsOpen, setTicketsOpen] = useState<boolean | null>(null);
+  // The block is the last thing in the order column, which scrolls: an opened list shows itself.
+  const kitchenBlockRef = useRef<HTMLDivElement>(null);
+  const listShown = table
+    ? ticketsOpen ?? tickets.some((entry) => entry.state !== 'PRINTED')
+    : false;
+  useEffect(() => {
+    if (listShown) kitchenBlockRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [listShown, tickets.length, earlier.length]);
 
   /**
    * A punch whose response never arrived leaves its key parked in `sessionStorage`, and
@@ -183,6 +263,85 @@ export function CafeKotBar({
     },
     [queue],
   );
+
+  if (table) {
+    const sent = tickets.length + earlier.length;
+    const listOpen = listShown;
+    return (
+      <>
+        {/* Beside the screen's main button (C7). */}
+        {table.optionsHost
+          ? createPortal(
+              <Checkbox
+                label="Take away"
+                className={productChrome.nowrap}
+                checked={takeAway}
+                onChange={(e) => setTakeAway(e.target.checked)}
+                disabled={disabled || punch.isPending || !purchaseId || parked !== null}
+              />,
+              table.optionsHost,
+            )
+          : null}
+        {notice || sent > 0 ? (
+          <Box ref={kitchenBlockRef} className={productChrome.cafeKitchenBlock}>
+            {notice ? (
+              <Alert variant={notice.tone} role={notice.tone === 'danger' ? 'alert' : 'status'}>
+                {notice.text}
+              </Alert>
+            ) : null}
+            {sent > 0 ? (
+              <>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className={productChrome.cafeKitchenToggle}
+                  aria-expanded={listOpen}
+                  onClick={() => setTicketsOpen(!listOpen)}
+                  rightIcon={
+                    <Icon icon={listOpen ? ChevronUp : ChevronDown} size="sm" aria-hidden />
+                  }
+                >
+                  {`${sent} ticket${sent === 1 ? '' : 's'} sent · ${listOpen ? 'Hide' : 'Reprint'}`}
+                </Button>
+                {listOpen ? (
+                  <KotTicketStrip tickets={tickets} earlier={earlier} onRetry={handleRetry} />
+                ) : null}
+              </>
+            ) : null}
+          </Box>
+        ) : null}
+        {paying && purchaseId ? (
+          <PaySheet
+            table={{ id: table.tableId, name: table.tableName, active: true, sessions: [] }}
+            session={{
+              groupId: purchaseId,
+              purchaseId,
+              billStatus: 'CREATED',
+              customerName: table.customerName || null,
+              openedAt: '',
+              amountDue: 0,
+              amountPaid: 0,
+              waitingCount: 0,
+              stalledCount: 0,
+              paidOnly: false,
+            }}
+            multiple={table.multiple}
+            onPaid={() => {
+              paidRef.current = true;
+              table.onPaid();
+            }}
+            onClose={() => {
+              setPaying(false);
+              // Paid: back to the board (C3). Not paid: the sheet may have found the bill changed.
+              if (paidRef.current) table.onDone();
+              else onSent?.();
+            }}
+          />
+        ) : null}
+      </>
+    );
+  }
 
   return (
     <Stack gap="sm" width="full">

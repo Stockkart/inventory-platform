@@ -10,6 +10,8 @@ export type {
   VerticalPluginSellSurface,
   VerticalPluginSellAction,
   SellActionSlotProps,
+  SellActionControls,
+  SellActionTable,
 } from './lib/types';
 export { VerticalSellActions } from './lib/VerticalSellActions';
 export {

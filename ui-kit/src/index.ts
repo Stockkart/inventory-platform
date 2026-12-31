@@ -123,6 +123,8 @@ export {
   GuidedTour,
   type GuidedTourProps,
   type GuidedTourStep,
+  ScreenPanel,
+  type ScreenPanelProps,
 } from './overlay';
 
 // Data display — Layer 5
@@ -155,6 +157,7 @@ export {
   SegmentedControl,
   StickyActionBar,
   EntryLayoutSwitch,
+  DotsMenu,
   QtyStepper,
   CartQtyStepper,
   KeyChips,
@@ -233,6 +236,8 @@ export {
   type SegmentedOption,
   type StickyActionBarProps,
   type EntryLayoutSwitchProps,
+  type DotsMenuItem,
+  type DotsMenuProps,
   type QtyStepperProps,
   type CartQtyStepperProps,
   type KeyChipsProps,

@@ -21,7 +21,7 @@ export interface PunchNotice {
  * as a dead button and have the cashier press it again, so it gets its own plainly
  * worded line.
  */
-export function punchedNotice(tickets: CafeKot[]): PunchNotice {
+export function punchedNotice(tickets: CafeKot[], printsAll = false): PunchNotice {
   if (tickets.length === 0) {
     return {
       tone: 'info',
@@ -36,6 +36,9 @@ export function punchedNotice(tickets: CafeKot[]): PunchNotice {
     text:
       count === 1
         ? 'Sent 1 kitchen ticket. Opening it to print…'
+        : printsAll
+        ? // Sell on a table prints each ticket in turn (cafe-dine-in-ux C2).
+          `Sent ${count} kitchen tickets. Opening them to print…`
         : `Sent ${count} kitchen tickets. Opening the first — press Print on each of the others.`,
   };
 }
@@ -45,8 +48,8 @@ export function punchedNotice(tickets: CafeKot[]): PunchNotice {
  * rather than swallowed. The idempotency key is retained across a server or network
  * error (see `keyAfter`), so pressing Print KOT again is safe.
  */
-export function punchFailedNotice(error: unknown): PunchNotice {
-  return { tone: 'danger', text: `Could not send to the kitchen: ${errorText(error)}` };
+export function punchFailedNotice(error: unknown, button = 'Print KOT'): PunchNotice {
+  return { tone: 'danger', text: `Could not send to the kitchen: ${errorText(error, button)}` };
 }
 
 /**
@@ -84,12 +87,13 @@ export function resumeFailedNotice(error: unknown): PunchNotice {
   };
 }
 
-function errorText(error: unknown): string {
+/** `button` is what the cashier presses to send: Print KOT, or Send to kitchen on a table. */
+function errorText(error: unknown, button = 'Print KOT'): string {
   const response = (error as { response?: { data?: { message?: unknown } } })?.response;
   const apiMessage = response?.data?.message;
   if (typeof apiMessage === 'string' && apiMessage.trim()) return apiMessage;
   if (error instanceof Error && error.message.trim()) return error.message;
-  return 'the request did not complete. Nothing was sent — press Print KOT to try again.';
+  return `the request did not complete. Nothing was sent — press ${button} to try again.`;
 }
 
 /** Appends newly punched tickets, skipping any id already on the strip. */

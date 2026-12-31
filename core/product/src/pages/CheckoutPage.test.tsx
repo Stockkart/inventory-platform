@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useNotify } from '@inventory-platform/session';
+import { useNotify, useShopAccessStore } from '@inventory-platform/session';
 import { usePageShortcuts } from '@inventory-platform/shell';
 import { Button, Input, Text } from '@inventory-platform/ui-kit';
 import { tableCheckoutHref, tableSellHref } from '../lib/tableSell';
@@ -354,7 +354,7 @@ describe('CheckoutPage for a cafe table', () => {
     cart.get.mockResolvedValue(bill('REGULAR'));
     cart.updateStatus.mockResolvedValue({});
     renderPage(tableCheckoutHref(T1, 'p1'));
-    fireEvent.click(await screen.findByText('Go Back and Sell'));
+    fireEvent.click(await screen.findByText('Back to table'));
     await waitFor(() => expect(address()).toBe(tableSellHref(T1, 'p1')));
     expect(cart.updateStatus).toHaveBeenCalledWith(
       expect.objectContaining({ purchaseId: 'p1', status: 'CREATED' }),
@@ -546,5 +546,71 @@ describe('CheckoutPage without a table', () => {
   it('asks as before in a shop that is not a cafe', async () => {
     shop.sellSurface = 'SKU_SCAN';
     expect(await latest()).toEqual([undefined, { excludeTableBills: false }]);
+  });
+});
+
+describe('CheckoutPage title and profit (cafe-dine-in-ux D1, D2)', () => {
+  const T1 = { tableId: 't1', tableName: 'T1', multiple: true };
+  const withProfit = (invoiceNo: string | null) => ({
+    ...bill('REGULAR'),
+    invoiceNo,
+    totalCost: 60,
+    revenueAfterTax: 100,
+    totalProfit: 40,
+    marginPercent: 40,
+  });
+  const PROFIT_ROWS = ['Total Cost:', 'Revenue (after tax):', 'Profit:', 'Margin:'];
+  const signInAs = (role: string | null, owner = false) =>
+    useShopAccessStore.setState({
+      byShopId: role ? ({ s1: { role, owner } } as never) : {},
+    });
+  afterEach(() => signInAs(null));
+
+  it('never titles a bill "Invoice #null"', async () => {
+    cart.get.mockResolvedValue(withProfit(null));
+    renderPage(tableCheckoutHref(T1, 'p1'));
+    await screen.findByText('Paracetamol');
+    expect(screen.getByText('Bill')).toBeTruthy();
+    expect(screen.queryByText(/#null/)).toBeNull();
+  });
+
+  it('keeps the invoice number in the title when the bill has one', async () => {
+    cart.get.mockResolvedValue(withProfit('A12'));
+    renderPage();
+    await screen.findByText('Paracetamol');
+    expect(screen.getByText('Invoice #A12')).toBeTruthy();
+  });
+
+  it.each([
+    ['a cashier', 'CASHIER', false],
+    ['a login whose role is not known yet', null, false],
+  ])('hides cost and profit on a table bill from %s', async (_who, role, owner) => {
+    signInAs(role, owner);
+    cart.get.mockResolvedValue(withProfit(null));
+    renderPage(tableCheckoutHref(T1, 'p1'));
+    await screen.findByText('Paracetamol');
+    expect(screen.getByText('Grand Total:')).toBeTruthy();
+    for (const row of PROFIT_ROWS) expect(screen.queryByText(row)).toBeNull();
+  });
+
+  it.each([
+    ['the owner', 'OWNER', true],
+    ['an owner by relationship', 'CASHIER', true],
+    ['an admin', 'ADMIN', false],
+    ['a manager', 'MANAGER', false],
+  ])('shows cost and profit on a table bill to %s', async (_who, role, owner) => {
+    signInAs(role, owner);
+    cart.get.mockResolvedValue(withProfit(null));
+    renderPage(tableCheckoutHref(T1, 'p1'));
+    await screen.findByText('Paracetamol');
+    for (const row of PROFIT_ROWS) expect(screen.getByText(row)).toBeTruthy();
+  });
+
+  it('shows them to a cashier on a checkout without a table, as before', async () => {
+    signInAs('CASHIER');
+    cart.get.mockResolvedValue(withProfit('A12'));
+    renderPage();
+    await screen.findByText('Paracetamol');
+    for (const row of PROFIT_ROWS) expect(screen.getByText(row)).toBeTruthy();
   });
 });

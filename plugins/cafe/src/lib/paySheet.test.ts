@@ -8,6 +8,7 @@ import {
   payPayload,
   readPrintBill,
   savePrintBill,
+  staysTaken,
   unsentCount,
 } from './paySheet';
 
@@ -70,6 +71,44 @@ describe('paySheet', () => {
   it('says which table paid how much and how', () => {
     expect(paidMessage('T2', 360, 'CASH')).toBe('T2 paid ₹360 · Cash');
     expect(paidMessage('Garden', 195.5, 'ONLINE')).toBe('Garden paid ₹195.50 · Online');
+    // The table stays taken until the food is marked served (G6).
+    expect(paidMessage('T1', 860, 'CASH', true)).toBe(
+      'T1 paid ₹860 · Cash · mark Served when the food is out',
+    );
+  });
+
+  it('knows from the board read after paying whether the guest keeps the table (G6)', () => {
+    const board = (paidNotServed?: boolean) => ({
+      multipleCustomers: true,
+      tables: [
+        {
+          id: 't1',
+          name: 'T1',
+          active: true,
+          sessions: [
+            {
+              groupId: 'g1',
+              purchaseId: 'p1',
+              billStatus: 'COMPLETED',
+              customerName: null,
+              openedAt: '',
+              amountDue: 0,
+              amountPaid: 0,
+              waitingCount: 0,
+              stalledCount: 0,
+              paidOnly: true,
+              paidNotServed,
+            },
+          ],
+        },
+      ],
+    });
+    expect(staysTaken(board(true), 'p1')).toBe(true);
+    expect(staysTaken(board(true), 'other')).toBe(false);
+    expect(staysTaken(board(false), 'p1')).toBe(false);
+    expect(staysTaken(board(undefined), 'p1')).toBe(false);
+    expect(staysTaken({ multipleCustomers: true, tables: [] }, 'p1')).toBe(false);
+    expect(staysTaken(undefined, 'p1')).toBe(false);
   });
 
   it('lists name, quantity and amount, with extras and the note as the small line', () => {

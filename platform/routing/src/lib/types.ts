@@ -59,6 +59,38 @@ export interface SellActionSlotProps {
   cancellationOnly?: boolean;
   /** Call once a round has reached the kitchen: it changes the bill, so read it again. */
   onSent?: () => void;
+  /** Set when Sell is open for a table; without it the action keeps its own button. */
+  table?: SellActionTable;
+}
+
+/** What the screen's main button runs; the action fills it in (cafe-dine-in-ux C1). */
+export interface SellActionControls {
+  send: () => void;
+  pay: () => void;
+}
+
+/**
+ * Sell opened for a table (cafe-dine-in-ux C1–C3, C7): the screen has one main button, so the
+ * action shows no button of its own and does the sending and the paying for it.
+ */
+export interface SellActionTable {
+  tableId: string;
+  tableName: string;
+  /** The shop allows several customers at one table. */
+  multiple: boolean;
+  /** The bill's customer; empty for a guest. */
+  customerName: string;
+  controls: { current: SellActionControls | null };
+  /** Where the action draws its own option beside the main button; null until it is on screen. */
+  optionsHost: HTMLElement | null;
+  /** True while a round is on its way to the kitchen. */
+  onBusyChange: (busy: boolean) => void;
+  /** The round ended with something to read or press here, so the order must be in view. */
+  onStay: () => void;
+  /** The bill is settled: nothing on screen may be saved to it any more. */
+  onPaid: () => void;
+  /** Sent and printed, or paid: the screen goes back to the Dine In board. */
+  onDone: () => void;
 }
 
 export interface VerticalPluginSellAction {

@@ -32,6 +32,11 @@ export interface CustomerBalanceTagProps {
   customerName: string;
   /** Cafe: the modal also lists the last bills, and the tag shows even when nothing is due. */
   showPurchases: boolean;
+  /**
+   * Sell on a cafe table (cafe-dine-in-ux C6): earlier credit reads "Old balance", in a neutral
+   * colour, so it is not taken for this bill's amount.
+   */
+  oldBalance?: boolean;
 }
 
 /** A customer's old open balance, on Sell and on cafe Dine In orders; opens the details on click. */
@@ -39,6 +44,7 @@ export function CustomerBalanceTag({
   customerId,
   customerName,
   showPurchases,
+  oldBalance = false,
 }: CustomerBalanceTagProps) {
   const [open, setOpen] = useState(false);
   const { data: balance, isPending, isError, refetch } = useCustomerBalanceQuery(customerId);
@@ -51,8 +57,8 @@ export function CustomerBalanceTag({
     label = 'Balance not loaded';
     variant = 'warning';
   } else if (balance?.status === 'DUE') {
-    label = `Due ₹${formatMoney(balance.amount)}`;
-    variant = 'danger';
+    label = `${oldBalance ? 'Old balance' : 'Due'} ₹${formatMoney(balance.amount)}`;
+    variant = oldBalance ? 'neutral' : 'danger';
   } else if (balance?.status === 'ADVANCE') {
     label = `Advance ₹${formatMoney(balance.amount)}`;
     variant = 'success';

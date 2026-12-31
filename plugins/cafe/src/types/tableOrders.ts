@@ -50,6 +50,9 @@ export interface TableOrder {
   rejectReason: string | null;
   createdAt: string;
   paidClaimedAt: string | null;
+  /** The last payment the cashier recorded: how and when (cafe-dine-in-ux G5); missing from an older API. */
+  lastPaymentMode?: string | null;
+  lastPaidAt?: string | null;
   purchaseId: string | null;
   /** When it was marked delivered; null or absent while cooking. */
   deliveredAt?: string | null;
@@ -67,6 +70,17 @@ export interface TableOrder {
   kotPending: boolean;
   /** Paid, but the stock went first: refund what was paid. */
   soldOut: boolean;
+}
+
+/** What a Served press or its undo did (cafe-dine-in-ux F3). */
+export interface TableServed {
+  groupId: string;
+  /** The guest's last Served press after the call; null when there is none to undo. */
+  servedAt: string | null;
+  /** Counter kitchen rounds marked (or taken back). */
+  rounds: number;
+  /** Phone orders delivered (or taken back). */
+  orders: number;
 }
 
 export interface TableGroup {

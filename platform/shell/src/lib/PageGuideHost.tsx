@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuthStore } from '@inventory-platform/session';
 import { GuidedTour } from '@inventory-platform/ui-kit';
+import { DIALOG_OVER_PAGE } from './pageShortcuts';
 import {
   onPageGuideStartRequest,
   useActivePageGuide,
@@ -11,11 +12,12 @@ import {
 /** Time the page gets to settle (lists load, the cursor lands) before a tour starts by itself. */
 export const PAGE_GUIDE_AUTO_START_DELAY_MS = 700;
 
-/** A dialog, drawer or alert is open: a tour must not start on top of it. */
+/**
+ * A dialog, drawer or alert is open: a tour must not start on top of it. A screen shown as a
+ * layer over its page is a page for this purpose (it has the tour).
+ */
 function somethingIsOpen(): boolean {
-  return (
-    document.querySelector('[role="dialog"], [role="alertdialog"], [aria-modal="true"]') !== null
-  );
+  return document.querySelector(DIALOG_OVER_PAGE) !== null;
 }
 
 interface RunningGuide {

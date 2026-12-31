@@ -457,3 +457,48 @@
     transition: none;
   }
 }
+
+/* ScreenPanel: a working screen as a layer over its page. Flat: a dim, a border, no blur, so
+   the page behind stays recognisable at the edges. */
+.screenBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--sk-z-modal);
+  display: flex;
+  padding: 1.25rem 1.75rem;
+  background: var(--sk-color-overlay);
+}
+
+.screenPanel {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--sk-color-bg-canvas);
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-xl);
+}
+
+.screenPanel:focus {
+  outline: none;
+}
+
+@media (max-width: 1023.98px) {
+  .screenBackdrop {
+    padding: 0.75rem;
+  }
+}
+
+/* Phone: no room for a layer; the panel is the screen. */
+@media (max-width: 767.98px) {
+  .screenBackdrop {
+    padding: 0;
+  }
+
+  .screenPanel {
+    border-width: 0;
+    border-radius: 0;
+  }
+}

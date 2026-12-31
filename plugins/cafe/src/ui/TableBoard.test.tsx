@@ -1,9 +1,10 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ReactNode } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, useLocation } from 'react-router';
-import { Input, productChrome } from '@inventory-platform/ui-kit';
+import { MemoryRouter, useLocation, useNavigate } from 'react-router';
+import { Box, Button, Input, Text, productChrome } from '@inventory-platform/ui-kit';
 import { TableBoard } from './TableBoard';
 import type { TableOrder } from '../types/tableOrders';
 import type { BoardSession, BoardTable } from '../types/tables';
@@ -13,10 +14,18 @@ const cart = vi.hoisted(() => ({ get: vi.fn(), add: vi.fn(), updateStatus: vi.fn
 const kot = vi.hoisted(() => ({ punch: vi.fn() }));
 const print = vi.hoisted(() => ({ kot: vi.fn(), bill: vi.fn() }));
 const onAction = vi.hoisted(() => vi.fn());
+const guestActions = vi.hoisted(() => ({
+  confirm: vi.fn(async () => true),
+  merge: vi.fn(),
+  moveTable: vi.fn(),
+  closeSession: vi.fn(),
+}));
 const notify = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+const screens = vi.hoisted(() => [] as { table: unknown; visit: string }[]);
 
 vi.mock('../api/cafe-tables.api', () => ({ cafeTablesApi: api }));
-vi.mock('../api/cafe-table-orders.api', () => ({ cafeTableOrdersApi: {} }));
+const orders = vi.hoisted(() => ({ served: vi.fn(), notServed: vi.fn() }));
+vi.mock('../api/cafe-table-orders.api', () => ({ cafeTableOrdersApi: orders }));
 vi.mock('../api/cafe-kot.api', () => ({ cafeKotApi: kot }));
 vi.mock('../lib/printKot', () => ({ printKot: print.kot }));
 vi.mock('../lib/printOrder', () => ({ reprintBill: print.bill }));
@@ -39,7 +48,47 @@ vi.mock('@inventory-platform/product', () => ({
     />
   ),
   roundMoney: (n: number) => Math.round(n * 100) / 100,
-  tableSellHref: (t: { tableId: string }, bill?: string) => `/sell/${t.tableId}/${bill ?? 'new'}`,
+  DINE_IN_PATH: '/dashboard/cafe-orders',
+  // The address of a table's order panel, as core/product builds it.
+  tableSellHref: (t: { tableId: string }, bill?: string) =>
+    `/dashboard/cafe-orders?tableId=${t.tableId}${bill ? `&purchaseId=${bill}` : ''}`,
+  // The Sell screen of the table; the real one is tested in core/product.
+  TableSellScreen: (props: {
+    table: { tableId: string; tableName: string; multiple: boolean };
+    visit: string;
+    purchaseId: string | null;
+    onBillOpened: (id: string) => void;
+    onLeave: () => void;
+    onNewBill: () => void;
+    onSettled: () => void;
+    orderStatus?: ReactNode;
+    orderTop?: ReactNode;
+    guestTabs?: ReactNode;
+    moreItems?: { id: string; label: string; onSelect: () => void }[];
+    addsLocked?: string;
+  }) => {
+    screens.push(props);
+    return (
+      <Box>
+        {props.guestTabs}
+        {props.orderTop}
+        {props.orderStatus}
+        {props.addsLocked ? <Text>Locked: {props.addsLocked}</Text> : null}
+        {(props.moreItems ?? []).map((item) => (
+          <Button key={item.id} onClick={item.onSelect}>
+            {`Panel: ${item.label}`}
+          </Button>
+        ))}
+        <Text>
+          Sell {props.table.tableName} bill {props.purchaseId ?? 'none'} visit {props.visit}
+        </Text>
+        <Button onClick={props.onLeave}>Leave table</Button>
+        <Button onClick={() => props.onBillOpened('new1')}>First item</Button>
+        <Button onClick={props.onNewBill}>Another bill</Button>
+        <Button onClick={props.onSettled}>Saves landed</Button>
+      </Box>
+    );
+  },
   tableCheckoutHref: (t: { tableId: string }, bill: string) => `/checkout/${t.tableId}/${bill}`,
 }));
 
@@ -63,33 +112,94 @@ const table = (name: string, ...sessions: BoardSession[]): BoardTable => ({
   sessions,
 });
 
+/** A whole phone order, for the tests that draw its ticket in the table's panel. */
+const phoneOrder: TableOrder = {
+  id: 'o1',
+  orderNo: 7,
+  tableId: 't1',
+  tableName: 'T1',
+  groupId: 'g1',
+  status: 'READY',
+  customerName: 'Rahul',
+  customerPhone: '9876543210',
+  existingCustomerId: null,
+  existingCustomerName: null,
+  lines: [],
+  amount: 100,
+  paid: 0,
+  balance: 100,
+  paidBreakdown: [],
+  holdState: 'live',
+  rejectReason: null,
+  createdAt: '',
+  paidClaimedAt: null,
+  purchaseId: null,
+  kotPending: false,
+  soldOut: false,
+};
+
+let go: ReturnType<typeof useNavigate>;
 function Where() {
-  return <output data-testid="where">{useLocation().pathname}</output>;
+  const location = useLocation();
+  go = useNavigate();
+  return <output data-testid="where">{location.pathname + location.search}</output>;
 }
 
-function renderBoard(orders: TableOrder[] = []) {
+function renderBoard(
+  orders: TableOrder[] = [],
+  cooking: TableOrder[] = [],
+  at = '/',
+  key: {
+    keyShown?: boolean;
+    onHideKey?: () => void;
+    soundOn?: boolean;
+    onSoundChange?: (on: boolean) => void;
+  } = {},
+  delivered: TableOrder[] = [],
+) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  const onFree = vi.fn();
+  render(
     <QueryClientProvider client={client}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[at]}>
         <TableBoard
           orders={orders}
-          cooking={[]}
+          cooking={cooking}
+          delivered={delivered}
           ordersError={null}
           busy={false}
           printPending={() => false}
           onAction={onAction}
-          onMerge={vi.fn()}
-          onFree={vi.fn()}
+          onConfirmPayment={guestActions.confirm}
+          onMerge={guestActions.merge}
+          onMoveTable={guestActions.moveTable}
+          onCloseSession={guestActions.closeSession}
+          onFree={onFree}
+          {...key}
         />
         <Where />
       </MemoryRouter>
     </QueryClientProvider>,
   );
+  return { onFree };
+}
+/** Opens the first guest's "⋯" menu and picks an item. */
+async function menu(item: string) {
+  fireEvent.click((await screen.findAllByRole('button', { name: /^More for / }))[0]);
+  fireEvent.click(screen.getByRole('menuitem', { name: item }));
+}
+/** Opens the items dialog from the first guest's item count. */
+async function viewItems() {
+  fireEvent.click((await screen.findAllByRole('button', { name: /^View items, / }))[0]);
+  return within(await screen.findByRole('dialog'));
 }
 const where = () => screen.getByTestId('where').textContent;
+const ORDER_T1 = '/dashboard/cafe-orders?tableId=t1&purchaseId=p1';
 const show = (...tables: BoardTable[]) =>
   api.board.mockResolvedValue({ multipleCustomers: false, tables });
+/** A shop that takes several customers a table (the seed's). */
+const showMany = (...tables: BoardTable[]) =>
+  api.board.mockResolvedValue({ multipleCustomers: true, tables });
 
 describe('TableBoard', () => {
   // A returned mock would run as a teardown.
@@ -99,11 +209,12 @@ describe('TableBoard', () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    screens.length = 0;
   });
 
-  it('shows a taken table as a card with its customer, time open and amount', async () => {
+  it('shows a taken table as a card with its state, customer, time open and main button', async () => {
     show(
-      table('T1', session()),
+      table('T1', session({ itemCount: 5, unsentCount: 0, cookingCount: 1 })),
       table('T2'),
       table(
         'T3',
@@ -111,17 +222,72 @@ describe('TableBoard', () => {
       ),
     );
     renderBoard();
-    const first = within(await screen.findByRole('group', { name: 'T1' }));
-    expect(first.getByRole('button', { name: 'Customer: Rahul' })).toBeTruthy();
-    expect(first.getByText(/^\d\d+:\d\d$/)).toBeTruthy();
+    const card = await screen.findByRole('group', { name: 'T1' });
+    const first = within(card);
+    expect(first.getByRole('button', { name: 'T1, only payment left' })).toBeTruthy();
+    expect(card.className).toContain(productChrome.cafeTableToPay);
+    expect(first.getByText('Rahul')).toBeTruthy();
+    expect(first.getByText(/^(\d+ h )?\d+ min ·$/)).toBeTruthy();
+    // The item count is its own control, on the time's line.
+    const items = first.getByRole('button', { name: 'View items, T1, Rahul' });
+    expect(items.textContent).toBe('5 items ›');
+    expect(items.className).toContain(productChrome.cafeTableItems);
+    expect(items.parentElement?.className).toContain(productChrome.cafeTableGuestMeta);
+    // Two plain lines (F1); an older API without inKitchenCount still says the kitchen has it.
+    expect(first.getByText('In kitchen')).toBeTruthy();
+    expect(first.getByText('₹924 unpaid')).toBeTruthy();
     expect(first.getByRole('button', { name: 'Pay ₹924' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'T2, Free' }).textContent).toBe('T2');
+    const free = screen.getByRole('button', { name: 'T2, Free' });
+    expect(free.textContent).toBe('T2+ Order');
     const third = within(screen.getByRole('group', { name: 'T3' }));
-    expect(third.getByText('Paid')).toBeTruthy();
-    expect(third.getByText(/Guest, opened 7:42\sPM/)).toBeTruthy();
+    expect(third.getByRole('button', { name: 'T3, paid' })).toBeTruthy();
+    expect(third.getByText('Guest')).toBeTruthy();
+    expect(third.getByRole('group', { name: /Guest, opened 7:42\sPM/ })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'T3' }).className).toContain(
+      productChrome.cafeTablePaid,
+    );
   });
 
-  it('shows a table with a waiting or stalled order as needing attention, never as paid', async () => {
+  it('works with an older API: no item count, no Not sent state', async () => {
+    renderBoard();
+    const first = within(await screen.findByRole('group', { name: 'T1' }));
+    expect(first.getByRole('button', { name: 'T1, only payment left' })).toBeTruthy();
+    expect(first.getByText(/^(\d+ h )?\d+ min ·$/)).toBeTruthy();
+    expect(first.getByRole('button', { name: 'View items, T1, Rahul' }).textContent).toBe(
+      'View items ›',
+    );
+    expect(first.getByRole('button', { name: 'Pay ₹924' })).toBeTruthy();
+  });
+
+  it('builds cards for equal heights: one guest keeps the main button at the bottom', async () => {
+    show(
+      table('T1', session({ itemCount: 2, cookingCount: 1 })),
+      table(
+        'T2',
+        session({ groupId: 'g2' }),
+        session({ groupId: 'g3', purchaseId: 'p3', customerName: 'Ananya' }),
+      ),
+      table('T3'),
+    );
+    renderBoard();
+    const single = await screen.findByRole('group', { name: 'T1' });
+    const shared = screen.getByRole('group', { name: 'T2' });
+    // The grid stretches cards and free tiles alike; the CSS does the rest.
+    const grid = single.parentElement;
+    expect(grid?.className).toContain(productChrome.cafeTableGrid);
+    expect(screen.getByRole('button', { name: 'T3, Free' }).parentElement).toBe(grid);
+    expect(single.className).toContain(productChrome.cafeTableCardSingle);
+    expect(shared.className).not.toContain(productChrome.cafeTableCardSingle);
+    // The main button is the last thing in a guest's block, in the part pushed to the bottom.
+    const pay = within(single).getByRole('button', { name: 'Pay ₹924' });
+    expect(pay.parentElement?.className).toContain(productChrome.cafeTableGuestActions);
+    const guest = within(single).getByRole('group', { name: 'Rahul' });
+    expect(guest.className).toContain(productChrome.cafeTableGuest);
+    expect(guest.lastElementChild).toBe(pay.parentElement);
+    expect(within(shared).getAllByRole('group')).toHaveLength(2);
+  });
+
+  it('shows a table with a waiting or stalled order as needing the cashier, never as paid', async () => {
     show(
       table('T1', session({ amountDue: 0, waitingCount: 1 })),
       table('T2', session({ amountDue: 0, stalledCount: 1 })),
@@ -129,39 +295,135 @@ describe('TableBoard', () => {
     renderBoard();
     const waiting = await screen.findByRole('group', { name: 'T1' });
     const stalled = screen.getByRole('group', { name: 'T2' });
-    expect(waiting.textContent).toContain('1 new order');
-    expect(stalled.textContent).toContain('1 not finished');
+    expect(within(waiting).getByRole('button', { name: 'T1, needs you' })).toBeTruthy();
+    expect(within(stalled).getByRole('button', { name: 'T2, needs you' })).toBeTruthy();
+    expect(waiting.className).toContain(productChrome.cafeTableAttention);
+    expect(stalled.className).toContain(productChrome.cafeTableAttention);
     expect(waiting.textContent).not.toContain('Paid');
     expect(stalled.textContent).not.toContain('Paid');
   });
 
-  it('shows when the guest came once the timer is tapped, and hides it again', async () => {
+  it('shows a bill with items the kitchen has not got as Not sent, with Send to kitchen', async () => {
+    show(table('T1', session({ itemCount: 4, unsentCount: 1 })));
+    kot.punch.mockResolvedValue([{ kotId: 'k1' }]);
     renderBoard();
-    const timer = await screen.findByRole('button', { name: /^\d\d+:\d\d$/ });
-    fireEvent.click(timer);
-    expect(timer.textContent).toMatch(/came\s.*7:42\s?pm/i);
-    fireEvent.click(timer);
-    expect(timer.textContent).not.toContain('came');
+    const card = within(await screen.findByRole('group', { name: 'T1' }));
+    expect(card.getByRole('button', { name: 'T1, needs you' })).toBeTruthy();
+    expect(card.getByText('Not sent')).toBeTruthy();
+    expect(card.queryByRole('button', { name: 'Pay ₹924' })).toBeNull();
+    fireEvent.click(card.getByRole('button', { name: 'Send to kitchen' }));
+    await waitFor(() => expect(print.kot).toHaveBeenCalledWith('k1'));
+    expect(kot.punch).toHaveBeenCalledTimes(1);
+    expect(print.bill).not.toHaveBeenCalled();
+    await waitFor(() => expect(notify.success).toHaveBeenCalledWith('T1 sent to kitchen'));
   });
 
-  it("colours the header with the table's own colour", async () => {
-    show({ ...table('T1', session()), color: 'rose' }, table('T3', session()));
+  it('keeps paying one menu away while the main button sends to the kitchen', async () => {
+    show(table('T1', session({ itemCount: 4, unsentCount: 1 })));
+    cart.get.mockResolvedValue({ status: 'CREATED', grandTotal: 924, items: [] });
     renderBoard();
-    const own = await screen.findByRole('button', { name: 'T1' });
-    expect(own.className).toContain(productChrome.cafeTableHeadRose);
-    expect(screen.getByRole('button', { name: 'T3' }).className).not.toContain(
-      productChrome.cafeTableHeadRose,
+    await menu('Pay ₹924');
+    expect(await screen.findByRole('dialog', { name: 'T1 · Rahul' })).toBeTruthy();
+  });
+
+  it('gives each guest of a shared table their own block, button and menu', async () => {
+    show(
+      table(
+        'T1',
+        session({ purchaseId: null, billStatus: null, waitingCount: 1, amountDue: 590 }),
+        session({ groupId: 'g2', purchaseId: 'p2', customerName: 'Ananya', amountDue: 370 }),
+      ),
+    );
+    renderBoard([{ id: 'o1', groupId: 'g1', status: 'READY' } as TableOrder]);
+    const card = within(await screen.findByRole('group', { name: 'T1' }));
+    // The table takes its most urgent guest's state.
+    expect(card.getByRole('button', { name: 'T1, needs you' })).toBeTruthy();
+    // Numbered, so one guest's words are not read as the other's (G5).
+    const rahul = within(card.getByRole('group', { name: 'Guest 1, Rahul' }));
+    const ananya = within(card.getByRole('group', { name: 'Guest 2, Ananya' }));
+    expect(rahul.getByText('Guest 1')).toBeTruthy();
+    expect(ananya.getByText('Guest 2')).toBeTruthy();
+    expect(rahul.getByRole('button', { name: 'Accept & send to kitchen' })).toBeTruthy();
+    expect(rahul.getByText('Waiting for you')).toBeTruthy();
+    expect(ananya.getByRole('button', { name: 'Pay ₹370' })).toBeTruthy();
+    expect(rahul.getByRole('button', { name: 'More for T1, Rahul' })).toBeTruthy();
+    expect(ananya.getByRole('button', { name: 'More for T1, Ananya' })).toBeTruthy();
+  });
+
+  it('keeps a paid table whose food is out as Paid with Served, and Free table in ⋯ (G1, G2)', async () => {
+    show(
+      table(
+        'T1',
+        session({
+          billStatus: 'COMPLETED',
+          amountDue: 0,
+          paidOnly: true,
+          itemCount: 9,
+          unsentCount: 0,
+          cookingCount: 0,
+          inKitchenCount: 1,
+          paidNotServed: true,
+          lastPaymentMode: 'CASH',
+          lastPaymentAt: '2026-12-31T05:00:00Z',
+          lastPaymentAmount: 860,
+        }),
+      ),
+    );
+    renderBoard();
+    const card = within(await screen.findByRole('group', { name: 'T1' }));
+    expect(card.getByRole('button', { name: 'T1, paid' })).toBeTruthy();
+    expect(card.getByText('In kitchen')).toBeTruthy();
+    expect(card.getByText('Paid ✓ ₹860 · Cash · 10:30 am')).toBeTruthy();
+    expect(card.getByRole('button', { name: 'Served' })).toBeTruthy();
+    expect(card.queryByRole('button', { name: 'Free table' })).toBeNull();
+    fireEvent.click(card.getByRole('button', { name: 'More for T1, Rahul' }));
+    expect(screen.getByRole('menuitem', { name: 'Free table' })).toBeTruthy();
+    // A paid bill takes no new customer.
+    expect(screen.queryByRole('menuitem', { name: 'Customer name' })).toBeNull();
+  });
+
+  it("keeps the table's own colour as a stripe", async () => {
+    show({ ...table('T1', session()), color: 'rose' }, table('T3', session()), {
+      ...table('T4'),
+      color: 'teal',
+    });
+    renderBoard();
+    const own = await screen.findByRole('group', { name: 'T1' });
+    expect(own.className).toContain(productChrome.cafeTableStripeRose);
+    expect(screen.getByRole('group', { name: 'T3' }).className).not.toContain(
+      productChrome.cafeTableStripe,
+    );
+    expect(screen.getByRole('button', { name: 'T4, Free' }).className).toContain(
+      productChrome.cafeTableStripeTeal,
     );
   });
 
-  it('marks a paid table in green, and only a paid one', async () => {
-    show(table('T1', session({ amountDue: 0, amountPaid: 150 })), table('T2', session()));
-    renderBoard();
-    const paid = await screen.findByRole('button', { name: 'Paid, Rahul' });
-    expect(paid.className).toContain(productChrome.cafeTableCardPaid);
-    expect(screen.getByRole('button', { name: 'Pay ₹924' }).className).not.toContain(
-      productChrome.cafeTableCardPaid,
+  it('says Paid in words, and frees a table held only by paid orders after a question', async () => {
+    show(
+      table(
+        'T1',
+        session({
+          purchaseId: null,
+          billStatus: null,
+          amountDue: 0,
+          amountPaid: 150,
+          paidOnly: true,
+        }),
+      ),
+      table('T2', session()),
     );
+    const { onFree } = renderBoard();
+    const paid = within(await screen.findByRole('group', { name: 'T1' }));
+    expect(paid.getByText('Paid ✓ ₹150')).toBeTruthy();
+    expect(within(screen.getByRole('group', { name: 'T2' })).queryByText('Free table')).toBeNull();
+    fireEvent.click(paid.getByRole('button', { name: 'Free table' }));
+    expect(onFree).not.toHaveBeenCalled();
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'Free T1?' })).getByRole('button', {
+        name: 'Free table',
+      }),
+    );
+    expect(onFree).toHaveBeenCalledWith('g1');
   });
 
   it('opens the pay sheet over the board when Pay is tapped, and pays in one more tap', async () => {
@@ -189,35 +451,13 @@ describe('TableBoard', () => {
     await waitFor(() => expect(api.board.mock.calls.length).toBeGreaterThan(1));
   });
 
-  it('opens the table, not the pay sheet, while a phone order still waits', async () => {
-    const order: TableOrder = {
-      id: 'o1',
-      orderNo: 7,
-      tableId: 't1',
-      tableName: 'T1',
-      groupId: 'g1',
-      status: 'READY',
-      customerName: 'Rahul',
-      customerPhone: '9876543210',
-      existingCustomerId: null,
-      existingCustomerName: null,
-      lines: [],
-      amount: 100,
-      paid: 0,
-      balance: 100,
-      paidBreakdown: [],
-      holdState: 'live',
-      rejectReason: null,
-      createdAt: '',
-      paidClaimedAt: null,
-      purchaseId: null,
-      kotPending: false,
-      soldOut: false,
-    };
-    renderBoard([order]);
+  it('opens the order panel on the guest, not the pay sheet, while a phone order still waits', async () => {
+    renderBoard([phoneOrder]);
     fireEvent.click(await screen.findByRole('button', { name: 'Pay ₹924' }));
-    expect(await screen.findByRole('region', { name: 'T1' })).toBeTruthy();
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(where()).toBe(ORDER_T1);
+    expect(screen.getByRole('dialog', { name: 'Order for T1' })).toBeTruthy();
+    // The phone order sits at the top of the order side (H2).
+    expect(screen.getByRole('article', { name: 'Phone order 7' })).toBeTruthy();
     expect(cart.get).not.toHaveBeenCalled();
   });
 
@@ -225,7 +465,7 @@ describe('TableBoard', () => {
     show(table('T1', session({ amountDue: 0, amountPaid: 1000, amountToReturn: 76 })));
     cart.updateStatus.mockResolvedValue({});
     renderBoard();
-    fireEvent.click(await screen.findByRole('button', { name: 'Return ₹76.00, Rahul' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Return ₹76' }));
     await waitFor(() => expect(where()).toBe('/checkout/t1/p1'));
     expect(cart.updateStatus).toHaveBeenCalledWith({
       purchaseId: 'p1',
@@ -234,42 +474,186 @@ describe('TableBoard', () => {
     });
   });
 
-  it('lists what was ordered on View', async () => {
+  it('lists what was ordered, when the guest came and the total in the items dialog', async () => {
     cart.get.mockResolvedValue({
+      grandTotal: 300,
       items: [
         { name: 'Veg Momos', quantity: 2, baseQuantity: 2, kotSentQuantity: 2, totalAmount: 120 },
+        { name: 'Masala Chai', quantity: 3, baseQuantity: 3, kotSentQuantity: 1, totalAmount: 90 },
+        { name: 'Lassi', quantity: 1, baseQuantity: 1, totalAmount: 90 },
       ],
     });
     renderBoard();
-    fireEvent.click(await screen.findByRole('button', { name: 'View T1, Rahul' }));
-    const dialog = within(screen.getByRole('dialog'));
-    expect(await dialog.findByText(/Veg Momos/)).toBeTruthy();
-    expect(dialog.getByText('Sent to kitchen')).toBeTruthy();
+    const dialog = await viewItems();
+    expect(screen.getByRole('dialog', { name: 'T1 · Rahul' })).toBeTruthy();
+    expect(dialog.getByText(/^Came .*7:42\s?pm$/i)).toBeTruthy();
+    const lines = within(await dialog.findByRole('list', { name: 'Ordered' })).getAllByRole(
+      'listitem',
+    );
+    // Only lines the kitchen has not got are marked.
+    expect(lines.map((line) => line.textContent)).toEqual([
+      '2 × Veg Momos₹120.00',
+      '3 × Masala Chai2 not sent₹90.00',
+      '1 × LassiNot sent₹90.00',
+    ]);
+    expect(dialog.getByText('Total').parentElement?.textContent).toBe('Total₹300.00');
     expect(cart.get).toHaveBeenCalledWith('p1');
   });
 
-  it('prints only the ticket for an unpaid bill', async () => {
-    kot.punch.mockResolvedValue([{ kotId: 'k1' }]);
-    renderBoard();
-    fireEvent.click(await screen.findByRole('button', { name: 'Print T1, Rahul' }));
-    await waitFor(() => expect(print.kot).toHaveBeenCalledWith('k1'));
-    expect(print.bill).not.toHaveBeenCalled();
+  it('lists a phone order that has no bill yet, marked Not sent', async () => {
+    show(table('T1', session({ purchaseId: null, billStatus: null, waitingCount: 1 })));
+    const lines = [{ name: 'Cold Coffee', quantity: 2, lineTotal: 240 }];
+    renderBoard([{ ...phoneOrder, amount: 240, lines } as TableOrder]);
+    const dialog = await viewItems();
+    expect(dialog.getByRole('listitem').textContent).toBe('2 × Cold CoffeeNot sent₹240.00');
+    expect(dialog.getByText('Total').parentElement?.textContent).toBe('Total₹240.00');
+    expect(cart.get).not.toHaveBeenCalled();
+    // Every card opens the order panel (H1), and the main action is the card's.
+    expect(dialog.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      '×',
+      'Open order',
+      'Print bill',
+      'Accept & send to kitchen',
+    ]);
+    fireEvent.click(dialog.getByRole('button', { name: 'Accept & send to kitchen' }));
+    expect(onAction).toHaveBeenCalledWith('kot', expect.objectContaining({ id: 'o1' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('prints the ticket and the bill for a prepaid one', async () => {
-    show(table('T1', session({ amountDue: 0, amountPaid: 150 })));
+  it('gives focus back to the item count when the items dialog closes', async () => {
+    cart.get.mockResolvedValue({ items: [] });
+    renderBoard();
+    await viewItems();
+    fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'View items, T1, Rahul' }),
+    );
+  });
+
+  it('does not open the bill when the item count is tapped', async () => {
+    cart.get.mockResolvedValue({ items: [] });
+    renderBoard();
+    await viewItems();
+    expect(where()).toBe('/');
+  });
+
+  it('adds items from the items dialog as a tap on the card does', async () => {
+    cart.get.mockResolvedValue({ items: [] });
+    renderBoard();
+    const dialog = await viewItems();
+    fireEvent.click(dialog.getByRole('button', { name: 'Open order' }));
+    expect(where()).toBe(ORDER_T1);
+    expect(screen.getByRole('dialog', { name: 'Order for T1' })).toBeTruthy();
+  });
+
+  it('prints the bill from the items dialog and stays open', async () => {
+    cart.get.mockResolvedValue({ items: [] });
+    renderBoard();
+    const dialog = await viewItems();
+    fireEvent.click(dialog.getByRole('button', { name: 'Print bill' }));
+    await waitFor(() => expect(print.bill).toHaveBeenCalledWith('p1'));
+    expect(screen.getByRole('dialog', { name: 'T1 · Rahul' })).toBeTruthy();
+    expect(kot.punch).not.toHaveBeenCalled();
+  });
+
+  it('opens the pay sheet from the items dialog, as the card button does', async () => {
+    cart.get.mockResolvedValue({ status: 'CREATED', grandTotal: 924, items: [] });
+    renderBoard();
+    const dialog = await viewItems();
+    fireEvent.click(dialog.getByRole('button', { name: 'Pay ₹924' }));
+    // The items dialog has gone; the one dialog left is the sheet with its tenders.
+    const sheet = within(await screen.findByRole('dialog', { name: 'T1 · Rahul' }));
+    expect(await sheet.findByRole('button', { name: 'Cash' })).toBeTruthy();
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(cart.updateStatus).not.toHaveBeenCalled();
+  });
+
+  it('sends to the kitchen from the items dialog, as the card button does', async () => {
+    show(table('T1', session({ itemCount: 4, unsentCount: 1 })));
+    cart.get.mockResolvedValue({ items: [] });
     kot.punch.mockResolvedValue([{ kotId: 'k1' }]);
     renderBoard();
-    fireEvent.click(await screen.findByRole('button', { name: 'Print T1, Rahul' }));
+    const dialog = await viewItems();
+    fireEvent.click(dialog.getByRole('button', { name: 'Send to kitchen' }));
+    await waitFor(() => expect(print.kot).toHaveBeenCalledWith('k1'));
+    expect(kot.punch).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('opens the payment page from the items dialog once payment was started', async () => {
+    show(table('T1', session({ billStatus: 'PENDING' })));
+    cart.get.mockResolvedValue({ items: [] });
+    renderBoard();
+    const dialog = await viewItems();
+    expect(dialog.queryByRole('button', { name: 'Add items' })).toBeNull();
+    fireEvent.click(dialog.getByRole('button', { name: 'Payment page' }));
+    expect(where()).toBe('/checkout/t1/p1');
+  });
+
+  it('closes the menu on Esc and moves through it with the arrow keys', async () => {
+    renderBoard();
+    const dots = await screen.findByRole('button', { name: 'More for T1, Rahul' });
+    fireEvent.click(dots);
+    expect(dots.getAttribute('aria-expanded')).toBe('true');
+    const items = screen.getAllByRole('menuitem');
+    // View items is on the card now, not in the menu.
+    expect(items.map((item) => item.textContent)).toEqual([
+      'Print bill',
+      'Send to kitchen',
+      'Customer name',
+    ]);
+    expect(document.activeElement).toBe(items[0]);
+    fireEvent.keyDown(items[0], { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(items[1]);
+    fireEvent.keyDown(items[1], { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(dots);
+    fireEvent.click(dots);
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('prints the bill from the menu', async () => {
+    renderBoard();
+    await menu('Print bill');
+    await waitFor(() => expect(print.bill).toHaveBeenCalledWith('p1'));
+    expect(kot.punch).not.toHaveBeenCalled();
+  });
+
+  it("prints the paid orders' own bills when there is no shared bill", async () => {
+    show(
+      table('T1', session({ purchaseId: null, billStatus: null, amountDue: 0, paidOnly: true })),
+    );
+    const sent = { id: 'o1', groupId: 'g1', status: 'SENT', billed: true, purchaseId: 'own' };
+    renderBoard([], [sent as TableOrder]);
+    await menu('Print bill');
+    await waitFor(() => expect(onAction).toHaveBeenCalledWith('reprintBill', sent));
+  });
+
+  it('says so when there is no bill to print yet', async () => {
+    show(table('T1', session({ purchaseId: null, billStatus: null })));
+    renderBoard();
+    await menu('Print bill');
+    await waitFor(() => expect(notify.error).toHaveBeenCalledWith('T1: no bill to print yet.'));
+  });
+
+  it('sends the ticket and prints the bill for a prepaid one', async () => {
+    show(table('T1', session({ amountDue: 0, amountPaid: 150, unsentCount: 2 })));
+    kot.punch.mockResolvedValue([{ kotId: 'k1' }]);
+    renderBoard();
+    fireEvent.click(await screen.findByRole('button', { name: 'Send to kitchen' }));
     await waitFor(() => expect(print.bill).toHaveBeenCalledWith('p1'));
     expect(print.kot).toHaveBeenCalledWith('k1');
   });
 
-  it('says there is nothing new when an unpaid bill has all been sent', async () => {
+  it('with an older API, sends to the kitchen from the menu and says when nothing is new', async () => {
     kot.punch.mockResolvedValue([]);
     renderBoard();
-    fireEvent.click(await screen.findByRole('button', { name: 'Print T1, Rahul' }));
-    await waitFor(() => expect(notify.error).toHaveBeenCalled());
+    await menu('Send to kitchen');
+    await waitFor(() =>
+      expect(notify.error).toHaveBeenCalledWith('T1: nothing new to send to the kitchen.'),
+    );
     expect(print.kot).not.toHaveBeenCalled();
   });
 
@@ -277,8 +661,26 @@ describe('TableBoard', () => {
     show(table('T1', session({ waitingCount: 1 })));
     const order = { id: 'o1', groupId: 'g1', status: 'READY' } as TableOrder;
     renderBoard([order]);
-    fireEvent.click(await screen.findByRole('button', { name: 'Print T1, Rahul' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Accept & send to kitchen' }));
     expect(onAction).toHaveBeenCalledWith('kot', order);
+    expect(kot.punch).not.toHaveBeenCalled();
+  });
+
+  it('opens the table to check a payment the guest says they made', async () => {
+    show(table('T1', session({ purchaseId: null, billStatus: null, waitingCount: 1 })));
+    renderBoard([{ ...phoneOrder, status: 'CUSTOMER_SAYS_PAID' }]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Check payment' }));
+    expect(where()).toBe('/dashboard/cafe-orders?tableId=t1&guest=g1');
+    expect(screen.getByRole('group', { name: 'Check payment for order 7' })).toBeTruthy();
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it('opens the table when the queue has not loaded the order the board counts', async () => {
+    show(table('T1', session({ purchaseId: null, billStatus: null, waitingCount: 1 })));
+    renderBoard();
+    fireEvent.click(await screen.findByRole('button', { name: 'Accept & send to kitchen' }));
+    expect(where()).toBe('/dashboard/cafe-orders?tableId=t1&guest=g1');
+    expect(screen.getByRole('dialog', { name: 'Order for T1' })).toBeTruthy();
     expect(kot.punch).not.toHaveBeenCalled();
   });
 
@@ -286,31 +688,48 @@ describe('TableBoard', () => {
     show(table('T1', session({ purchaseId: null, billStatus: null, waitingCount: 1 })));
     const order = { id: 'o1', groupId: 'g1', status: 'READY', balance: 924 } as TableOrder;
     renderBoard([order]);
-    fireEvent.click(await screen.findByRole('button', { name: 'Pay ₹924' }));
+    await menu('Pay ₹924');
     expect(onAction).toHaveBeenCalledWith('pay', order);
     expect(cart.updateStatus).not.toHaveBeenCalled();
   });
 
-  it('opens the table from the name or a paid amount when there is no bill to change', async () => {
+  it('pays a pay-first order nobody has paid from the main button', async () => {
+    show(table('T1', session({ purchaseId: null, billStatus: null, waitingCount: 1 })));
+    const order = { id: 'o1', groupId: 'g1', status: 'AWAITING_PAYMENT', balance: 924 };
+    renderBoard([order as TableOrder]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Pay ₹924' }));
+    expect(onAction).toHaveBeenCalledWith('pay', order);
+  });
+
+  it('opens the order panel on a guest who has no bill to change, from the guest block', async () => {
     show(
       table('T1', session({ purchaseId: null, billStatus: null, amountDue: 0, amountPaid: 150 })),
     );
     renderBoard();
-    fireEvent.click(await screen.findByRole('button', { name: 'Customer: Rahul' }));
-    fireEvent.click(
-      within(await screen.findByRole('region', { name: 'T1' })).getByRole('button', {
-        name: 'Close T1',
-      }),
-    );
-    expect(screen.queryByRole('region', { name: 'T1' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Paid, Rahul' }));
-    expect(screen.getByRole('region', { name: 'T1' })).toBeTruthy();
+    fireEvent.click(await screen.findByText('Rahul'));
+    expect(where()).toBe('/dashboard/cafe-orders?tableId=t1&guest=g1');
+    // One customer a table: dishes go on this guest's bill, as Add items did (H1).
+    expect(screen.getByText('Sell T1 bill none visit t1:0')).toBeTruthy();
+    expect(screen.queryByText(/^Locked:/)).toBeNull();
   });
 
-  it("changes the bill's customer from the card", async () => {
+  it('opens the guest from a tap anywhere on the card but its buttons (H7)', async () => {
+    renderBoard();
+    const card = await screen.findByRole('group', { name: 'T1' });
+    fireEvent.click(within(card).getByText('Food:'));
+    expect(where()).toBe(ORDER_T1);
+  });
+
+  it('opens the bill in the order panel from the guest block, as the header does', async () => {
+    renderBoard();
+    fireEvent.click(await screen.findByText('Rahul'));
+    expect(where()).toBe(ORDER_T1);
+  });
+
+  it("changes the bill's customer from the menu", async () => {
     cart.add.mockResolvedValue({});
     renderBoard();
-    fireEvent.click(await screen.findByRole('button', { name: 'Customer: Rahul' }));
+    await menu('Customer name');
     fireEvent.change(screen.getByLabelText('Customer name'), { target: { value: 'Indal ji' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() =>
@@ -325,7 +744,7 @@ describe('TableBoard', () => {
 
   it('leaves the bill alone when Save is pressed with the name unchanged', async () => {
     renderBoard();
-    fireEvent.click(await screen.findByRole('button', { name: 'Customer: Rahul' }));
+    await menu('Customer name');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(screen.queryByLabelText('Customer name')).toBeNull());
     expect(cart.add).not.toHaveBeenCalled();
@@ -333,17 +752,17 @@ describe('TableBoard', () => {
 
   it('will not save an emptied customer name', async () => {
     renderBoard();
-    fireEvent.click(await screen.findByRole('button', { name: 'Customer: Rahul' }));
+    await menu('Customer name');
     fireEvent.change(screen.getByLabelText('Customer name'), { target: { value: ' ' } });
     expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('keeps printing after one ticket fails, and says it was sent', async () => {
-    show(table('T1', session({ amountDue: 0, amountPaid: 150 })));
+    show(table('T1', session({ amountDue: 0, amountPaid: 150, unsentCount: 2 })));
     kot.punch.mockResolvedValue([{ kotId: 'k1' }, { kotId: 'k2' }]);
     print.kot.mockRejectedValueOnce(new Error('printer offline'));
     renderBoard();
-    fireEvent.click(await screen.findByRole('button', { name: 'Print T1, Rahul' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Send to kitchen' }));
     await waitFor(() => expect(print.bill).toHaveBeenCalledWith('p1'));
     expect(print.kot).toHaveBeenCalledWith('k2');
     expect(notify.error).toHaveBeenCalledWith(
@@ -351,78 +770,94 @@ describe('TableBoard', () => {
     );
   });
 
-  it('says so when paid orders have nothing left to print', async () => {
-    show(table('T1', session({ purchaseId: null, billStatus: null })));
-    renderBoard();
-    fireEvent.click(await screen.findByRole('button', { name: 'Print T1, Rahul' }));
-    await waitFor(() => expect(notify.error).toHaveBeenCalledWith('T1: Nothing left to print.'));
-  });
-
-  it('opens Sell for a free table', async () => {
+  it('opens the order panel for a free table', async () => {
     renderBoard();
     fireEvent.click(await screen.findByRole('button', { name: 'T2, Free' }));
-    expect(where()).toBe('/sell/t2/new');
+    expect(where()).toBe('/dashboard/cafe-orders?tableId=t2');
+    expect(screen.getByRole('dialog', { name: 'Order for T2' })).toBeTruthy();
   });
 
   it('opens the checkout of a bill whose payment was started', async () => {
     show(table('T1', session({ billStatus: 'PENDING' })));
     renderBoard();
-    fireEvent.click(await screen.findByRole('button', { name: 'T1' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'T1, only payment left' }));
     expect(where()).toBe('/checkout/t1/p1');
+    expect(screen.queryByRole('dialog', { name: 'Order for T1' })).toBeNull();
   });
 
-  it('opens a panel when the table needs a choice, and gives focus back on close', async () => {
-    show(table('T1', session({ waitingCount: 1 })));
-    renderBoard();
-    const tile = await screen.findByRole('button', { name: 'T1' });
-    fireEvent.click(tile);
-    const panel = screen.getByRole('region', { name: 'T1' });
-    expect(document.activeElement).toBe(panel);
-    expect(where()).toBe('/');
-    fireEvent.click(screen.getByRole('button', { name: 'Close T1' }));
-    expect(screen.queryByRole('region', { name: 'T1' })).toBeNull();
-    expect(document.activeElement).toBe(tile);
-  });
-
-  it('says which tiles open a panel, and whether it is open', async () => {
-    show(table('T1', session({ waitingCount: 1 })), table('T2'));
-    renderBoard();
-    const tile = await screen.findByRole('button', { name: 'T1' });
-    expect(tile.getAttribute('aria-expanded')).toBe('false');
-    fireEvent.click(tile);
-    expect(tile.getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getByRole('button', { name: 'T2, Free' }).hasAttribute('aria-expanded')).toBe(
-      false,
+  it("the table's own tap opens the guest who needs the cashier most", async () => {
+    showMany(
+      table(
+        'T1',
+        session(),
+        session({ groupId: 'g2', purchaseId: null, billStatus: null, waitingCount: 1 }),
+      ),
     );
-  });
-
-  it('filters to the taken tables', async () => {
     renderBoard();
-    fireEvent.click(await screen.findByRole('button', { name: 'Taken 1' }));
-    expect(screen.queryByRole('button', { name: 'T2, Free' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'T1' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'T1, needs you' }));
+    expect(where()).toBe('/dashboard/cafe-orders?tableId=t1&guest=g2');
+  });
+  it('filters by state with counts, and keeps the choice in the address (H4)', async () => {
+    renderBoard([], [], '/dashboard/cafe-orders');
+    await screen.findByRole('button', { name: 'All 2' });
+    expect(
+      within(screen.getByRole('group', { name: 'Show tables' }))
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['All 2', 'Needs you 0', 'In kitchen 1', 'To pay 1', 'Paid 0', 'Free 1']);
+    fireEvent.click(screen.getByRole('button', { name: 'Free 1' }));
+    expect(where()).toBe('/dashboard/cafe-orders?show=free');
     expect(screen.getByRole('button', { name: 'T2, Free' })).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'T1' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Needs you 0' }));
+    expect(await screen.findByText('No tables need you')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Show all tables' }));
+    expect(where()).toBe('/dashboard/cafe-orders');
+    expect(screen.getByRole('group', { name: 'T1' })).toBeTruthy();
   });
 
-  it('adds a table', async () => {
-    api.create.mockResolvedValue({});
-    renderBoard();
-    fireEvent.click(await screen.findByRole('button', { name: 'Add table' }));
-    fireEvent.change(screen.getByLabelText(/Table name/), { target: { value: ' T9 ' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(api.create).toHaveBeenCalledWith({ name: 'T9' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  it('Phone only narrows every filter to tables with a phone guest, from the address too', async () => {
+    show(
+      table('T1', session()),
+      table(
+        'T5',
+        session({
+          groupId: 'g5',
+          purchaseId: null,
+          billStatus: null,
+          waitingCount: 1,
+          phoneOrderCount: 1,
+        }),
+      ),
+      table('T2'),
+    );
+    renderBoard([], [], '/dashboard/cafe-orders?show=needs&phone=1');
+    expect(await screen.findByRole('group', { name: 'T5' })).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'T1' })).toBeNull();
+    const phone = screen.getByRole('button', { name: 'Phone only' });
+    expect(phone.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'All 1' })).toBeTruthy();
+    fireEvent.click(phone);
+    expect(where()).toBe('/dashboard/cafe-orders?show=needs');
+    expect(screen.getByRole('button', { name: 'All 3' })).toBeTruthy();
   });
 
-  it("keeps the dialog open with the API's message for a name already used", async () => {
-    api.create.mockRejectedValue(new Error('A table named T1 already exists'));
+  it('the bell turns the sound for new phone orders on and off (H6)', async () => {
+    const onSoundChange = vi.fn();
+    renderBoard([], [], '/', { soundOn: false, onSoundChange });
+    const bell = await screen.findByRole('button', { name: 'Sound for new phone orders: off' });
+    expect(bell.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(bell);
+    expect(onSoundChange).toHaveBeenCalledWith(true);
+  });
+  it('adds up what is still to collect', async () => {
+    show(
+      table('T1', session({ amountDue: 3978 })),
+      table('T2', session({ groupId: 'g2', amountDue: 360 })),
+      table('T3', session({ groupId: 'g3', amountDue: 0 })),
+    );
     renderBoard();
-    fireEvent.click(await screen.findByRole('button', { name: 'Add table' }));
-    fireEvent.change(screen.getByLabelText(/Table name/), { target: { value: 'T1' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(await screen.findByText('A table named T1 already exists')).toBeTruthy();
-    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(await screen.findByText('₹4,338 to collect')).toBeTruthy();
   });
 
   it('says so when the tables did not load', async () => {
@@ -430,5 +865,460 @@ describe('TableBoard', () => {
     renderBoard();
     expect(await screen.findByText('No internet')).toBeTruthy();
     expect(screen.queryByText('No tables yet')).toBeNull();
+  });
+});
+
+describe('plain status on every table (cafe-dine-in-ux Part F)', () => {
+  // A server with the Served step: every count is sent.
+  const now = (over: Partial<BoardSession> = {}) =>
+    session({
+      itemCount: 8,
+      unsentCount: 0,
+      cookingCount: 0,
+      inKitchenCount: 0,
+      phoneOrderCount: 0,
+      ...over,
+    });
+  beforeEach(() => {
+    orders.served.mockResolvedValue({ groupId: 'g1', servedAt: 'x', rounds: 1, orders: 0 });
+    orders.notServed.mockResolvedValue({ groupId: 'g1', servedAt: null, rounds: 1, orders: 0 });
+  });
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+    screens.length = 0;
+  });
+
+  it('a counter bill in the kitchen: Food and Bill in words, Pay with Served beside it', async () => {
+    show(table('T1', now({ inKitchenCount: 1 })));
+    renderBoard();
+    const card = within(await screen.findByRole('group', { name: 'T1' }));
+    expect(card.getByText('Food:').parentElement?.textContent).toBe('Food: In kitchen');
+    expect(card.getByText('Bill:').parentElement?.textContent).toBe('Bill: ₹924 unpaid');
+    expect(card.queryByText('Phone')).toBeNull();
+    // No state word beside the name: the colour and the two lines say it.
+    expect(card.getByRole('button', { name: 'T1, only payment left' }).textContent).toBe('T1');
+    expect(card.getByRole('button', { name: 'Pay ₹924' })).toBeTruthy();
+    fireEvent.click(card.getByRole('button', { name: 'Served, T1, Rahul' }));
+    await waitFor(() => expect(orders.served).toHaveBeenCalledWith('g1', expect.any(String)));
+    expect(notify.success).toHaveBeenCalledWith('T1 served');
+    // The board is read again so the card says Served.
+    await waitFor(() => expect(api.board.mock.calls.length).toBeGreaterThan(1));
+  });
+
+  it('a phone guest carries the Phone mark', async () => {
+    show(table('T6', now({ phoneOrderCount: 1, cookingCount: 1, inKitchenCount: 1 })));
+    renderBoard();
+    const card = within(await screen.findByRole('group', { name: 'T6' }));
+    expect(card.getByText('Phone')).toBeTruthy();
+    expect(card.getByText('Phone').className).toContain(productChrome.cafeTablePhone);
+  });
+
+  it('paid and in the kitchen: Served is the main button and Free table is in the menu (F4, F5)', async () => {
+    show(
+      table(
+        'T9',
+        now({
+          purchaseId: null,
+          billStatus: null,
+          amountDue: 0,
+          amountPaid: 350,
+          paidOnly: true,
+          cookingCount: 1,
+          inKitchenCount: 1,
+          phoneOrderCount: 1,
+        }),
+      ),
+    );
+    renderBoard();
+    const card = within(await screen.findByRole('group', { name: 'T9' }));
+    expect(card.getByText('Paid ✓ ₹350')).toBeTruthy();
+    expect(card.queryByRole('button', { name: 'Free table' })).toBeNull();
+    fireEvent.click(card.getByRole('button', { name: 'Served' }));
+    await waitFor(() => expect(orders.served).toHaveBeenCalledTimes(1));
+    fireEvent.click(card.getByRole('button', { name: 'More for T9, Rahul' }));
+    expect(screen.getByRole('menuitem', { name: 'Free table' })).toBeTruthy();
+  });
+
+  it('served: Pay only, and Not served yet in the menu takes it back', async () => {
+    show(table('T2', now({ servedAt: '2026-12-31T10:00:00Z' })));
+    renderBoard();
+    const card = within(await screen.findByRole('group', { name: 'T2' }));
+    expect(card.getByText('Food:').parentElement?.textContent).toBe('Food: Served');
+    expect(card.queryByRole('button', { name: /^Served/ })).toBeNull();
+    await menu('Not served yet');
+    await waitFor(() => expect(orders.notServed).toHaveBeenCalledWith('g1', expect.any(String)));
+    expect(notify.success).toHaveBeenCalledWith('T2: food is in the kitchen again');
+  });
+
+  it('a failed Served says why and keeps the card as it was', async () => {
+    show(table('T1', now({ inKitchenCount: 1 })));
+    orders.served.mockRejectedValue(Object.assign(new Error('No internet'), { status: 0 }));
+    renderBoard();
+    fireEvent.click(await screen.findByRole('button', { name: 'Served, T1, Rahul' }));
+    await waitFor(() => expect(notify.error).toHaveBeenCalledWith('No internet'));
+    // A retry of a press the server may have seen goes with the same key.
+    fireEvent.click(screen.getByRole('button', { name: 'Served, T1, Rahul' }));
+    await waitFor(() => expect(orders.served).toHaveBeenCalledTimes(2));
+    expect(orders.served.mock.calls[1][1]).toBe(orders.served.mock.calls[0][1]);
+  });
+
+  it('shows the colour key above the grid while a table is taken, and hides it on request (F7)', async () => {
+    const onHideKey = vi.fn();
+    renderBoard([], [], '/', { keyShown: true, onHideKey });
+    const key = await screen.findByRole('note', { name: 'What the colours mean' });
+    expect(key.textContent).toContain('Red: needs you');
+    expect(key.textContent).toContain('Green: only payment left');
+    fireEvent.click(within(key).getByRole('button', { name: 'Hide' }));
+    expect(onHideKey).toHaveBeenCalled();
+  });
+
+  it('the order panel says where the food is, with Served while it is in the kitchen (F-R4)', async () => {
+    show(table('T1', now({ inKitchenCount: 1 })), table('T2'));
+    renderBoard([], [], ORDER_T1);
+    const panel = within(await screen.findByRole('dialog', { name: 'Order for T1' }));
+    expect(panel.getByText('Food:').parentElement?.textContent).toBe('Food: In kitchen');
+    fireEvent.click(panel.getByRole('button', { name: 'Served' }));
+    await waitFor(() => expect(orders.served).toHaveBeenCalledWith('g1', expect.any(String)));
+    await waitFor(() => expect(notify.success).toHaveBeenCalledWith('T1 served'));
+  });
+
+  it('the order panel has no Served once the food is served, nor for an older server', async () => {
+    show(table('T1', now()));
+    renderBoard([], [], ORDER_T1);
+    const panel = within(await screen.findByRole('dialog', { name: 'Order for T1' }));
+    expect(panel.getByText('Food:').parentElement?.textContent).toBe('Food: Served');
+    expect(panel.queryByRole('button', { name: 'Served' })).toBeNull();
+    cleanup();
+    show(table('T1', session({ cookingCount: 1 })));
+    renderBoard([], [], ORDER_T1);
+    const old = within(await screen.findByRole('dialog', { name: 'Order for T1' }));
+    expect(old.getByText('Food:').parentElement?.textContent).toBe('Food: In kitchen');
+    expect(old.queryByRole('button', { name: 'Served' })).toBeNull();
+  });
+});
+
+describe('the order panel over the board (cafe-dine-in-ux Part E)', () => {
+  beforeEach(() => {
+    show(table('T1', session()), table('T2'));
+  });
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+    screens.length = 0;
+  });
+  const panel = (name = 'T1') => screen.queryByRole('dialog', { name: `Order for ${name}` });
+  const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
+  it('a tap on a card opens the bill in the panel: same page, the table in the address (E1, E4)', async () => {
+    renderBoard([], [], '/dashboard/cafe-orders');
+    fireEvent.click(await screen.findByRole('button', { name: 'T1, only payment left' }));
+    expect(where()).toBe(ORDER_T1);
+    expect(panel()).toBeTruthy();
+    expect(screen.getByText('Sell T1 bill p1 visit t1:0')).toBeTruthy();
+    expect(screens[0].table).toEqual({ tableId: 't1', tableName: 'T1', multiple: false });
+    // The board stays under it.
+    expect(screen.getByRole('button', { name: 'T2, Free' })).toBeTruthy();
+  });
+
+  it('closing steps back to the board entry, reads the board again and returns the focus (E3, E5)', async () => {
+    renderBoard([], [], '/dashboard/cafe-orders');
+    const tile = await screen.findByRole('button', { name: 'T2, Free' });
+    fireEvent.click(tile);
+    expect(panel('T2')).toBeTruthy();
+    const reads = api.board.mock.calls.length;
+    press('Leave table');
+    await waitFor(() => expect(panel('T2')).toBeNull());
+    expect(where()).toBe('/dashboard/cafe-orders');
+    expect(document.activeElement).toBe(tile);
+    await waitFor(() => expect(api.board.mock.calls.length).toBeGreaterThan(reads));
+    // One entry was added and taken away: Forward opens the panel again, so Back had closed it.
+    go(1);
+    await waitFor(() => expect(panel('T2')).toBeTruthy());
+  });
+
+  it("the browser's Back closes the panel", async () => {
+    renderBoard([], [], '/dashboard/cafe-orders');
+    const tile = await screen.findByRole('button', { name: 'T2, Free' });
+    fireEvent.click(tile);
+    go(-1);
+    await waitFor(() => expect(panel('T2')).toBeNull());
+    expect(where()).toBe('/dashboard/cafe-orders');
+    expect(document.activeElement).toBe(tile);
+  });
+
+  it('a reload with the panel open opens it again, in the shape of the screen while the board loads', async () => {
+    let answer!: (board: unknown) => void;
+    api.board.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    renderBoard([], [], ORDER_T1);
+    expect(screen.getByRole('status', { name: 'Opening the table' })).toBeTruthy();
+    expect(screens).toHaveLength(0);
+    answer({ multipleCustomers: true, tables: [table('T1', session()), table('T2')] });
+    expect(await screen.findByText('Sell T1 bill p1 visit t1:0')).toBeTruthy();
+    expect(screens[0].table).toEqual({ tableId: 't1', tableName: 'T1', multiple: true });
+    // Not opened by a tap in this history: closing replaces the address instead of stepping back.
+    press('Leave table');
+    await waitFor(() => expect(panel()).toBeNull());
+    expect(where()).toBe('/dashboard/cafe-orders');
+  });
+
+  it('can be closed while the board is still loading', async () => {
+    api.board.mockReturnValue(new Promise(() => undefined));
+    renderBoard([], [], ORDER_T1);
+    press('Tables');
+    await waitFor(() => expect(where()).toBe('/dashboard/cafe-orders'));
+    expect(screen.queryByRole('status', { name: 'Opening the table' })).toBeNull();
+  });
+
+  it("keeps the new bill's id in the address without a new screen or a new history entry", async () => {
+    renderBoard([], [], '/dashboard/cafe-orders');
+    fireEvent.click(await screen.findByRole('button', { name: 'T2, Free' }));
+    press('First item');
+    await waitFor(() => expect(where()).toBe('/dashboard/cafe-orders?tableId=t2&purchaseId=new1'));
+    expect(new Set(screens.map((s) => s.visit))).toEqual(new Set(['t2:0']));
+    press('Leave table');
+    await waitFor(() => expect(where()).toBe('/dashboard/cafe-orders'));
+  });
+
+  it('New bill is a fresh screen at the same table, with no bill in the address', async () => {
+    showMany(table('T1', session()), table('T2'));
+    renderBoard([], [], '/dashboard/cafe-orders');
+    fireEvent.click(await screen.findByRole('button', { name: 'T1, only payment left' }));
+    press('Another bill');
+    await waitFor(() => expect(where()).toBe('/dashboard/cafe-orders?tableId=t1'));
+    expect(screen.getByText('Sell T1 bill none visit t1:1')).toBeTruthy();
+    press('Leave table');
+    await waitFor(() => expect(where()).toBe('/dashboard/cafe-orders'));
+  });
+
+  it('reads the board again when saves land after the panel was closed', async () => {
+    renderBoard([], [], '/dashboard/cafe-orders');
+    fireEvent.click(await screen.findByRole('button', { name: 'T2, Free' }));
+    const reads = api.board.mock.calls.length;
+    press('Saves landed');
+    await waitFor(() => expect(api.board.mock.calls.length).toBeGreaterThan(reads));
+  });
+
+  it('drops an address that names a table the board does not have', async () => {
+    renderBoard([], [], '/dashboard/cafe-orders?tableId=gone');
+    await waitFor(() => expect(where()).toBe('/dashboard/cafe-orders'));
+    expect(notify.error).toHaveBeenCalledWith('That table is not on the board.');
+    expect(screens).toHaveLength(0);
+  });
+});
+
+describe('one screen for every table (cafe-dine-in-ux Part H)', () => {
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+    screens.length = 0;
+  });
+  const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+  const sneha = session({
+    groupId: 'g1',
+    customerName: 'Sneha',
+    purchaseId: null,
+    billStatus: null,
+    waitingCount: 1,
+    phoneOrderCount: 1,
+  });
+  const vikram = session({
+    groupId: 'g2',
+    customerName: 'Vikram',
+    purchaseId: null,
+    billStatus: null,
+    amountDue: 0,
+    amountPaid: 300,
+    paidOnly: true,
+    inKitchenCount: 1,
+    itemCount: 1,
+    phoneOrderCount: 1,
+  });
+  const claim: TableOrder = {
+    ...phoneOrder,
+    id: 'o1',
+    orderNo: 3,
+    groupId: 'g1',
+    customerName: 'Sneha',
+    status: 'CUSTOMER_SAYS_PAID',
+    balance: 350,
+    amount: 350,
+    tableId: 't9',
+    tableName: 'T9',
+  };
+  const prepaid: TableOrder = {
+    ...phoneOrder,
+    id: 'o2',
+    orderNo: 4,
+    groupId: 'g2',
+    customerName: 'Vikram',
+    status: 'SENT',
+    paid: 300,
+    balance: 0,
+    amount: 300,
+    purchaseId: 'own2',
+    billed: true,
+    tableId: 't9',
+    tableName: 'T9',
+  };
+  const t9 = () => ({ ...table('T9', sneha, vikram), id: 't9' });
+
+  it('opens on the tapped guest with a tab per guest and + New guest (H1, H3)', async () => {
+    showMany(t9(), table('T11'));
+    renderBoard([claim], [prepaid]);
+    const vikramBlock = await screen.findByRole('group', { name: 'Guest 2, Vikram' });
+    fireEvent.click(within(vikramBlock).getByText('Vikram'));
+    expect(where()).toBe('/dashboard/cafe-orders?tableId=t9&guest=g2');
+    const tabs = screen.getByRole('group', { name: 'Guests at T9' });
+    expect(
+      within(tabs)
+        .getAllByRole('button')
+        .map((b) => b.getAttribute('aria-label') ?? b.textContent),
+    ).toEqual([
+      'Guest 1, Sneha, phone, Waiting for you',
+      'Guest 2, Vikram, phone, In kitchen',
+      '+ New guest',
+    ]);
+    expect(
+      within(tabs)
+        .getByRole('button', { name: /Guest 2, Vikram/ })
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
+    // Vikram's paid phone order, with its own Served (no shared bill to serve it from).
+    const order = screen.getByRole('article', { name: 'Phone order 4' });
+    fireEvent.click(within(order).getByRole('button', { name: 'Served' }));
+    expect(onAction).toHaveBeenCalledWith('delivered', prepaid);
+    // A paid guest takes no more dishes on this tab; the reason is on screen.
+    expect(
+      screen.getByText('Locked: Vikram paid on the phone. For more dishes, use + New guest.'),
+    ).toBeTruthy();
+  });
+
+  it("switching guests is a fresh screen on that guest; Check payment confirms on Sneha's order", async () => {
+    showMany(t9());
+    renderBoard([claim], [prepaid], '/dashboard/cafe-orders?tableId=t9&guest=g2');
+    fireEvent.click(await screen.findByRole('button', { name: /Guest 1, Sneha/ }));
+    expect(where()).toBe('/dashboard/cafe-orders?tableId=t9&guest=g1');
+    expect(screen.getByText('Sell T9 bill none visit t9:1')).toBeTruthy();
+    const check = screen.getByRole('group', { name: 'Check payment for order 3' });
+    expect(within(check).getByText('Did ₹350.00 come in?')).toBeTruthy();
+    fireEvent.click(within(check).getByRole('button', { name: 'Cash' }));
+    fireEvent.click(within(check).getByRole('button', { name: 'Confirm' }));
+    await waitFor(() =>
+      expect(guestActions.confirm).toHaveBeenCalledWith(claim, {
+        legs: [{ mode: 'CASH', amount: 350 }],
+      }),
+    );
+    fireEvent.click(within(check).getByRole('button', { name: 'Not received' }));
+    expect(onAction).toHaveBeenCalledWith('notReceived', claim);
+  });
+
+  it('+ New guest opens an empty order beside the others', async () => {
+    showMany(t9());
+    renderBoard([claim], [prepaid], '/dashboard/cafe-orders?tableId=t9&guest=g1');
+    fireEvent.click(await screen.findByRole('button', { name: '+ New guest' }));
+    expect(where()).toBe('/dashboard/cafe-orders?tableId=t9');
+    expect(screen.getByText('Sell T9 bill none visit t9:1')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'New guest' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(screen.queryByText(/^Locked:/)).toBeNull();
+  });
+
+  it('a waiting phone guest: menu locked until accepted, then the screen opens on the new bill', async () => {
+    const meera = session({
+      groupId: 'g5',
+      customerName: 'Meera',
+      purchaseId: null,
+      billStatus: null,
+      waitingCount: 1,
+    });
+    const order = { ...phoneOrder, id: 'o5', orderNo: 5, groupId: 'g5', customerName: 'Meera' };
+    showMany({ ...table('T5', meera), id: 't5' });
+    renderBoard([order], [], '/dashboard/cafe-orders?tableId=t5&guest=g5');
+    expect(
+      await screen.findByText(
+        'Locked: Send the phone order to the kitchen first; then add more dishes here.',
+      ),
+    ).toBeTruthy();
+    const block = screen.getByRole('article', { name: 'Phone order 5' });
+    fireEvent.click(within(block).getByRole('button', { name: 'Accept & send to kitchen' }));
+    expect(onAction).toHaveBeenCalledWith('kot', order);
+    // The accept made Meera's bill: the board says so, and the panel opens on it.
+    showMany({
+      ...table('T5', { ...meera, purchaseId: 'p5', billStatus: 'CREATED', waitingCount: 0 }),
+      id: 't5',
+    });
+    press('Saves landed');
+    await waitFor(() => expect(where()).toBe('/dashboard/cafe-orders?tableId=t5&purchaseId=p5'));
+    expect(await screen.findByText('Sell T5 bill p5 visit t5:1')).toBeTruthy();
+    expect(screen.queryByText(/^Locked:/)).toBeNull();
+  });
+
+  it("More holds Move to another table, Merge and Free table, each the page's own action", async () => {
+    const paidGuest = session({
+      groupId: 'g2',
+      purchaseId: null,
+      billStatus: null,
+      paidOnly: true,
+      amountDue: 0,
+      amountPaid: 100,
+    });
+    const t1 = table('T1', session(), paidGuest);
+    showMany(t1);
+    const { onFree } = renderBoard([], [], '/dashboard/cafe-orders?tableId=t1&purchaseId=p1');
+    press(await screen.findByText('Panel: Move to another table').then((b) => b.textContent ?? ''));
+    expect(guestActions.moveTable).toHaveBeenCalledWith(
+      expect.objectContaining({ groupId: 'g1' }),
+      expect.objectContaining({ id: 't1' }),
+    );
+    press('Panel: Merge into another guest');
+    expect(guestActions.merge).toHaveBeenCalledWith(
+      expect.objectContaining({ groupId: 'g1' }),
+      expect.objectContaining({ id: 't1' }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^Guest 2, / }));
+    press('Panel: Free table');
+    fireEvent.click(
+      within(await screen.findByRole('dialog', { name: 'Free T1?' })).getByRole('button', {
+        name: 'Free table',
+      }),
+    );
+    expect(onFree).toHaveBeenCalledWith('g2');
+  });
+
+  it('follows a guest moved to another table', async () => {
+    const imran = session({ groupId: 'g7', customerName: 'Imran' });
+    showMany({ ...table('T7', imran), id: 't7' }, { ...table('T11'), id: 't11' });
+    renderBoard([], [], '/dashboard/cafe-orders?tableId=t7&purchaseId=p1');
+    expect(await screen.findByText('Sell T7 bill p1 visit t7:0')).toBeTruthy();
+    showMany({ ...table('T7'), id: 't7' }, { ...table('T11', imran), id: 't11' });
+    press('Saves landed');
+    await waitFor(() => expect(where()).toBe('/dashboard/cafe-orders?tableId=t11&purchaseId=p1'));
+    expect(screen.getByRole('dialog', { name: 'Order for T11' })).toBeTruthy();
+  });
+
+  it('closes when the last guest leaves the table', async () => {
+    showMany({ ...table('T7', session()), id: 't7' });
+    renderBoard([], [], '/dashboard/cafe-orders?tableId=t7&purchaseId=p1');
+    expect(await screen.findByText('Sell T7 bill p1 visit t7:0')).toBeTruthy();
+    showMany({ ...table('T7'), id: 't7' });
+    press('Saves landed');
+    await waitFor(() => expect(where()).toBe('/dashboard/cafe-orders'));
+  });
+
+  it('keeps a rejected phone order that owes money in sight when no table holds its guest', async () => {
+    showMany(table('T1'));
+    const rejected = {
+      ...phoneOrder,
+      groupId: 'gone',
+      status: 'REJECTED' as const,
+      paid: 90,
+      balance: -90,
+    };
+    renderBoard([rejected]);
+    const loose = await screen.findByRole('region', { name: 'Phone orders not at a table' });
+    fireEvent.click(within(loose).getByRole('button', { name: 'Hand back money' }));
+    expect(onAction).toHaveBeenCalledWith('refund', rejected);
   });
 });

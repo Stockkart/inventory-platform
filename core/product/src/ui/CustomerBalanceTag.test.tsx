@@ -39,7 +39,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-function show(props: { cafe?: boolean; analytics?: boolean } = {}) {
+function show(props: { cafe?: boolean; analytics?: boolean; oldBalance?: boolean } = {}) {
   access.analytics = props.analytics ?? true;
   const router = createMemoryRouter(
     [
@@ -50,6 +50,7 @@ function show(props: { cafe?: boolean; analytics?: boolean } = {}) {
             customerId="c1"
             customerName="FAHAD ALI"
             showPurchases={props.cafe ?? false}
+            oldBalance={props.oldBalance}
           />
         ),
       },
@@ -75,6 +76,16 @@ describe('CustomerBalanceTag', () => {
     expect(screen.getByText('Open balance')).toBeTruthy();
     expect(screen.queryByText('Last purchases')).toBeNull();
     expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls it "Old balance", in a neutral colour, on a cafe table (cafe-dine-in-ux C6)', async () => {
+    answer('DUE', 360);
+    show({ cafe: true, oldBalance: true });
+    const tag = await screen.findByRole('button', { name: 'Old balance ₹360.00' });
+    expect(screen.queryByText(/^Due/)).toBeNull();
+    expect(tag.innerHTML).not.toMatch(/danger/i);
+    fireEvent.click(tag);
+    expect(await screen.findByText('Open balance')).toBeTruthy();
   });
 
   it('says what the shop owes as an advance', async () => {

@@ -9,8 +9,10 @@ import type { BoardSession, BoardTable } from '../types/tables';
 const cart = vi.hoisted(() => ({ get: vi.fn(), updateStatus: vi.fn() }));
 const print = vi.hoisted(() => ({ bill: vi.fn() }));
 const notify = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+const tablesApi = vi.hoisted(() => ({ board: vi.fn() }));
 
 vi.mock('../lib/printOrder', () => ({ reprintBill: print.bill }));
+vi.mock('../api/cafe-tables.api', () => ({ cafeTablesApi: tablesApi }));
 vi.mock('@inventory-platform/session', () => ({ useNotify: notify }));
 // The barrel reaches the shop API; the address it builds is tested in core/product.
 vi.mock('@inventory-platform/product', () => ({
@@ -84,6 +86,7 @@ describe('PaySheet', () => {
       bill({ status: call.status }),
     );
     print.bill.mockResolvedValue(undefined);
+    tablesApi.board.mockResolvedValue({ multipleCustomers: true, tables: [] });
   });
   afterEach(() => {
     cleanup();
@@ -124,7 +127,7 @@ describe('PaySheet', () => {
   });
 
   it('pays the whole amount in cash, says so, refreshes the board and prints the bill', async () => {
-    const { onClose, invalidate } = open();
+    const { onClose } = open();
     fireEvent.click(await cash());
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(cart.updateStatus.mock.calls.map(([call]) => call)).toEqual([
@@ -139,8 +142,32 @@ describe('PaySheet', () => {
       },
     ]);
     expect(notify.success).toHaveBeenCalledWith('T1 paid ₹860 · Cash');
-    expect(invalidate).toHaveBeenCalled();
+    // The board is read again at once: it says whether the table is free now (G6).
+    expect(tablesApi.board).toHaveBeenCalled();
     expect(print.bill).toHaveBeenCalledWith('p1');
+  });
+
+  it('says to mark Served when the guest keeps the table because the food is out (G6)', async () => {
+    tablesApi.board.mockResolvedValue({
+      multipleCustomers: true,
+      tables: [
+        { ...table, sessions: [{ ...session, billStatus: 'COMPLETED', paidNotServed: true }] },
+      ],
+    });
+    const { onClose } = open();
+    fireEvent.click(await cash());
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(notify.success).toHaveBeenCalledWith(
+      'T1 paid ₹860 · Cash · mark Served when the food is out',
+    );
+  });
+
+  it('keeps the plain message when the board cannot be read after paying', async () => {
+    tablesApi.board.mockRejectedValue(new Error('offline'));
+    const { onClose } = open();
+    fireEvent.click(await cash());
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(notify.success).toHaveBeenCalledWith('T1 paid ₹860 · Cash');
   });
 
   it('pays online with the whole amount', async () => {

@@ -9,6 +9,7 @@ import type {
   TableOrderKotResult,
   TableOrderPayInput,
   TableOrderPaymentInput,
+  TableServed,
 } from '../types/tableOrders';
 
 export const cafeTableOrdersApi = {
@@ -47,6 +48,25 @@ export const cafeTableOrdersApi = {
   undoDelivered: async (orderId: string): Promise<TableOrder> =>
     (await apiClient.delete<ApiResponse<TableOrder>>(E.DELIVERED(orderId))).data,
 
+  /**
+   * Served: the guest's kitchen rounds and phone orders in the kitchen (cafe-dine-in-ux F3, F4).
+   * One key per press; a retry with the same key marks nothing again.
+   */
+  served: async (groupId: string, idempotencyKey: string): Promise<TableServed> =>
+    (
+      await apiClient.post<ApiResponse<TableServed>>(E.SERVED(groupId), undefined, {
+        headers: { 'Idempotency-Key': idempotencyKey },
+      })
+    ).data,
+
+  /** "Not served yet": takes back the guest's last Served press. */
+  notServed: async (groupId: string, idempotencyKey: string): Promise<TableServed> =>
+    (
+      await apiClient.delete<ApiResponse<TableServed>>(E.SERVED(groupId), {
+        headers: { 'Idempotency-Key': idempotencyKey },
+      })
+    ).data,
+
   /** The order's tickets and its own bill as one PDF; printed tickets come stamped REPRINT. */
   printPdf: (orderId: string, bill: boolean, reprint?: boolean): Promise<Blob> =>
     apiClient.postBlob(E.PRINT(orderId, bill, reprint)),
@@ -57,6 +77,11 @@ export const cafeTableOrdersApi = {
 
   mergeGroup: async (groupId: string, intoGroupId: string): Promise<void> => {
     await apiClient.post<ApiResponse<null>>(E.MERGE(groupId), { groupId: intoGroupId });
+  },
+
+  /** Moves the guest (session, its orders and open bill) to another table (cafe-dine-in-ux H3). */
+  moveToTable: async (groupId: string, tableId: string): Promise<void> => {
+    await apiClient.post<ApiResponse<null>>(E.MOVE_TABLE(groupId), { tableId });
   },
 
   closeGroup: async (groupId: string): Promise<void> => {
