@@ -98,7 +98,7 @@ export function ShopUsersList({ shopId }: ShopUsersListProps) {
       const data = await invitationsApi.getShopUsers(shopId);
       setUsers(data);
     } catch (err: unknown) {
-      notifyError(err instanceof Error ? err.message : 'Failed to load shop users');
+      notifyError(err instanceof Error ? err.message : 'Failed to load users');
     } finally {
       setIsLoading(false);
     }
