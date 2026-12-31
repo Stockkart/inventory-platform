@@ -68,6 +68,7 @@ import type {
   SaveLeaveTypeRequest,
   ShiftChangeRequest,
   ShiftChangeResponse,
+  UpdateHrMemberPermissionsRequest,
   UpdateHrRolePermissionsRequest,
   UpdateHrSettingsRequest,
 } from '@inventory-platform/hr/types';
@@ -168,6 +169,22 @@ export function useUpdateHrRolePermissionsMutation() {
       void invalidateShop(queryClient, shopId);
       // The grid feeds `/shops/me/access` (nav, buttons), so reload it through the session store.
       void useShopAccessStore.getState().fetchAccess({ force: true });
+    },
+  });
+}
+
+/** Saves one person's own permissions, or (`body` null) puts them back on their role's. */
+export function useUpdateHrMemberPermissionsMutation() {
+  const shopId = useHrShopId();
+  const queryClient = useQueryClient();
+  return useMutation<
+    HrRolePermissionsResponse,
+    Error,
+    { userId: string; body: UpdateHrMemberPermissionsRequest | null }
+  >({
+    mutationFn: ({ userId, body }) => hrSettingsApi.updateMemberPermissions(userId, body),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(hrKeys.rolePermissions(shopId), saved);
     },
   });
 }

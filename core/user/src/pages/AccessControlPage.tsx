@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { shopAccessApi } from '../api/shop-access.api';
 import type {
   MemberModulePermissions,
@@ -6,6 +6,7 @@ import type {
   ShopMemberAccess,
   ShopRbacAdmin,
 } from '@inventory-platform/access';
+import { HR_GRID_ROLES, type HrGridRole } from '@inventory-platform/hr/types';
 import { CORE_PRODUCT_SEARCH_FIELDS } from '@inventory-platform/access';
 import {
   useAuthStore,
@@ -48,6 +49,11 @@ import {
   ACCESS_CONTROL_GUIDE_STEPS,
   ACCESS_CONTROL_MARKS,
 } from '../lib/pageGuides';
+
+// Loaded on the first click, so opening this page does not fetch the HR screens.
+const HrMemberPermissionsModal = lazy(() =>
+  import('@inventory-platform/hr').then((m) => ({ default: m.HrMemberPermissionsModal })),
+);
 
 const MODULE_COLUMNS: {
   key: keyof MemberModulePermissions;
@@ -138,6 +144,7 @@ export function AccessControlPage() {
   const [policySaving, setPolicySaving] = useState(false);
   const [draftFields, setDraftFields] = useState<Record<string, string[]>>({});
   const [fieldMemberId, setFieldMemberId] = useState<string>('');
+  const [hrMember, setHrMember] = useState<ShopMemberAccess | null>(null);
 
   const load = useCallback(async () => {
     if (!shopId) return;
@@ -522,7 +529,8 @@ export function AccessControlPage() {
                 Team module access
               </Text>
               <Text variant="caption" color="secondary">
-                Toggle modules for each person, then save that row.
+                Toggle modules for each person, then save that row. Use Customise under HR to choose
+                which HR pages they can use.
                 {hrShop
                   ? null
                   : ' Anyone can submit stock corrections; only owners and managers approve them.'}
@@ -580,18 +588,34 @@ export function AccessControlPage() {
                         </TableCell>
                         {moduleColumns.map((col) => (
                           <TableCell key={col.key} className={surfaceChrome.textCenter}>
-                            <Switch
-                              label={
-                                <VisuallyHidden>
-                                  {`${col.label} for ${member.name || member.email}`}
-                                </VisuallyHidden>
-                              }
-                              checked={Boolean(draft?.[col.key])}
-                              disabled={isOwner || savingUserId === member.userId}
-                              onChange={(e) =>
-                                setModuleDraft(member.userId, col.key, e.target.checked)
-                              }
-                            />
+                            <Inline gap="xs" justify="center" align="center">
+                              <Switch
+                                label={
+                                  <VisuallyHidden>
+                                    {`${col.label} for ${member.name || member.email}`}
+                                  </VisuallyHidden>
+                                }
+                                checked={Boolean(draft?.[col.key])}
+                                disabled={isOwner || savingUserId === member.userId}
+                                onChange={(e) =>
+                                  setModuleDraft(member.userId, col.key, e.target.checked)
+                                }
+                              />
+                              {col.key === 'hr' &&
+                              !isOwner &&
+                              HR_GRID_ROLES.includes(member.role as HrGridRole) ? (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  disabled={!draft?.hr}
+                                  aria-label={`Customise HR for ${member.name || member.email}`}
+                                  onClick={() => setHrMember(member)}
+                                >
+                                  Customise
+                                </Button>
+                              ) : null}
+                            </Inline>
                           </TableCell>
                         ))}
                         <TableCell className={surfaceChrome.inviteActionsCell}>
@@ -624,6 +648,17 @@ export function AccessControlPage() {
           </Stack>
         </CardBody>
       </Card>
+
+      {hrMember ? (
+        <Suspense fallback={null}>
+          <HrMemberPermissionsModal
+            userId={hrMember.userId}
+            name={hrMember.name || hrMember.email}
+            role={hrMember.role as HrGridRole}
+            onClose={() => setHrMember(null)}
+          />
+        </Suspense>
+      ) : null}
     </Stack>
   );
 }

@@ -102,6 +102,7 @@
     "@inventory-platform/access": "workspace:*",
     "@inventory-platform/device": "workspace:*",
     "@inventory-platform/api-client": "workspace:*",
+    "@inventory-platform/hr": "workspace:*",
     "@inventory-platform/query": "workspace:*",
     "@inventory-platform/routing": "workspace:*",
     "@inventory-platform/schema": "workspace:*",

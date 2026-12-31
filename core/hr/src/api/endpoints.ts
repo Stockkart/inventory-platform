@@ -13,6 +13,8 @@ export const HR_ENDPOINTS = {
   PAYSLIP_PREVIEW: '/hr/settings/payslip-preview',
   SETUP_STATUS: '/hr/setup-status',
   ROLE_PERMISSIONS: '/hr/role-permissions',
+  MEMBER_PERMISSIONS: (userId: string) =>
+    `/hr/role-permissions/members/${encodeURIComponent(userId)}`,
   HOLIDAYS: '/hr/holidays',
   HOLIDAY_BY_ID: (id: string) => `/hr/holidays/${encodeURIComponent(id)}`,
   HOLIDAY_TEMPLATE: '/hr/holidays/template',
