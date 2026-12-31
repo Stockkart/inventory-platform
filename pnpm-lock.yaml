@@ -715,6 +715,9 @@ importers:
       '@inventory-platform/device':
         specifier: workspace:*
         version: link:../../platform/device
+      '@inventory-platform/hr':
+        specifier: workspace:*
+        version: link:../hr
       '@inventory-platform/query':
         specifier: workspace:*
         version: link:../../platform/query

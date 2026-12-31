@@ -65,3 +65,7 @@ Paid (CRM + Loyalty). `ui/ShopVoucherSettings` is the "Vouchers" profile tab. Cu
 
 "Token number (3-inch and A4 bills)" is listed only for a cafe (`verticalId` on the toggle in
 `model/invoice-settings.types.ts`). It saves as `showTokenNo`; the API prints the token.
+
+### Access control: "Customise" under HR
+
+Next to each member's HR switch, **Customise** opens `HrMemberPermissionsModal` from `@inventory-platform/hr`: ticks per HR page for that person, used instead of their role's row (Profile → HR). It is shown for Admin, Manager and Cashier, is off while the HR switch is off, and saves on its own, not with the row's **Save**. The server enforces the ticks and drops them when the person's role changes.
