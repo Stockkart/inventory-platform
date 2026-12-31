@@ -1,9 +1,10 @@
-import { Link as RouterLink, useNavigate } from 'react-router';
+import { Link as RouterLink, Navigate, useNavigate } from 'react-router';
 import { usePlansQuery } from '../queries/hooks';
 import { FormKeyboardNavScope } from '@inventory-platform/routing';
 import { PlanGrid, PlanComparisonTable, Header, Footer } from '../ui';
 import { CampaignBanner } from '../campaign';
-import { useAuthStore } from '@inventory-platform/session';
+import { PLAN_STATUS_PATH } from '../checkout';
+import { useAuthStore, useIsHrShop } from '@inventory-platform/session';
 import { Alert, Box, CenteredLoader, Stack, Text, surfaceChrome } from '@inventory-platform/ui-kit';
 
 export function meta() {
@@ -19,7 +20,12 @@ export function meta() {
 export default function PlansPage() {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuthStore();
-  const { data: plans = [], isPending: loading, error: queryError } = usePlansQuery();
+  const hrShop = useIsHrShop();
+  const {
+    data: plans = [],
+    isPending: loading,
+    error: queryError,
+  } = usePlansQuery({ enabled: !hrShop });
   const error = queryError ? queryError.message || 'Failed to load plans' : null;
 
   const handleSelectPlan = (plan: { id: string }) => {
@@ -29,6 +35,9 @@ export default function PlansPage() {
       navigate('/signup');
     }
   };
+
+  // These plans are not for an HR shop; its own are on My Plan.
+  if (hrShop) return <Navigate to={PLAN_STATUS_PATH} replace />;
 
   return (
     <Box bg="canvas" display="flex" flexDirection="column" minHeight="screen">

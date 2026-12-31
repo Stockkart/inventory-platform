@@ -2,7 +2,7 @@
 // button is for ADD_EDIT_EMPLOYEES and a linked login only; once asked, the card says when
 // ("Requested on 12 May 2026", the Indian calendar day) instead of offering the button again.
 // The same card rendered through the detail page is covered in EmployeePages.test.tsx.
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -238,5 +238,27 @@ describe('EmployeeProfileTab — Shift card (employee-shifts S2.3, S4.3)', () =>
         expect.objectContaining({ employeeIds: ['e1'], shiftId: 'e' }),
       ),
     );
+  });
+});
+
+describe('EmployeeProfileTab — Mark as exited', () => {
+  it('takes any day from the join date on, a later one included', async () => {
+    signIn(EDITOR);
+    employeesApi.exit.mockResolvedValue({ ...RAVI, status: 'EXITED', exitDate: '2099-01-31' });
+    renderTab(RAVI);
+    await userEvent.click(screen.getByRole('button', { name: 'Mark as exited' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Mark Ravi Kumar as exited' }));
+    const date = dialog.getByLabelText('Last working day');
+    const save = dialog.getByRole('button', { name: 'Mark as exited' });
+
+    fireEvent.change(date, { target: { value: '2026-01-04' } });
+    await userEvent.click(save);
+    expect(dialog.getByText('Exit date cannot be before the join date')).toBeInTheDocument();
+    expect(employeesApi.exit).not.toHaveBeenCalled();
+
+    fireEvent.change(date, { target: { value: '2099-01-31' } });
+    await userEvent.click(save);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(employeesApi.exit).toHaveBeenCalledExactlyOnceWith('e1', { exitDate: '2099-01-31' });
   });
 });

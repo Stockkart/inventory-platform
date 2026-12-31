@@ -63,6 +63,7 @@ import { EmployeeForm } from '../ui/EmployeeForm';
 import { employeePath } from '../ui/EmployeeNameLink';
 import { AppHealthBanner } from '../ui/AppHealthBanner';
 import { HrGetStartedCard } from '../ui/HrGetStartedCard';
+import { StaffLimitAlert } from '../ui/StaffLimitAlert';
 import { TeamLoginPicker } from '../ui/TeamLoginPicker';
 import { JoinRequestsTab } from '../ui/JoinRequestsTab';
 import { ProfileChangesTab, profileChangesTabLabel } from '../ui/ProfileChangesTab';
@@ -216,6 +217,8 @@ export function EmployeesPage() {
     setLoginId(null);
     setErrors({});
     setSaveError(null);
+    // Not while an add is still running: a reset would drop its result.
+    if (create.isError) create.reset();
     setCreateOpen(true);
   };
 
@@ -588,6 +591,7 @@ export function EmployeesPage() {
         saveLabel="Add"
       >
         <Stack gap="md">
+          <StaffLimitAlert error={create.error} />
           {team.length > 0 ? (
             <TeamLoginPicker
               logins={team}

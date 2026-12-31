@@ -20,7 +20,7 @@ import {
   Textarea,
   hrChrome,
 } from '@inventory-platform/ui-kit';
-import { useNotify } from '@inventory-platform/session';
+import { useIsHrShop, useNotify } from '@inventory-platform/session';
 import {
   MAX_PAYSLIP_FOOTER_NOTE,
   MAX_PAYSLIP_HEADER_NOTE,
@@ -40,6 +40,9 @@ import { usePayslipPreviewQuery, useUpdateHrSettingsMutation } from '../queries/
 
 /** Where the bill logo and signature are uploaded (Profile → Invoice). */
 export const INVOICE_PICTURES_PATH = '/dashboard/profile?tab=invoice';
+
+/** An HR-only shop has no Invoice tab; its pictures are uploaded on the Shop tab. */
+const HR_SHOP_PICTURES_PATH = '/dashboard/profile?tab=shop';
 
 /** The preview waits this long after the last change, like the invoice preview. */
 export const PAYSLIP_PREVIEW_DEBOUNCE_MS = 400;
@@ -74,6 +77,10 @@ export function PayslipTemplateCard({ settings, readOnly }: PayslipTemplateCardP
   const [draft, setDraft] = useState<PayslipTemplate>(saved);
   const save = useUpdateHrSettingsMutation();
   const navigate = useNavigate();
+  const hrShop = useIsHrShop();
+  const picturesPath = hrShop ? HR_SHOP_PICTURES_PATH : INVOICE_PICTURES_PATH;
+  const picturesPage = hrShop ? 'Profile → Shop' : 'Profile → Invoice';
+  const picturesFrom = hrShop ? `from ${picturesPage}` : 'from your bills';
   const pictures = settings.payslipPictures ?? { logo: false, signature: false };
 
   useEffect(() => {
@@ -178,20 +185,20 @@ export function PayslipTemplateCard({ settings, readOnly }: PayslipTemplateCardP
     has ? (
       <Text variant="caption" color="muted">
         {what === 'logo'
-          ? 'The logo from your bills, in the same place and size.'
-          : 'The signature from your bills, above "Authorised Signatory". It replaces the line that says no signature is needed.'}
+          ? `The logo ${picturesFrom}, in the same place and size.`
+          : `The signature ${picturesFrom}, above "Authorised Signatory". It replaces the line that says no signature is needed.`}
       </Text>
     ) : (
       <Text variant="caption" color="muted">
         No {what} yet. Add it in{' '}
         <Link
-          href={INVOICE_PICTURES_PATH}
+          href={picturesPath}
           onClick={(e) => {
             e.preventDefault();
-            navigate(INVOICE_PICTURES_PATH);
+            navigate(picturesPath);
           }}
         >
-          Profile → Invoice
+          {picturesPage}
         </Link>
         .
       </Text>

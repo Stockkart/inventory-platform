@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { usePageGuide } from '@inventory-platform/routing';
 import { PROFILE_GUIDE_ID, PROFILE_MARKS, profileGuideSteps } from '../lib/pageGuides';
-import { useSearchParams } from 'react-router';
+import { useLocation, useNavigationType, useSearchParams } from 'react-router';
+import { isHrShop } from '@inventory-platform/contracts';
 import { Store } from 'lucide-react';
 import {
   Alert,
@@ -20,6 +21,8 @@ import {
   ShopProfileForm,
   InvoiceSettingsSection,
   InvoiceSeriesSection,
+  ShopBrandingSection,
+  orderProfileTabs,
   ProfileTabPanel,
   ProfileTabs,
   useProfileTabExtensions,
@@ -67,6 +70,7 @@ function formatShopType(shopType?: ShopType | null): string {
 function formatVertical(verticalId?: string | null): string {
   const id = verticalId?.trim();
   if (!id) return '—';
+  if (isHrShop(id)) return 'HR only';
   return id.replace(/[-_]/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase());
 }
 
@@ -107,13 +111,19 @@ function ProfileField({ label, value, wide }: { label: string; value: string; wi
 }
 
 export function ProfilePage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const extensions = useProfileTabExtensions();
   // Deep-link support: `?tab=<id>` selects a built-in or registered tab on mount.
-  const [activeTab, setActiveTab] = useState<ProfileTabKey>(
-    () => searchParams.get('tab')?.trim() || 'shop',
-  );
-  const activeExtension = extensions.find((ext) => ext.id === activeTab);
+  const tabParam = searchParams.get('tab')?.trim();
+  const [activeTab, setActiveTab] = useState<ProfileTabKey>(() => tabParam || 'shop');
+  // A link to another tab followed while this page is open. A replaced URL is a tab saving its
+  // own state (HR's section), which must not move the page.
+  const { key: locationKey } = useLocation();
+  const navigationType = useNavigationType();
+  const followLink = useEffectEvent(() => {
+    if (navigationType !== 'REPLACE') setActiveTab(tabParam || 'shop');
+  });
+  useEffect(() => followLink(), [locationKey]);
   // A deep link to a tab hidden for this shop (rate rules on a cafe) falls back to Shop.
   const showShopTab = useCallback(() => setActiveTab('shop'), []);
   const [loading, setLoading] = useState(true);
@@ -157,6 +167,15 @@ export function ProfilePage() {
 
   const handleTabChange = (id: ProfileTabKey) => {
     setActiveTab(id);
+    // In the address so Back returns to this tab. Others stay: HR keeps its open section.
+    setSearchParams(
+      (params) => {
+        const next = new URLSearchParams(params);
+        next.set('tab', id);
+        return next;
+      },
+      { replace: true, preventScrollReset: true },
+    );
     if (id !== 'shop') {
       setEditing(false);
       setSaveError(null);
@@ -212,6 +231,14 @@ export function ProfilePage() {
     }
   };
 
+  const hrShop = isHrShop(shop?.verticalId);
+  // A tab an HR-only shop does not have (a deep link, an old bookmark) shows Shop instead.
+  const shownTab =
+    hrShop && !orderProfileTabs(extensions, true).some((tab) => tab.id === activeTab)
+      ? 'shop'
+      : activeTab;
+  const activeExtension = extensions.find((ext) => ext.id === shownTab);
+
   // Tour (spec guided-tour): one step per tab, each opened in turn, then back to the tab the user
   // was on. Switching straight with setActiveTab keeps an edit in progress; the tour never starts
   // by itself during one.
@@ -220,6 +247,7 @@ export function ProfilePage() {
     id: PROFILE_GUIDE_ID,
     ready: !loading && shop !== null,
     steps: profileGuideSteps({
+      hrShop,
       showTab: (tab) => {
         if (tabBeforeTour.current === null) tabBeforeTour.current = activeTab;
         setActiveTab(tab);
@@ -248,8 +276,9 @@ export function ProfilePage() {
     );
   }
 
+  // An HR-only shop sells nothing: no shop type, drug licence or food licence.
   const aboutFields = [
-    { label: 'Type', value: formatShopType(shop.shopType) },
+    ...(hrShop ? [] : [{ label: 'Type', value: formatShopType(shop.shopType) }]),
     { label: 'Vertical', value: formatVertical(shop.verticalId) },
     { label: 'Status', value: formatStatus(shop.status) },
     { label: 'Opened', value: formatOpenedOn(shop.createdAt) },
@@ -263,18 +292,22 @@ export function ProfilePage() {
   const businessFields = [
     { label: 'GSTIN', value: displayValue(shop.gstinNo) },
     { label: 'PAN', value: displayValue(shop.panNo) },
-    { label: 'DL No', value: displayValue(shop.dlNo) },
-    { label: 'FSSAI', value: displayValue(shop.fssai) },
+    ...(hrShop
+      ? []
+      : [
+          { label: 'DL No', value: displayValue(shop.dlNo) },
+          { label: 'FSSAI', value: displayValue(shop.fssai) },
+        ]),
   ];
 
   return (
     <Stack gap="md" className={surfaceChrome.profileShellWide}>
       <PageHeader description="View and edit your active shop information" />
       <Box data-guide={PROFILE_MARKS.tabs}>
-        <ProfileTabs activeTab={activeTab} onTabChange={handleTabChange} />
+        <ProfileTabs activeTab={shownTab} onTabChange={handleTabChange} hrShop={hrShop} />
       </Box>
 
-      {activeTab === 'shop' ? (
+      {shownTab === 'shop' ? (
         !editing ? (
           <Box className={surfaceChrome.profileCard}>
             <Box className={surfaceChrome.profileHero}>
@@ -383,12 +416,14 @@ export function ProfilePage() {
         )
       ) : null}
 
-      {activeTab === 'numbering' ? (
+      {hrShop && shownTab === 'shop' ? <ShopBrandingSection /> : null}
+
+      {shownTab === 'numbering' ? (
         <Box data-guide={PROFILE_MARKS.numbering}>
           <InvoiceSeriesSection />
         </Box>
       ) : null}
-      {activeTab === 'invoice' ? (
+      {shownTab === 'invoice' ? (
         <Box data-guide={PROFILE_MARKS.invoice}>
           <InvoiceSettingsSection />
         </Box>

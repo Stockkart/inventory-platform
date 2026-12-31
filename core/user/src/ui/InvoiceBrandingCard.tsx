@@ -107,6 +107,7 @@ interface InvoiceBrandingBlockProps {
   canEdit: boolean;
   /** True while the section is saving. */
   disabled: boolean;
+  forPayslips: boolean;
   onEnabledChange: (enabled: boolean) => void;
   onImageChange: (kind: InvoiceBrandingKind, settings: InvoiceSettingsResponse) => void;
   /** The preset choices, shown once an image is stored. `locked` means they cannot be changed. */
@@ -119,12 +120,15 @@ function InvoiceBrandingBlock({
   image,
   canEdit,
   disabled,
+  forPayslips,
   onEnabledChange,
   onImageChange,
   renderChoices,
 }: InvoiceBrandingBlockProps) {
   const { error: notifyError } = useNotify;
-  const { name, help } = KIND_TEXT[kind];
+  const { name } = KIND_TEXT[kind];
+  const help =
+    forPayslips && kind === 'logo' ? 'Shown at the top of the payslip.' : KIND_TEXT[kind].help;
   const lowerName = name.toLowerCase();
   const nameId = `invoice-branding-${kind}-name`;
 
@@ -261,7 +265,7 @@ function InvoiceBrandingBlock({
               <Switch
                 id={`invoice-branding-${kind}-enabled`}
                 className={surfaceChrome.invoiceToggleItem}
-                label="Show on bills"
+                label={forPayslips ? 'Show on payslips' : 'Show on bills'}
                 checked={image.enabled}
                 disabled={locked}
                 onChange={(e) => onEnabledChange(e.target.checked)}
@@ -367,6 +371,8 @@ export interface InvoiceBrandingCardProps {
   branding: InvoiceBranding;
   /** True while the section is saving: nothing in the card can be changed. */
   disabled?: boolean;
+  /** An HR-only shop: the pictures are for payslips, which print no watermark. */
+  forPayslips?: boolean;
   /** A switch or a choice changed. Saved by the section's Save, like its other fields. */
   onChange: (next: InvoiceBranding) => void;
   /** An image was uploaded or removed; `settings` is the server's answer. */
@@ -380,6 +386,7 @@ export interface InvoiceBrandingCardProps {
 export function InvoiceBrandingCard({
   branding,
   disabled = false,
+  forPayslips = false,
   onChange,
   onImageChange,
 }: InvoiceBrandingCardProps) {
@@ -393,11 +400,12 @@ export function InvoiceBrandingCard({
     >
       <Box className={surfaceChrome.invoiceBrandingHeader}>
         <Text as="h3" id="invoice-branding-title" className={surfaceChrome.invoiceBrandingTitle}>
-          Logo, signature and watermark
+          {forPayslips ? 'Logo and signature' : 'Logo, signature and watermark'}
         </Text>
         <Text as="p" variant="caption" color="secondary">
-          Printed on A4 bills, estimates and credit notes. Thermal receipts show the logo only. Dot
-          matrix prints text only.
+          {forPayslips
+            ? 'For payslips. Also switch them on in HR → Payroll → Payslip.'
+            : 'Printed on A4 bills, estimates and credit notes. Thermal receipts show the logo only. Dot matrix prints text only.'}
         </Text>
         {!canEdit ? (
           <Text as="p" variant="caption" color="secondary">
@@ -411,6 +419,7 @@ export function InvoiceBrandingCard({
         image={logo}
         canEdit={canEdit}
         disabled={disabled}
+        forPayslips={forPayslips}
         onEnabledChange={(enabled) => onChange({ ...branding, logo: { ...logo, enabled } })}
         onImageChange={onImageChange}
         renderChoices={(locked) => (
@@ -440,6 +449,7 @@ export function InvoiceBrandingCard({
         image={signature}
         canEdit={canEdit}
         disabled={disabled}
+        forPayslips={forPayslips}
         onEnabledChange={(enabled) =>
           onChange({ ...branding, signature: { ...signature, enabled } })
         }
@@ -456,38 +466,41 @@ export function InvoiceBrandingCard({
         )}
       />
 
-      <InvoiceBrandingBlock
-        kind="watermark"
-        image={watermark}
-        canEdit={canEdit}
-        disabled={disabled}
-        onEnabledChange={(enabled) =>
-          onChange({ ...branding, watermark: { ...watermark, enabled } })
-        }
-        onImageChange={onImageChange}
-        renderChoices={(locked) => (
-          <>
-            <InvoiceBrandingChoice
-              label="Placement"
-              ariaLabel="Watermark placement"
-              value={watermark.placement}
-              options={PLACEMENT_OPTIONS}
-              disabled={locked}
-              onChange={(placement) =>
-                onChange({ ...branding, watermark: { ...watermark, placement } })
-              }
-            />
-            <InvoiceBrandingChoice
-              label="Fade"
-              ariaLabel="Watermark fade"
-              value={watermark.fade}
-              options={FADE_OPTIONS}
-              disabled={locked}
-              onChange={(fade) => onChange({ ...branding, watermark: { ...watermark, fade } })}
-            />
-          </>
-        )}
-      />
+      {forPayslips ? null : (
+        <InvoiceBrandingBlock
+          kind="watermark"
+          image={watermark}
+          canEdit={canEdit}
+          disabled={disabled}
+          forPayslips={forPayslips}
+          onEnabledChange={(enabled) =>
+            onChange({ ...branding, watermark: { ...watermark, enabled } })
+          }
+          onImageChange={onImageChange}
+          renderChoices={(locked) => (
+            <>
+              <InvoiceBrandingChoice
+                label="Placement"
+                ariaLabel="Watermark placement"
+                value={watermark.placement}
+                options={PLACEMENT_OPTIONS}
+                disabled={locked}
+                onChange={(placement) =>
+                  onChange({ ...branding, watermark: { ...watermark, placement } })
+                }
+              />
+              <InvoiceBrandingChoice
+                label="Fade"
+                ariaLabel="Watermark fade"
+                value={watermark.fade}
+                options={FADE_OPTIONS}
+                disabled={locked}
+                onChange={(fade) => onChange({ ...branding, watermark: { ...watermark, fade } })}
+              />
+            </>
+          )}
+        />
+      )}
     </Box>
   );
 }

@@ -8,7 +8,7 @@ import { analyticsRoutes } from '@inventory-platform/analytics';
 import { creditRoutes } from '@inventory-platform/credit';
 import { hrDashboardRoutes } from '@inventory-platform/hr';
 import { misDashboardRoutes } from '@inventory-platform/mis';
-import { planDashboardRoutes } from '@inventory-platform/plan';
+import { planDashboardRoutes, planStatusRoutes } from '@inventory-platform/plan';
 import { pricingDashboardRoutes } from '@inventory-platform/pricing';
 import { productDashboardRoutes } from '@inventory-platform/product';
 import { remindersDashboardRoutes } from '@inventory-platform/reminders';
@@ -27,7 +27,12 @@ const DASHBOARD_ROUTE_REGISTRATIONS: RoutePackageRegistration[] = [
   { root: `${CORE}/product/src`, modules: productDashboardRoutes },
   { root: `${CORE}/pricing/src`, modules: pricingDashboardRoutes },
   { root: `${PLUGINS}/cafe/src`, modules: cafeRoutes },
-  { root: `${CORE}/plan/src`, modules: planDashboardRoutes },
+  {
+    root: `${CORE}/plan/src`,
+    modules: planDashboardRoutes.filter((module) => module !== planStatusRoutes),
+  },
+  // My Plan with core/hr's staff panel: the same path, from this package's routes/plan-status.tsx.
+  { root: `${PLUGINS}/registry/src`, modules: planStatusRoutes },
   { root: `${CORE}/analytics/src`, modules: analyticsRoutes },
   { root: `${CORE}/reminders/src`, modules: remindersDashboardRoutes },
   { root: `${CORE}/accounting/src`, modules: accountingRoutes },

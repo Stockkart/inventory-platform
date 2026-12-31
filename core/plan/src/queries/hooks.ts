@@ -6,8 +6,8 @@ import {
   type UseMutationOptions,
   type UseQueryOptions,
 } from '@tanstack/react-query';
-import { useAuthStore } from '@inventory-platform/session';
-import type { ShopEntitlementsResponse } from '@inventory-platform/contracts';
+import { useAuthStore, useIsHrShop } from '@inventory-platform/session';
+import { isHrShop, type ShopEntitlementsResponse } from '@inventory-platform/contracts';
 import type {
   AddOnResponse,
   CampaignResponse,
@@ -30,6 +30,7 @@ import { plansApi } from '../api/plans.api';
 import { isPlanDataExceptQuote, planKeys } from './keys';
 import { resultPollInterval } from '../checkout/resultPolling';
 
+/** The public plan list (landing page, `/plans`). Dashboard pages use {@link useShopPlansQuery}. */
 export function usePlansQuery(
   options?: Omit<UseQueryOptions<PlanResponse[]>, 'queryKey' | 'queryFn'>,
 ) {
@@ -37,6 +38,19 @@ export function usePlansQuery(
     queryKey: planKeys.list(),
     queryFn: () => plansApi.list(),
     ...options,
+  });
+}
+
+/** Plans the signed-in shop can buy. */
+export function useShopPlansQuery() {
+  const shopId = useAuthStore((s) => s.user?.shopId ?? '');
+  const hrShop = useIsHrShop();
+  return useQuery({
+    queryKey: planKeys.shopPlans(shopId),
+    queryFn: () => plansApi.listForShop(),
+    enabled: Boolean(shopId),
+    // An older API answers with the public list, whose plans are not for an HR shop.
+    select: (plans) => (hrShop ? plans.filter((plan) => isHrShop(plan.verticalId)) : plans),
   });
 }
 
@@ -55,8 +69,9 @@ export function usePlanQuery(
 export function useShopPlanStatusQuery(
   options?: Omit<UseQueryOptions<ShopPlanStatusResponse>, 'queryKey' | 'queryFn'>,
 ) {
+  const shopId = useAuthStore((s) => s.user?.shopId ?? '');
   return useQuery({
-    queryKey: planKeys.shopStatus(),
+    queryKey: planKeys.shopStatus(shopId),
     queryFn: () => plansApi.getShopStatus(),
     ...options,
   });
@@ -136,8 +151,9 @@ export function useAddOnsQuery(
 export function useAddOnOptionsQuery(
   options?: Omit<UseQueryOptions<AddOnResponse[]>, 'queryKey' | 'queryFn'>,
 ) {
+  const shopId = useAuthStore((s) => s.user?.shopId ?? '');
   return useQuery({
-    queryKey: planKeys.addOnOptions(),
+    queryKey: planKeys.addOnOptions(shopId),
     queryFn: () => plansApi.listAddOnOptions(),
     staleTime: 60_000,
     ...options,

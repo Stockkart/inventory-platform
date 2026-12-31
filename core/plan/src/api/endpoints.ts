@@ -2,6 +2,7 @@
 export const PLAN_ENDPOINTS = {
   BASE: '/plans',
   BY_ID: (id: string) => `/plans/${id}`,
+  SHOP_AVAILABLE: '/plans/shop/available',
   SHOP_STATUS: '/plans/shop/status',
   SHOP_SUGGESTED: (shopId: string) => `/plans/shop/${shopId}/suggested`,
   SHOP_USAGE: '/plans/shop/usage',

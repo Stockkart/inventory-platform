@@ -1,6 +1,6 @@
 import type { PlanOrderResultResponse } from '@inventory-platform/plan/types';
 import { formatPlanDate } from '../ui/planDate';
-import { formatRupees } from '../ui/planPricing';
+import { formatRupees, staffYearsLabel } from '../ui/planPricing';
 
 export interface SummaryRow {
   label: string;
@@ -52,9 +52,10 @@ export function summaryRows(order: PlanOrderResultResponse): SummaryRow[] {
   return rows;
 }
 
-/** One bought line as "Name × qty" and what was paid for it. */
-export function lineLabel(line: { name: string; quantity: number }): string {
-  return `${line.name} × ${line.quantity}`;
+/** One bought line as "Name × qty" (extra staff over years: "Name · 1 staff x 2 years"). */
+export function lineLabel(line: { name: string; quantity: number; years?: number | null }): string {
+  const staffYears = staffYearsLabel(line);
+  return staffYears ? `${line.name} · ${staffYears}` : `${line.name} × ${line.quantity}`;
 }
 
 export function lineAmount(line: { lineTotal: number | null }): string {

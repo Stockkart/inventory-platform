@@ -100,11 +100,13 @@ export function registerComposedProfileTabs(): void {
     id: HR_SETTINGS_PROFILE_TAB_ID,
     label: 'HR',
     render: () => createElement(HrSettingsSection),
+    hrShops: true,
   });
   // Registered after HR with no anchor, so it is the last tab.
   registerProfileTab({
     id: APPEARANCE_PROFILE_TAB_ID,
     label: 'Appearance',
     render: () => createElement(AppearanceSection),
+    hrShops: true,
   });
 }

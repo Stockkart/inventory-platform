@@ -231,7 +231,7 @@ Other names in `.env-example` and `docker-compose.yml`: `INVENTORY_PLATFORM_PORT
 
 ## Testing
 
-- Test targets exist only in `core/product`, `core/user`, `core/hr`, `ui-kit` (`vitest.config.ts` + `vitest.setup.ts`), `platform/schema` and `platform/attendance-protocol` (`vite.config.mts`). Example: `core/user/vitest.config.ts`. `ui-kit` tests render primitives in jsdom with no workspace aliases (`ui-kit/src/overlay/Modal.test.tsx`).
+- Test targets exist only in `core/product`, `core/user`, `core/hr`, `ui-kit` (`vitest.config.ts` + `vitest.setup.ts`), `platform/schema` and `platform/attendance-protocol` (`vite.config.mts`), `plugins/registry` (`vitest.config.ts`). Example: `core/user/vitest.config.ts`. `ui-kit` tests render primitives in jsdom with no workspace aliases (`ui-kit/src/overlay/Modal.test.tsx`).
 - Put `<name>.test.ts(x)` next to the source file. Example: `core/product/src/search/searchUrl.test.ts`.
 - `core/product/vitest.config.ts` runs `src/ui/**` in jsdom and everything else in node. Render tests live under `src/ui/`.
 - Render-test ui components with behaviour (forms, flows, tab order). Example: `core/user/src/ui/CustomerEditForm.test.tsx`.

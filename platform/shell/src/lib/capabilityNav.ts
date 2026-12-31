@@ -12,6 +12,7 @@ import type {
 import { resolveSellPath } from '@inventory-platform/routing';
 import { isCustomerReturnEnabled, isVendorReturnEnabled } from '@inventory-platform/routing';
 import { filterDashboardMenuGroupsByAccess } from './accessNav';
+import { keepHrShopMenu } from './hrShop';
 import { markPlanLockedMenuGroups } from './planEntitlementNav';
 
 export { isCustomerReturnEnabled, isVendorReturnEnabled };
@@ -162,7 +163,7 @@ export { resolveSellPath };
 
 /**
  * Vertical capability and shop access must allow an item. Plan entitlements never remove one:
- * items the plan lacks are kept and marked `planLocked`.
+ * items the plan lacks are kept and marked `planLocked`. An HR-only shop keeps its few pages only.
  */
 export function getDashboardMenuGroupsWithCapabilities(
   baseMenuGroups: DashboardMenuGroup[],
@@ -171,6 +172,7 @@ export function getDashboardMenuGroupsWithCapabilities(
   access?: ShopAccess | null,
   plugin?: NavCapablePlugin | null,
   entitlements?: PlanEntitlementsView | null,
+  hrShop = false,
 ): DashboardMenuGroup[] {
   let groups = baseMenuGroups;
   if (capabilities?.sellSurface === 'MENU_LIST') {
@@ -180,8 +182,10 @@ export function getDashboardMenuGroupsWithCapabilities(
     groups = mergeMenuListProductNav(baseMenuGroups, capItems);
   }
 
-  return markPlanLockedMenuGroups(
-    filterDashboardMenuGroupsByAccess(filterReturnsGroup(groups, capabilities), access, role),
-    entitlements,
+  const allowed = filterDashboardMenuGroupsByAccess(
+    filterReturnsGroup(groups, capabilities),
+    access,
+    role,
   );
+  return markPlanLockedMenuGroups(hrShop ? keepHrShopMenu(allowed) : allowed, entitlements);
 }

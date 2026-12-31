@@ -26,7 +26,18 @@ Authenticated app chrome: dashboard layout, sidebar/nav rendering, header action
 - Nothing is hidden for a plan. When the backend enforces (`ENFORCE`) and the plan lacks a nav item's `requiresFeature`, the item stays in the menu marked `planLocked` and shows a `PremiumCrown` (`planEntitlementNav.ts`).
 - Opening a locked path (or anything under it) renders `renderPlanLocked(feature)` in place of the page, so the page never calls the API. The app passes `PlanLockedScreen` from plugin-registry: "Upgrade to unlock", the feature's name, and **Upgrade plan** to `/dashboard/plan-status?locked=<FEATURE>`. The route guard no longer redirects for plan features.
 - While the entitlements load, or if the load fails, nothing is locked. The backend check is the real gate.
-- An expired plan or trial sends every dashboard path except the renewal screens (`PLAN_EXPIRY_ALLOWED_PATHS` in contracts) to `/dashboard/plan-status`. The guard learns of it from the plan status or from any call the API answers with a plan-expired 402: `AuthInitializer` (always mounted) registers the api-client handler, which records it in `usePlanStatusStore`. While redirecting, the guard renders a loader instead of the screen, so no screen fetches, fails and toasts; the redirect is re-sent after every navigation (`planExpiryRedirect.ts`).
+- An expired plan or trial sends every dashboard path except the renewal screens (`PLAN_EXPIRY_ALLOWED_PATHS` in contracts) to `/dashboard/plan-status`. The guard learns of it from the plan status or from any call the API answers with a plan-expired 402: `AuthInitializer` (always mounted) registers the api-client handler, which records it in `usePlanStatusStore`. While redirecting, the guard renders a loader instead of the screen, so no screen fetches, fails and toasts; the redirect is re-sent after every navigation (`planExpiryRedirect.ts`). A login that may not open My Plan (no Payment access) rests on Shops.
+- The API also refuses shop access and the shop schema while a shop is expired. When the plan goes from expired to live, however it was renewed, the guard asks for both again, so the menu comes back without a reload.
+
+## HR-only shops
+
+A shop whose business type is HR only (`isHrShop`, in contracts) sees HR, Team & Collaboration, Shops, Profile and Plan & Billing, and nothing else.
+
+- `hrShop.ts` holds the allow-list and the home page. A new module stays hidden from these shops until its path is added there. The list only removes: shop access and plan rules apply on top.
+- `useIsHrShop` (in `platform/session`) reads the business type from the plan status, or from the shop schema when the plan status failed. An API that sends none leaves the shop a normal one.
+- `DashboardRouteGuard` renders no page until one of the two has answered or both requests have ended, once per shop. It then sends an HR-only shop from any other page to HR Attendance, else to the first HR page the login may open, else to Profile.
+- The sidebar, palette, favourite keys and preloading all read the filtered menu (`capabilityNav.ts`). The bell drops stock and reminder rows, and the printer question is not mounted.
+- A worker's page is not held for the shop type, so its bell holds the stock and reminder rows until the type is known or both requests have ended (`ShopRequestsEndedContext`).
 
 ## Calculator
 

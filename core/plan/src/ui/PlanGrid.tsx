@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react';
+import { isHrShop } from '@inventory-platform/contracts';
 import type { PlanFeature, PlanOptionResponse, PlanResponse } from '@inventory-platform/plan/types';
 import {
   Badge,
@@ -32,14 +33,23 @@ export function isMostPopular(plan: PlanResponse): boolean {
 /**
  * Card lines in a fixed order: the plan limits, every "Billing & stock" feature, then the gated
  * features this plan includes, so the card lists everything the comparison table ticks for it.
- * SMS / WhatsApp allowances and MARKETING are tagged coming soon.
+ * SMS / WhatsApp allowances and MARKETING are tagged coming soon. An HR plan has no billing or
+ * stock: its card starts with the staff it covers.
  */
 export function buildPlanFeatures(plan: PlanResponse): PlanFeatureLine[] {
   const features: PlanFeatureLine[] = [];
   const add = (label: string, comingSoon = false) =>
     features.push(comingSoon ? { label, comingSoon } : { label });
 
-  if (plan.unlimited) {
+  const hrPlan = isHrShop(plan.verticalId);
+
+  if (hrPlan) {
+    add(
+      plan.staffLimit != null
+        ? `${plan.staffLimit} staff included, plus the owner`
+        : 'Unlimited staff',
+    );
+  } else if (plan.unlimited) {
     add('Unlimited billing');
     add('Unlimited bills');
     add('Unlimited SMS', true);
@@ -76,12 +86,14 @@ export function buildPlanFeatures(plan: PlanResponse): PlanFeatureLine[] {
     add(`${plan.roleLimit} staff role${plan.roleLimit === 1 ? '' : 's'}`);
   }
 
-  if (plan.ocrLimit != null) {
+  if (!hrPlan && plan.ocrLimit != null) {
     add(`${plan.ocrLimit.toLocaleString('en-IN')} OCR invoices/month`);
   }
 
-  for (const core of CORE_FEATURES) {
-    add(core.label);
+  if (!hrPlan) {
+    for (const core of CORE_FEATURES) {
+      add(core.label);
+    }
   }
 
   // The API sends features as a set, so list them in one fixed order on every card.

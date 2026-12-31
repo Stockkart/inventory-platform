@@ -29,6 +29,7 @@ import {
 } from '../queries/hooks';
 import { JoinRequestPhoto } from './JoinRequestPhoto';
 import { PossibleMatchPanel, matchLabel } from './PossibleMatchPanel';
+import { BuyExtraStaff, isStaffLimitError } from './StaffLimitAlert';
 import {
   DRAWER_IDLE,
   drawerReducer,
@@ -239,6 +240,7 @@ export function JoinRequestRow({ id, intent = null, onClose }: JoinRequestRowPro
   const idleError = state.kind === 'idle' ? state.error : null;
   const cardError = match ? idleError : null;
   const footerError = state.kind === 'rejecting' ? state.error : match ? null : idleError;
+  const buyStaff = idleError && isStaffLimitError(approve.error) ? <BuyExtraStaff /> : null;
   const savingMode = state.kind === 'saving' ? state.mode : null;
 
   return (
@@ -300,6 +302,7 @@ export function JoinRequestRow({ id, intent = null, onClose }: JoinRequestRowPro
                     onCreate={pending ? () => doApprove('CREATE') : undefined}
                     saving={savingMode === 'LINK' || savingMode === 'CREATE' ? savingMode : null}
                     refusal={cardError}
+                    refusalAction={buyStaff}
                     linkButtonId={linkButtonId}
                   />
                 ) : null}
@@ -341,6 +344,7 @@ export function JoinRequestRow({ id, intent = null, onClose }: JoinRequestRowPro
                   {footerError}
                 </Text>
               ) : null}
+              {match ? null : buyStaff}
               {!pending ? (
                 <Text
                   variant="caption"

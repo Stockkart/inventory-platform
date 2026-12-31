@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router';
 import { useAuthStore, useVerticalSchemaStore, useNotify } from '@inventory-platform/session';
 import { shopsApi } from '@inventory-platform/user/shops';
 import { verticalsApi } from '@inventory-platform/session/api';
+import { isHrShop } from '@inventory-platform/contracts';
 import type { OnboardingStep } from '@inventory-platform/user/types';
 import type { ShopType } from '@inventory-platform/user/types';
 import { previewNextInvoiceNo } from '@inventory-platform/user/types';
@@ -40,19 +41,7 @@ import {
   normaliseReferralCode,
   rememberReferralCode,
 } from './referral';
-
-const STEPS: OnboardingStep[] = [
-  'name',
-  'vertical',
-  'shopType',
-  'tagline',
-  'contactPhone',
-  'contactEmail',
-  'location',
-  'businessDetails',
-  'referral',
-  'invoiceNumbering',
-];
+import { onboardingSteps } from './onboardingSteps';
 
 const STEP_LABELS: Record<OnboardingStep, string> = {
   name: 'Shop Name',
@@ -161,6 +150,10 @@ export default function OnboardingPage() {
     referredByCode: initialReferralCode(location.search),
     referredByName: '',
   });
+  // Values typed for another business type stay in the form; an HR-only shop just never sends them.
+  const hrShop = isHrShop(formData.verticalId);
+  const steps = onboardingSteps(formData.verticalId);
+  const shopFields = hrShop ? [] : verticalSchemaFields;
   const [referrerName, setReferrerName] = useState<string | null>(null);
   const [referralStatus, setReferralStatus] = useState<
     'idle' | 'checking' | 'valid' | 'invalid' | 'error'
@@ -259,7 +252,7 @@ export default function OnboardingPage() {
   };
 
   const getCurrentValue = (fieldName?: string): string => {
-    const step = STEPS[currentStep];
+    const step = steps[currentStep];
     if (step === 'name') return formData.name;
     if (step === 'vertical') return formData.verticalId;
     if (step === 'shopType') return formData.shopType;
@@ -294,12 +287,16 @@ export default function OnboardingPage() {
       }
     }
     setFormData((prev) => ({ ...prev, referredByCode: code }));
+    if (currentStep === steps.length - 1) {
+      void handleSubmit(code);
+      return;
+    }
     setCurrentStep((s) => s + 1);
     setError(null);
   };
 
   const handleContinue = () => {
-    const step = STEPS[currentStep];
+    const step = steps[currentStep];
 
     if (step === 'referral') {
       void checkReferralAndContinue();
@@ -341,7 +338,7 @@ export default function OnboardingPage() {
         return;
       }
     } else if (step === 'businessDetails') {
-      if (currentStep === STEPS.length - 1) {
+      if (currentStep === steps.length - 1) {
         void handleSubmit();
       } else {
         setCurrentStep(currentStep + 1);
@@ -363,7 +360,7 @@ export default function OnboardingPage() {
       void handleSubmit();
       return;
     } else if (step === 'tagline') {
-      if (currentStep === STEPS.length - 1) {
+      if (currentStep === steps.length - 1) {
         void handleSubmit();
       } else {
         setCurrentStep(currentStep + 1);
@@ -382,7 +379,7 @@ export default function OnboardingPage() {
       }
     }
 
-    if (currentStep === STEPS.length - 1) {
+    if (currentStep === steps.length - 1) {
       void handleSubmit();
     } else {
       setCurrentStep(currentStep + 1);
@@ -399,12 +396,12 @@ export default function OnboardingPage() {
     }
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (referredByCode = formData.referredByCode) => {
     setError(null);
     setIsLoading(true);
 
     try {
-      for (const field of verticalSchemaFields) {
+      for (const field of shopFields) {
         if (!field.required) {
           continue;
         }
@@ -430,20 +427,20 @@ export default function OnboardingPage() {
         },
         contactEmail: formData.contactEmail,
         contactPhone: formData.contactPhone,
-        shopType: formData.shopType || undefined,
+        shopType: (!hrShop && formData.shopType) || undefined,
         gstinNo: formData.gstinNo || undefined,
-        fssai: formData.fssai || undefined,
-        dlNo: formData.dlNo || undefined,
+        fssai: (!hrShop && formData.fssai) || undefined,
+        dlNo: (!hrShop && formData.dlNo) || undefined,
         panNo: formData.panNo || undefined,
-        tagline: formData.tagline || undefined,
-        referredByCode: formData.referredByCode || undefined,
+        tagline: (!hrShop && formData.tagline) || undefined,
+        referredByCode: referredByCode || undefined,
         referredByName: formData.referredByName.trim() || undefined,
       });
 
       if (response && response.shopId) {
         forgetReferralCode();
         await fetchCurrentUser();
-        if (formData.continueFromPreviousApp && formData.lastInvoiceNo.trim()) {
+        if (!hrShop && formData.continueFromPreviousApp && formData.lastInvoiceNo.trim()) {
           try {
             await shopsApi.updateInvoiceSeries({
               lastInvoiceNo: formData.lastInvoiceNo.trim(),
@@ -481,7 +478,10 @@ export default function OnboardingPage() {
     verticals.length > 0
       ? verticals
       : [{ verticalId: 'medical', version: '1.0.0', status: 'ACTIVE' as const }]
-  ).map((v) => ({ value: v.verticalId, label: v.verticalId }));
+  ).map((v) => ({
+    value: v.verticalId,
+    label: isHrShop(v.verticalId) ? 'HR only' : v.verticalId,
+  }));
 
   const userDisplayName = user?.name || user?.email || 'User';
 
@@ -494,7 +494,7 @@ export default function OnboardingPage() {
   }
 
   const renderStepContent = () => {
-    const step = STEPS[currentStep];
+    const step = steps[currentStep];
 
     if (step === 'location') {
       return (
@@ -582,13 +582,13 @@ export default function OnboardingPage() {
       return (
         <>
           <Text color="secondary" variant="caption">
-            {verticalSchemaFields.some((f) => f.required)
+            {shopFields.some((f) => f.required)
               ? 'Fill required vertical fields below. Tax details are optional.'
               : 'Tax and compliance details are optional. You can skip or fill them later.'}
           </Text>
-          {verticalSchemaFields.length > 0 ? (
+          {shopFields.length > 0 ? (
             <FormRow>
-              {verticalSchemaFields.map((field) => (
+              {shopFields.map((field) => (
                 <VerticalSchemaFieldInput
                   key={field.key}
                   field={field}
@@ -834,9 +834,9 @@ export default function OnboardingPage() {
     );
   };
 
-  const stepKey = STEPS[currentStep];
+  const stepKey = steps[currentStep];
   const stepCopy = STEP_COPY[stepKey];
-  const progressPct = ((currentStep + 1) / STEPS.length) * 100;
+  const progressPct = ((currentStep + 1) / steps.length) * 100;
 
   return (
     <Box className={journeyChrome.onboardingLayout}>
@@ -857,7 +857,7 @@ export default function OnboardingPage() {
             Shop registration
           </Text>
           <Text as="p" className={journeyChrome.onboardingProgressMeta}>
-            Step {currentStep + 1} of {STEPS.length}
+            Step {currentStep + 1} of {steps.length}
           </Text>
           <Box className={journeyChrome.onboardingProgressTrack} aria-hidden>
             <Box
@@ -868,7 +868,7 @@ export default function OnboardingPage() {
         </Box>
 
         <Box className={journeyChrome.onboardingStepList} as="nav" aria-label="Registration steps">
-          {STEPS.map((step, index) => {
+          {steps.map((step, index) => {
             const done = index < currentStep;
             const active = index === currentStep;
             return (
@@ -904,7 +904,12 @@ export default function OnboardingPage() {
 
       <Box as="main" className={journeyChrome.onboardingMain}>
         <Box className={journeyChrome.onboardingMainInner}>
-          <Button variant="ghost" onClick={handleBack} className={journeyChrome.onboardingBack}>
+          <Button
+            variant="ghost"
+            onClick={handleBack}
+            disabled={isLoading}
+            className={journeyChrome.onboardingBack}
+          >
             ← Back
           </Button>
 
@@ -934,7 +939,7 @@ export default function OnboardingPage() {
                 >
                   {isLoading
                     ? 'Registering…'
-                    : currentStep === STEPS.length - 1
+                    : currentStep === steps.length - 1
                     ? 'Complete'
                     : 'Continue'}
                 </Button>

@@ -4,6 +4,8 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router';
+import { ApiError } from '@inventory-platform/api-client';
 import { useAuthStore, useNotify } from '@inventory-platform/session';
 import { hrChrome } from '@inventory-platform/ui-kit';
 import type { JoinRequestRow, JoinRequestsPageResponse } from '@inventory-platform/hr/types';
@@ -39,7 +41,9 @@ function renderTab() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <JoinRequestsTab />
+      <MemoryRouter>
+        <JoinRequestsTab />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -438,5 +442,59 @@ describe('joinRequestPageMeta', () => {
       totalPages: undefined,
     });
     expect(joinRequestPageMeta(undefined)).toEqual({});
+  });
+});
+
+describe('JoinRequestsTab — the plan is full', () => {
+  const FULL = 'Your plan covers 3 staff. Add extra staff to add more people.';
+  const approveButton = () =>
+    within(rowOf('Priya Sharma')).getByRole('button', { name: 'Approve' });
+
+  /** A row approval refused because the plan is full, with its alert on the page. */
+  async function refusedRow() {
+    const user = userEvent.setup();
+    api.approve.mockRejectedValueOnce(
+      new ApiError(FULL, { status: 402, code: 'HR_STAFF_LIMIT_REACHED' }),
+    );
+    renderTab();
+    await screen.findByRole('button', { name: 'Priya Sharma' });
+    await user.click(approveButton());
+    expect(await screen.findByRole('alert')).toHaveTextContent(FULL);
+    return user;
+  }
+  const alertGone = () => waitFor(() => expect(screen.queryByText(FULL)).not.toBeInTheDocument());
+
+  it('shows a toast, and the message on the page with the way to more staff', async () => {
+    const notifyError = vi.spyOn(useNotify, 'error');
+    const user = await refusedRow();
+    expect(notifyError).toHaveBeenCalledWith(FULL);
+    expect(screen.getByRole('alert')).toHaveTextContent('Ask the owner to buy extra staff.');
+
+    await user.click(approveButton());
+    await alertGone();
+  });
+
+  it('drops the message when the filter changes', async () => {
+    const user = await refusedRow();
+    await user.click(screen.getByRole('button', { name: /Status/ }));
+    await user.click(screen.getByRole('option', { name: 'Rejected' }));
+    await alertGone();
+  });
+
+  it('drops the message on a bulk action', async () => {
+    const user = await refusedRow();
+    await user.click(within(rowOf('Priya Sharma')).getByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: 'Approve selected' }));
+    await alertGone();
+  });
+
+  it('drops the message after an approval in the drawer', async () => {
+    const user = await refusedRow();
+    api.detail.mockResolvedValue({ ...PRIYA, possibleMatch: null });
+    api.approve.mockResolvedValue({ id: 'r1', outcome: 'APPROVED_CREATED', employeeId: 'e9' });
+    await user.click(screen.getByRole('button', { name: 'Priya Sharma' }));
+    const drawer = await screen.findByRole('dialog');
+    await user.click(await within(drawer).findByRole('button', { name: 'Approve' }));
+    await alertGone();
   });
 });

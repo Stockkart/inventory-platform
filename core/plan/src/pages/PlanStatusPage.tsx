@@ -1,16 +1,15 @@
-import { useCallback } from 'react';
+import { useCallback, type ReactNode } from 'react';
+import { EXTRA_STAFF_PAYMENT_PATH } from '@inventory-platform/contracts';
+import { useIsHrShop } from '@inventory-platform/session';
 import { usePageGuide } from '@inventory-platform/routing';
-import {
-  PLAN_STATUS_GUIDE_ID,
-  PLAN_STATUS_GUIDE_STEPS,
-  PLAN_STATUS_MARKS,
-} from '../lib/pageGuides';
+import { PLAN_STATUS_GUIDE_ID, PLAN_STATUS_MARKS, planStatusGuideSteps } from '../lib/pageGuides';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Check, Lock } from 'lucide-react';
 import {
   Alert,
   Badge,
   Box,
+  Button,
   CenteredLoader,
   PageHeader,
   Stack,
@@ -26,10 +25,19 @@ import { COMING_SOON_FEATURES, FEATURE_LABELS, formatRupees } from '../ui/planPr
 import { trialLabel } from '../ui/trialLabel';
 import { boughtScansLeftLabel, isPlanFeature, splitFeatures, usageOfLimit } from '../entitlements';
 import { CampaignBanner } from '../campaign';
-import type { PlanResponse } from '@inventory-platform/plan/types';
-import { usePlansQuery, useShopEntitlementsQuery, useShopPlanStatusQuery } from '../queries/hooks';
+import type { PlanFeature, PlanResponse } from '@inventory-platform/plan/types';
+import {
+  useShopEntitlementsQuery,
+  useShopPlansQuery,
+  useShopPlanStatusQuery,
+} from '../queries/hooks';
 
-export function PlanStatusPage() {
+export interface PlanStatusPageProps {
+  /** Lets an HR shop whose plan or trial has ended mark staff as left; `plugins/registry` fills it. */
+  expiredStaffPanel?: ReactNode;
+}
+
+export function PlanStatusPage({ expiredStaffPanel }: PlanStatusPageProps) {
   const navigate = useNavigate();
   const {
     data: status,
@@ -37,7 +45,8 @@ export function PlanStatusPage() {
     isError: statusError,
     error: statusErr,
   } = useShopPlanStatusQuery();
-  const { data: plans = [] } = usePlansQuery();
+  const { data: plans = [] } = useShopPlansQuery();
+  const hrShop = useIsHrShop();
   const [searchParams] = useSearchParams();
   const lockedParam = searchParams.get('locked');
   const lockedFeature = isPlanFeature(lockedParam) ? lockedParam : null;
@@ -60,7 +69,7 @@ export function PlanStatusPage() {
 
   usePageGuide({
     id: PLAN_STATUS_GUIDE_ID,
-    steps: PLAN_STATUS_GUIDE_STEPS,
+    steps: planStatusGuideSteps(hrShop),
     ready: Boolean(status) && Boolean(entitlements),
   });
 
@@ -102,52 +111,73 @@ export function PlanStatusPage() {
     danger: boolean;
     comingSoon?: boolean;
     hint?: string | null;
-  }[] = [
-    {
-      label: 'Billing amount',
-      value: formatRupees(status.currentUsage?.billingAmountUsed ?? 0),
-      danger: status.billingLimitReached,
-    },
-    {
-      label: 'Bills',
-      value: String(status.currentUsage?.billCountUsed ?? 0),
-      danger: status.billCountLimitReached,
-    },
-    {
-      label: 'SMS',
-      value: String(status.currentUsage?.smsUsed ?? 0),
-      danger: status.smsLimitReached,
-      comingSoon: true,
-    },
-    {
-      label: 'WhatsApp',
-      value: String(status.currentUsage?.whatsappUsed ?? 0),
-      danger: status.whatsappLimitReached,
-      comingSoon: true,
-    },
-  ];
-  if (entitlements) {
+    buyStaff?: boolean;
+  }[] = [];
+  if (!hrShop) {
     usageItems.push(
       {
-        label: 'Users',
-        value: usageOfLimit(entitlements.userCount, entitlements.userLimit, 'users'),
-        danger: entitlements.seatLimitReached === true,
+        label: 'Billing amount',
+        value: formatRupees(status.currentUsage?.billingAmountUsed ?? 0),
+        danger: status.billingLimitReached,
       },
       {
+        label: 'Bills',
+        value: String(status.currentUsage?.billCountUsed ?? 0),
+        danger: status.billCountLimitReached,
+      },
+      {
+        label: 'SMS',
+        value: String(status.currentUsage?.smsUsed ?? 0),
+        danger: status.smsLimitReached,
+        comingSoon: true,
+      },
+      {
+        label: 'WhatsApp',
+        value: String(status.currentUsage?.whatsappUsed ?? 0),
+        danger: status.whatsappLimitReached,
+        comingSoon: true,
+      },
+    );
+  }
+  // A shop that is not HR, or has no limit, gets nulls.
+  if (hrShop && entitlements?.staffLimit != null && entitlements.staffCount != null) {
+    const full = entitlements.staffCount >= entitlements.staffLimit;
+    usageItems.push({
+      label: 'Staff',
+      value: `${entitlements.staffCount} of ${entitlements.staffLimit} staff used`,
+      danger: full,
+      buyStaff: full && canBuyAddOnsAlone(status),
+    });
+  }
+  if (entitlements) {
+    usageItems.push({
+      label: 'Users',
+      value: usageOfLimit(entitlements.userCount, entitlements.userLimit, 'users'),
+      danger: entitlements.seatLimitReached === true,
+    });
+    if (!hrShop) {
+      usageItems.push({
         label: 'Invoice scans',
         value: usageOfLimit(entitlements.ocrUsed, entitlements.ocrLimit, 'scans'),
         hint: boughtScansLeftLabel(entitlements.ocrTopUpRemaining),
         danger: entitlements.ocrLimitReached === true,
-      },
-    );
+      });
+    }
   }
-  const features = entitlements ? splitFeatures(entitlements) : null;
+  const allFeatures = entitlements ? splitFeatures(entitlements) : null;
+  // Billing and stock features mean nothing to an HR shop: list only what HR plans sell.
+  const sold = (feature: PlanFeature) =>
+    !hrShop || [status.plan, ...plans].some((plan) => plan?.features?.includes(feature));
+  const features = allFeatures && {
+    included: allFeatures.included.filter(sold),
+    locked: allFeatures.locked.filter(sold),
+  };
 
   return (
     <Stack gap="md" width="full" maxWidth="xl" mx="auto">
       <PageHeader description="Subscription, monthly usage, and upgrade options." />
 
-      <CampaignBanner className={surfaceChrome.planCampaignStrip} />
+      {hrShop ? null : <CampaignBanner className={surfaceChrome.planCampaignStrip} />}
 
       <Box className={surfaceChrome.planStatusSummary} data-guide={PLAN_STATUS_MARKS.current}>
         <Box className={surfaceChrome.planStatusSummaryMain}>
@@ -191,7 +221,7 @@ export function PlanStatusPage() {
       <Stack gap="sm">
         <Box className={surfaceChrome.planSectionHeader}>
           <Text as="h3" className={surfaceChrome.planSectionTitle}>
-            This month&apos;s usage
+            {hrShop ? 'Usage' : "This month's usage"}
           </Text>
         </Box>
         <Box className={surfaceChrome.planUsageGrid} data-guide={PLAN_STATUS_MARKS.usage}>
@@ -224,6 +254,16 @@ export function PlanStatusPage() {
                 <Text as="span" variant="caption" color="secondary">
                   {item.hint}
                 </Text>
+              ) : null}
+              {item.buyStaff ? (
+                <Button
+                  type="button"
+                  variant="solid"
+                  size="sm"
+                  onClick={() => navigate(EXTRA_STAFF_PAYMENT_PATH)}
+                >
+                  Buy extra staff
+                </Button>
               ) : null}
             </Box>
           ))}
@@ -288,6 +328,8 @@ export function PlanStatusPage() {
           <AddOnTopUpSection status={status} onBuy={handleBuyAddOn} />
         </Box>
       ) : null}
+
+      {hrShop && (status.planExpired || status.trialExpired) ? expiredStaffPanel : null}
 
       <Stack gap="sm">
         <Box className={surfaceChrome.planSectionHeader}>

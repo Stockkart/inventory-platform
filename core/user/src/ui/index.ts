@@ -8,6 +8,7 @@ export {
 } from './VendorEditForm';
 export { ShopProfileForm } from './ShopProfileForm';
 export { InvoiceSettingsSection } from './InvoiceSettingsSection';
+export { ShopBrandingSection } from './ShopBrandingSection';
 export { AppearanceSection } from './AppearanceSection';
 export { ShopVoucherSettings, useVouchersTabVisible } from './ShopVoucherSettings';
 export { InvoiceSeriesSection } from './InvoiceSeriesSection';

@@ -343,6 +343,23 @@ export function useExitEmployeeMutation() {
 }
 
 /**
+ * The same exit for a shop whose plan has expired. Only the employee list is fetched again: every
+ * other HR query on screen (the header bell) would be refused as plan-expired, so those are only
+ * marked stale. The save lasts until the list is fresh, so nobody can be marked twice.
+ */
+export function useExpiredShopExitMutation() {
+  const shopId = useHrShopId();
+  const queryClient = useQueryClient();
+  return useMutation<EmployeeResponse, Error, { id: string; body: ExitEmployeeRequest }>({
+    mutationFn: ({ id, body }) => employeesApi.exit(id, body),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: hrKeys.shop(shopId), refetchType: 'none' });
+      return queryClient.invalidateQueries({ queryKey: hrKeys.employees(shopId) });
+    },
+  });
+}
+
+/**
  * "Assign shift" (employee-shifts S2.2): lists, details, registers and the settings' per-shift
  * counts all change, so the whole shop's HR tree refreshes.
  */

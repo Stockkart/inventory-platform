@@ -5,7 +5,9 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useAuthStore, useNotify } from '@inventory-platform/session';
+import { MemoryRouter } from 'react-router';
+import { ApiError } from '@inventory-platform/api-client';
+import { useAuthStore, useNotify, useShopAccessStore } from '@inventory-platform/session';
 import { Button, hrChrome } from '@inventory-platform/ui-kit';
 import type { JoinRequestDetail } from '@inventory-platform/hr/types';
 import { JoinRequestRow } from './JoinRequestRow';
@@ -40,7 +42,9 @@ function renderDrawer(id: string | null, intent: 'approve' | null = null) {
   const onClose = vi.fn();
   render(
     <QueryClientProvider client={client}>
-      <JoinRequestRow id={id} intent={intent} onClose={onClose} />
+      <MemoryRouter>
+        <JoinRequestRow id={id} intent={intent} onClose={onClose} />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
   return { onClose };
@@ -505,5 +509,38 @@ describe('JoinRequestRow drawer — themes and privacy (R4.17, R4.2, R11.3)', ()
     expect(d).not.toHaveTextContent('u-priya');
     expect(d).not.toHaveTextContent('e14');
     expect(within(d).queryByText(/Aadhaar|PAN|Address/)).toBeNull();
+  });
+});
+
+describe('JoinRequestRow drawer — the plan is full', () => {
+  const FULL = 'Your plan covers 3 staff. Add extra staff to add more people.';
+  const full = () => new ApiError(FULL, { status: 402, code: 'HR_STAFF_LIMIT_REACHED' });
+
+  afterEach(() => useShopAccessStore.setState({ byShopId: {} }));
+
+  it.each([
+    ['footer', NO_MATCH, 'Approve'],
+    ['match card', PRIYA, 'Create new'],
+  ])('shows the message and Buy extra staff in the %s', async (_where, request, button) => {
+    useShopAccessStore.setState({
+      byShopId: { 'shop-1': { modules: { hr: true, paymentPlan: true } } as never },
+    });
+    const user = userEvent.setup();
+    api.detail.mockResolvedValue(request);
+    api.approve.mockRejectedValue(full());
+    renderDrawer('r1');
+    await user.click(await screen.findByRole('button', { name: button }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(FULL);
+    expect(screen.getByRole('button', { name: 'Buy extra staff' })).toBeInTheDocument();
+  });
+
+  it('says to ask the owner without Payment access', async () => {
+    const user = userEvent.setup();
+    api.detail.mockResolvedValue(NO_MATCH);
+    api.approve.mockRejectedValue(full());
+    renderDrawer('r1');
+    await user.click(await screen.findByRole('button', { name: 'Approve' }));
+    expect(await screen.findByText('Ask the owner to buy extra staff.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Buy extra staff' })).toBeNull();
   });
 });

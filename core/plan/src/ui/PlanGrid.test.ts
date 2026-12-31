@@ -96,4 +96,14 @@ describe('buildPlanFeatures', () => {
       { label: 'Staff salary' },
     ]);
   });
+
+  it('lists only what an HR plan gives, not billing or stock', () => {
+    const hr = { code: 'HR_A', verticalId: 'hr', features: ['BIOMETRIC_ATTENDANCE' as const] };
+    expect(buildPlanFeatures(plan({ ...hr, staffLimit: 3, smsLimit: 0, ocrLimit: 0 }))).toEqual([
+      { label: '3 staff included, plus the owner' },
+      { label: 'Unlimited users' },
+      { label: 'Biometric attendance' },
+    ]);
+    expect(buildPlanFeatures(plan(hr))[0]).toEqual({ label: 'Unlimited staff' });
+  });
 });

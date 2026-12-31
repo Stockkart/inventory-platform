@@ -165,12 +165,13 @@ export const useAuthStore = create<AuthState>()(
       switchActiveShop: async (shopId: string) => {
         set({ isLoading: true });
         try {
-          useVerticalSchemaStore.getState().clear();
-          usePlanStatusStore.getState().clear();
-          useShopAccessStore.getState().clear();
           await usersApi.setActiveShop(shopId);
           const user = await authApi.getCurrentUser();
           const shop = deriveShopFromUser(user) ?? null;
+          // Only now: after a failed switch the current shop still needs its own answers.
+          useVerticalSchemaStore.getState().clear();
+          usePlanStatusStore.getState().clear();
+          useShopAccessStore.getState().clear();
           apiClient.setShopId(shopId);
           noteUserLoaded(user);
           set({

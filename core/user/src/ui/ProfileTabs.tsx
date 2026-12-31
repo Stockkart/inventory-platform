@@ -28,14 +28,20 @@ function toItem(ext: ProfileTabExtension): ProfileTabItem {
 /**
  * Built-in tabs followed by extensions, each inserted directly after its
  * `after` anchor (preserving registration order among siblings). Extensions
- * without an anchor, or with an unknown one, go at the end.
+ * without an anchor, or with an unknown one, go at the end. An HR-only shop has the Shop tab and
+ * the extensions that ask for it (`hrShops`).
  */
-export function orderProfileTabs(extensions: readonly ProfileTabExtension[]): ProfileTabItem[] {
+export function orderProfileTabs(
+  allExtensions: readonly ProfileTabExtension[],
+  hrShop = false,
+): ProfileTabItem[] {
+  const builtIns = hrShop ? PROFILE_TABS.filter((tab) => tab.id === 'shop') : PROFILE_TABS;
+  const extensions = hrShop ? allExtensions.filter((ext) => ext.hrShops) : allExtensions;
   const ordered: ProfileTabItem[] = [];
   const trailing: ProfileTabItem[] = [];
   const builtInIds = new Set<string>(PROFILE_TABS.map((tab) => tab.id));
 
-  for (const tab of PROFILE_TABS) {
+  for (const tab of builtIns) {
     ordered.push({ id: tab.id, label: tab.label });
     for (const ext of extensions) {
       if (ext.after === tab.id) ordered.push(toItem(ext));
@@ -119,11 +125,12 @@ export function ProfileTabPanel({ extension, onHidden }: ProfileTabPanelProps) {
 export interface ProfileTabsProps {
   activeTab: ProfileTabKey;
   onTabChange: (id: ProfileTabKey) => void;
+  hrShop?: boolean;
 }
 
-export function ProfileTabs({ activeTab, onTabChange }: ProfileTabsProps) {
+export function ProfileTabs({ activeTab, onTabChange, hrShop }: ProfileTabsProps) {
   const extensions = useProfileTabExtensions();
-  const tabs = orderProfileTabs(extensions);
+  const tabs = orderProfileTabs(extensions, hrShop);
 
   return (
     <Box

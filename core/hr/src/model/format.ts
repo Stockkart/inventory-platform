@@ -260,6 +260,11 @@ const IST_DATE = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Kolkata',
 });
 
+/** Today's date in India as `yyyy-MM-dd`, whatever the browser's zone: the API's "today". */
+export function todayIst(now: Date = new Date()): string {
+  return IST_DATE.format(now);
+}
+
 /** ISO instant → "12 May 2026", the calendar day in Indian time; `—` when unknown. */
 export function formatInstantDate(instant: string | null | undefined): string {
   if (!instant) return '—';

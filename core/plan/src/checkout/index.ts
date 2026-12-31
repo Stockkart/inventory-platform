@@ -7,7 +7,9 @@ export {
   newIdempotencyKey,
   normaliseVoucherCode,
   paidFromWallet,
+  offeredOnly,
   quoteFailureMessage,
+  readStaffNotCovered,
   readVoucherRejection,
   eligibleAddOns,
   voucherRejectionMessage,
@@ -31,6 +33,7 @@ export {
   topUpAddOns,
   type AddOnOnlyIntent,
   type AddOnOnlyIntentState,
+  type TopUpStatus,
 } from './topUp';
 export {
   orderFullyCovered,

@@ -5,10 +5,8 @@ import {
   Card,
   CardBody,
   EditModal,
-  FormField,
   Grid,
   Inline,
-  Input,
   Stack,
   Text,
 } from '@inventory-platform/ui-kit';
@@ -20,7 +18,6 @@ import {
   formatDate,
   formatPay,
   linkRequest,
-  todayIso,
   validateEmployeeForm,
   type EmployeeFormErrors,
   type EmployeeFormValue,
@@ -35,6 +32,7 @@ import {
 import { EmployeeForm } from './EmployeeForm';
 import { EmployeePairingCard } from './EmployeePairingCard';
 import { EmployeeShiftCard } from './EmployeeShiftCard';
+import { ExitEmployeeModal } from './ExitEmployeeModal';
 import { LoginLinkPicker } from './LoginLinkPicker';
 import { RequestProfileButton } from './RequestProfileButton';
 
@@ -102,8 +100,6 @@ export function EmployeeProfileTab({ employee }: EmployeeProfileTabProps) {
   const [errors, setErrors] = useState<EmployeeFormErrors>({});
   const [saveError, setSaveError] = useState<string | null>(null);
   const [exitOpen, setExitOpen] = useState(false);
-  const [exitDate, setExitDate] = useState(todayIso());
-  const [exitError, setExitError] = useState<string | null>(null);
 
   const linkedLogin = employee.userId
     ? logins.data?.find((l) => l.userId === employee.userId)
@@ -166,16 +162,7 @@ export function EmployeeProfileTab({ employee }: EmployeeProfileTabProps) {
     );
   };
 
-  const handleExit = () => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(exitDate)) {
-      setExitError('Exit date must be a date like 2025-04-30');
-      return;
-    }
-    if (employee.joinDate && exitDate < employee.joinDate) {
-      setExitError('Exit date cannot be before the join date');
-      return;
-    }
-    setExitError(null);
+  const handleExit = (exitDate: string) => {
     exit.mutate(
       { id: employee.id, body: { exitDate } },
       {
@@ -310,15 +297,7 @@ export function EmployeeProfileTab({ employee }: EmployeeProfileTabProps) {
                   stays in the list for history.
                 </Text>
               </Stack>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setExitDate(todayIso());
-                  setExitError(null);
-                  setExitOpen(true);
-                }}
-              >
+              <Button type="button" variant="outline" onClick={() => setExitOpen(true)}>
                 Mark as exited
               </Button>
             </Inline>
@@ -346,26 +325,15 @@ export function EmployeeProfileTab({ employee }: EmployeeProfileTabProps) {
         />
       </EditModal>
 
-      <EditModal
-        open={exitOpen}
-        title={`Mark ${employee.name} as exited`}
-        onClose={() => setExitOpen(false)}
-        onCancel={() => setExitOpen(false)}
-        onSave={handleExit}
-        saving={exit.isPending}
-        error={exitError}
-        saveLabel="Mark as exited"
-      >
-        <FormField label="Last working day" id="hr-exit-date">
-          <Input
-            id="hr-exit-date"
-            type="date"
-            value={exitDate}
-            min={employee.joinDate ?? undefined}
-            onChange={(e) => setExitDate(e.target.value)}
-          />
-        </FormField>
-      </EditModal>
+      {exitOpen ? (
+        <ExitEmployeeModal
+          employee={employee}
+          outcome="exited"
+          saving={exit.isPending}
+          onSave={handleExit}
+          onClose={() => setExitOpen(false)}
+        />
+      ) : null}
     </Stack>
   );
 }

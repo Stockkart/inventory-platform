@@ -146,3 +146,34 @@ describe('PastPurchases receipts', () => {
     });
   });
 });
+
+describe('PastPurchases extra staff', () => {
+  it('shows the paid years of a line and its total from the API', () => {
+    render(
+      <PastPurchases
+        transactions={[
+          purchase({
+            kind: 'ADD_ON_ONLY',
+            items: [
+              {
+                type: 'ADDON',
+                code: 'STAFF_A',
+                name: 'Extra staff',
+                quantity: 1,
+                years: 2,
+                unitPrice: 10,
+                discount: 0,
+                voucherCode: null,
+                walletCredit: null,
+                lineTotal: 20,
+              },
+            ],
+          }),
+        ]}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Add-ons: Extra staff/ }));
+    expect(screen.getByText(/1 staff x 2 years/)).toBeInTheDocument();
+    expect(screen.getByText('₹20.00')).toBeInTheDocument();
+  });
+});

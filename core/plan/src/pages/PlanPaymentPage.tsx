@@ -6,6 +6,7 @@ import {
   PLAN_PAYMENT_MARKS,
 } from '../lib/pageGuides';
 import { useNavigate, useSearchParams } from 'react-router';
+import { isHrShop } from '@inventory-platform/contracts';
 import {
   Alert,
   Box,
@@ -28,7 +29,9 @@ import {
   checkoutFingerprint,
   formatTermEnd,
   leavesForResult,
+  maxQuantityFor,
   newIdempotencyKey,
+  offeredOnly,
   orderStage,
   paidFromWallet,
   paymentResultPath,
@@ -37,6 +40,7 @@ import {
   pricedPayLabel,
   quoteFailureMessage,
   readAddOnOnlyIntent,
+  readStaffNotCovered,
   readVoucherRejection,
   resolveAddOnOnlyIntent,
   eligibleAddOns,
@@ -53,7 +57,7 @@ import { PastPurchases } from '../ui/PastPurchases';
 import { QuoteSummary } from '../ui/QuoteSummary';
 import { TermsAgreement } from '../ui/TermsAgreement';
 import { VoucherField } from '../ui/VoucherField';
-import { useAuthStore } from '@inventory-platform/session';
+import { useAuthStore, useIsHrShop } from '@inventory-platform/session';
 import {
   useAddOnOptionsQuery,
   useAddOnsQuery,
@@ -61,8 +65,8 @@ import {
   useCreatePlanCheckoutMutation,
   usePlanQuery,
   usePlanQuoteQuery,
-  usePlansQuery,
   usePlanTransactionsQuery,
+  useShopPlansQuery,
   useShopPlanStatusQuery,
   useVerifyPlanPaymentMutation,
 } from '../queries/hooks';
@@ -70,6 +74,7 @@ import { planKeys } from '../queries/keys';
 
 export function PlanPaymentPage() {
   const { user } = useAuthStore();
+  const hrShop = useIsHrShop();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
@@ -83,9 +88,12 @@ export function PlanPaymentPage() {
   const [paying, setPaying] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
 
-  const { data: plans = [] } = usePlansQuery();
-  const { data: planById } = usePlanQuery(
-    planIdFromUrl && !plans.some((p) => p.id === planIdFromUrl) ? planIdFromUrl : null,
+  const { data: plans = [], isLoading: plansLoading } = useShopPlansQuery();
+  const { data: planFromLink } = usePlanQuery(
+    // Only a plan the shop's list turned out not to have costs its own request.
+    !plansLoading && planIdFromUrl && !plans.some((p) => p.id === planIdFromUrl)
+      ? planIdFromUrl
+      : null,
   );
   const {
     data: transactions = [],
@@ -96,8 +104,11 @@ export function PlanPaymentPage() {
   } = usePlanTransactionsQuery();
 
   const selectedPlan = useMemo(
-    () => plans.find((p) => p.id === planIdFromUrl) ?? planById ?? null,
-    [plans, planIdFromUrl, planById],
+    () =>
+      plans.find((p) => p.id === planIdFromUrl) ??
+      // A link can name a plan of another business type; the API refuses that sale.
+      (planFromLink && isHrShop(planFromLink.verticalId) === hrShop ? planFromLink : null),
+    [plans, planIdFromUrl, planFromLink, hrShop],
   );
   const selectedListPrice = selectedPlan ? planListPriceLabel(selectedPlan) : null;
   /** Legacy plans have no catalogue code: no add-ons, vouchers or quote, just the plan price. */
@@ -128,14 +139,15 @@ export function PlanPaymentPage() {
   const addOnCatalogue = addOnsQuery.data;
   const addOns = useMemo(() => {
     const catalogue = addOnCatalogue ?? [];
-    if (addOnOnly) return planStatus ? topUpAddOns(catalogue, planStatus) : [];
-    return selectedPlan ? eligibleAddOns(catalogue) : [];
-  }, [addOnOnly, addOnCatalogue, planStatus, selectedPlan]);
+    if (addOnOnly) return planStatus ? topUpAddOns(catalogue, planStatus, hrShop) : [];
+    return selectedPlan ? eligibleAddOns(catalogue, planCode, hrShop) : [];
+  }, [addOnOnly, addOnCatalogue, planStatus, selectedPlan, planCode, hrShop]);
 
   /** An add-on link is checked against the plan and catalogue before it reaches the cart. */
   const intentState = useMemo(
-    () => (addOnIntent ? resolveAddOnOnlyIntent(addOnIntent, addOnCatalogue, planStatus) : null),
-    [addOnIntent, addOnCatalogue, planStatus],
+    () =>
+      addOnIntent ? resolveAddOnOnlyIntent(addOnIntent, addOnCatalogue, planStatus, hrShop) : null,
+    [addOnIntent, addOnCatalogue, planStatus, hrShop],
   );
   /** Still waiting on a request that failed; an ineligible plan never needs the catalogue. */
   const addOnOnlyLoadFailed =
@@ -150,11 +162,12 @@ export function PlanPaymentPage() {
   }, [intentState]);
 
   const quoteRequest = useMemo(() => {
+    const selection = offeredOnly(addOnSelection, addOns);
     if (addOnOnly) {
-      return buildAddOnOnlyRequest(addOnSelection, voucherCodes);
+      return buildAddOnOnlyRequest(selection, voucherCodes);
     }
-    return planCode ? buildQuoteRequest(planCode, addOnSelection, voucherCodes) : null;
-  }, [addOnOnly, planCode, addOnSelection, voucherCodes]);
+    return planCode ? buildQuoteRequest(planCode, selection, voucherCodes) : null;
+  }, [addOnOnly, planCode, addOnSelection, addOns, voucherCodes]);
   const quoteQuery = usePlanQuoteQuery(quoteRequest, { retry: false });
   const quote = quoteQuery.isError || !quoteRequest ? undefined : quoteQuery.data;
 
@@ -174,6 +187,12 @@ export function PlanPaymentPage() {
   }, [quoteQuery.error, dropRejectedVoucher]);
 
   const quoteFailure = quoteFailureMessage(quoteQuery.error, voucherCodes);
+  const extraStaffNeeded = readStaffNotCovered(quoteQuery.error);
+  const staffAddOn = addOns.find((addOn) => addOn.grantType === 'STAFF');
+  const canAddStaff =
+    extraStaffNeeded != null &&
+    staffAddOn != null &&
+    extraStaffNeeded <= maxQuantityFor(staffAddOn);
 
   const changeAddOn = (code: string, quantity: number) => {
     setVoucherError(null);
@@ -320,6 +339,8 @@ export function PlanPaymentPage() {
       void queryClient.invalidateQueries({ queryKey: planKeys.wallet() });
       void queryClient.invalidateQueries({ queryKey: planKeys.quotes() });
       if (dropRejectedVoucher(err)) return;
+      // The refetched quote is refused the same way and offers the extra staff.
+      if (readStaffNotCovered(err) != null) return;
       setError(err instanceof Error ? err.message : 'Failed to process payment');
     } finally {
       setPaying(false);
@@ -364,15 +385,27 @@ export function PlanPaymentPage() {
       {quoteFailure ? (
         <Stack gap="sm" align="start">
           <Alert variant="danger">{quoteFailure}</Alert>
-          <Button
-            type="button"
-            variant="solid"
-            size="sm"
-            loading={quoteQuery.isFetching}
-            onClick={() => void quoteQuery.refetch()}
-          >
-            Try again
-          </Button>
+          {canAddStaff ? (
+            <Button
+              type="button"
+              variant="solid"
+              size="sm"
+              disabled={paying}
+              onClick={() => changeAddOn(staffAddOn.code, extraStaffNeeded)}
+            >
+              Add {extraStaffNeeded} extra staff
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="solid"
+              size="sm"
+              loading={quoteQuery.isFetching}
+              onClick={() => void quoteQuery.refetch()}
+            >
+              Try again
+            </Button>
+          )}
         </Stack>
       ) : null}
     </>

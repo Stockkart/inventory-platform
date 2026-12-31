@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ShopUiCapabilities } from '@inventory-platform/access';
+import type { ShopAccess, ShopUiCapabilities } from '@inventory-platform/access';
 import type { DashboardMenuGroup } from '@inventory-platform/routing';
 import { getDashboardMenuGroupsWithCapabilities } from './capabilityNav';
 
@@ -96,5 +96,67 @@ describe('selling screens of a menu-based shop', () => {
   it('has no estimate screens', () => {
     expect(paths()).not.toContain('/dashboard/estimates');
     expect(paths()).not.toContain('/dashboard/entry-estimates');
+  });
+});
+
+describe('menu of an HR-only shop', () => {
+  const link = (path: string) => ({ path, label: path, icon: 'circle' as const });
+  const base: DashboardMenuGroup[] = [
+    {
+      id: 'overview',
+      label: 'Overview',
+      icon: 'layout-dashboard',
+      items: [link('/dashboard'), link('/dashboard/shops'), link('/dashboard/profile')],
+    },
+    ...BASE,
+    { id: 'taxation', label: 'Taxation', icon: 'circle', items: [link('/dashboard/taxes')] },
+    { id: 'team', label: 'Team', icon: 'users', items: [link('/dashboard/shop-users')] },
+    {
+      id: 'hr',
+      label: 'HR',
+      icon: 'users',
+      items: [
+        { ...link('/dashboard/hr/attendance'), requiresFeature: 'BIOMETRIC_ATTENDANCE' },
+        link('/dashboard/hr/payroll'),
+      ],
+    },
+    { id: 'plan-billing', label: 'Plan', icon: 'circle', items: [link('/dashboard/plan-status')] },
+  ];
+  const owner = {
+    role: 'OWNER',
+    canManageAccess: true,
+    modules: { taxes: true, paymentPlan: true },
+    team: { manageShopUsers: true },
+    hr: { permissions: ['VIEW_ATTENDANCE'], employeeId: null },
+  } as unknown as ShopAccess;
+  const skuScan = { sellSurface: 'SKU_SCAN', navigation: [] } as unknown as ShopUiCapabilities;
+  const menu = (hrShop?: boolean) =>
+    getDashboardMenuGroupsWithCapabilities(base, 'OWNER', skuScan, owner, null, null, hrShop);
+  const paths = (groups: DashboardMenuGroup[]) => groups.flatMap((g) => g.items.map((i) => i.path));
+
+  it('has HR, Team, Shops, Profile and Plan & Billing, less what the login may not open', () => {
+    expect(paths(menu(true))).toEqual([
+      '/dashboard/shops',
+      '/dashboard/profile',
+      '/dashboard/shop-users',
+      '/dashboard/access-control',
+      '/dashboard/hr/attendance',
+      '/dashboard/plan-status',
+    ]);
+  });
+
+  it('leaves the menu of any other shop as it was', () => {
+    expect(menu(false)).toEqual(menu());
+    expect(paths(menu(false))).toEqual([
+      '/dashboard',
+      '/dashboard/shops',
+      '/dashboard/profile',
+      ...BASE[0].items.map((i) => i.path),
+      '/dashboard/taxes',
+      '/dashboard/shop-users',
+      '/dashboard/access-control',
+      '/dashboard/hr/attendance',
+      '/dashboard/plan-status',
+    ]);
   });
 });

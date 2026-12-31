@@ -1,7 +1,9 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useState, useContext, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import {
   useAuthStore,
+  useIsHrShop,
+  useShopVerticalId,
   useNotify,
   useShopCapabilitiesStore,
   useShopAccessStore,
@@ -12,7 +14,7 @@ import { keepToastOffLayers } from './keepToastOffLayers';
 import { shopsApi } from '@inventory-platform/user/shops';
 import { isWorkerRole } from '@inventory-platform/access';
 import type { DashboardLayoutProps } from '@inventory-platform/shell/types';
-import type { HeaderNotificationSource } from '@inventory-platform/contracts';
+import type { HeaderNotificationSource, ReminderNotification } from '@inventory-platform/contracts';
 import type { Location as LocationType } from '@inventory-platform/user/types';
 import {
   Alert,
@@ -52,6 +54,7 @@ import {
 } from '@inventory-platform/ui-kit';
 import { ToastProvider } from './ToastProvider';
 import { getDashboardMenuGroupsWithCapabilities } from './capabilityNav';
+import { ShopRequestsEndedContext } from './shopRequestsEnded';
 import { lockedPlanFeatureForPath } from './planEntitlementNav';
 import { CommandPalette } from './CommandPalette';
 import { KeyboardShortcutsModal } from './KeyboardShortcutsModal';
@@ -69,6 +72,7 @@ import { DashboardCalculator } from './DashboardCalculator';
 import { UserMenuShopSection } from './UserMenuShopSection';
 import {
   favoriteShortcutMatches,
+  keepHiddenFavorites,
   loadFavoritePageShortcuts,
   refreshFavoriteLabels,
   saveFavoritePageShortcuts,
@@ -170,6 +174,8 @@ const NO_DOMAIN_NOTIFICATIONS: HeaderNotificationSource = {
   markRead: () => undefined,
   clearAll: () => undefined,
 };
+const NO_STOCK_ROWS: ReminderNotification[] = [];
+
 function useNoDomainNotifications(): HeaderNotificationSource {
   return NO_DOMAIN_NOTIFICATIONS;
 }
@@ -204,6 +210,8 @@ export function DashboardLayout({
   const shopCapabilities = useShopCapabilitiesStore((s) =>
     user?.shopId ? s.byShopId[user.shopId] : undefined,
   );
+  const hrShop = useIsHrShop();
+  const shopVerticalId = useShopVerticalId();
   const fetchAccess = useShopAccessStore((s) => s.fetchAccess);
   const shopAccess = useShopAccessStore((s) =>
     user?.shopId ? s.byShopId[user.shopId] : undefined,
@@ -324,8 +332,17 @@ export function DashboardLayout({
         shopAccess ?? null,
         verticalPlugin ?? null,
         planEntitlements,
+        hrShop,
       ),
-    [baseMenuGroups, user?.role, shopCapabilities, shopAccess, verticalPlugin, planEntitlements],
+    [
+      baseMenuGroups,
+      user?.role,
+      shopCapabilities,
+      shopAccess,
+      verticalPlugin,
+      planEntitlements,
+      hrShop,
+    ],
   );
 
   // A screen the plan lacks stays reachable from the menu; its page is replaced by the upgrade
@@ -353,9 +370,17 @@ export function DashboardLayout({
     saveFavoritePageShortcuts(favoritePageShortcuts);
   }, [favoritePageShortcuts]);
 
-  const { notifications, unreadCount, markAsRead, clearAll } = useNotifications(
-    user?.shopId ?? undefined,
-  );
+  // An HR-only shop still needs the live stream (HR signals), but not its stock and reminder rows.
+  // Those are stored per device, so they can be another shop's: hidden here, never cleared.
+  const stockBell = useNotifications(user?.shopId ?? undefined);
+  const { markAsRead, clearAll } = stockBell;
+  // A worker's page is not held for the shop type, so these rows are, until it is known or both
+  // requests for it have ended.
+  const shopRequestsEnded = useContext(ShopRequestsEndedContext);
+  const holdStockRows =
+    hrShop || (isWorkerRole(user?.role) && shopVerticalId === undefined && !shopRequestsEnded);
+  const notifications = holdStockRows ? NO_STOCK_ROWS : stockBell.notifications;
+  const unreadCount = holdStockRows ? 0 : stockBell.unreadCount;
   const domainNotifications = useDomainNotifications();
   const bellRows = useMemo<BellRow[]>(
     () =>
@@ -678,7 +703,13 @@ export function DashboardLayout({
         navRows={navRowsForPalette}
         favorites={favoritesNav}
         onFavoritesChange={(next) =>
-          setFavoritePageShortcuts(refreshFavoriteLabels(next, navRowsForPalette))
+          setFavoritePageShortcuts((saved) =>
+            keepHiddenFavorites(
+              saved,
+              favoritesNav,
+              refreshFavoriteLabels(next, navRowsForPalette),
+            ),
+          )
         }
       />
       <ContextualHelpPanel
@@ -1103,7 +1134,7 @@ export function DashboardLayout({
                                 size="sm"
                                 className={shellChrome.notificationClearBtn}
                                 onClick={() => {
-                                  clearAll();
+                                  if (!holdStockRows) clearAll();
                                   domainNotifications.clearAll();
                                 }}
                               >
@@ -1119,7 +1150,9 @@ export function DashboardLayout({
                               You’re all caught up
                             </Text>
                             <Text as="p" className={shellChrome.notificationEmptyHint}>
-                              Low-stock alerts, reminders and HR requests show up here.
+                              {hrShop
+                                ? 'HR requests show up here.'
+                                : 'Low-stock alerts, reminders and HR requests show up here.'}
                             </Text>
                           </Box>
                         ) : (
@@ -1331,7 +1364,7 @@ export function DashboardLayout({
         </Box>
       </AppShell>
 
-      <PrinterPrompt />
+      {hrShop ? null : <PrinterPrompt />}
 
       <Modal open={editModalOpen} onClose={closeEditModal}>
         <Modal.Header title="Edit tagline & location" onClose={closeEditModal} />

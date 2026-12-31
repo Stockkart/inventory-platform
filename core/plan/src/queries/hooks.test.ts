@@ -5,14 +5,15 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlanFeature, ShopEntitlementsResponse } from '@inventory-platform/contracts';
 import { planKeys } from './keys';
-import { useShopEntitlementsQuery } from './hooks';
+import { useAddOnOptionsQuery, useShopEntitlementsQuery } from './hooks';
 
 const auth = vi.hoisted(() => ({ shopId: 'shop-1' as string | null }));
 vi.mock('@inventory-platform/session', () => ({
   useAuthStore: <T>(select: (s: { user: { shopId: string | null } | null }) => T) =>
     select({ user: auth.shopId ? { shopId: auth.shopId } : null }),
+  useIsHrShop: () => false,
 }));
-const api = vi.hoisted(() => ({ getShopEntitlements: vi.fn() }));
+const api = vi.hoisted(() => ({ getShopEntitlements: vi.fn(), listAddOnOptions: vi.fn() }));
 vi.mock('../api/plans.api', () => ({ plansApi: api }));
 
 function entitlements(features: PlanFeature[]): ShopEntitlementsResponse {
@@ -93,5 +94,22 @@ describe('useShopEntitlementsQuery', () => {
 
     await waitFor(() => expect(result.current.data?.features).toEqual(['ACCOUNTING']));
     expect(api.getShopEntitlements).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('useAddOnOptionsQuery', () => {
+  it('neverServesAnotherShopsAddOns', async () => {
+    api.listAddOnOptions
+      .mockResolvedValueOnce([{ code: 'SEAT' }])
+      .mockResolvedValueOnce([{ code: 'STAFF' }]);
+    const { wrapper } = setup();
+    const { result, rerender } = renderHook(() => useAddOnOptionsQuery(), { wrapper });
+    await waitFor(() => expect(result.current.data).toEqual([{ code: 'SEAT' }]));
+
+    auth.shopId = 'shop-2';
+    rerender();
+
+    expect(result.current.data).toBeUndefined();
+    await waitFor(() => expect(result.current.data).toEqual([{ code: 'STAFF' }]));
   });
 });

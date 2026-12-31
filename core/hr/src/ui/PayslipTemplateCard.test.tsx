@@ -3,7 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useAuthStore } from '@inventory-platform/session';
+import {
+  shopSchemaCacheKey,
+  useAuthStore,
+  usePlanStatusStore,
+  useVerticalSchemaStore,
+} from '@inventory-platform/session';
 import { Text } from '@inventory-platform/ui-kit';
 import {
   DEFAULT_PAYSLIP_TEMPLATE,
@@ -190,5 +195,32 @@ describe('PayslipTemplateCard (payslip-template T1–T4)', () => {
 
     expect(screen.getByLabelText('Title')).toHaveValue('Payslip');
     expect(screen.getByText(/No logo yet/)).toBeInTheDocument();
+  });
+});
+
+describe('PayslipTemplateCard in an HR-only shop', () => {
+  afterEach(() => {
+    usePlanStatusStore.setState({ byShopId: {} });
+    useVerticalSchemaStore.getState().clear();
+  });
+
+  it('knows the shop type from the schema when the plan status failed', () => {
+    useVerticalSchemaStore.setState({
+      shopSchemaByKey: {
+        [shopSchemaCacheKey('shop-1', 'regular')]: { verticalId: 'hr' } as never,
+      },
+    });
+    renderCard(BASE, true);
+
+    expect(screen.getByRole('link', { name: 'Profile → Shop' })).toBeInTheDocument();
+  });
+
+  it('sends the owner to the Shop tab for the logo and signature', async () => {
+    usePlanStatusStore.setState({ byShopId: { 'shop-1': { verticalId: 'hr' } as never } });
+    const router = renderCard(BASE, true);
+
+    expect(screen.queryByText(/your bills/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Profile → Shop' }));
+    expect(router.state.location.search).toBe('?tab=shop');
   });
 });
