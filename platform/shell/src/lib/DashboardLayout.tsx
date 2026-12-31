@@ -69,6 +69,7 @@ import { DashboardCalculator } from './DashboardCalculator';
 import { UserMenuShopSection } from './UserMenuShopSection';
 import {
   favoriteShortcutMatches,
+  keepHiddenFavorites,
   loadFavoritePageShortcuts,
   refreshFavoriteLabels,
   saveFavoritePageShortcuts,
@@ -689,7 +690,13 @@ export function DashboardLayout({
         navRows={navRowsForPalette}
         favorites={favoritesNav}
         onFavoritesChange={(next) =>
-          setFavoritePageShortcuts(refreshFavoriteLabels(next, navRowsForPalette))
+          setFavoritePageShortcuts((saved) =>
+            keepHiddenFavorites(
+              saved,
+              favoritesNav,
+              refreshFavoriteLabels(next, navRowsForPalette),
+            ),
+          )
         }
       />
       <ContextualHelpPanel

@@ -4,6 +4,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { Outlet, RouterProvider, createMemoryRouter, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ShopAccess } from '@inventory-platform/access';
+import { apiClient } from '@inventory-platform/api-client';
 import { Text } from '@inventory-platform/ui-kit';
 import {
   useAuthStore,
@@ -99,6 +100,10 @@ function Probe() {
 }
 
 function renderAt(path: string) {
+  return renderAtWithContainer(path).router;
+}
+
+function renderAtWithContainer(path: string, onMove?: (pathname: string) => void) {
   const router = createMemoryRouter(
     [
       {
@@ -118,8 +123,10 @@ function renderAt(path: string) {
     ],
     { initialEntries: [path] },
   );
-  render(<RouterProvider router={router} />);
-  return router;
+  // Before the first render: the guard already moves in its first effects.
+  if (onMove) router.subscribe((s) => onMove(s.location.pathname));
+  const { container } = render(<RouterProvider router={router} />);
+  return { container, router };
 }
 
 describe('DashboardRouteGuard for a WORKER login', () => {
@@ -382,6 +389,114 @@ describe('DashboardRouteGuard for every other shop', () => {
     await act(() => router.navigate('/dashboard/history'));
     expect(screen.getByText('dashboard at /dashboard/history')).toBeInTheDocument();
     expect(usePlanStatusStore.getState().fetchPlanStatus).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('DashboardRouteGuard for an expired shop', () => {
+  /** Opens `path` in an expired shop and counts the moves the guard makes. */
+  async function openExpired(verticalId: string, path: string, paymentPlan: boolean) {
+    signIn('CASHIER', SHOP);
+    planLoaded(verticalId, SHOP, true);
+    const a = access('CASHIER', null);
+    accessLoaded({ ...a, modules: { ...a.modules, paymentPlan } });
+    const moves: string[] = [];
+    renderAtWithContainer(path, (pathname) => {
+      moves.push(pathname);
+      // Ends an endless redirect, so it fails the test instead of hanging it.
+      if (moves.length > 20) usePlanStatusStore.setState({ expiredByShopId: {} });
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    return moves;
+  }
+
+  it.each([
+    ['medical', '/dashboard/scan-sell'],
+    ['medical', '/dashboard/taxes'],
+    ['hr', '/dashboard/hr/attendance'],
+    ['hr', '/dashboard/scan-sell'],
+  ])('rests on Shops with no Payment access (%s, %s)', async (verticalId, path) => {
+    const moves = await openExpired(verticalId, path, false);
+    expect(moves.at(-1)).toBe('/dashboard/shops');
+    expect(moves.length).toBeLessThanOrEqual(3);
+    expect(screen.getByText('dashboard at /dashboard/shops')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['medical', '/dashboard/taxes'],
+    ['hr', '/dashboard/hr/attendance'],
+  ])('lands on My Plan with Payment access (%s, %s)', async (verticalId, path) => {
+    const moves = await openExpired(verticalId, path, true);
+    expect(new Set(moves)).toEqual(new Set(['/dashboard/plan-status']));
+    expect(screen.getByText('dashboard at /dashboard/plan-status')).toBeInTheDocument();
+  });
+});
+
+describe('DashboardRouteGuard when the plan status fails', () => {
+  it('keeps the open page mounted while a refresh runs', async () => {
+    const w = pendingRequests();
+    renderAt('/dashboard/plan-payment/result');
+    await w.planFails();
+    await w.schema('medical');
+    const open = page();
+    expect(open).toBeInTheDocument();
+    act(() => usePlanStatusStore.setState({ loading: true, error: null }));
+    expect(loader()).not.toBeInTheDocument();
+    expect(page()).toBe(open);
+  });
+
+  it('shows a worker the loader, never a blank page, until My HR opens', async () => {
+    const w = pendingRequests();
+    signIn('WORKER', SHOP);
+    const { container, router } = renderAtWithContainer('/dashboard');
+    expect(loader()).toBeInTheDocument();
+    await act(async () => useShopAccessStore.setState({ byShopId: {}, loading: true }));
+    expect(loader()).toBeInTheDocument();
+    expect(container).not.toBeEmptyDOMElement();
+    await w.access(access('WORKER', 'emp-1'));
+    expect(router.state.location.pathname).toBe('/dashboard/hr/me');
+    expect(screen.getByText('dashboard at /dashboard/hr/me')).toBeInTheDocument();
+  });
+
+  it('shows a worker the loader while My HR is still downloading', () => {
+    signIn('WORKER', SHOP);
+    accessLoaded(access('WORKER', 'emp-1'));
+    usePlanStatusStore.setState({ loading: true });
+    const router = createMemoryRouter(
+      [
+        {
+          path: '/dashboard',
+          element: (
+            <DashboardRouteGuard>
+              <Outlet />
+            </DashboardRouteGuard>
+          ),
+          children: [
+            { index: true, element: <Probe /> },
+            { path: 'hr/me', loader: () => new Promise(() => undefined), element: <Probe /> },
+          ],
+        },
+      ],
+      { initialEntries: ['/dashboard'] },
+    );
+    render(<RouterProvider router={router} />);
+    expect(loader()).toBeInTheDocument();
+    expect(page()).not.toBeInTheDocument();
+  });
+
+  it('falls back to the schema when the API answers for another shop', async () => {
+    const w = pendingRequests();
+    const { fetchPlanStatus } = usePlanStatusStore.getInitialState();
+    usePlanStatusStore.setState({ byShopId: {}, fetchPlanStatus });
+    vi.mocked(apiClient.get).mockResolvedValue({
+      data: { shopId: 'shop-2', verticalId: 'medical', planExpired: true },
+    });
+    const router = renderAt('/dashboard/scan-sell');
+    await w.access(hrStaff(['VIEW_ATTENDANCE']));
+    expect(apiClient.get).toHaveBeenCalledWith('/plans/shop/status');
+    expect(loader()).toBeInTheDocument();
+    await w.schema('hr');
+    expect(await screen.findByText('dashboard at /dashboard/hr/attendance')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/dashboard/hr/attendance');
   });
 });
 

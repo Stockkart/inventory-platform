@@ -16,7 +16,11 @@ import { hrShopHome, isHrShopPath } from '../lib/hrShop';
 import { useIsHrShop } from '../lib/useIsHrShop';
 import { NotInShopPage } from '../lib/NotInShopPage';
 import { loginReturnPath } from '../lib/loginReturnPath';
-import { mustLeaveForPlanStatus, PLAN_STATUS_PATH } from '../lib/planExpiryRedirect';
+import {
+  EXPIRED_HOME_PATH,
+  mustLeaveForPlanStatus,
+  PLAN_STATUS_PATH,
+} from '../lib/planExpiryRedirect';
 
 export type DashboardRouteGuardState = {
   isReady: boolean;
@@ -53,7 +57,6 @@ export function useDashboardRouteGuard(): DashboardRouteGuardState {
   const { isAuthenticated, isLoading, user, token, fetchCurrentUser } = useAuthStore();
   const isWorker = isAuthenticated && isWorkerRole(user?.role);
   const fetchPlanStatus = usePlanStatusStore((s) => s.fetchPlanStatus);
-  const planStatusLoading = usePlanStatusStore((s) => s.loading);
   const planStatus = usePlanStatusStore((s) =>
     user?.shopId ? s.byShopId[user.shopId] : undefined,
   );
@@ -105,8 +108,8 @@ export function useDashboardRouteGuard(): DashboardRouteGuardState {
     const end = (request: 'planStatus' | 'access' | 'schema') => () => {
       if (current) setEnded((prev) => ({ ...prev, [request]: true }));
     };
-    // Joined: on a reload the guard mounts twice (the page goes through /login while it hydrates).
-    void fetchPlanStatus({ force: true, joinInFlight: true }).finally(end('planStatus'));
+    // Shared: on a reload the guard mounts twice (the page goes through /login while it hydrates).
+    void fetchPlanStatus({ force: true, reuseRecent: true }).finally(end('planStatus'));
     void fetchAccess({ force: true }).finally(end('access'));
     void fetchShopSchema().finally(end('schema'));
     return () => {
@@ -127,14 +130,21 @@ export function useDashboardRouteGuard(): DashboardRouteGuardState {
     if (!isAuthenticated || !user?.shopId || accessLoading || !shopAccess) {
       return;
     }
+    // The redirect to My Plan below decides first; this one only follows if My Plan is refused.
+    if (leaveForPlanStatus) {
+      return;
+    }
     if (!canAccessDashboardPath(location.pathname, shopAccess, user.role)) {
-      const home = isHr ? hrShopHome(shopAccess) : '/dashboard';
+      const shopHome = isHr ? hrShopHome(shopAccess) : '/dashboard';
+      const home = planExpired ? EXPIRED_HOME_PATH : shopHome;
       navigate(isWorker ? WORKER_HOME_PATH : home, { replace: true });
     }
   }, [
     isAuthenticated,
     isWorker,
     isHr,
+    planExpired,
+    leaveForPlanStatus,
     user?.shopId,
     user?.role,
     accessLoading,
@@ -222,7 +232,6 @@ export function useDashboardRouteGuard(): DashboardRouteGuardState {
   if (
     isLoading ||
     (token && !hasCheckedAuth.current && !isAuthenticated) ||
-    (isAuthenticated && user?.shopId && planStatusLoading && !planStatus) ||
     (isAuthenticated && user?.shopId && verticalPending) ||
     leaveForPlanStatus ||
     leaveForHrHome
@@ -256,8 +265,11 @@ export function useDashboardRouteGuard(): DashboardRouteGuardState {
       return { isReady: false, blockingContent: <NotInShopPage /> };
     }
     if (!isWorkerHomePath(location.pathname)) {
-      // The redirect effect above is about to move to My HR; render nothing meanwhile.
-      return { isReady: false, blockingContent: null };
+      // The redirect effect above is about to move to My HR.
+      return {
+        isReady: false,
+        blockingContent: <CenteredLoader fill minHeight="100dvh" label="Loading…" />,
+      };
     }
     return { isReady: true, blockingContent: null };
   }

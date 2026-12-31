@@ -2,6 +2,7 @@ import type { DashboardNavRow } from '@inventory-platform/routing';
 import { DASHBOARD_HOTKEY } from './dashboardHotkeys';
 
 const STORAGE_KEY = 'dashboardFavoritePageShortcuts';
+/** How many the shortcuts window lets one shop have; more can be saved, for other shops' pages. */
 export const MAX_FAVORITE_PAGE_SHORTCUTS = 24;
 
 const FN_KEYS = new Set([
@@ -114,7 +115,7 @@ export function loadFavoritePageShortcuts(): FavoritePageShortcut[] {
       if (!path || !binding) continue;
       out.push({ id, path, label, binding });
     }
-    return out.slice(0, MAX_FAVORITE_PAGE_SHORTCUTS);
+    return out;
   } catch {
     return [];
   }
@@ -123,7 +124,7 @@ export function loadFavoritePageShortcuts(): FavoritePageShortcut[] {
 export function saveFavoritePageShortcuts(items: FavoritePageShortcut[]): void {
   if (typeof localStorage === 'undefined') return;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items.slice(0, MAX_FAVORITE_PAGE_SHORTCUTS)));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
   } catch {
     /* ignore quota */
   }
@@ -153,6 +154,22 @@ export function visibleFavoriteShortcuts(
     items.filter((i) => allowed.has(i.path)),
     navRows,
   );
+}
+
+/**
+ * The list to save after the shortcuts window turned `shown` into `next`: the saved favourites it
+ * could not show (another shop's pages) stay, except one whose key now opens a page in `next`.
+ */
+export function keepHiddenFavorites(
+  saved: FavoritePageShortcut[],
+  shown: FavoritePageShortcut[],
+  next: FavoritePageShortcut[],
+): FavoritePageShortcut[] {
+  const shownIds = new Set(shown.map((f) => f.id));
+  return [
+    ...next,
+    ...saved.filter((f) => !shownIds.has(f.id) && !findDuplicateBinding(next, f.binding)),
+  ];
 }
 
 /** The binding as a key name in the app's spelling (`F8`, `Ctrl+Shift+G`), for comparisons. */

@@ -166,6 +166,33 @@ describe('DashboardLayout of an HR-only shop', () => {
   });
 });
 
+describe('editing favourite keys in an HR-only shop', () => {
+  const savedPaths = () =>
+    JSON.parse(localStorage.getItem('dashboardFavoritePageShortcuts') ?? '[]').map(
+      (f: { path: string; binding: { fn: string } }) => `${f.path} ${f.binding.fn}`,
+    );
+  const assign = async (key: string) => {
+    await userEvent.click(screen.getByRole('button', { name: 'Assign shortcut' }));
+    await userEvent.keyboard(`{${key}}`);
+  };
+
+  it('keeps the favourites of the user’s other shops on add and remove', async () => {
+    renderShop('hr');
+    await userEvent.click(screen.getByRole('button', { name: 'Keyboard shortcuts' }));
+    await assign('F8');
+    expect(savedPaths()).toEqual(['/dashboard/hr/leave F8', '/dashboard/scan-sell F2']);
+    await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    expect(savedPaths()).toEqual(['/dashboard/scan-sell F2']);
+  });
+
+  it('gives a key to the new page only', async () => {
+    renderShop('hr');
+    await userEvent.click(screen.getByRole('button', { name: 'Keyboard shortcuts' }));
+    await assign('F2');
+    expect(savedPaths()).toEqual(['/dashboard/hr/leave F2']);
+  });
+});
+
 describe('DashboardLayout of any other shop', () => {
   it('keeps selling, stock rows, favourites and the printer question', async () => {
     const router = renderShop('medical');

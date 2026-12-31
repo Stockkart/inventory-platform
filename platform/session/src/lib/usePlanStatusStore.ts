@@ -13,17 +13,28 @@ interface PlanStatusState {
   expiredByShopId: Record<string, boolean>;
   loading: boolean;
   error: string | null;
-  /** `joinInFlight` shares a request for this shop that is already on its way, instead of a second one. */
+  /**
+   * `reuseRecent` shares this shop's last request while it is on its way and for a moment after it
+   * succeeded. Without it `force` always asks.
+   */
   fetchPlanStatus: (options?: {
     force?: boolean;
-    joinInFlight?: boolean;
+    reuseRecent?: boolean;
   }) => Promise<ShopPlanStatusResponse | null>;
   /** The API refused a call for the active shop because its plan or trial has expired. */
   markPlanExpired: () => void;
   clear: () => void;
 }
 
-let inFlight: { shopId: string; promise: Promise<ShopPlanStatusResponse | null> } | null = null;
+/** Covers the dashboard mounting twice on a reload; coming back to it later asks again. */
+export const PLAN_STATUS_REUSE_MS = 3000;
+
+/** The last request; `answeredAt` is null while it is on its way. A failed one is not kept. */
+let recent: {
+  shopId: string;
+  promise: Promise<ShopPlanStatusResponse | null>;
+  answeredAt: number | null;
+} | null = null;
 
 function resolveShopId(): string | null {
   return apiClient.getShopId();
@@ -51,8 +62,12 @@ export const usePlanStatusStore = create<PlanStatusState>((set, get) => ({
     if (!options?.force && get().byShopId[shopId]) {
       return get().byShopId[shopId] ?? null;
     }
-    if (options?.joinInFlight && inFlight?.shopId === shopId) {
-      return inFlight.promise;
+    if (
+      options?.reuseRecent &&
+      recent?.shopId === shopId &&
+      (recent.answeredAt === null || Date.now() - recent.answeredAt < PLAN_STATUS_REUSE_MS)
+    ) {
+      return recent.promise;
     }
     const promise = (async () => {
       set({ loading: true, error: null });
@@ -78,9 +93,11 @@ export const usePlanStatusStore = create<PlanStatusState>((set, get) => ({
         return null;
       }
     })();
-    inFlight = { shopId, promise };
-    void promise.finally(() => {
-      if (inFlight?.promise === promise) inFlight = null;
+    const entry: NonNullable<typeof recent> = { shopId, promise, answeredAt: null };
+    recent = entry;
+    void promise.then((status) => {
+      if (status) entry.answeredAt = Date.now();
+      else if (recent === entry) recent = null;
     });
     return promise;
   },
@@ -94,7 +111,7 @@ export const usePlanStatusStore = create<PlanStatusState>((set, get) => ({
   },
 
   clear: () => {
-    inFlight = null;
+    recent = null;
     set({ byShopId: {}, expiredByShopId: {}, loading: false, error: null });
   },
 }));
