@@ -226,6 +226,8 @@ function pendingRequests(shopId = SHOP) {
       settle('plan', () => planLoaded(verticalId, forShop), nth),
     planFails: (nth?: number) =>
       settle('plan', () => usePlanStatusStore.setState({ error: 'offline' }), nth),
+    /** Ends the plan status request, its answer already recorded. */
+    planEnds: () => settle('plan'),
     schema: (verticalId: string, forShop = shopId) =>
       settle('schema', () =>
         useVerticalSchemaStore.setState((s) => ({
@@ -569,5 +571,67 @@ describe('DashboardRouteGuard when the shop changes', () => {
     await w.plan('medical', OTHER);
     await act(() => router.navigate('/dashboard/scan-sell'));
     expect(screen.getByText('dashboard at /dashboard/scan-sell')).toBeInTheDocument();
+  });
+});
+
+describe('DashboardRouteGuard when an expired shop renews', () => {
+  const OTHER = 'shop-2';
+  const asked = () => ({
+    access: vi.mocked(useShopAccessStore.getState().fetchAccess).mock.calls.length,
+    schema: vi.mocked(useVerticalSchemaStore.getState().fetchShopSchema).mock.calls.length,
+  });
+  const switchTo = (shopId: string) =>
+    act(async () => useAuthStore.setState((s) => ({ user: { ...s.user, shopId } } as never)));
+  /** An expired shop on the payment result page; its access and schema were refused. */
+  async function openExpired(verticalId: string) {
+    const w = pendingRequests();
+    const router = renderAt('/dashboard/plan-payment/result');
+    await w.accessFails();
+    await w.schemaFails();
+    act(() => planLoaded(verticalId, SHOP, true));
+    await w.planEnds();
+    return { w, router };
+  }
+
+  it('asks for access and schema again, once, and goes home to HR Attendance', async () => {
+    const { w, router } = await openExpired('hr');
+    expect(asked()).toEqual({ access: 1, schema: 1 });
+    act(() => planLoaded('hr'));
+    expect(asked()).toEqual({ access: 2, schema: 2 });
+    expect(useShopAccessStore.getState().fetchAccess).toHaveBeenLastCalledWith({ force: true });
+    expect(page()).toBeInTheDocument();
+
+    // Leaving before access is back waits for it, not for Profile.
+    const visited: string[] = [];
+    router.subscribe((s) => visited.push(s.location.pathname));
+    await act(() => router.navigate('/dashboard'));
+    expect(loader()).toBeInTheDocument();
+    await w.access(hrStaff(['VIEW_ATTENDANCE']));
+    expect(await screen.findByText('dashboard at /dashboard/hr/attendance')).toBeInTheDocument();
+    expect(visited).not.toContain('/dashboard/profile');
+
+    act(() => planLoaded('hr'));
+    expect(asked()).toEqual({ access: 2, schema: 2 });
+  });
+
+  it('asks nothing more for a shop that never expired', async () => {
+    const w = pendingRequests();
+    renderAt('/dashboard/scan-sell');
+    await w.access(hrStaff([]));
+    await w.schema('medical');
+    await w.plan('medical');
+    act(() => planLoaded('medical'));
+    expect(asked()).toEqual({ access: 1, schema: 1 });
+  });
+
+  it('asks once for a live shop opened after an expired one, and once on the way back', async () => {
+    const { w } = await openExpired('medical');
+    await switchTo(OTHER);
+    await w.plan('medical', OTHER);
+    expect(asked()).toEqual({ access: 2, schema: 2 });
+    // Renewed on another device meanwhile: the visit's own requests are enough.
+    await switchTo(SHOP);
+    await w.plan('medical', SHOP);
+    expect(asked()).toEqual({ access: 3, schema: 3 });
   });
 });

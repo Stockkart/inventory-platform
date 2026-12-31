@@ -270,3 +270,64 @@ describe('DashboardLayout of a worker login', () => {
     expect(screen.getByLabelText('3 unread notifications')).toBeInTheDocument();
   });
 });
+
+describe('DashboardLayout after an expired HR shop renews', () => {
+  it('brings HR back into the menu without a reload', async () => {
+    useAuthStore.setState({
+      user: { userId: 'u1', role: 'OWNER', shopId: SHOP },
+      isAuthenticated: true,
+      isLoading: false,
+    } as never);
+    const plan = (planExpired: boolean) =>
+      usePlanStatusStore.setState({
+        byShopId: { [SHOP]: { shopId: SHOP, verticalId: 'hr', planExpired } as never },
+        expiredByShopId: { [SHOP]: planExpired },
+      });
+    usePlanStatusStore.setState({ fetchPlanStatus: async () => null });
+    plan(true);
+    useVerticalSchemaStore.setState({ fetchShopSchema: async () => null });
+    // As the API: refused while expired, answered after.
+    useShopAccessStore.setState({
+      byShopId: {},
+      loading: false,
+      error: null,
+      fetchAccess: async () => {
+        if (usePlanStatusStore.getState().expiredByShopId[SHOP]) return null;
+        const access = {
+          role: 'OWNER',
+          modules: {},
+          team: {},
+          hr: { permissions: ['VIEW_ATTENDANCE'], employeeId: null },
+        } as unknown as ShopAccess;
+        useShopAccessStore.setState({ byShopId: { [SHOP]: access } });
+        return access;
+      },
+    });
+    useShopCapabilitiesStore.setState({ fetchCapabilities: vi.fn(async () => null) });
+    const router = createMemoryRouter(
+      [
+        {
+          path: '*',
+          element: (
+            <DashboardRouteGuard>
+              <DashboardLayout baseMenuGroups={MENU}>page</DashboardLayout>
+            </DashboardRouteGuard>
+          ),
+        },
+      ],
+      { initialEntries: ['/dashboard/plan-payment/result'] },
+    );
+    render(
+      <ThemeProvider>
+        <RouterProvider router={router} />
+      </ThemeProvider>,
+    );
+    await screen.findByText('page');
+    await act(async () => undefined);
+    expect(bell.preload).toHaveBeenLastCalledWith([]);
+
+    await act(async () => plan(false));
+    expect(bell.preload).toHaveBeenLastCalledWith(['/dashboard/hr/leave']);
+    expect(screen.getByText('HR')).toBeInTheDocument();
+  });
+});

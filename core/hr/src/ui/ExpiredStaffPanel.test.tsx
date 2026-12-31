@@ -19,7 +19,14 @@ const get = vi.spyOn(apiClient, 'get');
 const post = vi.spyOn(apiClient, 'post');
 const onStaffLeft = vi.fn();
 
-let staff: { id: string; name: string; code: string; status: string; joinDate: string }[];
+let staff: {
+  id: string;
+  name: string;
+  code: string;
+  status: string;
+  joinDate: string;
+  userId?: string;
+}[];
 
 /** `GET /hr/employees` as the API pages it. */
 function answerList(params: Record<string, string> = {}) {
@@ -88,6 +95,9 @@ describe('ExpiredStaffPanel', () => {
     expect(await screen.findByText('Ravi Kumar')).toBeInTheDocument();
     expect(screen.getByText('Sita Devi')).toBeInTheDocument();
     expect(screen.getByText('Staff counted for your plan: 8')).toBeInTheDocument();
+    expect(
+      screen.getByText('People with a future leaving date are still counted until that date.'),
+    ).toBeInTheDocument();
     expect(get.mock.calls[0][1]).toMatchObject({ status: 'ACTIVE' });
   });
 
@@ -130,6 +140,36 @@ describe('ExpiredStaffPanel', () => {
     expect(onStaffLeft).toHaveBeenCalledOnce();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByText('Sita Devi')).toBeInTheDocument();
+  });
+
+  it('stays saving until the list is fresh, so nobody is marked twice', async () => {
+    renderPanel();
+    const dialog = await openDialog();
+    let answer: () => void = () => undefined;
+    get.mockImplementationOnce(
+      () => new Promise((resolve) => (answer = () => resolve(answerList() as never))),
+    );
+    await userEvent.click(dialog.getByRole('button', { name: 'Mark as left' }));
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(dialog.getByRole('button', { name: /Saving/ })).toBeDisabled();
+    expect(onStaffLeft).not.toHaveBeenCalled();
+
+    answer();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.queryByText('Ravi Kumar')).not.toBeInTheDocument();
+    expect(onStaffLeft).toHaveBeenCalledOnce();
+  });
+
+  it("lists the signed-in user's own record without the button", async () => {
+    staff = [
+      { ...person(1, 'Ravi Kumar'), userId: 'u1' },
+      { ...person(2, 'Sita Devi'), userId: 'u2' },
+    ];
+    renderPanel();
+    expect(await screen.findByText('Ravi Kumar')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mark as left: Ravi Kumar' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Mark as left: Sita Devi' })).toBeEnabled();
   });
 
   it('asks the API only for the list and the exit, and wakes no other HR query', async () => {

@@ -27,6 +27,7 @@ Authenticated app chrome: dashboard layout, sidebar/nav rendering, header action
 - Opening a locked path (or anything under it) renders `renderPlanLocked(feature)` in place of the page, so the page never calls the API. The app passes `PlanLockedScreen` from plugin-registry: "Upgrade to unlock", the feature's name, and **Upgrade plan** to `/dashboard/plan-status?locked=<FEATURE>`. The route guard no longer redirects for plan features.
 - While the entitlements load, or if the load fails, nothing is locked. The backend check is the real gate.
 - An expired plan or trial sends every dashboard path except the renewal screens (`PLAN_EXPIRY_ALLOWED_PATHS` in contracts) to `/dashboard/plan-status`. The guard learns of it from the plan status or from any call the API answers with a plan-expired 402: `AuthInitializer` (always mounted) registers the api-client handler, which records it in `usePlanStatusStore`. While redirecting, the guard renders a loader instead of the screen, so no screen fetches, fails and toasts; the redirect is re-sent after every navigation (`planExpiryRedirect.ts`). A login that may not open My Plan (no Payment access) rests on Shops.
+- The API also refuses shop access and the shop schema while a shop is expired. When the plan goes from expired to live, however it was renewed, the guard asks for both again, so the menu comes back without a reload.
 
 ## HR-only shops
 

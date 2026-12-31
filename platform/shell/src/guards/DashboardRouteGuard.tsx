@@ -121,6 +121,24 @@ export function useDashboardRouteGuard(): DashboardRouteGuardState {
     };
   }, [isAuthenticated, user?.shopId, fetchPlanStatus, fetchAccess, fetchShopSchema]);
 
+  // While a plan is expired the API refuses shop access and the shop schema (402). When the shop
+  // renews, ask again, or the menu stays without the pages access opens. Expiry counts only once
+  // this visit's plan status has ended: before that it may be left from an earlier visit, and the
+  // requests above already cover it.
+  const wasExpired = useRef(false);
+  useEffect(() => {
+    const shopId = isAuthenticated && ended.planStatus ? user?.shopId : null;
+    if (shopId && !planExpired && wasExpired.current) {
+      const endAccess = (access: boolean) =>
+        setEnded((prev) => (prev.shopId === shopId ? { ...prev, access } : prev));
+      // Not known again until answered, so an HR shop's way home waits for it.
+      endAccess(false);
+      void fetchAccess({ force: true }).finally(() => endAccess(true));
+      void fetchShopSchema();
+    }
+    wasExpired.current = Boolean(shopId) && planExpired;
+  }, [isAuthenticated, ended.planStatus, planExpired, user?.shopId, fetchAccess, fetchShopSchema]);
+
   // WORKER: every dashboard path other than My HR goes to My HR (R2.2), before access has loaded.
   useEffect(() => {
     if (!isWorker || isWorkerHomePath(location.pathname)) {

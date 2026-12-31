@@ -19,7 +19,7 @@ import {
   Text,
   surfaceChrome,
 } from '@inventory-platform/ui-kit';
-import { useNotify } from '@inventory-platform/session';
+import { useAuthStore, useNotify } from '@inventory-platform/session';
 import { formatDate, todayIst, type EmployeeResponse } from '@inventory-platform/hr/types';
 import { useEmployeesQuery, useExpiredShopExitMutation } from '../queries/hooks';
 import { ExitEmployeeModal } from './ExitEmployeeModal';
@@ -47,6 +47,7 @@ export interface ExpiredStaffPanelProps {
  * else here, not even the login's permissions (the API's 403 decides).
  */
 export function ExpiredStaffPanel({ staffCount, onStaffLeft }: ExpiredStaffPanelProps) {
+  const ownUserId = useAuthStore((s) => s.user?.userId);
   const [page, setPage] = useState(0);
   const [leaving, setLeaving] = useState<EmployeeResponse | null>(null);
   const list = useEmployeesQuery({ status: 'ACTIVE', page, size: PAGE_SIZE });
@@ -87,7 +88,12 @@ export function ExpiredStaffPanel({ staffCount, onStaffLeft }: ExpiredStaffPanel
       </Box>
 
       {staffCount != null ? (
-        <Text aria-live="polite">Staff counted for your plan: {staffCount}</Text>
+        <Stack gap="xs">
+          <Text aria-live="polite">Staff counted for your plan: {staffCount}</Text>
+          <Text variant="caption" color="secondary">
+            People with a future leaving date are still counted until that date.
+          </Text>
+        </Stack>
       ) : null}
 
       {forbidden ? <Text>{ASK_OWNER}</Text> : null}
@@ -135,18 +141,23 @@ export function ExpiredStaffPanel({ staffCount, onStaffLeft }: ExpiredStaffPanel
                       <TableCell label="Designation">{e.designation || '—'}</TableCell>
                       <TableCell label="Joined">{formatDate(e.joinDate)}</TableCell>
                       <TableCell>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          aria-label={`Mark as left: ${e.name}`}
-                          onClick={() => {
-                            exit.reset();
-                            setLeaving(e);
-                          }}
-                        >
-                          Mark as left
-                        </Button>
+                        {/* The owner's own record is not counted, and leaving cannot be undone. */}
+                        {e.userId && e.userId === ownUserId ? (
+                          <Text color="secondary">You</Text>
+                        ) : (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            aria-label={`Mark as left: ${e.name}`}
+                            onClick={() => {
+                              exit.reset();
+                              setLeaving(e);
+                            }}
+                          >
+                            Mark as left
+                          </Button>
+                        )}
                       </TableCell>
                     </TableRow>
                   ))

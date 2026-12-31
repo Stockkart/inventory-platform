@@ -17,7 +17,7 @@ When the plan covers no more staff, adding or approving an employee answers `HR_
 
 ## Expired plan
 
-After an HR shop's plan or trial ends, the API answers only `GET /hr/employees` and `POST /hr/employees/{id}/exit` (leaving date today or earlier, Asia/Kolkata); any other HR call gets a 402 that the shell treats as plan-expired. `ui/ExpiredStaffPanel.tsx` works within that: it lists staff not marked as left, page by page, and marks one as left after a confirmation. It must call nothing else, so it saves with `useExpiredShopExitMutation`, which fetches only the employee list again, and it lets the API's 403 decide who may ("Ask the owner to do this."). `plugins/registry` puts it on My Plan and passes the staff count. The dialog, `ui/ExitEmployeeModal.tsx`, is the one the employee's Profile tab uses.
+After an HR shop's plan or trial ends, the API answers only `GET /hr/employees` and `POST /hr/employees/{id}/exit` (leaving date today or earlier, Asia/Kolkata); any other HR call gets a 402 that the shell treats as plan-expired. `ui/ExpiredStaffPanel.tsx` works within that: it lists staff not marked as left, page by page, and marks one as left after a confirmation. It must call nothing else, so it saves with `useExpiredShopExitMutation`, which fetches only the employee list again (the dialog stays saving until it is fresh), and it lets the API's 403 decide who may ("Ask the owner to do this."). The signed-in user's own record has no **Mark as left**. `plugins/registry` puts it on My Plan and passes the staff count. The dialog, `ui/ExitEmployeeModal.tsx`, is the one the employee's Profile tab uses.
 
 ## Does not own
 
