@@ -249,7 +249,6 @@ export function CafeOrdersPage() {
   return (
     <Stack gap="lg">
       <PageHeader
-        title="Dine In"
         actions={
           // Settings of the board, out of the way of selling (cafe-dine-in-ux A8, H6).
           <BoardMenu

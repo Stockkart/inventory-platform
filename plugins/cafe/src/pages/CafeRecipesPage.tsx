@@ -134,10 +134,7 @@ export function CafeRecipesPage() {
 
   return (
     <Stack gap="md">
-      <PageHeader
-        title="Recipes"
-        description="What one plate of each dish and extra uses. Selling it takes that off ingredient stock."
-      />
+      <PageHeader description="What one plate of each dish and extra uses. Selling it takes that off ingredient stock." />
       {canApprove ? (
         <Tabs
           value={tab}

@@ -109,10 +109,7 @@ export function CafeThrowAwayPage() {
 
   return (
     <Stack gap="md">
-      <PageHeader
-        title="Throw away"
-        description="Rotten, spilled or expired ingredients. It comes off stock, earliest expiry first."
-      />
+      <PageHeader description="Rotten, spilled or expired ingredients. It comes off stock, earliest expiry first." />
       {saved ? <ThrownAwayNotice waste={saved} /> : null}
       {error ? <Alert variant="danger">{error}</Alert> : null}
       <Card>

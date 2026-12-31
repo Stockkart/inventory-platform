@@ -144,10 +144,7 @@ export function CafeCountPage() {
 
   return (
     <Stack gap="md">
-      <PageHeader
-        title="Stock count"
-        description="Weigh or count some or all ingredients. The gap from system stock is recorded as loss."
-      />
+      <PageHeader description="Weigh or count some or all ingredients. The gap from system stock is recorded as loss." />
       {result ? <CountResult count={result} /> : null}
       {error ? <Alert variant="danger">{error}</Alert> : null}
 

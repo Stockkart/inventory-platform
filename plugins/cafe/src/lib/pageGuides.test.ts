@@ -31,7 +31,7 @@ const TOURS: Tour[] = [
     marks: g.CAFE_MENU_MARKS,
     marksName: 'CAFE_MENU_MARKS',
     steps: g.cafeMenuGuideSteps({ openFirstSection: noop }),
-    files: ['../pages/MenuAdminPage.tsx'],
+    files: ['../pages/MenuAdminPage.tsx', '../ui/MenuDishRow.tsx'],
   },
   {
     name: 'Ingredient Search',
