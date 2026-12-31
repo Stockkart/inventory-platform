@@ -4571,6 +4571,7 @@ function SellScreen({ forceEstimateMode, table, visit, host }: SellScreenProps) 
             !(inPanel && host?.guestTabs)
           }
           moreItems={inPanel ? host?.moreItems : undefined}
+          extra={inPanel ? host?.headerExtra : undefined}
           canCancel={activePurchaseId !== null && billClosed === null}
           canClear={canClearTable}
           inPanel={inPanel}

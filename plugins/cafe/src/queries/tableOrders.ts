@@ -35,11 +35,12 @@ export function useTableOrderKitchenQuery() {
   });
 }
 
-/** Read when the captain dialog opens. */
-export function useCaptainsQuery() {
+/** Read when the captain picker opens; the list changes rarely, so it is kept for a minute. */
+export function useCaptainChoicesQuery() {
   return useQuery({
     queryKey: cafeTableOrderKeys.captains(),
-    queryFn: () => cafeTableOrdersApi.captains(),
+    queryFn: () => cafeTableOrdersApi.captainChoices(),
+    staleTime: 60_000,
   });
 }
 

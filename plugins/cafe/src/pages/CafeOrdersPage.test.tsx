@@ -250,7 +250,7 @@ describe('CafeOrdersPage', () => {
   it('opens a phone guest from the board in the order panel, phone order on top (H1, H2)', async () => {
     api.kot.mockResolvedValue({ order, tickets: [], purchaseId: 'p1' });
     renderPage(BOARD);
-    fireEvent.click(await screen.findByText('Asha'));
+    fireEvent.click(await screen.findByText('Food:'));
     expect(where()).toBe(ASHA);
     const panel = await screen.findByRole('dialog', { name: 'Order for Table 1' });
     const block = await within(panel).findByRole('article', { name: 'Phone order 7' });

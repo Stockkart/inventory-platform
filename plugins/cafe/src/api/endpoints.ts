@@ -40,7 +40,8 @@ export const CAFE_TABLE_ORDER_ENDPOINTS = {
   MERGE: (groupId: string) => `/cafe/table-groups/${id(groupId)}/merge`,
   CLOSE: (groupId: string) => `/cafe/table-groups/${id(groupId)}/close`,
   CAPTAIN: (groupId: string) => `/cafe/table-groups/${id(groupId)}/captain`,
-  CAPTAINS: '/cafe/captains',
+  /** The captain picker: employees and logins, and the shop's recent captains (cafe-dine-in-ux I6). */
+  CAPTAIN_CHOICES: '/cafe/captain-choices',
   MOVE_TABLE: (groupId: string) => `/cafe/table-groups/${id(groupId)}/table`,
   /** POST: the guest's food is served; DELETE: "Not served yet" (cafe-dine-in-ux F3). */
   SERVED: (groupId: string) => `/cafe/table-groups/${id(groupId)}/served`,

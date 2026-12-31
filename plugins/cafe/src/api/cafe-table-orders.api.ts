@@ -2,6 +2,7 @@ import { apiClient } from '@inventory-platform/api-client';
 import type { ApiResponse } from '@inventory-platform/contracts';
 import { CAFE_TABLE_ORDER_ENDPOINTS as E } from './endpoints';
 import type {
+  CaptainChoices,
   TableGroup,
   TableOrder,
   TableOrderEditLine,
@@ -88,9 +89,9 @@ export const cafeTableOrdersApi = {
     await apiClient.post<ApiResponse<null>>(E.CLOSE(groupId));
   },
 
-  /** Employees' names to pick from; empty when the plan has no HR. */
-  captains: async (): Promise<string[]> =>
-    (await apiClient.get<ApiResponse<string[]>>(E.CAPTAINS)).data,
+  /** Who can be picked as captain: employees and the shop's logins, and the recent captains (I6). */
+  captainChoices: async (): Promise<CaptainChoices> =>
+    (await apiClient.get<ApiResponse<CaptainChoices>>(E.CAPTAIN_CHOICES)).data,
 
   /** Blank takes the name off. */
   setCaptain: async (groupId: string, name: string): Promise<void> => {

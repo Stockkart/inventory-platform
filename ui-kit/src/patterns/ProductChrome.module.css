@@ -3901,8 +3901,153 @@ button.cafeTableServed {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  /* Room for the "⋯" button. */
-  padding-right: 32px;
+}
+
+/* The name's line is the Guest sheet's button (cafe-dine-in-ux I4): it looks like the line it
+   was, with a taller tap given back by the margins, so the card is no taller. */
+button.cafeTableGuestButton,
+button.cafeTableGuestButton:hover:not(:disabled) {
+  justify-content: flex-start;
+  width: 100%;
+  height: auto;
+  min-height: 32px;
+  margin-block: -5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.cafeTableGuestButton:hover:not(:disabled) .cafeTableGuestName {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.cafeTableGuestTime {
+  cursor: pointer;
+}
+
+/* "Captain: Ravi" / "Pick captain" (I5): one small, muted line that opens the picker. */
+button.cafeTableCaptain,
+button.cafeTableCaptain:hover:not(:disabled) {
+  justify-content: flex-start;
+  align-self: flex-start;
+  max-width: 100%;
+  height: 28px;
+  min-height: 28px;
+  margin-block: -4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sk-color-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.cafeTableCaptain:hover:not(:disabled) {
+  color: var(--sk-color-text-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+button.cafeTableCaptain.cafeTableCaptainNone,
+button.cafeTableCaptain.cafeTableCaptainNone:hover:not(:disabled) {
+  color: var(--sk-color-text-muted);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 767.98px) {
+  button.cafeTableCaptain,
+  button.cafeTableCaptain:hover:not(:disabled) {
+    height: 36px;
+    min-height: 36px;
+    margin-block: -8px;
+  }
+}
+
+/* The Guest sheet: label, value and its one action on a row each (I4). */
+.cafeGuestFacts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+.cafeGuestFact {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--sk-space-sm);
+  min-height: 36px;
+}
+
+.cafeGuestFact > dd {
+  margin: 0;
+}
+
+.cafeGuestFactValue {
+  overflow-wrap: anywhere;
+}
+
+button.cafeGuestAction {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 44px;
+}
+
+/* The captain picker: a list that scrolls inside the dialog, one name per row. */
+.cafeCaptainList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sk-space-xs);
+  max-height: min(46vh, 22rem);
+  overflow-y: auto;
+}
+
+.cafeCaptainHead {
+  padding: 6px 8px 2px;
+  font-weight: 600;
+}
+
+button.cafeCaptainRow {
+  justify-content: flex-start;
+  gap: var(--sk-space-sm);
+  width: 100%;
+  min-height: 44px;
+  padding-inline: 8px;
+  text-align: left;
+}
+
+button.cafeCaptainRow[aria-pressed='true'] {
+  background: var(--sk-color-bg-subtle);
+  font-weight: 600;
+}
+
+.cafeCaptainName {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The order panel's header: the captain beside the table's name (I5). */
+button.cafePanelCaptain {
+  max-width: 14rem;
+  color: var(--sk-color-text-secondary);
+  font-weight: 400;
+}
+
+button.cafePanelCaptain > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cafeTableGuestNameRow > .cafeTableGuestName {
@@ -4035,14 +4180,6 @@ button.cafeBoardKeyHide:hover:not(:disabled) {
   min-width: 0;
 }
 
-/* The "⋯" button shares the name's line only, so the time and item count have the card's whole
-   width; it is centred on the name. */
-.cafeTableGuestTop > .cafeTableMenu {
-  position: absolute;
-  top: -6px;
-  right: 0;
-}
-
 .cafeTableGuestInfo {
   display: flex;
   flex: 1;
@@ -4056,8 +4193,6 @@ button.cafeBoardKeyHide:hover:not(:disabled) {
 .cafeTableGuestName {
   display: block;
   overflow: hidden;
-  /* Room for the "⋯" button. */
-  padding-right: 36px;
   line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;

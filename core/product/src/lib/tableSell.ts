@@ -76,6 +76,8 @@ export interface TableSellHost {
   guestTabs?: ReactNode;
   /** Panel only: more lines for the header's More menu, after the screen's own (H3). */
   moreItems?: DotsMenuItem[];
+  /** Panel only: beside the table's name in the header (cafe-dine-in-ux I5: the guest's captain). */
+  headerExtra?: ReactNode;
   /**
    * Panel only: dishes cannot be added here now, and why ("Accept Meera's phone order first…").
    * The menu stays on screen; the reason is shown where the order's lines would be.

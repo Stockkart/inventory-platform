@@ -24,7 +24,12 @@ const notify = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 const screens = vi.hoisted(() => [] as { table: unknown; visit: string }[]);
 
 vi.mock('../api/cafe-tables.api', () => ({ cafeTablesApi: api }));
-const orders = vi.hoisted(() => ({ served: vi.fn(), notServed: vi.fn() }));
+const orders = vi.hoisted(() => ({
+  served: vi.fn(),
+  notServed: vi.fn(),
+  captainChoices: vi.fn(),
+  setCaptain: vi.fn(),
+}));
 vi.mock('../api/cafe-table-orders.api', () => ({ cafeTableOrdersApi: orders }));
 vi.mock('../api/cafe-kot.api', () => ({ cafeKotApi: kot }));
 vi.mock('../lib/printKot', () => ({ printKot: print.kot }));
@@ -183,10 +188,10 @@ function renderBoard(
   );
   return { onFree };
 }
-/** Opens the first guest's "⋯" menu and picks an item. */
+/** Opens the first guest's Guest sheet from their name (I4) and presses one of its buttons. */
 async function menu(item: string) {
-  fireEvent.click((await screen.findAllByRole('button', { name: /^More for / }))[0]);
-  fireEvent.click(screen.getByRole('menuitem', { name: item }));
+  fireEvent.click((await screen.findAllByRole('button', { name: /^Guest: / }))[0]);
+  fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: item }));
 }
 /** Opens the items dialog from the first guest's item count. */
 async function viewItems() {
@@ -346,11 +351,12 @@ describe('TableBoard', () => {
     expect(rahul.getByRole('button', { name: 'Accept & send to kitchen' })).toBeTruthy();
     expect(rahul.getByText('Waiting for you')).toBeTruthy();
     expect(ananya.getByRole('button', { name: 'Pay ₹370' })).toBeTruthy();
-    expect(rahul.getByRole('button', { name: 'More for T1, Rahul' })).toBeTruthy();
-    expect(ananya.getByRole('button', { name: 'More for T1, Ananya' })).toBeTruthy();
+    expect(rahul.getByRole('button', { name: 'Guest: Rahul, phone order, T1' })).toBeTruthy();
+    expect(ananya.getByRole('button', { name: 'Guest: Ananya, T1' })).toBeTruthy();
+    expect(card.queryByRole('button', { name: /^More for / })).toBeNull();
   });
 
-  it('keeps a paid table whose food is out as Paid with Served, and Free table in ⋯ (G1, G2)', async () => {
+  it('keeps a paid table whose food is out as Paid with Served, and Free table in the sheet (G1, G2)', async () => {
     show(
       table(
         'T1',
@@ -376,10 +382,12 @@ describe('TableBoard', () => {
     expect(card.getByText('Paid ✓ ₹860 · Cash · 10:30 am')).toBeTruthy();
     expect(card.getByRole('button', { name: 'Served' })).toBeTruthy();
     expect(card.queryByRole('button', { name: 'Free table' })).toBeNull();
-    fireEvent.click(card.getByRole('button', { name: 'More for T1, Rahul' }));
-    expect(screen.getByRole('menuitem', { name: 'Free table' })).toBeTruthy();
-    // A paid bill takes no new customer.
-    expect(screen.queryByRole('menuitem', { name: 'Customer name' })).toBeNull();
+    fireEvent.click(card.getByRole('button', { name: 'Guest: Rahul, T1' }));
+    const sheet = within(await screen.findByRole('dialog'));
+    expect(sheet.getByRole('button', { name: 'Free table' })).toBeTruthy();
+    // A paid bill takes no new customer, and a paid guest is not moved or merged.
+    expect(sheet.queryByRole('button', { name: 'Edit' })).toBeNull();
+    expect(sheet.queryByRole('button', { name: 'Move to another table' })).toBeNull();
   });
 
   it("keeps the table's own colour as a stripe", async () => {
@@ -591,27 +599,126 @@ describe('TableBoard', () => {
     expect(where()).toBe('/checkout/t1/p1');
   });
 
-  it('closes the menu on Esc and moves through it with the arrow keys', async () => {
+  it('the guest line opens the Guest sheet: name, captain, when they came and the other actions (I4)', async () => {
+    cart.get.mockResolvedValue({ customerPhone: '98765 43210', items: [] });
+    show(table('T1', session({ captainName: 'Ravi', unsentCount: 0 })));
     renderBoard();
-    const dots = await screen.findByRole('button', { name: 'More for T1, Rahul' });
-    fireEvent.click(dots);
-    expect(dots.getAttribute('aria-expanded')).toBe('true');
-    const items = screen.getAllByRole('menuitem');
-    // View items is on the card now, not in the menu.
-    expect(items.map((item) => item.textContent)).toEqual([
-      'Print bill',
-      'Send to kitchen',
-      'Customer name',
+    const card = within(await screen.findByRole('group', { name: 'T1' }));
+    expect(card.queryByRole('button', { name: /^More for / })).toBeNull();
+    fireEvent.click(card.getByRole('button', { name: 'Guest: Rahul, T1' }));
+    const sheet = within(await screen.findByRole('dialog'));
+    expect(sheet.getByRole('heading', { name: 'T1 · Rahul' })).toBeTruthy();
+    expect(await sheet.findByText('Rahul · 98765 43210')).toBeTruthy();
+    expect(sheet.getByText('Ravi')).toBeTruthy();
+    expect(sheet.getByText(/7:42\s?pm · /i)).toBeTruthy();
+    expect(
+      within(sheet.getByRole('group', { name: 'Actions' }))
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Print bill', 'Move to another table']);
+    fireEvent.click(sheet.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(document.activeElement).toBe(card.getByRole('button', { name: 'Guest: Rahul, T1' }));
+  });
+
+  it('the time on the guest line opens the sheet, and the item count still opens the items', async () => {
+    renderBoard();
+    const card = within(await screen.findByRole('group', { name: 'T1' }));
+    fireEvent.click(card.getByText(/ ·$/));
+    expect(await screen.findByRole('heading', { name: 'T1 · Rahul' })).toBeTruthy();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    fireEvent.click(card.getByRole('button', { name: /^View items, / }));
+    expect(await screen.findByText(/^Came .*7:42\s?pm$/i)).toBeTruthy();
+    expect(where()).toBe('/');
+  });
+
+  it("Move and Merge in the sheet are the page's own actions", async () => {
+    show(table('T1', session(), session({ groupId: 'g2', customerName: 'Ananya' })));
+    renderBoard();
+    await menu('Move to another table');
+    expect(guestActions.moveTable).toHaveBeenCalledWith(
+      expect.objectContaining({ groupId: 'g1' }),
+      expect.objectContaining({ name: 'T1' }),
+    );
+    await menu('Merge into another guest');
+    expect(guestActions.merge).toHaveBeenCalledWith(
+      expect.objectContaining({ groupId: 'g1' }),
+      expect.objectContaining({ name: 'T1' }),
+    );
+  });
+
+  it('the captain line opens the picker: staff and logins, search, a typed name, No captain (I5, I6)', async () => {
+    orders.captainChoices.mockResolvedValue({
+      people: [
+        { name: 'Asha', kind: 'EMPLOYEE' },
+        { name: 'Owner Sir', kind: 'LOGIN' },
+        { name: 'Ravi', kind: 'EMPLOYEE' },
+      ],
+      recent: ['Bhola', 'Ravi'],
+    });
+    orders.setCaptain.mockResolvedValue(undefined);
+    show(table('T1', session()), table('T3', session({ groupId: 'g3', captainName: 'Ravi' })));
+    renderBoard();
+    expect(await screen.findByRole('button', { name: 'Captain: Ravi, T3, Rahul' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Pick captain, T1, Rahul' }));
+    let picker = within(await screen.findByRole('dialog'));
+    const recent = within(await picker.findByRole('group', { name: 'Recent' }));
+    expect(recent.getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'Bhola',
+      'RaviEmployee',
     ]);
-    expect(document.activeElement).toBe(items[0]);
-    fireEvent.keyDown(items[0], { key: 'ArrowDown' });
-    expect(document.activeElement).toBe(items[1]);
-    fireEvent.keyDown(items[1], { key: 'Escape' });
-    expect(screen.queryByRole('menu')).toBeNull();
-    expect(document.activeElement).toBe(dots);
-    fireEvent.click(dots);
-    fireEvent.pointerDown(document.body);
-    expect(screen.queryByRole('menu')).toBeNull();
+    const everyone = within(picker.getByRole('group', { name: 'Staff' }));
+    expect(everyone.getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'AshaEmployee',
+      'Owner SirLogin',
+    ]);
+    fireEvent.change(picker.getByLabelText('Search or type a name'), { target: { value: 'own' } });
+    expect(picker.getAllByRole('button', { name: /Owner Sir/ })).toHaveLength(1);
+    expect(picker.queryByRole('button', { name: /Asha/ })).toBeNull();
+    fireEvent.click(picker.getByRole('button', { name: /Owner Sir/ }));
+    await waitFor(() => expect(orders.setCaptain).toHaveBeenCalledWith('g1', 'Owner Sir'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pick captain, T1, Rahul' }));
+    picker = within(await screen.findByRole('dialog'));
+    fireEvent.change(picker.getByLabelText('Search or type a name'), {
+      target: { value: ' Kiran ' },
+    });
+    fireEvent.click(picker.getByRole('button', { name: 'Use “Kiran”' }));
+    await waitFor(() => expect(orders.setCaptain).toHaveBeenLastCalledWith('g1', 'Kiran'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Captain: Ravi, T3, Rahul' }));
+    picker = within(await screen.findByRole('dialog'));
+    expect(picker.getByRole('button', { name: /^Ravi/, pressed: true })).toBeTruthy();
+    fireEvent.click(picker.getByRole('button', { name: 'No captain' }));
+    await waitFor(() => expect(orders.setCaptain).toHaveBeenLastCalledWith('g3', ''));
+  });
+
+  it('still takes a typed captain when the names cannot be read', async () => {
+    orders.captainChoices.mockRejectedValue(new Error('offline'));
+    orders.setCaptain.mockResolvedValue(undefined);
+    renderBoard();
+    fireEvent.click(await screen.findByRole('button', { name: 'Pick captain, T1, Rahul' }));
+    const picker = within(await screen.findByRole('dialog'));
+    fireEvent.change(picker.getByLabelText('Search or type a name'), { target: { value: 'Ravi' } });
+    fireEvent.keyDown(picker.getByLabelText('Search or type a name'), { key: 'Enter' });
+    await waitFor(() => expect(orders.setCaptain).toHaveBeenCalledWith('g1', 'Ravi'));
+  });
+
+  it('the Guest sheet changes the captain in its place, with Back to the sheet', async () => {
+    orders.captainChoices.mockResolvedValue({
+      people: [{ name: 'Asha', kind: 'EMPLOYEE' }],
+      recent: [],
+    });
+    orders.setCaptain.mockResolvedValue(undefined);
+    renderBoard();
+    await menu('Pick captain');
+    const sheet = within(screen.getByRole('dialog'));
+    fireEvent.click(await sheet.findByRole('button', { name: /Asha/ }));
+    await waitFor(() => expect(orders.setCaptain).toHaveBeenCalledWith('g1', 'Asha'));
+    expect(await sheet.findByRole('heading', { name: 'T1 · Rahul' })).toBeTruthy();
   });
 
   it('prints the bill from the menu', async () => {
@@ -706,7 +813,8 @@ describe('TableBoard', () => {
       table('T1', session({ purchaseId: null, billStatus: null, amountDue: 0, amountPaid: 150 })),
     );
     renderBoard();
-    fireEvent.click(await screen.findByText('Rahul'));
+    // The name opens the Guest sheet now (I4); the rest of the block opens the guest.
+    fireEvent.click(await screen.findByText('Food:'));
     expect(where()).toBe('/dashboard/cafe-orders?tableId=t1&guest=g1');
     // One customer a table: dishes go on this guest's bill, as Add items did (H1).
     expect(screen.getByText('Sell T1 bill none visit t1:0')).toBeTruthy();
@@ -722,14 +830,14 @@ describe('TableBoard', () => {
 
   it('opens the bill in the order panel from the guest block, as the header does', async () => {
     renderBoard();
-    fireEvent.click(await screen.findByText('Rahul'));
+    fireEvent.click(await screen.findByText('Bill:'));
     expect(where()).toBe(ORDER_T1);
   });
 
   it("changes the bill's customer from the menu", async () => {
     cart.add.mockResolvedValue({});
     renderBoard();
-    await menu('Customer name');
+    await menu('Edit');
     fireEvent.change(screen.getByLabelText('Customer name'), { target: { value: 'Indal ji' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() =>
@@ -744,7 +852,7 @@ describe('TableBoard', () => {
 
   it('leaves the bill alone when Save is pressed with the name unchanged', async () => {
     renderBoard();
-    await menu('Customer name');
+    await menu('Edit');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(screen.queryByLabelText('Customer name')).toBeNull());
     expect(cart.add).not.toHaveBeenCalled();
@@ -752,7 +860,7 @@ describe('TableBoard', () => {
 
   it('will not save an emptied customer name', async () => {
     renderBoard();
-    await menu('Customer name');
+    await menu('Edit');
     fireEvent.change(screen.getByLabelText('Customer name'), { target: { value: ' ' } });
     expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
   });
@@ -914,7 +1022,7 @@ describe('plain status on every table (cafe-dine-in-ux Part F)', () => {
     expect(card.getByText('Phone').className).toContain(productChrome.cafeTablePhone);
   });
 
-  it('paid and in the kitchen: Served is the main button and Free table is in the menu (F4, F5)', async () => {
+  it('paid and in the kitchen: Served is the main button and Free table is in the sheet (F4, F5)', async () => {
     show(
       table(
         'T9',
@@ -936,11 +1044,13 @@ describe('plain status on every table (cafe-dine-in-ux Part F)', () => {
     expect(card.queryByRole('button', { name: 'Free table' })).toBeNull();
     fireEvent.click(card.getByRole('button', { name: 'Served' }));
     await waitFor(() => expect(orders.served).toHaveBeenCalledTimes(1));
-    fireEvent.click(card.getByRole('button', { name: 'More for T9, Rahul' }));
-    expect(screen.getByRole('menuitem', { name: 'Free table' })).toBeTruthy();
+    fireEvent.click(card.getByRole('button', { name: 'Guest: Rahul, phone order, T9' }));
+    expect(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Free table' }),
+    ).toBeTruthy();
   });
 
-  it('served: Pay only, and Not served yet in the menu takes it back', async () => {
+  it('served: Pay only, and Not served yet in the sheet takes it back', async () => {
     show(table('T2', now({ servedAt: '2026-12-31T10:00:00Z' })));
     renderBoard();
     const card = within(await screen.findByRole('group', { name: 'T2' }));
@@ -1167,7 +1277,7 @@ describe('one screen for every table (cafe-dine-in-ux Part H)', () => {
     showMany(t9(), table('T11'));
     renderBoard([claim], [prepaid]);
     const vikramBlock = await screen.findByRole('group', { name: 'Guest 2, Vikram' });
-    fireEvent.click(within(vikramBlock).getByText('Vikram'));
+    fireEvent.click(within(vikramBlock).getByText('Food:'));
     expect(where()).toBe('/dashboard/cafe-orders?tableId=t9&guest=g2');
     const tabs = screen.getByRole('group', { name: 'Guests at T9' });
     expect(

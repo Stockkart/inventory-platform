@@ -29,11 +29,13 @@ import {
   panelGuest,
   waitingOrders,
 } from '../lib/tableBoardView';
+import { captainLineText } from '../lib/captains';
 import { cafeTableKeys, cafeTableOrderKeys } from '../queries/keys';
 import { useServedMutation } from '../queries/tableOrders';
 import type { TableOrder } from '../types/tableOrders';
 import type { BoardSession, BoardTable } from '../types/tables';
 import type { TableOrderActions } from './boardActions';
+import { CaptainPickerDialog } from './CaptainPicker';
 import { PhoneOrderBlock } from './PhoneOrderBlock';
 
 interface OrderPanelProps extends TableOrderActions {
@@ -103,6 +105,7 @@ export function OrderPanel({
   // Another guest, or a new bill at the same table, is a fresh screen.
   const [round, setRound] = useState(0);
   const [freeing, setFreeing] = useState<BoardSession | null>(null);
+  const [pickingCaptain, setPickingCaptain] = useState(false);
   const [working, setWorking] = useState(false);
   const board = new URLSearchParams(location.search);
 
@@ -333,6 +336,23 @@ export function OrderPanel({
           orderTop={orderTop}
           guestTabs={guestTabs}
           moreItems={moreItems}
+          headerExtra={
+            session ? (
+              // Who serves this guest (cafe-dine-in-ux I5), as on the card; opens the picker.
+              <Button
+                id="cafe-panel-captain"
+                type="button"
+                variant="ghost"
+                size="sm"
+                className={productChrome.cafePanelCaptain}
+                aria-haspopup="dialog"
+                aria-label={`${captainLineText(session.captainName)}, ${table.name}, ${name}`}
+                onClick={() => setPickingCaptain(true)}
+              >
+                <Text as="span">{captainLineText(session.captainName)}</Text>
+              </Button>
+            ) : undefined
+          }
           addsLocked={locked}
           startOnOrder={Boolean(locked) || waiting.length > 0}
         />
@@ -365,6 +385,17 @@ export function OrderPanel({
           </Box>
         </Box>
       )}
+      {pickingCaptain && session && table ? (
+        <CaptainPickerDialog
+          title={`${table.name} · ${name}`}
+          groupId={session.groupId}
+          current={session.captainName ?? ''}
+          onDone={() => {
+            setPickingCaptain(false);
+            document.getElementById('cafe-panel-captain')?.focus();
+          }}
+        />
+      ) : null}
       <ConfirmDialog
         open={freeing !== null}
         title={table ? `Free ${table.name}?` : 'Free table?'}

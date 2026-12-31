@@ -29,12 +29,14 @@ import {
   waitingOrders,
   type TableState,
 } from '../lib/tableBoardView';
+import { captainLineText } from '../lib/captains';
 import { usePunchMutation } from '../queries/hooks';
 import { useServedMutation } from '../queries/tableOrders';
 import type { TableOrder } from '../types/tableOrders';
 import type { BoardSession, BoardTable } from '../types/tables';
 import { BillViewDialog, type BillViewAction } from './BillViewDialog';
-import { BoardMenu, type BoardMenuItem } from './BoardMenu';
+import { CaptainPickerDialog } from './CaptainPicker';
+import { GuestSheet } from './GuestSheet';
 import { TableCustomerDialog } from './TableCustomerDialog';
 import type { TableOrderActions } from './boardActions';
 
@@ -154,6 +156,8 @@ function CardSession({
   onOpen,
   onPay,
   onFree,
+  onMerge,
+  onMoveTable,
 }: CardSessionProps) {
   const navigate = useNavigate();
   const notify = useNotify;
@@ -161,6 +165,8 @@ function CardSession({
   const serving = useServedMutation();
   const [viewing, setViewing] = useState(false);
   const [naming, setNaming] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  const [pickingCaptain, setPickingCaptain] = useState(false);
   const [freeing, setFreeing] = useState(false);
   const [working, setWorking] = useState(false);
 
@@ -175,12 +181,15 @@ function CardSession({
   const time = openFor(session.openedAt, now);
   const kind = status.main?.kind;
   const sends = kind === 'send' || kind === 'accept';
-  const menuId = `cafe-table-menu-${session.groupId}`;
+  const guestId = `cafe-table-guest-${session.groupId}`;
   const itemsId = `cafe-table-items-${session.groupId}`;
+  const captainId = `cafe-table-captain-${session.groupId}`;
   const stopped = working || busy;
-  // Focus goes back to the control a dialog was opened from: the "⋯" button, or the item count.
+  const paidBill = session.billStatus === 'COMPLETED' || session.paidNotServed === true;
+  // Focus goes back to the control a dialog was opened from: the guest's name, the item count or
+  // the captain line.
   const closing =
-    (close: () => void, opener = menuId) =>
+    (close: () => void, opener = guestId) =>
     () => {
       close();
       document.getElementById(opener)?.focus();
@@ -267,15 +276,21 @@ function CardSession({
       billed.forEach((o) => onAction('reprintBill', o));
     });
 
-  const menu: BoardMenuItem[] = [
+  // What the guest's ⋯ menu held, in the Guest sheet now (cafe-dine-in-ux I4). Each one closes
+  // the sheet first, as the page's dialog or the pay sheet takes over; Print bill leaves it open.
+  const fromSheet = (act: () => void) => () => {
+    setSheet(false);
+    act();
+  };
+  const sheetActions: BillViewAction[] = [
     { id: 'bill', label: 'Print bill', onSelect: () => void printBill(), disabled: stopped },
-    // Money due while the main button sends to the kitchen: paying stays one menu away.
+    // Money due while the main button sends to the kitchen: paying stays one tap away.
     ...(sends && session.amountDue > 0
       ? [
           {
             id: 'pay',
             label: `Pay ${payAmountText(session.amountDue)}`,
-            onSelect: () => void pay(),
+            onSelect: fromSheet(() => void pay()),
             disabled: stopped,
           },
         ]
@@ -286,28 +301,52 @@ function CardSession({
           {
             id: 'send',
             label: 'Send to kitchen',
-            onSelect: () => void send(),
+            onSelect: fromSheet(() => void send()),
             disabled: stopped,
           },
         ]
-      : []),
-    // Only an open bill can take another customer.
-    ...(purchaseId && session.billStatus === 'CREATED'
-      ? [{ id: 'name', label: 'Customer name', onSelect: () => setNaming(true) }]
       : []),
     ...(status.undoServed
       ? [
           {
             id: 'unserved',
             label: 'Not served yet',
-            onSelect: () => void serve(true),
+            onSelect: fromSheet(() => void serve(true)),
             disabled: stopped,
           },
         ]
       : []),
     // Food still in the kitchen: freeing the table is not the next step, so it waits here (F5).
     ...(status.freeInMenu
-      ? [{ id: 'free', label: 'Free table', onSelect: () => setFreeing(true), disabled: stopped }]
+      ? [
+          {
+            id: 'free',
+            label: 'Free table',
+            onSelect: fromSheet(() => setFreeing(true)),
+            disabled: stopped,
+          },
+        ]
+      : []),
+    // As the order panel's More menu (H3): a paid guest stays where they are.
+    ...(!paidBill && table.active
+      ? [
+          {
+            id: 'move-table',
+            label: 'Move to another table',
+            onSelect: fromSheet(() => onMoveTable(session, table)),
+            disabled: stopped,
+          },
+        ]
+      : []),
+    ...(table.sessions.length > 1 && !paidBill
+      ? [
+          {
+            id: 'merge',
+            label: 'Merge into another guest',
+            onSelect: fromSheet(() => onMerge(session, table)),
+            disabled: stopped,
+          },
+        ]
       : []),
   ];
 
@@ -374,14 +413,19 @@ function CardSession({
               {`Guest ${guestNo}`}
             </Text>
           ) : null}
-          <Box className={productChrome.cafeTableGuestNameRow}>
-            <Text
-              as="span"
-              weight="semibold"
-              className={productChrome.cafeTableGuestName}
-              title={session.customerName?.trim() || undefined}
-            >
-              {/* A guest without a name: the card says how long ago they came, the items dialog when. */}
+          {/* The guest's name opens the Guest sheet (I4): name, captain, when they came, and the
+              actions that are not the main button. */}
+          <Button
+            id={guestId}
+            variant="ghost"
+            className={cn(productChrome.cafeTableGuestNameRow, productChrome.cafeTableGuestButton)}
+            aria-haspopup="dialog"
+            aria-label={`Guest: ${name}${phone ? ', phone order' : ''}, ${table.name}`}
+            title={session.customerName?.trim() || undefined}
+            onClick={() => setSheet(true)}
+          >
+            <Text as="span" weight="semibold" className={productChrome.cafeTableGuestName}>
+              {/* A guest without a name: the card says how long ago they came, the sheet when. */}
               {session.customerName?.trim() || 'Guest'}
             </Text>
             {/* Ordered from their own phone by the table's QR (F2). */}
@@ -391,10 +435,22 @@ function CardSession({
                 Phone
               </Box>
             ) : null}
-          </Box>
+          </Button>
           <Box className={productChrome.cafeTableGuestMeta}>
             {time ? (
-              <Text as="span" variant="caption" color="secondary">
+              // The time is part of the guest's line: a tap opens the sheet too. The name's button
+              // is the one a keyboard and a screen reader reach.
+              <Text
+                as="span"
+                variant="caption"
+                color="secondary"
+                className={productChrome.cafeTableGuestTime}
+                data-guest-line
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setSheet(true);
+                }}
+              >
                 {`${time} ·`}
               </Text>
             ) : null}
@@ -445,9 +501,23 @@ function CardSession({
                 {status.billText}
               </Box>
             </Box>
+            {/* Who serves the table (I5): small and muted, opens the picker directly. */}
+            <Button
+              id={captainId}
+              variant="ghost"
+              size="sm"
+              className={cn(
+                productChrome.cafeTableCaptain,
+                !session.captainName?.trim() && productChrome.cafeTableCaptainNone,
+              )}
+              aria-haspopup="dialog"
+              aria-label={`${captainLineText(session.captainName)}, ${table.name}, ${name}`}
+              onClick={() => setPickingCaptain(true)}
+            >
+              {captainLineText(session.captainName)}
+            </Button>
           </Box>
         </Box>
-        <BoardMenu id={menuId} label={`More for ${table.name}, ${name}`} items={menu} />
       </Box>
 
       {main ? (
@@ -485,6 +555,36 @@ function CardSession({
           sent={sentAlone}
           actions={dialogActions}
           onClose={closing(() => setViewing(false), itemsId)}
+        />
+      ) : null}
+      {sheet ? (
+        <GuestSheet
+          title={`${table.name} · ${name}`}
+          groupId={session.groupId}
+          customerName={session.customerName ?? ''}
+          purchaseId={purchaseId}
+          phone={waiting.find((o) => o.customerPhone)?.customerPhone ?? null}
+          captainName={session.captainName ?? ''}
+          came={`${arrivedAt(session.openedAt, now)}${time ? ` · ${time}` : ''}`}
+          // Only an open bill can take another customer.
+          onEditCustomer={
+            purchaseId && session.billStatus === 'CREATED'
+              ? () => {
+                  setSheet(false);
+                  setNaming(true);
+                }
+              : undefined
+          }
+          actions={sheetActions}
+          onClose={closing(() => setSheet(false))}
+        />
+      ) : null}
+      {pickingCaptain ? (
+        <CaptainPickerDialog
+          title={`${table.name} · ${name}`}
+          groupId={session.groupId}
+          current={session.captainName ?? ''}
+          onDone={closing(() => setPickingCaptain(false), captainId)}
         />
       ) : null}
       {naming && purchaseId ? (

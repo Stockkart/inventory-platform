@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ArrowLeft, X } from 'lucide-react';
 import {
   Button,
@@ -35,6 +35,8 @@ export interface TableSellHeaderProps {
   inPanel?: boolean;
   /** More lines for the "⋯ More" menu, after the screen's own (Dine In's panel, cafe-dine-in-ux H3). */
   moreItems?: DotsMenuItem[];
+  /** Beside the table's name (Dine In's panel: the guest's captain, cafe-dine-in-ux I5). */
+  extra?: ReactNode;
 }
 
 /**
@@ -53,6 +55,7 @@ export function TableSellHeader({
   busy,
   inPanel = false,
   moreItems = [],
+  extra,
 }: TableSellHeaderProps) {
   const [confirming, setConfirming] = useState(false);
   const items: DotsMenuItem[] = [
@@ -88,6 +91,7 @@ export function TableSellHeader({
         <Text as="h2" variant="title">
           {table.tableName}
         </Text>
+        {extra}
       </Inline>
       <Inline gap="sm" align="center">
         {items.length ? (

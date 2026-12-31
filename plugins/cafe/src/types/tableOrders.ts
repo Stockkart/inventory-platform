@@ -66,6 +66,21 @@ export interface TableOrder {
 }
 
 /** What a Served press or its undo did (cafe-dine-in-ux F3). */
+/** Someone who can be picked as a table's captain (cafe-dine-in-ux I6). */
+export interface CaptainPerson {
+  name: string;
+  /** An employee (HR), else one of the shop's logins. */
+  kind: 'EMPLOYEE' | 'LOGIN';
+}
+
+/** `GET cafe/captain-choices`. */
+export interface CaptainChoices {
+  /** Sorted by name, one entry per name. */
+  people: CaptainPerson[];
+  /** The shop's last captains, newest first; may be typed names that are on no list. */
+  recent: string[];
+}
+
 export interface TableServed {
   groupId: string;
   /** The guest's last Served press after the call; null when there is none to undo. */
