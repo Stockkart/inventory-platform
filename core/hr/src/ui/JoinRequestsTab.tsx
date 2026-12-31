@@ -42,7 +42,7 @@ import {
 import { JoinRequestRow, RequestedTime } from './JoinRequestRow';
 import { JoinRequestPhoto } from './JoinRequestPhoto';
 import { RejectReasonModal } from './RejectReasonModal';
-import { StaffLimitAlert, isStaffLimitError } from './StaffLimitAlert';
+import { StaffLimitAlert } from './StaffLimitAlert';
 
 const STATUS_OPTIONS: { value: JoinRequestListStatus; label: string }[] = [
   { value: 'PENDING', label: 'Pending' },
@@ -139,11 +139,17 @@ export function JoinRequestsTab() {
     });
   }, [rows]);
 
+  /** Drops the "plan is full" alert; never while an approval runs, a reset would lose its result. */
+  const clearApproveError = () => {
+    if (approve.isError) approve.reset();
+  };
+
   const changeStatus = (next: JoinRequestListStatus) => {
     setStatus(next);
     setPage(0);
     setSelected(new Set());
     setOutcome(null);
+    clearApproveError();
     setStatusOpen(false);
   };
 
@@ -172,12 +178,7 @@ export function JoinRequestsTab() {
       {
         onSuccess: () => useNotify.success(`${row.name} added as an employee`),
         // 8038 "already handled" and friends, word for word; the list refreshes either way.
-        // A full plan is shown on the page, with the way to more staff.
-        onError: (err) => {
-          if (!isStaffLimitError(err)) {
-            useNotify.error(err.message || 'Could not approve the request');
-          }
-        },
+        onError: (err) => useNotify.error(err.message || 'Could not approve the request'),
       },
     );
   };
@@ -201,6 +202,7 @@ export function JoinRequestsTab() {
   };
 
   const runBulk = (decision: 'approve' | 'reject', reason: string | null = null) => {
+    clearApproveError();
     const ids = [...selected];
     const names = Object.fromEntries(rows.map((r) => [r.id, r.name]));
     bulk.mutate(
@@ -424,7 +426,14 @@ export function JoinRequestsTab() {
         }}
       />
 
-      <JoinRequestRow id={open?.id ?? null} intent={open?.intent} onClose={() => setOpen(null)} />
+      <JoinRequestRow
+        id={open?.id ?? null}
+        intent={open?.intent}
+        onClose={() => {
+          setOpen(null);
+          clearApproveError();
+        }}
+      />
 
       <RejectReasonModal
         open={rowReject != null}

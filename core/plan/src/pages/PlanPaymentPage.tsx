@@ -88,9 +88,12 @@ export function PlanPaymentPage() {
   const [paying, setPaying] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
 
-  const { data: plans = [] } = useShopPlansQuery();
+  const { data: plans = [], isLoading: plansLoading } = useShopPlansQuery();
   const { data: planFromLink } = usePlanQuery(
-    planIdFromUrl && !plans.some((p) => p.id === planIdFromUrl) ? planIdFromUrl : null,
+    // Only a plan the shop's list turned out not to have costs its own request.
+    !plansLoading && planIdFromUrl && !plans.some((p) => p.id === planIdFromUrl)
+      ? planIdFromUrl
+      : null,
   );
   const {
     data: transactions = [],
@@ -186,6 +189,10 @@ export function PlanPaymentPage() {
   const quoteFailure = quoteFailureMessage(quoteQuery.error, voucherCodes);
   const extraStaffNeeded = readStaffNotCovered(quoteQuery.error);
   const staffAddOn = addOns.find((addOn) => addOn.grantType === 'STAFF');
+  const canAddStaff =
+    extraStaffNeeded != null &&
+    staffAddOn != null &&
+    extraStaffNeeded <= maxQuantityFor(staffAddOn);
 
   const changeAddOn = (code: string, quantity: number) => {
     setVoucherError(null);
@@ -378,9 +385,7 @@ export function PlanPaymentPage() {
       {quoteFailure ? (
         <Stack gap="sm" align="start">
           <Alert variant="danger">{quoteFailure}</Alert>
-          {extraStaffNeeded != null &&
-          staffAddOn &&
-          extraStaffNeeded <= maxQuantityFor(staffAddOn) ? (
+          {canAddStaff ? (
             <Button
               type="button"
               variant="solid"
@@ -390,16 +395,17 @@ export function PlanPaymentPage() {
             >
               Add {extraStaffNeeded} extra staff
             </Button>
-          ) : null}
-          <Button
-            type="button"
-            variant="solid"
-            size="sm"
-            loading={quoteQuery.isFetching}
-            onClick={() => void quoteQuery.refetch()}
-          >
-            Try again
-          </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="solid"
+              size="sm"
+              loading={quoteQuery.isFetching}
+              onClick={() => void quoteQuery.refetch()}
+            >
+              Try again
+            </Button>
+          )}
         </Stack>
       ) : null}
     </>

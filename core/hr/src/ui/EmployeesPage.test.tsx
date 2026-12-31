@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@inventory-platform/api-client';
 import { EXTRA_STAFF_PAYMENT_PATH } from '@inventory-platform/contracts';
 import type { HrPermission, ShopAccess } from '@inventory-platform/access';
-import { useAuthStore, useShopAccessStore } from '@inventory-platform/session';
+import { useAuthStore, useNotify, useShopAccessStore } from '@inventory-platform/session';
 import type {
   AppHealthAlert,
   EmployeeResponse,
@@ -495,7 +495,10 @@ describe('Add employee when the plan is full', () => {
 
   it('shows the message and opens Payment for a login that may pay', async () => {
     signIn(['VIEW_EMPLOYEES', 'ADD_EDIT_EMPLOYEES'], true);
+    const notifyError = vi.spyOn(useNotify, 'error');
     const { router, dialog } = await addSomeone();
+    // The form scrolls, so the alert at its top can be out of sight.
+    expect(notifyError).toHaveBeenCalledWith(FULL);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Buy extra staff' }));
     expect(router.state.location.pathname + router.state.location.search).toBe(
       EXTRA_STAFF_PAYMENT_PATH,

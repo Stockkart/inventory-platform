@@ -13,7 +13,7 @@ Staff records, attendance, leave, payroll, salary advances and staff self-servic
 
 ## Plan staff limit
 
-When the plan covers no more staff, adding or approving an employee answers `HR_STAFF_LIMIT_REACHED` (8053, 402). `ui/StaffLimitAlert.tsx` shows the API's message with **Buy extra staff** (`EXTRA_STAFF_PAYMENT_PATH`), or "Ask the owner to buy extra staff." for a login without the Payment module (`useHrAccess().canPay`). A bulk approval lists the API's message per request.
+When the plan covers no more staff, adding or approving an employee answers `HR_STAFF_LIMIT_REACHED` (8053, 402). `ui/StaffLimitAlert.tsx` shows the API's message with **Buy extra staff** (`EXTRA_STAFF_PAYMENT_PATH`), or "Ask the owner to buy extra staff." for a login without the Payment module (`useHrAccess().canPay`). The error toast stays too, because the alert can be scrolled out of sight. A bulk approval lists the API's message per request.
 
 ## Does not own
 

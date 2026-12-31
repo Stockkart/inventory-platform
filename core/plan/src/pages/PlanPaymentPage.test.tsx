@@ -191,7 +191,10 @@ describe('PlanPaymentPage for an HR shop', () => {
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Extra staff' }));
     await userEvent.click(screen.getByRole('button', { name: 'Increase quantity' }));
     expect(screen.getByLabelText('Extra staff quantity')).toHaveValue(2);
-    await userEvent.click(await screen.findByRole('button', { name: 'Add 5 extra staff' }));
+    const add = await screen.findByRole('button', { name: 'Add 5 extra staff' });
+    // Asking again gives the same answer.
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+    await userEvent.click(add);
     expect(screen.getByLabelText('Extra staff quantity')).toHaveValue(5);
 
     await agree();
@@ -213,6 +216,7 @@ describe('PlanPaymentPage for an HR shop', () => {
     expect(await screen.findByText(/^You have 8 staff\./)).toBeInTheDocument();
     await screen.findByRole('checkbox', { name: 'Extra staff' });
     expect(screen.queryByRole('button', { name: 'Add 5 extra staff' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 
   it('asks for the price again when checkout finds staff not covered, and offers them', async () => {
@@ -291,6 +295,8 @@ describe('PlanPaymentPage for a shop that is not HR', () => {
     expect(screen.queryByRole('checkbox', { name: 'Extra staff' })).not.toBeInTheDocument();
     await agree();
     await userEvent.click(await payButton());
+    // The plan came with the shop's list: no request for it on its own.
+    expect(api.getById).not.toHaveBeenCalled();
     const cart = {
       planCode: 'GROWTH',
       durationMonths: 12,
@@ -298,6 +304,27 @@ describe('PlanPaymentPage for a shop that is not HR', () => {
     };
     expect(api.quote).toHaveBeenLastCalledWith(cart);
     expect(api.createCheckout.mock.calls[0][0].request).toEqual({ ...cart, acceptedTerms: true });
+  });
+
+  it('loads a plan that is not in the list by its id', async () => {
+    api.getById.mockResolvedValue(GROWTH);
+    renderPage('planId=g');
+    expect(await screen.findByRole('heading', { name: 'Growth' })).toBeInTheDocument();
+    expect(api.getById).toHaveBeenCalledWith('g');
+  });
+
+  it('still loads the plan by its id when the list fails', async () => {
+    api.listForShop.mockRejectedValue(new ApiError('Busy', { status: 503 }));
+    api.getById.mockResolvedValue(GROWTH);
+    renderPage('planId=g');
+    expect(await screen.findByRole('heading', { name: 'Growth' })).toBeInTheDocument();
+  });
+
+  it('keeps Try again for any other pricing error', async () => {
+    api.listForShop.mockResolvedValue([GROWTH]);
+    api.quote.mockRejectedValue(new ApiError('Busy', { status: 503 }));
+    renderPage('planId=g');
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 
   it('does not sell an HR plan named in the link', async () => {
