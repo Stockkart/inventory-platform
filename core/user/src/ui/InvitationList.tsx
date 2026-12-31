@@ -189,7 +189,7 @@ export function InvitationList({
         title="No invitations yet"
         description={
           showMyInvitations
-            ? 'When someone invites you to a shop, it will show up here.'
+            ? 'When someone invites you to a business, it will show up here.'
             : 'Send an invite above to bring teammates into this shop.'
         }
       />
@@ -212,7 +212,7 @@ export function InvitationList({
           <Table cards={showMyInvitations}>
             <TableHead>
               <TableRow>
-                <TableHeaderCell>{showMyInvitations ? 'Shop' : 'Invitee'}</TableHeaderCell>
+                <TableHeaderCell>{showMyInvitations ? 'Business' : 'Invitee'}</TableHeaderCell>
                 <TableHeaderCell>Role</TableHeaderCell>
                 <TableHeaderCell>Status</TableHeaderCell>
                 <TableHeaderCell>Invited by</TableHeaderCell>
@@ -236,7 +236,7 @@ export function InvitationList({
 
                 return (
                   <TableRow key={invitation.invitationId}>
-                    <TableCell label={showMyInvitations ? 'Shop' : 'Invitee'}>
+                    <TableCell label={showMyInvitations ? 'Business' : 'Invitee'}>
                       <Box className={surfaceChrome.invitePrimaryCell}>
                         <Text as="p" className={surfaceChrome.invitePrimaryName}>
                           {primary}

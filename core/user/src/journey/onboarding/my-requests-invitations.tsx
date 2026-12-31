@@ -36,8 +36,8 @@ export default function MyRequestsInvitationsPage() {
         </Button>
         <Text variant="heading1">My requests & invitations</Text>
         <Text color="secondary">
-          View invitations to join shops and accept them here. After accepting, you&apos;ll be taken
-          to the dashboard.
+          View invitations to join a business and accept them here. After accepting, you&apos;ll be
+          taken to the dashboard.
         </Text>
       </Stack>
 

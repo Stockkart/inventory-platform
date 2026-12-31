@@ -5,10 +5,10 @@ import { Button, Card, CardBody, Grid, Stack, Text } from '@inventory-platform/u
 
 export function meta() {
   return [
-    { title: 'Shop Selection - StockKart' },
+    { title: 'Get Started - StockKart' },
     {
       name: 'description',
-      content: 'Choose how to get started with your shop',
+      content: 'Choose how to get started with your business',
     },
   ];
 }
@@ -84,24 +84,24 @@ export default function ShopSelectionPage() {
   }[] = [
     {
       key: 'onboard',
-      icon: '🏪',
-      title: 'Onboard a New Shop',
+      icon: '🏢',
+      title: 'Onboard a New Business',
       description:
-        "Create and register your own shop. You'll be the owner and can invite others to join.",
+        "Create and register your own business. You'll be the owner and can invite others to join.",
     },
     {
       key: 'request',
       icon: '👥',
-      title: 'Request to Join a Shop',
+      title: 'Request to Join a Business',
       description:
-        'Request to join an existing shop. The shop owner will review and approve your request.',
+        'Request to join an existing business. The owner will review and approve your request.',
     },
     {
       key: 'view',
       icon: '📬',
       title: 'My requests & invitations',
       description:
-        "View invitations you've received to join shops and the status of join requests you've sent.",
+        "View invitations you've received to join a business and the status of join requests you've sent.",
     },
   ];
 
