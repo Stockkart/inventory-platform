@@ -21,6 +21,8 @@ export interface ProfileTabExtension {
    * Called once per render of the tab button; omitted means always shown.
    */
   useVisible?: () => boolean;
+  /** Also listed for an HR-only shop, which shows no other registered tab. */
+  hrShops?: boolean;
 }
 
 type Listener = () => void;

@@ -19,12 +19,17 @@ export function profilePanelTarget(tabId: string): string {
   return `${guideTarget(PROFILE_MARKS.panel)}[data-profile-tab="${tabId}"]`;
 }
 
-export function profileGuideSteps(page: { showTab: (tab: string) => void }): PageGuideStep[] {
-  return [
+export function profileGuideSteps(page: {
+  showTab: (tab: string) => void;
+  hrShop?: boolean;
+}): PageGuideStep[] {
+  const steps: PageGuideStep[] = [
     {
       target: guideTarget(PROFILE_MARKS.tabs),
       title: 'Shop settings',
-      body: 'Each tab sets up one part of your shop: its details, bill numbers, bill layout, labels and more.',
+      body: page.hrShop
+        ? 'Each tab sets up one part: your shop’s details, HR and how StockKart looks.'
+        : 'Each tab sets up one part of your shop: its details, bill numbers, bill layout, labels and more.',
       prepare: () => page.showTab('shop'),
     },
     {
@@ -82,4 +87,9 @@ export function profileGuideSteps(page: { showTab: (tab: string) => void }): Pag
       prepare: () => page.showTab('appearance'),
     },
   ];
+  if (!page.hrShop) return steps;
+  // The other tabs are not on the page of an HR-only shop.
+  const listed = [PROFILE_MARKS.tabs, PROFILE_MARKS.details].map(guideTarget);
+  listed.push(profilePanelTarget('hr'), profilePanelTarget('appearance'));
+  return steps.filter((step) => listed.includes(step.target));
 }

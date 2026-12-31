@@ -84,7 +84,7 @@ export type {
   VoucherRejectedDetails,
 } from './plan.types.js';
 export { PLAN_EXPIRY_ALLOWED_PATHS, isPlanExpiryAllowedPath } from './plan-guards.js';
-export { isHrShop } from './shop-vertical.js';
+export { HR_VERTICAL_ID, isHrShop } from './shop-vertical.js';
 export type {
   ExtraGroup,
   ExtraOption,

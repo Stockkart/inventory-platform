@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useAuthStore } from '@inventory-platform/session';
+import { useAuthStore, usePlanStatusStore } from '@inventory-platform/session';
 import { Text } from '@inventory-platform/ui-kit';
 import {
   DEFAULT_PAYSLIP_TEMPLATE,
@@ -190,5 +190,18 @@ describe('PayslipTemplateCard (payslip-template T1–T4)', () => {
 
     expect(screen.getByLabelText('Title')).toHaveValue('Payslip');
     expect(screen.getByText(/No logo yet/)).toBeInTheDocument();
+  });
+});
+
+describe('PayslipTemplateCard in an HR-only shop', () => {
+  afterEach(() => usePlanStatusStore.setState({ byShopId: {} }));
+
+  it('sends the owner to the Shop tab for the logo and signature', async () => {
+    usePlanStatusStore.setState({ byShopId: { 'shop-1': { verticalId: 'hr' } as never } });
+    const router = renderCard(BASE, true);
+
+    expect(screen.queryByText(/your bills/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Profile → Shop' }));
+    expect(router.state.location.search).toBe('?tab=shop');
   });
 });

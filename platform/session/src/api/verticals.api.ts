@@ -1,3 +1,4 @@
+import { HR_VERTICAL_ID } from '@inventory-platform/contracts';
 import { apiClient } from '@inventory-platform/api-client';
 import type { ApiResponse } from '@inventory-platform/contracts';
 import type {
@@ -9,8 +10,14 @@ import type {
 import { SESSION_SHOP_ENDPOINTS, VERTICAL_ENDPOINTS } from './endpoints';
 
 export const verticalsApi = {
+  /**
+   * The types a new shop can choose. `include` asks for HR-only too, which the API hides from
+   * apps that do not ask; an older API ignores it.
+   */
   listActive: async (): Promise<VerticalSummary[]> => {
-    const response = await apiClient.get<ApiResponse<VerticalSummary[]>>(VERTICAL_ENDPOINTS.BASE);
+    const response = await apiClient.get<ApiResponse<VerticalSummary[]>>(VERTICAL_ENDPOINTS.BASE, {
+      include: HR_VERTICAL_ID,
+    });
     return response.data;
   },
 

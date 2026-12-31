@@ -9,7 +9,7 @@ Identity, shops, CRM contacts, team collaboration, and public/auth **journeys** 
 ### Dashboard
 
 - Customers, vendors, shops, profile
-- Profile tabs: built-ins plus tabs other packages register (`registerProfileTab`, `ui/profileTabRegistry.ts`); `?tab=<id>` opens one. A registered tab may pass `useVisible`; when it says no the tab button is hidden and its content (`ProfileTabPanel`) renders nothing and sends the page back to the Shop tab, so a deep link to a hidden tab (Rate rules on a cafe) lands on Shop.
+- Profile tabs: built-ins plus tabs other packages register (`registerProfileTab`, `ui/profileTabRegistry.ts`); `?tab=<id>` opens one. A registered tab may pass `useVisible`; when it says no the tab button is hidden and its content (`ProfileTabPanel`) renders nothing and sends the page back to the Shop tab, so a deep link to a hidden tab (Rate rules on a cafe) lands on Shop. An HR-only shop (`isHrShop`) has the Shop tab and the registered tabs that pass `hrShops: true` (HR, Appearance), nothing else; its Shop tab leaves out shop type, drug and food licence, and holds the logo and signature for payslips (`ui/ShopBrandingSection`).
 - Invitations, my-invitations, join-requests, shop-users, access-control
 - WhatsApp marketing
 - Nav groups: Overview, Contact, Team & Collaboration, Marketing
@@ -48,6 +48,10 @@ Auth / onboarding: `journeyChrome` from ui-kit. Profile and lists: `surfaceChrom
 ### Access control: "Edit rate rules and rates"
 
 Each member's module toggles include `rateRulesEdit` ("Edit rate rules and rates"), next to the other module grants. The Access control page shows it as a toggle; it lets that member edit the shop's rate rules and change a rule rate's discount % or scheme (the server enforces it). `lib/memberModules.ts` (`modulesFromMember`) builds the toggle state from a member: the stored grant where one is set, otherwise the effective access the server reports. Add any new module permission there as well as to the toggle list.
+
+### Onboarding for an HR-only shop
+
+The type list asks the API for HR too (`include`); "HR only" shows only when the API lists it. `journey/onboarding/onboardingSteps.ts` gives the steps per type: HR skips shop type, tagline and invoice numbering, and its business details are GSTIN and PAN only. Registration leaves out anything typed for another type.
 
 ### Onboarding referral code
 

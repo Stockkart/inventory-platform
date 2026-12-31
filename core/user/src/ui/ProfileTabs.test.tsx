@@ -1,5 +1,5 @@
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, RouterProvider, createMemoryRouter } from 'react-router';
 import type { ShopDetailResponse } from '../model/shop.types';
 import { ProfilePage } from '../pages/ProfilePage';
 import { PROFILE_TABS, ProfileTabPanel, ProfileTabs, orderProfileTabs } from './ProfileTabs';
@@ -10,7 +10,11 @@ import {
   type ProfileTabExtension,
 } from './profileTabRegistry';
 
-const shopsApiMock = vi.hoisted(() => ({ getActiveShop: vi.fn(), updateActiveShop: vi.fn() }));
+const shopsApiMock = vi.hoisted(() => ({
+  getActiveShop: vi.fn(),
+  updateActiveShop: vi.fn(),
+  getInvoiceSettings: vi.fn(async () => ({})),
+}));
 vi.mock('../api/shops.api', () => ({ shopsApi: shopsApiMock }));
 
 // Feature: barcode-label-layout, Requirement 5.1: "Barcode labels" tab sits right after "Invoice layout"
@@ -222,5 +226,87 @@ describe('ProfilePage deep link to a hidden tab', () => {
     expect(screen.getByText('Cafe One')).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Rate rules' })).not.toBeInTheDocument();
     expect(screen.queryByText('Rate rules body')).not.toBeInTheDocument();
+  });
+});
+
+describe('ProfilePage of an HR-only shop', () => {
+  const shop: ShopDetailResponse = {
+    shopId: 'shop-1',
+    name: 'HR Desk',
+    verticalId: 'hr',
+    dlNo: 'DL-OLD',
+    location: {
+      primaryAddress: '1 Road',
+      state: 'Goa',
+      city: 'Panaji',
+      pin: '403001',
+      country: 'IND',
+    },
+  };
+  const registered = ['labels', 'hr', 'appearance'];
+
+  beforeEach(() => {
+    shopsApiMock.getActiveShop.mockResolvedValue(shop);
+    registerProfileTab(ext('labels', 'Barcode labels', 'invoice'));
+    registerProfileTab({ ...ext('hr', 'HR'), render: () => 'HR body', hrShops: true });
+    registerProfileTab({ ...ext('appearance', 'Appearance'), hrShops: true });
+  });
+  afterEach(() => {
+    act(() => registered.forEach(unregisterProfileTab));
+  });
+
+  function renderAt(url: string) {
+    const router = createMemoryRouter([{ path: '/dashboard/profile', element: <ProfilePage /> }], {
+      initialEntries: [url],
+    });
+    render(<RouterProvider router={router} />);
+    return router;
+  }
+  const selected = () => screen.getByRole('tab', { selected: true }).textContent;
+
+  it('has the Shop, HR and Appearance tabs only', async () => {
+    renderAt('/dashboard/profile');
+    await screen.findByRole('tab', { name: 'Shop' });
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([
+      'Shop',
+      'HR',
+      'Appearance',
+    ]);
+  });
+
+  it.each(['invoice', 'numbering', 'labels'])('?tab=%s falls back to Shop', async (tab) => {
+    renderAt(`/dashboard/profile?tab=${tab}`);
+    await screen.findByRole('tab', { name: 'Shop' });
+    expect(selected()).toBe('Shop');
+    expect(screen.getByRole('heading', { name: 'HR Desk' })).toBeInTheDocument();
+  });
+
+  it('follows a link to another tab while the page is open, not a section change', async () => {
+    const router = renderAt('/dashboard/profile?tab=hr');
+    expect(await screen.findByText('HR body')).toBeInTheDocument();
+    await act(() => router.navigate('/dashboard/profile?tab=shop'));
+    expect(selected()).toBe('Shop');
+    fireEvent.click(screen.getByRole('tab', { name: 'HR' }));
+    await act(() =>
+      router.navigate('/dashboard/profile?tab=shop&hrSection=leave', { replace: true }),
+    );
+    expect(selected()).toBe('HR');
+  });
+
+  it('shows no selling details and saves only the tagline and address', async () => {
+    shopsApiMock.updateActiveShop.mockResolvedValue(shop);
+    renderAt('/dashboard/profile');
+    await screen.findByRole('tab', { name: 'Shop' });
+    expect(screen.getByText('GSTIN')).toBeInTheDocument();
+    expect(screen.getByText('HR only')).toBeInTheDocument();
+    for (const label of ['Type', 'DL No', 'FSSAI']) {
+      expect(screen.queryByText(label)).not.toBeInTheDocument();
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(shopsApiMock.updateActiveShop).toHaveBeenCalled());
+    expect(JSON.parse(JSON.stringify(shopsApiMock.updateActiveShop.mock.calls[0][0]))).toEqual({
+      location: shop.location,
+    });
   });
 });
