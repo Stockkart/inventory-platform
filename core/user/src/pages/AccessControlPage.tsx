@@ -7,7 +7,12 @@ import type {
   ShopRbacAdmin,
 } from '@inventory-platform/access';
 import { CORE_PRODUCT_SEARCH_FIELDS } from '@inventory-platform/access';
-import { useAuthStore, useNotify, useShopAccessStore } from '@inventory-platform/session';
+import {
+  useAuthStore,
+  useIsHrShop,
+  useNotify,
+  useShopAccessStore,
+} from '@inventory-platform/session';
 import { RoleBadge } from '../ui/RoleBadge';
 import { modulesFromMember } from '../lib/memberModules';
 import type { UserRole } from '@inventory-platform/user/types';
@@ -59,6 +64,12 @@ const MODULE_COLUMNS: {
   { key: 'marketing', label: 'Marketing', short: 'Marketing' },
   { key: 'paymentPlan', label: 'Payment & plan', short: 'Plan' },
 ];
+
+/** The only switches an HR-only shop has pages for. */
+const HR_SHOP_MODULES: Array<keyof MemberModulePermissions> = ['hr', 'paymentPlan'];
+
+/** The tour without the product editing steps, which an HR-only shop does not have. */
+const HR_SHOP_GUIDE_STEPS = ACCESS_CONTROL_GUIDE_STEPS.slice(0, 1);
 
 const FIELD_GROUPS: {
   id: string;
@@ -118,6 +129,7 @@ export function AccessControlPage() {
   );
 
   const shopId = user?.shopId;
+  const hrShop = useIsHrShop();
   const [loading, setLoading] = useState(true);
   const [savingUserId, setSavingUserId] = useState<string | null>(null);
   const [admin, setAdmin] = useState<ShopRbacAdmin | null>(null);
@@ -163,15 +175,16 @@ export function AccessControlPage() {
     [members],
   );
   const selectedFieldMember = editableMembers.find((m) => m.userId === fieldMemberId);
-  const moduleColumns =
-    editMode === 'PERMISSION_BASED'
-      ? MODULE_COLUMNS.filter((col) => col.key !== 'productSearchEdit')
-      : MODULE_COLUMNS;
+  const moduleColumns = hrShop
+    ? MODULE_COLUMNS.filter((col) => HR_SHOP_MODULES.includes(col.key))
+    : editMode === 'PERMISSION_BASED'
+    ? MODULE_COLUMNS.filter((col) => col.key !== 'productSearchEdit')
+    : MODULE_COLUMNS;
 
   usePageGuide({
     id: ACCESS_CONTROL_GUIDE_ID,
     ready: !loading && shopAccess?.canManageAccess === true,
-    steps: ACCESS_CONTROL_GUIDE_STEPS,
+    steps: hrShop ? HR_SHOP_GUIDE_STEPS : ACCESS_CONTROL_GUIDE_STEPS,
   });
 
   if (!shopId) {
@@ -310,46 +323,54 @@ export function AccessControlPage() {
 
   return (
     <Stack gap="md" width="full" maxWidth="xl" mx="auto">
-      <PageHeader description="Decide who can open each module, and which product fields they can edit. Owners always keep full access." />
+      <PageHeader
+        description={
+          hrShop
+            ? 'Decide who can open each module. Owners always keep full access.'
+            : 'Decide who can open each module, and which product fields they can edit. Owners always keep full access.'
+        }
+      />
 
-      <Box className={surfaceChrome.accessPolicyBar} data-guide={ACCESS_CONTROL_MARKS.policy}>
-        <Box className={surfaceChrome.accessPolicyCopy}>
-          <Text as="h3" className={surfaceChrome.inviteSectionTitle}>
-            Product search editing
-          </Text>
-          <Text variant="caption" color="secondary">
-            {editMode === 'FULL_EDIT'
-              ? 'Anyone with Edit enabled can change every product-search field.'
-              : 'Grant fields per person below. Edit is derived from those selections.'}
-          </Text>
+      {hrShop ? null : (
+        <Box className={surfaceChrome.accessPolicyBar} data-guide={ACCESS_CONTROL_MARKS.policy}>
+          <Box className={surfaceChrome.accessPolicyCopy}>
+            <Text as="h3" className={surfaceChrome.inviteSectionTitle}>
+              Product search editing
+            </Text>
+            <Text variant="caption" color="secondary">
+              {editMode === 'FULL_EDIT'
+                ? 'Anyone with Edit enabled can change every product-search field.'
+                : 'Grant fields per person below. Edit is derived from those selections.'}
+            </Text>
+          </Box>
+          <Box className={surfaceChrome.reminderSegment} role="group" aria-label="Edit policy">
+            {(
+              [
+                { value: 'FULL_EDIT', label: 'Full edit' },
+                { value: 'PERMISSION_BASED', label: 'Permission-based' },
+              ] as const
+            ).map((opt) => (
+              <Button
+                key={opt.value}
+                type="button"
+                size="sm"
+                variant="ghost"
+                disabled={policySaving}
+                aria-pressed={editMode === opt.value}
+                className={cn(
+                  surfaceChrome.reminderSegmentBtn,
+                  editMode === opt.value && surfaceChrome.reminderSegmentBtnActive,
+                )}
+                onClick={() => void handlePolicyChange(opt.value)}
+              >
+                {policySaving && editMode === opt.value ? 'Saving…' : opt.label}
+              </Button>
+            ))}
+          </Box>
         </Box>
-        <Box className={surfaceChrome.reminderSegment} role="group" aria-label="Edit policy">
-          {(
-            [
-              { value: 'FULL_EDIT', label: 'Full edit' },
-              { value: 'PERMISSION_BASED', label: 'Permission-based' },
-            ] as const
-          ).map((opt) => (
-            <Button
-              key={opt.value}
-              type="button"
-              size="sm"
-              variant="ghost"
-              disabled={policySaving}
-              aria-pressed={editMode === opt.value}
-              className={cn(
-                surfaceChrome.reminderSegmentBtn,
-                editMode === opt.value && surfaceChrome.reminderSegmentBtnActive,
-              )}
-              onClick={() => void handlePolicyChange(opt.value)}
-            >
-              {policySaving && editMode === opt.value ? 'Saving…' : opt.label}
-            </Button>
-          ))}
-        </Box>
-      </Box>
+      )}
 
-      {editMode === 'PERMISSION_BASED' ? (
+      {!hrShop && editMode === 'PERMISSION_BASED' ? (
         <Card data-guide={ACCESS_CONTROL_MARKS.fields}>
           <CardBody>
             <Stack gap="md">
@@ -501,8 +522,10 @@ export function AccessControlPage() {
                 Team module access
               </Text>
               <Text variant="caption" color="secondary">
-                Toggle modules for each person, then save that row. Anyone can submit stock
-                corrections; only owners and managers approve them.
+                Toggle modules for each person, then save that row.
+                {hrShop
+                  ? null
+                  : ' Anyone can submit stock corrections; only owners and managers approve them.'}
               </Text>
             </Box>
 
@@ -595,8 +618,8 @@ export function AccessControlPage() {
               </Table>
             )}
             <Text color="secondary" variant="caption">
-              Invitations and shop user management stay owner/manager only. Cashiers only see
-              Payment &amp; Plan when Plan is enabled here.
+              Invitations and user management stay owner/manager only. Cashiers only see Payment
+              &amp; Plan when Plan is enabled here.
             </Text>
           </Stack>
         </CardBody>
