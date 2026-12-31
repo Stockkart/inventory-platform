@@ -293,6 +293,19 @@ describe('ProfilePage of an HR-only shop', () => {
     expect(selected()).toBe('HR');
   });
 
+  it('writes a clicked tab to the address, so Back returns to it', async () => {
+    const router = renderAt('/dashboard/profile?hrSection=leave');
+    await screen.findByRole('tab', { name: 'Shop' });
+    fireEvent.click(screen.getByRole('tab', { name: 'HR' }));
+    await waitFor(() => expect(router.state.location.search).toBe('?hrSection=leave&tab=hr'));
+    expect(router.state.historyAction).toBe('REPLACE');
+    // a link inside the tab
+    await act(() => router.navigate('/dashboard/profile?tab=shop'));
+    expect(selected()).toBe('Shop');
+    await act(() => router.navigate(-1));
+    expect(selected()).toBe('HR');
+  });
+
   it('shows no selling details and saves only the tagline and address', async () => {
     shopsApiMock.updateActiveShop.mockResolvedValue(shop);
     renderAt('/dashboard/profile');

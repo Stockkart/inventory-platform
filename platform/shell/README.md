@@ -33,9 +33,10 @@ Authenticated app chrome: dashboard layout, sidebar/nav rendering, header action
 A shop whose business type is HR only (`isHrShop`, in contracts) sees HR, Team & Collaboration, Shops, Profile and Plan & Billing, and nothing else.
 
 - `hrShop.ts` holds the allow-list and the home page. A new module stays hidden from these shops until its path is added there. The list only removes: shop access and plan rules apply on top.
-- `useIsHrShop` reads the business type from the plan status, or from the shop schema when the plan status failed. An API that sends none leaves the shop a normal one.
+- `useIsHrShop` (in `platform/session`) reads the business type from the plan status, or from the shop schema when the plan status failed. An API that sends none leaves the shop a normal one.
 - `DashboardRouteGuard` renders no page until one of the two has answered or both requests have ended, once per shop. It then sends an HR-only shop from any other page to HR Attendance, else to the first HR page the login may open, else to Profile.
 - The sidebar, palette, favourite keys and preloading all read the filtered menu (`capabilityNav.ts`). The bell drops stock and reminder rows, and the printer question is not mounted.
+- A worker's page is not held for the shop type, so its bell holds the stock and reminder rows until the type is known or both requests have ended (`ShopRequestsEndedContext`).
 
 ## Calculator
 

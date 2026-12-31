@@ -1,7 +1,9 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useState, useContext, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import {
   useAuthStore,
+  useIsHrShop,
+  useShopVerticalId,
   useNotify,
   useShopCapabilitiesStore,
   useShopAccessStore,
@@ -51,7 +53,7 @@ import {
 } from '@inventory-platform/ui-kit';
 import { ToastProvider } from './ToastProvider';
 import { getDashboardMenuGroupsWithCapabilities } from './capabilityNav';
-import { useIsHrShop, useShopVerticalId } from './useIsHrShop';
+import { ShopRequestsEndedContext } from './shopRequestsEnded';
 import { lockedPlanFeatureForPath } from './planEntitlementNav';
 import { CommandPalette } from './CommandPalette';
 import { KeyboardShortcutsModal } from './KeyboardShortcutsModal';
@@ -367,8 +369,11 @@ export function DashboardLayout({
   // Those are stored per device, so they can be another shop's: hidden here, never cleared.
   const stockBell = useNotifications(user?.shopId ?? undefined);
   const { markAsRead, clearAll } = stockBell;
-  // A worker's page is not held for the shop type, so these rows are until it is known.
-  const holdStockRows = hrShop || (isWorkerRole(user?.role) && shopVerticalId === undefined);
+  // A worker's page is not held for the shop type, so these rows are, until it is known or both
+  // requests for it have ended.
+  const shopRequestsEnded = useContext(ShopRequestsEndedContext);
+  const holdStockRows =
+    hrShop || (isWorkerRole(user?.role) && shopVerticalId === undefined && !shopRequestsEnded);
   const notifications = holdStockRows ? NO_STOCK_ROWS : stockBell.notifications;
   const unreadCount = holdStockRows ? 0 : stockBell.unreadCount;
   const domainNotifications = useDomainNotifications();

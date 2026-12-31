@@ -5,6 +5,7 @@ import {
   isShopPlanExpired,
   shopSchemaCacheKey,
   useAuthStore,
+  useIsHrShop,
   usePlanStatusStore,
   useVerticalSchemaStore,
   useShopAccessStore,
@@ -13,7 +14,7 @@ import { isWorkerRole } from '@inventory-platform/access';
 import { CenteredLoader } from '@inventory-platform/ui-kit';
 import { WORKER_HOME_PATH, canAccessDashboardPath } from '../lib/accessNav';
 import { hrShopHome, isHrShopPath } from '../lib/hrShop';
-import { useIsHrShop } from '../lib/useIsHrShop';
+import { ShopRequestsEndedContext } from '../lib/shopRequestsEnded';
 import { NotInShopPage } from '../lib/NotInShopPage';
 import { loginReturnPath } from '../lib/loginReturnPath';
 import {
@@ -25,6 +26,8 @@ import {
 export type DashboardRouteGuardState = {
   isReady: boolean;
   blockingContent: ReactNode | null;
+  /** Set for a worker, whose page is not held for the shop type (`ShopRequestsEndedContext`). */
+  shopRequestsEnded?: boolean;
 };
 
 /** Which of a shop's first requests have ended, however they ended. */
@@ -271,7 +274,11 @@ export function useDashboardRouteGuard(): DashboardRouteGuardState {
         blockingContent: <CenteredLoader fill minHeight="100dvh" label="Loading…" />,
       };
     }
-    return { isReady: true, blockingContent: null };
+    return {
+      isReady: true,
+      blockingContent: null,
+      shopRequestsEnded: ended.planStatus && ended.schema,
+    };
   }
 
   if (isAuthenticated && user && !user.shopId) {
@@ -286,12 +293,16 @@ interface DashboardRouteGuardProps {
 }
 
 export function DashboardRouteGuard({ children }: DashboardRouteGuardProps) {
-  const { isReady, blockingContent } = useDashboardRouteGuard();
+  const { isReady, blockingContent, shopRequestsEnded = false } = useDashboardRouteGuard();
   if (blockingContent) {
     return blockingContent;
   }
   if (!isReady) {
     return null;
   }
-  return children;
+  return (
+    <ShopRequestsEndedContext.Provider value={shopRequestsEnded}>
+      {children}
+    </ShopRequestsEndedContext.Provider>
+  );
 }

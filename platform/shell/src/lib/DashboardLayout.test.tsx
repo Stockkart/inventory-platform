@@ -11,7 +11,9 @@ import {
   usePrintPromptStore,
   useShopAccessStore,
   useShopCapabilitiesStore,
+  useVerticalSchemaStore,
 } from '@inventory-platform/session';
+import { DashboardRouteGuard } from '../guards/DashboardRouteGuard';
 import { DashboardLayout } from './DashboardLayout';
 import { ThemeProvider } from './ThemeProvider';
 
@@ -224,6 +226,47 @@ describe('DashboardLayout of a worker login', () => {
         byShopId: { [SHOP]: { shopId: SHOP, verticalId: 'medical' } as never },
       }),
     );
+    expect(screen.getByLabelText('3 unread notifications')).toBeInTheDocument();
+  });
+
+  it('shows them once both the plan status and the schema have failed', async () => {
+    useAuthStore.setState({
+      user: { userId: 'u1', role: 'WORKER', shopId: SHOP },
+      isAuthenticated: true,
+      isLoading: false,
+    } as never);
+    let fail: () => void = () => undefined;
+    const failed = new Promise<null>((resolve) => (fail = () => resolve(null)));
+    usePlanStatusStore.setState({ byShopId: {}, fetchPlanStatus: () => failed });
+    useVerticalSchemaStore.setState({ fetchShopSchema: () => failed });
+    useShopAccessStore.setState({
+      byShopId: { [SHOP]: { role: 'WORKER', hr: { employeeId: 'e1' } } as unknown as ShopAccess },
+      fetchAccess: vi.fn(async () => null),
+    });
+    useShopCapabilitiesStore.setState({ fetchCapabilities: vi.fn(async () => null) });
+    const router = createMemoryRouter(
+      [
+        {
+          path: '*',
+          element: (
+            <DashboardRouteGuard>
+              <DashboardLayout baseMenuGroups={MENU} useDomainNotifications={useHrRows}>
+                page
+              </DashboardLayout>
+            </DashboardRouteGuard>
+          ),
+        },
+      ],
+      { initialEntries: ['/dashboard/hr/me'] },
+    );
+    render(
+      <ThemeProvider>
+        <RouterProvider router={router} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByLabelText('1 unread notifications')).toBeInTheDocument();
+
+    await act(async () => fail());
     expect(screen.getByLabelText('3 unread notifications')).toBeInTheDocument();
   });
 });

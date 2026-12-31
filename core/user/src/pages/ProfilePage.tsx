@@ -111,7 +111,7 @@ function ProfileField({ label, value, wide }: { label: string; value: string; wi
 }
 
 export function ProfilePage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const extensions = useProfileTabExtensions();
   // Deep-link support: `?tab=<id>` selects a built-in or registered tab on mount.
   const tabParam = searchParams.get('tab')?.trim();
@@ -121,7 +121,7 @@ export function ProfilePage() {
   const { key: locationKey } = useLocation();
   const navigationType = useNavigationType();
   const followLink = useEffectEvent(() => {
-    if (tabParam && navigationType !== 'REPLACE') setActiveTab(tabParam);
+    if (navigationType !== 'REPLACE') setActiveTab(tabParam || 'shop');
   });
   useEffect(() => followLink(), [locationKey]);
   // A deep link to a tab hidden for this shop (rate rules on a cafe) falls back to Shop.
@@ -167,6 +167,15 @@ export function ProfilePage() {
 
   const handleTabChange = (id: ProfileTabKey) => {
     setActiveTab(id);
+    // In the address so Back returns to this tab. Others stay: HR keeps its open section.
+    setSearchParams(
+      (params) => {
+        const next = new URLSearchParams(params);
+        next.set('tab', id);
+        return next;
+      },
+      { replace: true, preventScrollReset: true },
+    );
     if (id !== 'shop') {
       setEditing(false);
       setSaveError(null);

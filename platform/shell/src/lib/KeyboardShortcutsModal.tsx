@@ -1,3 +1,4 @@
+import { useIsHrShop } from '@inventory-platform/session';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
@@ -36,7 +37,6 @@ import {
   removeFavoritePageShortcut,
 } from './favoritePageShortcuts';
 import { KEYBOARD_NAV_SKIP } from './formKeyboardNav';
-import { useIsHrShop } from './useIsHrShop';
 
 type KeyboardShortcutsModalProps = {
   open: boolean;

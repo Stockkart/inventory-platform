@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { InvoiceBranding } from '../model/invoice-settings.types';
 import { ShopBrandingSection } from './ShopBrandingSection';
 

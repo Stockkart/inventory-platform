@@ -20,8 +20,7 @@ import {
   Textarea,
   hrChrome,
 } from '@inventory-platform/ui-kit';
-import { useAuthStore, useNotify, usePlanStatusStore } from '@inventory-platform/session';
-import { isHrShop } from '@inventory-platform/contracts';
+import { useIsHrShop, useNotify } from '@inventory-platform/session';
 import {
   MAX_PAYSLIP_FOOTER_NOTE,
   MAX_PAYSLIP_HEADER_NOTE,
@@ -78,10 +77,7 @@ export function PayslipTemplateCard({ settings, readOnly }: PayslipTemplateCardP
   const [draft, setDraft] = useState<PayslipTemplate>(saved);
   const save = useUpdateHrSettingsMutation();
   const navigate = useNavigate();
-  const shopId = useAuthStore((s) => s.user?.shopId);
-  const hrShop = usePlanStatusStore((s) =>
-    isHrShop(shopId ? s.byShopId[shopId]?.verticalId : undefined),
-  );
+  const hrShop = useIsHrShop();
   const picturesPath = hrShop ? HR_SHOP_PICTURES_PATH : INVOICE_PICTURES_PATH;
   const picturesPage = hrShop ? 'Profile → Shop' : 'Profile → Invoice';
   const picturesFrom = hrShop ? `from ${picturesPage}` : 'from your bills';

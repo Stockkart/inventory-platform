@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { useAuthStore, useVerticalSchemaStore } from '@inventory-platform/session';
 import { Text } from '@inventory-platform/ui-kit';
@@ -182,6 +183,26 @@ describe('onboarding', () => {
       shopType: 'RETAILER',
       dlNo: 'DL-1',
     });
+  });
+
+  it('keeps Back off while the code is checked and the shop is created', async () => {
+    let answer: (check: { valid: boolean }) => void = () => undefined;
+    api.checkReferralCode.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    api.register.mockReturnValue(new Promise(() => undefined));
+    renderPage();
+    type(/Shop Name/, 'My Shop');
+    await next();
+    await chooseVertical('HR only');
+    await next();
+    await fillShared();
+    await next();
+    type(/Referral code/, 'sk-ab2cd3');
+    await user().click(screen.getByRole('button', { name: 'Complete' }));
+    const backButton = () => screen.getByRole('button', { name: /Back/ });
+    expect(backButton()).toBeDisabled();
+    answer({ valid: true });
+    await waitFor(() => expect(api.register).toHaveBeenCalledTimes(1));
+    expect(backButton()).toBeDisabled();
   });
 
   it('offers no HR option when the list has none', async () => {

@@ -1,10 +1,7 @@
-import {
-  shopSchemaCacheKey,
-  useAuthStore,
-  usePlanStatusStore,
-  useVerticalSchemaStore,
-} from '@inventory-platform/session';
-import { isHrShop } from './hrShop';
+import { isHrShop } from '@inventory-platform/contracts';
+import { useAuthStore } from './useAuthStore';
+import { usePlanStatusStore } from './usePlanStatusStore';
+import { shopSchemaCacheKey, useVerticalSchemaStore } from './useVerticalSchemaStore';
 
 /**
  * The active shop's business type, from its plan status, or from its schema when the plan status

@@ -904,7 +904,12 @@ export default function OnboardingPage() {
 
       <Box as="main" className={journeyChrome.onboardingMain}>
         <Box className={journeyChrome.onboardingMainInner}>
-          <Button variant="ghost" onClick={handleBack} className={journeyChrome.onboardingBack}>
+          <Button
+            variant="ghost"
+            onClick={handleBack}
+            disabled={isLoading}
+            className={journeyChrome.onboardingBack}
+          >
             ← Back
           </Button>
 

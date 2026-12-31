@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { onboardingSteps } from './onboardingSteps';
 
 const ALL = [
