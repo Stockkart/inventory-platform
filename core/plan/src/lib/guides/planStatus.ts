@@ -11,7 +11,7 @@ export const PLAN_STATUS_MARKS = {
   plans: 'plan-status.plans',
 } as const;
 
-export const PLAN_STATUS_GUIDE_STEPS: PageGuideStep[] = [
+export const planStatusGuideSteps = (hrShop: boolean): PageGuideStep[] => [
   {
     target: guideTarget(PLAN_STATUS_MARKS.current),
     title: 'Your plan',
@@ -19,8 +19,10 @@ export const PLAN_STATUS_GUIDE_STEPS: PageGuideStep[] = [
   },
   {
     target: guideTarget(PLAN_STATUS_MARKS.usage),
-    title: 'This month',
-    body: 'Bills, users and invoice scans used against your plan’s limits. A card turns red when you reach its limit.',
+    title: hrShop ? 'Usage' : 'This month',
+    body: hrShop
+      ? 'Staff and users against your plan’s limits. A card turns red when you reach its limit.'
+      : 'Bills, users and invoice scans used against your plan’s limits. A card turns red when you reach its limit.',
   },
   {
     target: guideTarget(PLAN_STATUS_MARKS.features),
@@ -30,7 +32,9 @@ export const PLAN_STATUS_GUIDE_STEPS: PageGuideStep[] = [
   {
     target: guideTarget(PLAN_STATUS_MARKS.addons),
     title: 'Add-ons',
-    body: 'Buy extra users, modules or invoice scans for your current plan without changing it.',
+    body: hrShop
+      ? 'Buy extra staff for your current plan without changing it.'
+      : 'Buy extra users, modules or invoice scans for your current plan without changing it.',
   },
   {
     target: guideTarget(PLAN_STATUS_MARKS.plans),

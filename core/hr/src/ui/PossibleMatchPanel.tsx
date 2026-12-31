@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { Badge, Box, Button, Inline, Stack, Text, hrChrome } from '@inventory-platform/ui-kit';
 import { EMPLOYEE_STATUS_LABELS, type PossibleMatch } from '@inventory-platform/hr/types';
 
@@ -15,6 +15,8 @@ export interface PossibleMatchPanelProps {
   saving?: 'LINK' | 'CREATE' | null;
   /** The last refusal (8038–8040), shown word for word under the buttons (R4.5, R4.16). */
   refusal?: string | null;
+  /** What to do about the refusal, under it (a full plan: buy extra staff). */
+  refusalAction?: ReactNode;
   /** Id of **Link to existing**, so the drawer can focus it when opened by a row's Approve (R4.4). */
   linkButtonId?: string;
 }
@@ -42,6 +44,7 @@ export function PossibleMatchPanel({
   onCreate,
   saving = null,
   refusal = null,
+  refusalAction = null,
   linkButtonId,
 }: PossibleMatchPanelProps) {
   const headingId = useId();
@@ -111,6 +114,7 @@ export function PossibleMatchPanel({
           {refusal}
         </Text>
       ) : null}
+      {refusalAction}
     </Box>
   );
 }

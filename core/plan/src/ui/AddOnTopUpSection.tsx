@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import type { AddOnResponse, ShopPlanStatusResponse } from '@inventory-platform/plan/types';
+import type { AddOnResponse } from '@inventory-platform/plan/types';
+import { useIsHrShop } from '@inventory-platform/session';
 import {
   Alert,
   Badge,
@@ -20,6 +21,7 @@ import {
   maxQuantityFor,
   topUpAddOns,
   type AddOnOnlyIntent,
+  type TopUpStatus,
 } from '../checkout';
 import { useAddOnOptionsQuery } from '../queries/hooks';
 
@@ -90,7 +92,7 @@ function AddOnTopUpCard({ addOn, onBuy }: AddOnTopUpCardProps) {
 }
 
 export interface AddOnTopUpSectionProps {
-  status: Pick<ShopPlanStatusResponse, 'canBuyAddOnsAlone'>;
+  status: TopUpStatus;
   onBuy: (intent: AddOnOnlyIntent) => void;
 }
 
@@ -102,6 +104,7 @@ export interface AddOnTopUpSectionProps {
 export function AddOnTopUpSection({ status, onBuy }: AddOnTopUpSectionProps) {
   const [open, setOpen] = useState(false);
   const bodyId = useId();
+  const hrShop = useIsHrShop();
   const {
     data: catalogue = [],
     isLoading,
@@ -109,7 +112,7 @@ export function AddOnTopUpSection({ status, onBuy }: AddOnTopUpSectionProps) {
     isFetching,
     refetch,
   } = useAddOnOptionsQuery({ enabled: open });
-  const addOns = topUpAddOns(catalogue, status);
+  const addOns = topUpAddOns(catalogue, status, hrShop);
 
   return (
     <Box as="section" className={surfaceChrome.planTopUp} aria-label={PANEL_TITLE}>
@@ -128,7 +131,9 @@ export function AddOnTopUpSection({ status, onBuy }: AddOnTopUpSectionProps) {
             {PANEL_TITLE}
           </Text>
           <Text as="span" className={surfaceChrome.planTopUpSupport}>
-            Extra users, modules and OCR credits for your current plan.
+            {hrShop
+              ? 'Extra staff for your current plan.'
+              : 'Extra users, modules and OCR credits for your current plan.'}
           </Text>
         </Box>
         <ChevronDown

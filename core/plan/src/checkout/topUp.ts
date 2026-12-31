@@ -1,3 +1,4 @@
+import { EXTRA_STAFF_ADD_ON } from '@inventory-platform/contracts';
 import type { AddOnResponse, ShopPlanStatusResponse } from '@inventory-platform/plan/types';
 import { isPlanFeature } from '../entitlements/entitlements';
 import { FEATURE_LABELS } from '../ui/planPricing';
@@ -20,7 +21,8 @@ export function retryPath(retryPlanId: string | null): string {
     : PLAN_STATUS_PATH;
 }
 
-type TopUpStatus = Pick<ShopPlanStatusResponse, 'canBuyAddOnsAlone'>;
+export type TopUpStatus = Pick<ShopPlanStatusResponse, 'canBuyAddOnsAlone'> &
+  Partial<Pick<ShopPlanStatusResponse, 'plan'>>;
 
 /** The API says whether the shop can buy add-ons on their own (an active paid plan). */
 export function canBuyAddOnsAlone(status: TopUpStatus): boolean {
@@ -28,8 +30,12 @@ export function canBuyAddOnsAlone(status: TopUpStatus): boolean {
 }
 
 /** Top-ups to offer: the API's add-on options for this shop that it marks eligible. */
-export function topUpAddOns(options: AddOnResponse[], status: TopUpStatus): AddOnResponse[] {
-  return canBuyAddOnsAlone(status) ? eligibleAddOns(options) : [];
+export function topUpAddOns(
+  options: AddOnResponse[],
+  status: TopUpStatus,
+  hrShop: boolean,
+): AddOnResponse[] {
+  return canBuyAddOnsAlone(status) ? eligibleAddOns(options, status.plan?.code, hrShop) : [];
 }
 
 /** StockKart does not send SMS yet; the API rejects SMS packs, so they show as coming soon. */
@@ -51,6 +57,8 @@ export function addOnGrantLabel(addOn: AddOnResponse): string | null {
       const seats = quantity ?? 1;
       return `+${seats} user${seats === 1 ? '' : 's'}`;
     }
+    case 'STAFF':
+      return `+${quantity ?? 1} staff`;
     case 'OCR_CREDITS':
       return quantity != null ? `${quantity.toLocaleString('en-IN')} OCR credits` : 'OCR credits';
     case 'SMS':
@@ -99,11 +107,16 @@ export function resolveAddOnOnlyIntent(
   intent: AddOnOnlyIntent,
   catalogue: AddOnResponse[] | undefined,
   status: TopUpStatus | undefined,
+  hrShop: boolean,
 ): AddOnOnlyIntentState {
   if (!status) return { kind: 'loading' };
   if (!canBuyAddOnsAlone(status)) return { kind: 'planNotEligible' };
   if (!catalogue) return { kind: 'loading' };
-  const addOn = topUpAddOns(catalogue, status).find((candidate) => candidate.code === intent.code);
+  const addOn = topUpAddOns(catalogue, status, hrShop).find((candidate) =>
+    intent.code === EXTRA_STAFF_ADD_ON
+      ? candidate.grantType === 'STAFF'
+      : candidate.code === intent.code,
+  );
   if (!addOn || isComingSoonAddOn(addOn)) return { kind: 'unavailable' };
   const quantity = Math.min(Math.max(1, intent.quantity), maxQuantityFor(addOn));
   return { kind: 'ready', selection: { [addOn.code]: quantity } };

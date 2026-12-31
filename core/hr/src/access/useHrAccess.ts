@@ -12,6 +12,8 @@ export interface HrAccessView {
   accessLoaded: boolean;
   /** HR block present, i.e. the member's HR switch is on (self-service works either way). */
   hrEnabled: boolean;
+  /** The login may open Payment (same rule as the Plan & Billing menu). */
+  canPay: boolean;
 }
 
 const NO_PERMISSIONS: readonly HrPermission[] = [];
@@ -37,9 +39,10 @@ export function useHrAccess(): HrAccessView {
 
   const accessLoaded = access != null;
   const hrEnabled = hr != null;
+  const canPay = access?.modules?.paymentPlan === true;
 
   return useMemo(
-    () => ({ can, employeeId, isOwner, accessLoaded, hrEnabled }),
-    [can, employeeId, isOwner, accessLoaded, hrEnabled],
+    () => ({ can, employeeId, isOwner, accessLoaded, hrEnabled, canPay }),
+    [can, employeeId, isOwner, accessLoaded, hrEnabled, canPay],
   );
 }

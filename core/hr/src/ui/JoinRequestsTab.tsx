@@ -42,6 +42,7 @@ import {
 import { JoinRequestRow, RequestedTime } from './JoinRequestRow';
 import { JoinRequestPhoto } from './JoinRequestPhoto';
 import { RejectReasonModal } from './RejectReasonModal';
+import { StaffLimitAlert, isStaffLimitError } from './StaffLimitAlert';
 
 const STATUS_OPTIONS: { value: JoinRequestListStatus; label: string }[] = [
   { value: 'PENDING', label: 'Pending' },
@@ -171,7 +172,12 @@ export function JoinRequestsTab() {
       {
         onSuccess: () => useNotify.success(`${row.name} added as an employee`),
         // 8038 "already handled" and friends, word for word; the list refreshes either way.
-        onError: (err) => useNotify.error(err.message || 'Could not approve the request'),
+        // A full plan is shown on the page, with the way to more staff.
+        onError: (err) => {
+          if (!isStaffLimitError(err)) {
+            useNotify.error(err.message || 'Could not approve the request');
+          }
+        },
       },
     );
   };
@@ -283,6 +289,8 @@ export function JoinRequestsTab() {
           </Stack>
         </Alert>
       ) : null}
+
+      <StaffLimitAlert error={approve.error} />
 
       {list.error ? <Alert variant="danger">{list.error.message}</Alert> : null}
 

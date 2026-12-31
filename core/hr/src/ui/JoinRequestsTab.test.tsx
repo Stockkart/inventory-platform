@@ -4,6 +4,8 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router';
+import { ApiError } from '@inventory-platform/api-client';
 import { useAuthStore, useNotify } from '@inventory-platform/session';
 import { hrChrome } from '@inventory-platform/ui-kit';
 import type { JoinRequestRow, JoinRequestsPageResponse } from '@inventory-platform/hr/types';
@@ -39,7 +41,9 @@ function renderTab() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <JoinRequestsTab />
+      <MemoryRouter>
+        <JoinRequestsTab />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -438,5 +442,25 @@ describe('joinRequestPageMeta', () => {
       totalPages: undefined,
     });
     expect(joinRequestPageMeta(undefined)).toEqual({});
+  });
+});
+
+describe('JoinRequestsTab — the plan is full', () => {
+  it('keeps the message on the page with the way to more staff, until the next approval', async () => {
+    const user = userEvent.setup();
+    const message = 'Your plan covers 3 staff. Add extra staff to add more people.';
+    api.approve.mockRejectedValueOnce(
+      new ApiError(message, { status: 402, code: 'HR_STAFF_LIMIT_REACHED' }),
+    );
+    renderTab();
+    await screen.findByRole('button', { name: 'Priya Sharma' });
+    const approve = () => within(rowOf('Priya Sharma')).getByRole('button', { name: 'Approve' });
+    await user.click(approve());
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(message);
+    expect(alert).toHaveTextContent('Ask the owner to buy extra staff.');
+
+    await user.click(approve());
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
   });
 });

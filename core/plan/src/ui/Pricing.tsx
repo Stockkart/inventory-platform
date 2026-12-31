@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router';
+import { useIsHrShop } from '@inventory-platform/session';
 import {
   Alert,
   Button,
@@ -12,8 +13,16 @@ import { PlanCarousel } from './PlanCarousel';
 
 export function Pricing() {
   const navigate = useNavigate();
-  const { data: plans = [], isPending: loading, error: queryError } = usePlansQuery();
+  // These plans are not for an HR shop; it buys on My Plan.
+  const hrShop = useIsHrShop();
+  const {
+    data: plans = [],
+    isPending: loading,
+    error: queryError,
+  } = usePlansQuery({ enabled: !hrShop });
   const error = queryError ? queryError.message || 'Failed to load plans' : null;
+
+  if (hrShop) return null;
 
   if (loading) {
     return (

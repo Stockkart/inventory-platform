@@ -1,4 +1,4 @@
-import { apiClient } from '@inventory-platform/api-client';
+import { apiClient, isApiError } from '@inventory-platform/api-client';
 import type { ApiResponse, ShopEntitlementsResponse } from '@inventory-platform/contracts';
 import type {
   AddOnResponse,
@@ -27,6 +27,20 @@ export const plansApi = {
   list: async (): Promise<PlanResponse[]> => {
     const response = await apiClient.get<ApiResponse<PlanResponse[]>>(PLAN_ENDPOINTS.BASE);
     return response.data;
+  },
+
+  /** The plans of the signed-in shop's business type; the public list never holds HR plans. */
+  listForShop: async (): Promise<PlanResponse[]> => {
+    try {
+      const response = await apiClient.get<ApiResponse<PlanResponse[]>>(
+        PLAN_ENDPOINTS.SHOP_AVAILABLE,
+      );
+      return response.data;
+    } catch (error) {
+      // An older API has no such address.
+      if (isApiError(error) && error.status === 404) return plansApi.list();
+      throw error;
+    }
   },
 
   getById: async (planId: string): Promise<PlanResponse> => {

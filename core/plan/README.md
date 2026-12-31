@@ -48,6 +48,16 @@ Trial badges and the My Plan trial line read the trial length from the API (`tri
 
 Plan cards (`buildPlanFeatures`, `ui/PlanGrid.tsx`, used by `PlanGrid` and the landing carousel) list everything the table includes for that plan: the limits (an empty billing or bill limit reads "Unlimited billing" / "Unlimited bills", as in the table), every "Billing & stock" line from `CORE_FEATURES`, then the gated `features` the plan has. Gated features a plan lacks are left off the card; the table shows them as "—".
 
+## HR shops
+
+A shop of the HR business type (`useIsHrShop`) has its own plans, sold with a number of staff, and extra staff per person per year.
+
+- **Which plans:** the dashboard pages load `GET /plans/shop/available` (`useShopPlansQuery`, key per shop); an API without it (404) answers with the public `GET /plans`, from which an HR shop is shown nothing. `/plans` and the landing page keep `usePlansQuery`, which never holds HR plans; a signed-in HR shop is sent from `/plans` to My Plan and sees no landing prices. A `planId` link to a plan of the other kind shows "Select a plan".
+- **Extra staff** is an add-on with `grantType: 'STAFF'` and its plan's `planCode`. `eligibleAddOns` / `topUpAddOns` keep it only for an HR shop and only with that plan. `EXTRA_STAFF_PAYMENT_PATH` (contracts, `?addOn=extra-staff`) opens the add-on-only purchase of the current plan's extra staff; core/hr links there too.
+- **Not enough staff:** `STAFF_NOT_COVERED` (409) from quote or checkout shows the API's message and **Add N extra staff**. `extraNeeded` is the total the cart must hold, so the button sets the stepper to it (`readStaffNotCovered`).
+- **Years:** a line with `years` above 1 reads "1 staff x 2 years" (`staffYearsLabel`) with the API's amount, in the order summary, past purchases and the result page.
+- **My Plan** shows "8 of 8 staff used" when the API sends a limit, and **Buy extra staff** at the limit when add-ons can be bought alone. Billing, bills, SMS, WhatsApp and scan tiles, features no HR plan has, and the sale banner are left out. Plan cards start with the staff covered and have no billing or stock lines.
+
 ## Add-ons & top-ups (add-on-only orders)
 
 On an active paid plan (plan status `canBuyAddOnsAlone`, decided by the API) My Plan shows a collapsed **Add-ons & top-ups** disclosure above "Available plans". It renders nothing on a trial, an expired plan or no plan. Opening it loads `GET /plans/addons` and lists the add-ons from `GET /plans/shop/addon-options` that the API marks eligible (`topUpAddOns`). Each card shows the catalogue price label and what one unit gives (`addOnGrantLabel`); stackable add-ons get a stepper capped at `maxQuantity` (UI bound only, the API validates).
@@ -92,7 +102,7 @@ Plan features that are sold but not live (`COMING_SOON_FEATURES` in `ui/planPric
 
 ## Usage tiles
 
-The seat and scan tiles on My Plan turn red only on the API's `seatLimitReached` / `ocrLimitReached` (entitlements response); the page never compares usage with limits itself.
+The seat and scan tiles on My Plan turn red only on the API's `seatLimitReached` / `ocrLimitReached` (entitlements response); the page never compares usage with limits itself. The one exception is the Staff tile of an HR shop: the API sends only `staffCount` and `staffLimit`, so the tile is at its limit when the count reaches the limit.
 
 The tiles read "Used 3 of 5 seats" and "Used 0 of 100 scans" (`usageOfLimit`; "Used 1,200 scans" when unlimited). While bought scan credits remain, the scan tile adds "500 bought scans left" from the entitlements `ocrTopUpRemaining` (`boughtScansLeftLabel`); an older API without the field shows nothing extra.
 

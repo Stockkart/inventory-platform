@@ -6,6 +6,7 @@ import type {
   QuoteAddOnLine,
   QuoteRequest,
   QuoteResponse,
+  StaffNotCoveredDetails,
   VoucherRejectedDetails,
   VoucherRejection,
 } from '@inventory-platform/plan/types';
@@ -13,22 +14,45 @@ import { formatRupees } from '../ui/planPricing';
 
 /** Stepper ceiling for stackable add-ons the catalogue leaves uncapped. */
 const UNCAPPED_STEPPER_MAX = 99;
+/** A shop can need more extra staff than that. */
+const UNCAPPED_STAFF_MAX = 1000;
 
 /** Add-on code → quantity. Missing or 0 means not in the cart. */
 export type AddOnSelection = Record<string, number>;
 
-/** Add-ons the API says this cart can take; `eligible` null (plain catalogue) counts as yes. */
-export function eligibleAddOns(addOns: AddOnResponse[]): AddOnResponse[] {
-  return addOns.filter((addOn) => addOn.eligible !== false);
+/**
+ * Add-ons the API says this cart can take; `eligible` null (plain catalogue) counts as yes. Extra
+ * staff is only ever for an HR shop, and only with the plan it belongs to.
+ */
+export function eligibleAddOns(
+  addOns: AddOnResponse[],
+  planCode: string | null | undefined,
+  hrShop: boolean,
+): AddOnResponse[] {
+  return addOns.filter(
+    (addOn) =>
+      addOn.eligible !== false &&
+      (addOn.grantType !== 'STAFF' || (hrShop && planCode != null && addOn.planCode === planCode)),
+  );
+}
+
+/** Picks the cart still offers: right after a plan change it holds the other plan's add-ons. */
+export function offeredOnly(selection: AddOnSelection, addOns: AddOnResponse[]): AddOnSelection {
+  return Object.fromEntries(
+    Object.entries(selection).filter(([code]) => addOns.some((addOn) => addOn.code === code)),
+  );
 }
 
 export function maxQuantityFor(addOn: AddOnResponse): number {
   if (!addOn.stackable) return 1;
-  return addOn.maxQuantity ?? UNCAPPED_STEPPER_MAX;
+  return (
+    addOn.maxQuantity ?? (addOn.grantType === 'STAFF' ? UNCAPPED_STAFF_MAX : UNCAPPED_STEPPER_MAX)
+  );
 }
 
 export function addOnPriceLabel(addOn: AddOnResponse): string {
   const price = formatRupees(addOn.price);
+  if (addOn.grantType === 'STAFF') return `${price} per staff / year`;
   return addOn.billingType === 'ANNUAL' ? `${price} / year` : `${price} one-time`;
 }
 
@@ -106,6 +130,15 @@ export function readVoucherRejection(error: unknown): VoucherDenial | null {
     voucherCode: details.voucherCode ?? null,
     message: voucherRejectionMessage(details.reason),
   };
+}
+
+/**
+ * Extra staff the cart must hold in all, from a STAFF_NOT_COVERED error of quote or checkout; null
+ * for any other error.
+ */
+export function readStaffNotCovered(error: unknown): number | null {
+  if (!isApiError(error) || error.code !== 'STAFF_NOT_COVERED') return null;
+  return ((error.details ?? {}) as StaffNotCoveredDetails).extraNeeded || null;
 }
 
 /**

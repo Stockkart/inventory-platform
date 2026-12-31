@@ -48,6 +48,10 @@ export interface PlanResponse {
   billingLimitLabel?: string | null;
   /** False for legacy add-on rows that must not be offered as a plan. Absent = selectable. */
   selectable?: boolean | null;
+  /** Business type the plan is for; null or absent = every type except HR. */
+  verticalId?: string | null;
+  /** Staff an HR plan covers, the owner not counted. Null = no limit. */
+  staffLimit?: number | null;
 }
 
 export interface UsageResponse {
@@ -127,6 +131,10 @@ export interface ShopEntitlementsResponse {
   seatLimitReached?: boolean;
   /** Included scans and purchased scan credits are used up (API decides). Absent on older APIs. */
   ocrLimitReached?: boolean;
+  /** HR shops: staff the plan and extra staff cover. Null = no limit, or not an HR shop. */
+  staffLimit?: number | null;
+  /** HR shops: staff counted against `staffLimit`. */
+  staffCount?: number | null;
 }
 
 /** `code` on a 402 when the plan does not allow an action. */
@@ -173,7 +181,9 @@ export interface QuoteItem {
   name: string;
   quantity: number;
   unitPrice: number;
-  /** unitPrice × quantity, before discounts (server-side). */
+  /** Paid years an extra-staff line covers. Null or absent = 1. */
+  years?: number | null;
+  /** unitPrice × quantity (× years), before discounts (server-side). */
   grossAmount: number;
   discount: number;
   lineTotal: number;
@@ -185,7 +195,7 @@ export interface QuoteItem {
 }
 
 export type AddOnBillingType = 'ANNUAL' | 'ONE_TIME';
-export type AddOnGrantType = 'FEATURE' | 'SEATS' | 'SMS' | 'OCR_CREDITS';
+export type AddOnGrantType = 'FEATURE' | 'SEATS' | 'SMS' | 'OCR_CREDITS' | 'STAFF';
 
 /** Add-on sold at checkout, from GET /plans/addons. */
 export interface AddOnResponse {
@@ -200,6 +210,10 @@ export interface AddOnResponse {
   stackable: boolean;
   maxQuantity: number | null;
   displayOrder: number | null;
+  /** Business type the add-on is for; null or absent = every type except HR. */
+  verticalId?: string | null;
+  /** The one plan an extra-staff add-on belongs to. */
+  planCode?: string | null;
   /**
    * Whether this cart (GET /plans/addons?planCode=X) or this shop's top-up (GET
    * /plans/shop/addon-options) can take the add-on; null on the plain catalogue.
@@ -242,6 +256,15 @@ export interface VoucherCheckResponse {
 export interface VoucherRejectedDetails {
   voucherCode?: string;
   reason?: VoucherRejection;
+}
+
+/** `details` on a STAFF_NOT_COVERED error from quote or checkout. */
+export interface StaffNotCoveredDetails {
+  counted?: number;
+  needed?: number;
+  included?: number;
+  /** Extra staff the cart must hold in all, not on top of what it has. */
+  extraNeeded?: number;
 }
 
 /**

@@ -1,6 +1,6 @@
 import { Divider, Inline, Skeleton, Stack, Text } from '@inventory-platform/ui-kit';
 import type { QuoteResponse } from '@inventory-platform/plan/types';
-import { formatRupees, upgradeCreditLabel } from './planPricing';
+import { formatRupees, staffYearsLabel, upgradeCreditLabel } from './planPricing';
 
 interface QuoteSummaryProps {
   quote: QuoteResponse | undefined;
@@ -18,27 +18,30 @@ export function QuoteSummary({ quote, loading }: QuoteSummaryProps) {
       <Text variant="heading4" weight="semibold">
         Order summary
       </Text>
-      {quote.items.map((item) => (
-        <Stack key={`${item.type}-${item.code}`} gap="xs">
-          <Inline justify="between" width="full">
-            <Text>
-              {item.name}
-              {item.quantity > 1 ? ` × ${item.quantity}` : ''}
-            </Text>
-            <Text>{formatRupees(item.grossAmount)}</Text>
-          </Inline>
-          {item.discount > 0 ? (
+      {quote.items.map((item) => {
+        const staffYears = staffYearsLabel(item);
+        return (
+          <Stack key={`${item.type}-${item.code}`} gap="xs">
             <Inline justify="between" width="full">
-              <Text variant="caption" color="success">
-                {item.voucherCode ? `Voucher ${item.voucherCode}` : 'Discount'}
+              <Text>
+                {item.name}
+                {staffYears ? ` · ${staffYears}` : item.quantity > 1 ? ` × ${item.quantity}` : ''}
               </Text>
-              <Text variant="caption" color="success">
-                −{formatRupees(item.discount)}
-              </Text>
+              <Text>{formatRupees(item.grossAmount)}</Text>
             </Inline>
-          ) : null}
-        </Stack>
-      ))}
+            {item.discount > 0 ? (
+              <Inline justify="between" width="full">
+                <Text variant="caption" color="success">
+                  {item.voucherCode ? `Voucher ${item.voucherCode}` : 'Discount'}
+                </Text>
+                <Text variant="caption" color="success">
+                  −{formatRupees(item.discount)}
+                </Text>
+              </Inline>
+            ) : null}
+          </Stack>
+        );
+      })}
       <Divider />
       {quote.discountTotal > 0 ? (
         <Inline justify="between" width="full">

@@ -16,7 +16,7 @@ import {
 import { receiptFilename, triggerBlobDownload } from '../api/download';
 import { plansApi } from '../api/plans.api';
 import type { PlanTransactionResponse, PurchaseLine } from '../model/types';
-import { formatRupees } from './planPricing';
+import { formatRupees, staffYearsLabel } from './planPricing';
 import {
   amountLabel,
   gatewayAmountLabel,
@@ -45,16 +45,21 @@ function Row({ label, value, tone }: { label: string; value: string; tone?: 'suc
 }
 
 function LineRow({ line }: { line: PurchaseLine }) {
+  const staffYears = staffYearsLabel(line);
   return (
     <Stack gap="xs">
       <Inline justify="between" width="full" gap="md" flexWrap="phone">
         <Text variant="caption">
           {line.name}
-          {line.quantity > 1 ? ` × ${line.quantity}` : ''}
+          {staffYears ? ` · ${staffYears}` : line.quantity > 1 ? ` × ${line.quantity}` : ''}
         </Text>
         {line.unitPrice != null ? (
           <Text variant="caption">
-            {line.quantity > 1 ? lineEachLabel(line) : formatRupees(line.unitPrice)}
+            {staffYears
+              ? `${formatRupees(line.unitPrice)} per staff / year`
+              : line.quantity > 1
+              ? lineEachLabel(line)
+              : formatRupees(line.unitPrice)}
           </Text>
         ) : null}
       </Inline>

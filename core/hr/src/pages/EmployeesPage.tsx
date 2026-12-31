@@ -63,6 +63,7 @@ import { EmployeeForm } from '../ui/EmployeeForm';
 import { employeePath } from '../ui/EmployeeNameLink';
 import { AppHealthBanner } from '../ui/AppHealthBanner';
 import { HrGetStartedCard } from '../ui/HrGetStartedCard';
+import { StaffLimitAlert, isStaffLimitError } from '../ui/StaffLimitAlert';
 import { TeamLoginPicker } from '../ui/TeamLoginPicker';
 import { JoinRequestsTab } from '../ui/JoinRequestsTab';
 import { ProfileChangesTab, profileChangesTabLabel } from '../ui/ProfileChangesTab';
@@ -216,6 +217,7 @@ export function EmployeesPage() {
     setLoginId(null);
     setErrors({});
     setSaveError(null);
+    create.reset();
     setCreateOpen(true);
   };
 
@@ -242,7 +244,10 @@ export function EmployeesPage() {
         useNotify.success(`${saved.name} added as ${saved.code}`);
         setCreateOpen(false);
       },
-      onError: (err) => useNotify.error(err.message || 'Could not add the employee'),
+      onError: (err) => {
+        // The form shows this one, with the way to more staff.
+        if (!isStaffLimitError(err)) useNotify.error(err.message || 'Could not add the employee');
+      },
     });
   };
 
@@ -588,6 +593,7 @@ export function EmployeesPage() {
         saveLabel="Add"
       >
         <Stack gap="md">
+          <StaffLimitAlert error={create.error} />
           {team.length > 0 ? (
             <TeamLoginPicker
               logins={team}

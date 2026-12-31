@@ -5,6 +5,8 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '@inventory-platform/api-client';
+import { EXTRA_STAFF_PAYMENT_PATH } from '@inventory-platform/contracts';
 import type { HrPermission, ShopAccess } from '@inventory-platform/access';
 import { useAuthStore, useShopAccessStore } from '@inventory-platform/session';
 import type {
@@ -20,6 +22,7 @@ const employeesApi = vi.hoisted(() => ({
   designations: vi.fn(),
   linkableLogins: vi.fn(),
   changeShifts: vi.fn(),
+  create: vi.fn(),
 }));
 const settingsApi = vi.hoisted(() => ({ getSetupStatus: vi.fn(), getSettings: vi.fn() }));
 const pairingApi = vi.hoisted(() => ({ health: vi.fn() }));
@@ -36,7 +39,7 @@ vi.mock('../api/me.api', () => ({ meApi }));
 
 const SHOP = 'shop-1';
 
-function signIn(permissions: HrPermission[]) {
+function signIn(permissions: HrPermission[], paymentPlan = false) {
   useAuthStore.setState({
     user: {
       shopId: SHOP,
@@ -48,7 +51,7 @@ function signIn(permissions: HrPermission[]) {
     byShopId: {
       [SHOP]: {
         owner: false,
-        modules: { hr: true },
+        modules: { hr: true, paymentPlan },
         hr: { permissions, employeeId: null },
       } as unknown as ShopAccess,
     },
@@ -58,7 +61,10 @@ function signIn(permissions: HrPermission[]) {
 function renderAt(path: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createMemoryRouter(
-    [{ path: '/dashboard/hr/employees', element: <EmployeesPage /> }],
+    [
+      { path: '/dashboard/hr/employees', element: <EmployeesPage /> },
+      { path: '*', element: null },
+    ],
     { initialEntries: [path] },
   );
   render(
@@ -464,5 +470,42 @@ describe('EmployeesPage — shifts (employee-shifts S4.2, D7, D8)', () => {
         expect.objectContaining({ employeeIds: ['e1', 'e3'], shiftId: null }),
       ),
     );
+  });
+});
+
+describe('Add employee when the plan is full', () => {
+  const FULL = 'Your plan covers 3 staff. Add extra staff to add more people.';
+
+  async function addSomeone() {
+    employeesApi.create.mockRejectedValue(
+      new ApiError(FULL, {
+        status: 402,
+        code: 'HR_STAFF_LIMIT_REACHED',
+        details: { staffLimit: 3, staffCount: 3 },
+      }),
+    );
+    const router = renderAt('/dashboard/hr/employees');
+    await userEvent.click(await screen.findByRole('button', { name: 'Add employee' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: 'Asha' } });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(FULL);
+    return { router, dialog };
+  }
+
+  it('shows the message and opens Payment for a login that may pay', async () => {
+    signIn(['VIEW_EMPLOYEES', 'ADD_EDIT_EMPLOYEES'], true);
+    const { router, dialog } = await addSomeone();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Buy extra staff' }));
+    expect(router.state.location.pathname + router.state.location.search).toBe(
+      EXTRA_STAFF_PAYMENT_PATH,
+    );
+  });
+
+  it('says to ask the owner when the login may not pay', async () => {
+    signIn(['VIEW_EMPLOYEES', 'ADD_EDIT_EMPLOYEES']);
+    const { dialog } = await addSomeone();
+    expect(within(dialog).getByText('Ask the owner to buy extra staff.')).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: 'Buy extra staff' })).toBeNull();
   });
 });

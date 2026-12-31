@@ -29,6 +29,7 @@ export type {
   VoucherTarget,
   VoucherCheckResponse,
   VoucherRejectedDetails,
+  StaffNotCoveredDetails,
 } from '@inventory-platform/contracts';
 
 export interface PaymentConfigResponse {
@@ -211,6 +212,8 @@ export interface PurchaseLine {
   code: string;
   name: string;
   quantity: number;
+  /** Paid years an extra-staff line covers. Null or absent = 1. */
+  years?: number | null;
   unitPrice: number | null;
   discount: number | null;
   voucherCode: string | null;

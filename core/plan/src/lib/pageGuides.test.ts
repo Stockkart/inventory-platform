@@ -83,7 +83,16 @@ checkTours([
     idName: 'PLAN_STATUS_GUIDE_ID',
     marks: g.PLAN_STATUS_MARKS,
     marksName: 'PLAN_STATUS_MARKS',
-    steps: g.PLAN_STATUS_GUIDE_STEPS,
+    steps: g.planStatusGuideSteps(false),
+    files: ['../pages/PlanStatusPage.tsx'],
+  },
+  {
+    name: 'My Plan (HR shop)',
+    id: g.PLAN_STATUS_GUIDE_ID,
+    idName: 'PLAN_STATUS_GUIDE_ID',
+    marks: g.PLAN_STATUS_MARKS,
+    marksName: 'PLAN_STATUS_MARKS',
+    steps: g.planStatusGuideSteps(true),
     files: ['../pages/PlanStatusPage.tsx'],
   },
   {

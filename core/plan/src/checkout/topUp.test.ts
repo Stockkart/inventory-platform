@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { AddOnResponse } from '@inventory-platform/plan/types';
+import { EXTRA_STAFF_PAYMENT_PATH } from '@inventory-platform/contracts';
+import type { AddOnResponse, PlanResponse } from '@inventory-platform/plan/types';
 import {
   PLAN_PAYMENT_RESULT_PATH,
   paymentResultPath,
@@ -12,6 +13,7 @@ import {
   readAddOnOnlyIntent,
   resolveAddOnOnlyIntent,
   topUpAddOns,
+  type AddOnOnlyIntent,
 } from './topUp';
 
 function addOn(overrides: Partial<AddOnResponse>): AddOnResponse {
@@ -56,14 +58,14 @@ describe('topUpAddOns', () => {
   const seat = addOn({ code: 'SEAT', grantType: 'SEATS', stackable: true, eligible: true });
 
   it('offers only what the API marks eligible', () => {
-    expect(topUpAddOns([accounting, salary, seat], active).map((a) => a.code)).toEqual([
+    expect(topUpAddOns([accounting, salary, seat], active, false).map((a) => a.code)).toEqual([
       'SAL',
       'SEAT',
     ]);
   });
 
   it('offers nothing when add-ons cannot be bought alone', () => {
-    expect(topUpAddOns([salary], notPaid)).toEqual([]);
+    expect(topUpAddOns([salary], notPaid, false)).toEqual([]);
   });
 });
 
@@ -137,29 +139,31 @@ describe('resolveAddOnOnlyIntent', () => {
 
   it('waits for plan status, then for the add-on options', () => {
     const intent = { code: 'SAL', quantity: 1 };
-    expect(resolveAddOnOnlyIntent(intent, options, undefined)).toEqual({ kind: 'loading' });
-    expect(resolveAddOnOnlyIntent(intent, undefined, active)).toEqual({ kind: 'loading' });
+    expect(resolveAddOnOnlyIntent(intent, options, undefined, false)).toEqual({ kind: 'loading' });
+    expect(resolveAddOnOnlyIntent(intent, undefined, active, false)).toEqual({ kind: 'loading' });
   });
 
   it('refuses a shop that cannot buy add-ons alone before looking at the add-on', () => {
-    expect(resolveAddOnOnlyIntent({ code: 'SAL', quantity: 1 }, undefined, notPaid)).toEqual({
-      kind: 'planNotEligible',
-    });
+    expect(resolveAddOnOnlyIntent({ code: 'SAL', quantity: 1 }, undefined, notPaid, false)).toEqual(
+      {
+        kind: 'planNotEligible',
+      },
+    );
   });
 
   it('seeds the cart with a buyable add-on', () => {
-    expect(resolveAddOnOnlyIntent({ code: 'SAL', quantity: 1 }, options, active)).toEqual({
+    expect(resolveAddOnOnlyIntent({ code: 'SAL', quantity: 1 }, options, active, false)).toEqual({
       kind: 'ready',
       selection: { SAL: 1 },
     });
   });
 
   it('holds the quantity to the stepper cap', () => {
-    expect(resolveAddOnOnlyIntent({ code: 'SEAT', quantity: 40 }, options, active)).toEqual({
+    expect(resolveAddOnOnlyIntent({ code: 'SEAT', quantity: 40 }, options, active, false)).toEqual({
       kind: 'ready',
       selection: { SEAT: 5 },
     });
-    expect(resolveAddOnOnlyIntent({ code: 'SAL', quantity: 3 }, options, active)).toEqual({
+    expect(resolveAddOnOnlyIntent({ code: 'SAL', quantity: 3 }, options, active, false)).toEqual({
       kind: 'ready',
       selection: { SAL: 1 },
     });
@@ -167,10 +171,36 @@ describe('resolveAddOnOnlyIntent', () => {
 
   it('refuses an add-on the API marks ineligible, a coming-soon pack, or an unknown code', () => {
     for (const code of ['ACC', 'SMS500', 'NOPE']) {
-      expect(resolveAddOnOnlyIntent({ code, quantity: 1 }, options, active)).toEqual({
+      expect(resolveAddOnOnlyIntent({ code, quantity: 1 }, options, active, false)).toEqual({
         kind: 'unavailable',
       });
     }
+  });
+});
+
+describe('extra staff top-up', () => {
+  const staff = (planCode: string) =>
+    addOn({ code: `STAFF_${planCode}`, grantType: 'STAFF', stackable: true, planCode });
+  const options = [staff('HR_B'), staff('HR_A')];
+  const onHrA = { canBuyAddOnsAlone: true, plan: { code: 'HR_A' } as PlanResponse };
+  const link = readAddOnOnlyIntent(
+    new URL(EXTRA_STAFF_PAYMENT_PATH, 'https://app.test').searchParams,
+  ) as AddOnOnlyIntent;
+
+  it("resolves the link to the current plan's own extra staff", () => {
+    expect(resolveAddOnOnlyIntent(link, options, onHrA, true)).toEqual({
+      kind: 'ready',
+      selection: { STAFF_HR_A: 1 },
+    });
+  });
+
+  it('sells none to a shop that is not HR', () => {
+    expect(resolveAddOnOnlyIntent(link, options, onHrA, false)).toEqual({ kind: 'unavailable' });
+    expect(topUpAddOns(options, onHrA, false)).toEqual([]);
+  });
+
+  it('says what one unit gives', () => {
+    expect(addOnGrantLabel(staff('HR_A'))).toBe('+1 staff');
   });
 });
 

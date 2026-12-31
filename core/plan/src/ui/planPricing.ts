@@ -77,6 +77,13 @@ export function formatRupees(amount: number): string {
   return `₹${safe.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
+/** "1 staff x 2 years" for an extra-staff line that covers more than one paid year, else null. */
+export function staffYearsLabel(line: { quantity: number; years?: number | null }): string | null {
+  return line.years != null && line.years > 1
+    ? `${line.quantity} staff x ${line.years} years`
+    : null;
+}
+
 /** What the plan is sold for per year. */
 /**
  * Label for the upgrade credit line of a quote, e.g. "Unused Professional credit (200 days)". Null
