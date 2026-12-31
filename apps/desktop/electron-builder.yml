@@ -2,8 +2,9 @@
 # .github/workflows/desktop-release.yml builds Windows and Mac on a tag and publishes them to the
 # repo's GitHub Releases, which is also where installed apps look for updates (electron-updater).
 #
-# Only the bundled main/preload (dist/) and the renderer (build/client/) are packaged: the main
-# process bundle carries its dependencies, so no node_modules ship.
+# Only the bundled main process, preload and print page (dist/) are packaged: the main process
+# bundle carries its dependencies, so no node_modules ship. The screens are not in the app: the
+# window shows the live website (docs/desktop.md).
 appId: co.in.stockkart.desktop
 productName: StockKart
 copyright: Copyright © 2026 StockKart
@@ -12,7 +13,6 @@ directories:
   buildResources: resources
 files:
   - dist/**
-  - build/client/**
   - package.json
   - '!**/*.map'
   - '!node_modules/**'
@@ -60,5 +60,7 @@ dmg:
   artifactName: StockKart-mac-${arch}.${ext}
 linux:
   target: [AppImage]
+  # Fixed name for the smoke test of the packaged dir build (release/linux-unpacked/stockkart).
+  executableName: stockkart
   category: Office
   icon: resources/icon.png

@@ -3,8 +3,9 @@
  *
  * Screens never ask "am I in Electron?". They ask the Device what the host can do and act on
  * the answer, so the same code runs in both hosts and a new host only needs a new
- * implementation of this interface. `apps/inventory` uses the web implementation by default;
- * `apps/desktop` installs its own before the first render (see `installDevice`).
+ * implementation of this interface. The website build serves both hosts: `getDevice()` returns
+ * the desktop implementation when the desktop shell's bridge (`window.stockkartDevice`) is on the
+ * page and the web one otherwise (see `detectHostDevice`). Tests may `installDevice` their own.
  */
 
 import type { DevicePrinting } from './printing';
@@ -62,7 +63,10 @@ let fallback: () => Device = () => {
   throw new Error('No Device installed and no web fallback registered');
 };
 
-/** Called once by the web implementation so `getDevice()` works without any app code. */
+/**
+ * Called once by the host detection (`detectHostDevice`, lib/desktop.ts) so `getDevice()` works
+ * without any app code: the desktop shell's bridge when the page has it, a browser otherwise.
+ */
 export function registerWebFallback(create: () => Device): void {
   fallback = create;
 }
@@ -79,7 +83,7 @@ export function getDevice(): Device {
   return installed;
 }
 
-/** Test helper: forget the installed device so the next `getDevice()` returns the web fallback. */
+/** Test helper: forget the installed device so the next `getDevice()` detects the host again. */
 export function resetDeviceForTests(): void {
   installed = null;
 }

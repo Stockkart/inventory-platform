@@ -286,6 +286,15 @@ describe('Cafe Sell tour', () => {
     expect(shown).toEqual(['menu', 'menu', 'order', 'order', 'order', 'order', 'order']);
   });
 
+  it('on a table, has no Print KOT step and names no button the table screen lacks (cafe-dine-in-ux C1)', () => {
+    const steps = guides.cafeSellGuideSteps({ showPane: noop, onTable: true });
+    const plain = guides.cafeSellGuideSteps({ showPane: noop });
+    expect(steps.map((s) => s.title)).toEqual(
+      plain.map((s) => s.title).filter((t) => t !== 'Print KOT' && t !== 'Kitchen tickets'),
+    );
+    for (const step of steps) expect(step.body).not.toMatch(/Print KOT|Process Payment|Clear Cart/);
+  });
+
   it('does not talk about barcodes or changing prices, which the cafe layout does not have', () => {
     for (const step of guides.cafeSellGuideSteps({ showPane: noop })) {
       expect(step.body.toLowerCase()).not.toContain('barcode');

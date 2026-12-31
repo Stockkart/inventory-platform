@@ -29,7 +29,7 @@ export function cafeMenuGuideSteps(page: { openFirstSection: () => void }): Page
     {
       target: guideTarget(CAFE_MENU_MARKS.sections),
       title: 'Your menu',
-      body: 'Sections like Main course or Drinks, each with its items. The prices here are the prices on Sell.',
+      body: 'Sections like Main course or Drinks, each with its items. The prices here are the prices on Counter and Dine In.',
     },
     {
       target: guideTarget(CAFE_MENU_MARKS.section),
@@ -45,7 +45,7 @@ export function cafeMenuGuideSteps(page: { openFirstSection: () => void }): Page
     {
       target: guideTarget(CAFE_MENU_MARKS.available),
       title: 'Available or hidden',
-      body: 'Mark an item unavailable to hide it from Sell for now, without deleting it.',
+      body: 'Mark an item unavailable to hide it from Counter and Dine In for now, without deleting it.',
       prepare: page.openFirstSection,
     },
     {

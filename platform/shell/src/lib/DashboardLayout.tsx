@@ -10,6 +10,7 @@ import {
 } from '@inventory-platform/session';
 import { useNotifications } from './useNotifications';
 import { useFullscreen } from './useFullscreen';
+import { keepToastOffLayers } from './keepToastOffLayers';
 import { shopsApi } from '@inventory-platform/user/shops';
 import { isWorkerRole } from '@inventory-platform/access';
 import type { DashboardLayoutProps } from '@inventory-platform/shell/types';
@@ -317,6 +318,10 @@ export function DashboardLayout({
 
     prevFullscreen.current = isFullscreen;
   }, [isFullscreen, user, fullscreenSupported, fullscreenEnterHint, fullscreenExitHint]);
+
+  // The tip sits in the top corner, over a page layer's header and close button (Dine In's order
+  // panel): while a layer is open it is taken away (cafe-dine-in-ux F8).
+  useEffect(() => keepToastOffLayers(fullscreenEnterHint), [fullscreenEnterHint]);
 
   const filteredMenuGroups = useMemo(
     () =>

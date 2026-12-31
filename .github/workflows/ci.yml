@@ -32,9 +32,11 @@ jobs:
       # - run: pnpm dlx nx start-ci-run --distribute-on="3 linux-medium-js" --stop-agents-after="build"
 
       # Cache node_modules
+      # Node 22, as the deploy and desktop jobs use (Wrangler needs it). On Node 20 pnpm skips
+      # Wrangler's Linux binaries (esbuild, workerd) and `pnpm install` fails.
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'pnpm'
 
       - run: pnpm install --frozen-lockfile
@@ -51,9 +53,10 @@ jobs:
       - name: Typecheck
         run: pnpm exec nx run-many -t typecheck --all
 
-  # Starts the real desktop shell (apps/desktop) under a virtual display: the bundled app must load
-  # from app://stockkart, show the sign-in page, expose exactly the bridge functions and nothing of
-  # Node to the page. See docs/desktop.md.
+  # Starts a test build of the desktop shell (apps/desktop), packaged as on Linux, under a virtual
+  # display, against a stand-in website on this runner: it must show that website with exactly
+  # the bridge functions and nothing of Node, refuse other origins (and give them no bridge), and
+  # show the offline page while the website is down. See docs/desktop.md.
   desktop-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -76,14 +79,19 @@ jobs:
       - name: Install a virtual display
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb xauth
 
-      - name: Build the desktop app
-        run: pnpm exec nx build @inventory-platform/desktop
+      - name: Build a test shell that trusts a local website
+        run: pnpm exec nx build @inventory-platform/desktop --skip-nx-cache
         env:
-          VITE_API_URL: https://api.example.invalid/api/v1
+          DESKTOP_WEB_ORIGIN: http://localhost:47820
+          DESKTOP_SMOKE: '1'
           VITE_BUILD_SHA: ${{ github.sha }}
 
-      - name: Start it and check the first screen
-        run: xvfb-run -a node apps/desktop/scripts/smoke.mjs
+      - name: Package it as a Linux folder
+        working-directory: apps/desktop
+        run: pnpm exec electron-builder --config electron-builder.yml --linux --dir --publish never
+
+      - name: Start it and check the window
+        run: xvfb-run -a node apps/desktop/scripts/smoke.mjs --packaged
 
       - name: Keep the screenshot
         if: always()

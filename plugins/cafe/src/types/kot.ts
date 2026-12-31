@@ -26,3 +26,16 @@ export interface CafeKot {
   /** ISO instant the ticket was written. Absent on tickets issued before this was recorded. */
   createdAt?: string | null;
 }
+
+/** A paid counter bill whose food is still with the kitchen (cafe-dine-in-ux I8). */
+export interface CafeCounterWaiting {
+  purchaseId: string;
+  tokenNo: string | null;
+  customerName: string | null;
+  grandTotal: number;
+  paymentMethod: string | null;
+  paidAt: string | null;
+  /** Dishes on the bill, by quantity. */
+  itemCount: number;
+  takeAway: boolean;
+}

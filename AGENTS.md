@@ -54,7 +54,7 @@ Resolved versions from `pnpm-lock.yaml`; ranges in `package.json`.
 
 ```text
 apps/inventory/      route composer, providers, global reset only (web, SSR on Cloudflare)
-apps/desktop/        Electron shell around the same routes (window, menu, keys, updater); no business logic
+apps/desktop/        Electron shell that shows the live website (window, menu, keys, printing, updater); no screens
 core/<domain>/       one business domain each
 platform/<infra>/    access, api-client, attendance-protocol, contracts, device, query, routing, schema, session, shell
 plugins/cafe/        vertical extras

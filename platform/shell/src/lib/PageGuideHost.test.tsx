@@ -157,6 +157,22 @@ describe('PageGuideHost: starting by itself', () => {
     expect(markGuideSeen).not.toHaveBeenCalled();
   });
 
+  it('starts on a screen shown as a layer over its page: that is a page, not a dialog', async () => {
+    signIn([]);
+    render(
+      <>
+        <Box role="dialog" aria-modal="true" aria-label="Order for T1" data-page-layer="">
+          <Page guide={{}} />
+        </Box>
+        <PageGuideHost />
+      </>,
+    );
+
+    await settle();
+
+    expect(screen.getByRole('dialog', { name: 'First part' })).toBeInTheDocument();
+  });
+
   it('does not start while a dialog is open', async () => {
     signIn([]);
     render(

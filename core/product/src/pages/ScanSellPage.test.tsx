@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 import { StrictMode } from 'react';
+import { createPortal } from 'react-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router';
@@ -7,9 +8,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useNotify } from '@inventory-platform/session';
 import { usePageShortcuts } from '@inventory-platform/shell';
 import { Button, Input, Text } from '@inventory-platform/ui-kit';
-import { tableSellHref } from '../lib/tableSell';
+import { tablePageHref, type TableContext } from '../lib/tableSell';
+import type { SellActionTable } from '@inventory-platform/routing';
 import type { AddToCartDto, CreateQuotationDto } from '../model/types';
-import { ScanSellPage } from './ScanSellPage';
+import { ScanSellPage, TableSellScreen } from './ScanSellPage';
+
+/** Sell for a table as a page of its own: the table rides in the page's address. */
+const tableSellHref = (table: TableContext, purchaseId?: string) =>
+  tablePageHref('/dashboard/menu-sell', table, purchaseId);
 
 // jsdom here has no localStorage and the api client reads it on import.
 vi.hoisted(() => {
@@ -55,7 +61,11 @@ vi.mock('@inventory-platform/session', async (importOriginal) => {
     useVerticalSchemaStore: (select: (s: unknown) => unknown) => select(schema),
   };
 });
-vi.mock('@inventory-platform/shell', () => ({ usePageGuide: vi.fn(), usePageShortcuts: vi.fn() }));
+vi.mock('@inventory-platform/shell', () => ({
+  usePageGuide: vi.fn(),
+  usePageShortcuts: vi.fn(),
+  PageKeyStrip: () => null,
+}));
 vi.mock('../cardLayout/useSurfaceCardLayout', () => ({
   useSurfaceCardLayout: () => ({ layoutFor: () => ({}) }),
 }));
@@ -116,17 +126,30 @@ vi.mock('@inventory-platform/routing', async (importOriginal) => ({
   VerticalSellActions: ({
     flushSaves,
     onSent,
+    table,
   }: {
     flushSaves?: () => Promise<boolean>;
     onSent?: () => void;
-  }) => (
-    <>
-      <Button onClick={() => void flushSaves?.().then((ok) => flushed.push(ok))}>Flush</Button>
-      <Button onClick={() => onSent?.()}>Ticket sent</Button>
-    </>
-  ),
+    table?: SellActionTable;
+  }) => {
+    // The cafe's sell action, as the page sees it: it takes the main button's send and pay.
+    slot.table = table;
+    if (table) table.controls.current = { send: slot.send, pay: slot.pay };
+    return (
+      <>
+        <Button onClick={() => void flushSaves?.().then((ok) => flushed.push(ok))}>Flush</Button>
+        <Button onClick={() => onSent?.()}>Ticket sent</Button>
+        {table?.optionsHost ? createPortal(<Text>Take away tick</Text>, table.optionsHost) : null}
+      </>
+    );
+  },
 }));
 const flushed: boolean[] = [];
+const slot = vi.hoisted(() => ({
+  table: undefined as SellActionTable | undefined,
+  send: vi.fn(),
+  pay: vi.fn(),
+}));
 
 /** The server: one bill per id, changed only by the requests the page sends. */
 interface Bill {
@@ -139,7 +162,9 @@ interface Bill {
   items: (Omit<ReturnType<typeof line>, 'menuItemId'> & {
     menuItemId?: string;
     lineRef?: string;
+    kotSentQuantity?: number;
   })[];
+  grandTotal?: number;
 }
 let bills: Record<string, Bill>;
 
@@ -155,7 +180,9 @@ const line = (id: string, quantity = 1) => ({
   maximumRetailPrice: 10,
   totalAmount: 10,
 });
-const answer = (b: Bill) => structuredClone({ ...b, subTotal: 0, taxTotal: 0, grandTotal: 0 });
+const answer = (b: Bill) => structuredClone({ subTotal: 0, taxTotal: 0, grandTotal: 0, ...b });
+/** A line the kitchen already has. */
+const sent = (id: string, quantity = 1) => ({ ...line(id, quantity), kotSentQuantity: quantity });
 
 function applyAdd(request: AddToCartDto) {
   const target = bills[request.purchaseId ?? ''];
@@ -180,6 +207,7 @@ beforeEach(() => {
   shop.sellSurface = 'MENU_LIST';
   shop.features = ['CAFE_QR_ORDERING'];
   flushed.length = 0;
+  slot.table = undefined;
   let next = 0;
   cart.get.mockImplementation(async (id?: string) => {
     const found = id ? bills[id] : undefined;
@@ -235,6 +263,11 @@ async function open(address: string) {
 }
 const address = () => screen.getByTestId('address').textContent;
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+/** An action of the table header's "⋯" menu (cafe-dine-in-ux C4). */
+function pressInMenu(name: string) {
+  press('More for T1');
+  fireEvent.click(screen.getByRole('menuitem', { name }));
+}
 const settle = () => act(async () => new Promise<void>((r) => setTimeout(r, 5)));
 /** Types a guest name, opening the customer section when it is closed. */
 function typeGuest(name: string) {
@@ -411,7 +444,7 @@ describe('Sell for a cafe table', () => {
     const item = hold<AddToCartDto>(cart.add);
     press('Add Tea');
     await settle();
-    expect(screen.getByRole('button', { name: 'New bill' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Dine In' })).toBeEnabled();
     press('Dine In');
     await settle();
     expect(address()).toBe(tableSellHref(T1, 'p1'));
@@ -443,6 +476,10 @@ describe('Sell for a cafe table', () => {
     };
     const clear = hold<AddToCartDto>(cart.add);
     await act(async () => pressClear());
+    await act(async () => pressClear());
+    // On a table the key asks first (cafe-dine-in-ux C4); nothing is removed until then.
+    expect(cart.add).not.toHaveBeenCalled();
+    press('Clear cart');
     await act(async () => pressClear());
     await act(async () => clear.release());
     await settle();
@@ -525,7 +562,7 @@ describe('Sell for a cafe table', () => {
     typeGuest('Rahul');
     press('Add Tea');
     await settle();
-    press('New bill');
+    pressInMenu('New bill');
     await waitFor(() => expect(address()).toBe(tableSellHref(T1)));
     await screen.findByRole('button', { name: 'Add Bun' });
     expect(screen.queryByText('tea')).toBeNull();
@@ -541,40 +578,59 @@ describe('Sell for a cafe table', () => {
     expect(bills.new2.items).toHaveLength(1);
   });
 
-  it('pays after the saves, at the checkout of this table', async () => {
-    bills.p1 = bill('p1', { items: [line('cake')] });
+  it('opens the pay sheet only once the bill holds what is on screen', async () => {
+    bills.p1 = bill('p1', { items: [sent('cake')], grandTotal: 10 });
     await open(tableSellHref(T1, 'p1'));
     typeGuest('Rahul');
     cart.add.mockRejectedValueOnce(new Error('Network error'));
-    press('Process Payment');
+    press('Pay ₹10');
     await screen.findByText('Network error');
-    expect(cart.updateStatus).not.toHaveBeenCalled();
-    press('Process Payment');
-    await waitFor(() => expect(address()).toMatch(/^\/dashboard\/checkout\?.*purchaseId=p1/));
-    expect(address()).toContain('tableId=t1');
+    expect(slot.pay).not.toHaveBeenCalled();
+    press('Pay ₹10');
+    await waitFor(() => expect(slot.pay).toHaveBeenCalledTimes(1));
     expect(bills.p1.customerName).toBe('Rahul');
+    // The sheet makes the payment calls; the page starts none.
+    expect(cart.updateStatus).not.toHaveBeenCalled();
+    expect(address()).toBe(tableSellHref(T1, 'p1'));
   });
 
-  it('does not start payment when the screen is left while the bill saves', async () => {
-    bills.p1 = bill('p1', { items: [line('cake')] });
+  it('does not open the pay sheet when the screen is left while the bill saves', async () => {
+    bills.p1 = bill('p1', { items: [sent('cake')], grandTotal: 10 });
     await open(tableSellHref(T1, 'p1'));
     // Paying saves the just-typed customer first; hold that save.
     const save = hold<AddToCartDto>(cart.add);
     typeGuest('Rahul');
-    press('Process Payment');
+    press('Pay ₹10');
     await act(async () => go('/dashboard'));
     await act(async () => save.release());
     await settle();
+    expect(slot.pay).not.toHaveBeenCalled();
     expect(cart.updateStatus).not.toHaveBeenCalled();
     expect(address()).toBe('/dashboard');
+  });
+
+  it('closes a sent bill with nothing due at the checkout of this table', async () => {
+    bills.p1 = bill('p1', { items: [sent('cake')] });
+    await open(tableSellHref(T1, 'p1'));
+    typeGuest('Rahul');
+    cart.add.mockRejectedValueOnce(new Error('Network error'));
+    press('Close bill');
+    await screen.findByText('Network error');
+    expect(cart.updateStatus).not.toHaveBeenCalled();
+    press('Close bill');
+    await waitFor(() => expect(address()).toMatch(/^\/dashboard\/checkout\?.*purchaseId=p1/));
+    expect(address()).toContain('tableId=t1');
+    expect(bills.p1.customerName).toBe('Rahul');
+    expect(cart.updateStatus).toHaveBeenCalledWith(
+      expect.objectContaining({ purchaseId: 'p1', status: 'PENDING' }),
+    );
   });
 
   it('cancels the bill and goes back without opening another', async () => {
     bills.p1 = bill('p1', { items: [line('cake')] });
     await open(tableSellHref(T1, 'p1'));
+    pressInMenu('Cancel bill');
     press('Cancel bill');
-    const buttons = screen.getAllByRole('button', { name: 'Cancel bill' });
-    fireEvent.click(buttons[buttons.length - 1]);
     await waitFor(() => expect(address()).toBe('/dashboard/cafe-orders'));
     expect(cart.cancelQuotation).toHaveBeenCalledWith('p1');
     expect(cart.createQuotation).not.toHaveBeenCalled();
@@ -600,6 +656,347 @@ describe('Sell for a cafe table', () => {
     await open(tableSellHref(T1, 'p1'));
     await screen.findByText(/Could not load this table's bill/);
     press('Add Tea');
+    await settle();
+    expect(cart.createQuotation).not.toHaveBeenCalled();
+    expect(cart.add).not.toHaveBeenCalled();
+  });
+});
+
+describe('the one main button of a table (cafe-dine-in-ux C1–C5, C9)', () => {
+  const button = (name: string) => screen.queryByRole('button', { name });
+  const f8 = () =>
+    vi
+      .mocked(usePageShortcuts)
+      .mock.lastCall?.[0]?.find((shortcut) => shortcut.id === 'scan-sell.payment');
+
+  it('is "Add items", disabled, on a free table, then sends the first items', async () => {
+    await open(tableSellHref(T1));
+    expect(button('Add items')).toBeDisabled();
+    expect(f8()?.label).toBe('Add items');
+    // The two old buttons are gone, and the header has nothing to offer yet.
+    for (const name of ['Process Payment', 'Clear Cart', 'More for T1']) {
+      expect(button(name)).toBeNull();
+    }
+    expect(screen.getByText('Take away tick')).toBeInTheDocument();
+    press('Add Tea');
+    await waitFor(() => expect(button('KOT')).toBeEnabled());
+    expect(f8()?.label).toBe('KOT');
+    expect(screen.queryByText(/^Sends /)).toBeNull();
+    press('KOT');
+    expect(slot.send).toHaveBeenCalledTimes(1);
+    expect(slot.pay).not.toHaveBeenCalled();
+    expect(cart.updateStatus).not.toHaveBeenCalled();
+  });
+
+  it('says how much is new on a bill the kitchen partly has', async () => {
+    bills.p1 = bill('p1', { items: [sent('cake'), sent('naan', 4), line('tea')], grandTotal: 60 });
+    await open(tableSellHref(T1, 'p1'));
+    expect(button('KOT')).toBeEnabled();
+    expect(screen.getByText('Sends 1 new item')).toBeInTheDocument();
+  });
+
+  it('pays once everything is sent, and F8 is the same button', async () => {
+    bills.p1 = bill('p1', { items: [sent('cake'), sent('naan', 4)], grandTotal: 860 });
+    await open(tableSellHref(T1, 'p1'));
+    expect(button('Pay ₹860')).toBeEnabled();
+    expect(button('KOT')).toBeNull();
+    expect(f8()).toMatchObject({ label: 'Pay ₹860', desktop: 'F8' });
+    await act(async () => f8()?.run());
+    await waitFor(() => expect(slot.pay).toHaveBeenCalledTimes(1));
+    expect(slot.send).not.toHaveBeenCalled();
+  });
+
+  it('goes back to the board once the round is sent and printed', async () => {
+    bills.p1 = bill('p1', { items: [line('cake')] });
+    await open(tableSellHref(T1, 'p1'));
+    press('KOT');
+    await act(async () => slot.table?.onDone());
+    await waitFor(() => expect(address()).toBe('/dashboard/cafe-orders'));
+  });
+
+  it('stays on Sell, on the order, when the ticket was sent but did not print', async () => {
+    bills.p1 = bill('p1', { items: [line('cake')] });
+    await open(tableSellHref(T1, 'p1'));
+    press('KOT');
+    await act(async () => {
+      slot.table?.onBusyChange(true);
+    });
+    expect(button('Sending…')).toBeDisabled();
+    // The kitchen has it now; the paper did not come out.
+    bills.p1.items[0].kotSentQuantity = 1;
+    bills.p1.grandTotal = 10;
+    await act(async () => {
+      slot.table?.onBusyChange(false);
+      slot.table?.onStay();
+    });
+    press('Ticket sent');
+    await waitFor(() => expect(button('Pay ₹10')).toBeEnabled());
+    expect(address()).toBe(tableSellHref(T1, 'p1'));
+    expect(screen.getByRole('button', { name: /^Order/ })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('goes back to the board after a payment, saving nothing to the paid bill', async () => {
+    bills.p1 = bill('p1', { items: [sent('cake')], grandTotal: 10 });
+    await open(tableSellHref(T1, 'p1'));
+    press('Pay ₹10');
+    await waitFor(() => expect(slot.pay).toHaveBeenCalledTimes(1));
+    bills.p1.status = 'COMPLETED';
+    typeGuest('Late name');
+    await act(async () => {
+      slot.table?.onPaid();
+      slot.table?.onDone();
+    });
+    await waitFor(() => expect(address()).toBe('/dashboard/cafe-orders'));
+    await settle();
+    expect(cart.add).not.toHaveBeenCalled();
+    expect(screen.queryByText('This bill was closed. Open the table again.')).toBeNull();
+  });
+
+  it('clears the cart from the menu, only after a confirm', async () => {
+    bills.p1 = bill('p1', { items: [line('cake', 2)] });
+    await open(tableSellHref(T1, 'p1'));
+    pressInMenu('Clear cart');
+    expect(screen.getByText('Clear the cart for T1?')).toBeInTheDocument();
+    press('Keep items');
+    await settle();
+    expect(cart.add).not.toHaveBeenCalled();
+    pressInMenu('Clear cart');
+    press('Clear cart');
+    await waitFor(() => expect(bills.p1.items[0].quantity).toBe(0));
+    expect(cart.add.mock.calls[0][0].items).toEqual([{ sellableRef: 'menu:cake', quantity: -2 }]);
+  });
+});
+
+describe('the order panel over the Dine In board (cafe-dine-in-ux Part E)', () => {
+  const BOARD = '/dashboard/cafe-orders?tableId=t1';
+  const host = {
+    onBillOpened: vi.fn(),
+    onLeave: vi.fn(),
+    onNewBill: vi.fn(),
+    onSettled: vi.fn(),
+  };
+  const esc = () =>
+    vi
+      .mocked(usePageShortcuts)
+      .mock.lastCall?.[0]?.find((shortcut) => shortcut.id === 'scan-sell.scan');
+  const searchBox = () => screen.getByPlaceholderText('Filter menu, or search more products…');
+
+  function Board({ purchaseId, shown = true }: { purchaseId: string | null; shown?: boolean }) {
+    const location = useLocation();
+    return (
+      <>
+        <Text data-testid="address">{location.pathname + location.search}</Text>
+        {shown ? (
+          <TableSellScreen table={T1} visit="t1:0" purchaseId={purchaseId} {...host} />
+        ) : null}
+      </>
+    );
+  }
+  const tree = (purchaseId: string | null, shown = true) => (
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={[BOARD]}>
+        <Board purchaseId={purchaseId} shown={shown} />
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+  async function openPanel(purchaseId: string | null = null) {
+    const view = render(tree(purchaseId));
+    await screen.findByRole('button', { name: 'Add Tea' });
+    return view;
+  }
+
+  it('is the table screen with the panel header, and its keys are a layer', async () => {
+    await openPanel();
+    expect(screen.getByRole('heading', { name: 'T1' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tables' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Close T1' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Dine In' })).toBeNull();
+    expect(vi.mocked(usePageShortcuts).mock.lastCall?.[1]).toEqual({ layer: true });
+    // A free table has nothing to read: no bill is made or fetched, and no loader shows.
+    expect(cart.createQuotation).not.toHaveBeenCalled();
+    expect(cart.get).not.toHaveBeenCalled();
+    expect(screen.queryByText('Loading…')).toBeNull();
+  });
+
+  it('tells the host the new bill instead of changing the address', async () => {
+    await openPanel();
+    press('Add Tea');
+    await waitFor(() => expect(host.onBillOpened).toHaveBeenCalledWith('new1'));
+    expect(address()).toBe(BOARD);
+    expect(bills.new1.items).toMatchObject([{ menuItemId: 'tea', quantity: 1 }]);
+  });
+
+  it('reads the bill its host names', async () => {
+    bills.p1 = bill('p1', { items: [sent('cake')], grandTotal: 860 });
+    await openPanel('p1');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Pay ₹860' })).toBeEnabled());
+    expect(cart.get).toHaveBeenCalledWith('p1');
+    expect(cart.createQuotation).not.toHaveBeenCalled();
+  });
+
+  it('shows the order as loading rows while the bill is read, with the menu already there', async () => {
+    bills.p1 = bill('p1', { items: [sent('cake')] });
+    let release!: () => void;
+    cart.get.mockImplementationOnce(
+      () => new Promise((resolve) => (release = () => resolve(answer(bills.p1)))),
+    );
+    await openPanel('p1');
+    expect(screen.getByRole('status', { name: 'Loading order' })).toBeInTheDocument();
+    expect(screen.queryByText(/^0 items?$/)).toBeNull();
+    await act(async () => release());
+    await waitFor(() => expect(screen.queryByRole('status', { name: 'Loading order' })).toBeNull());
+  });
+
+  it('closes by Tables and by the ✕, without leaving the page', async () => {
+    await openPanel();
+    press('Tables');
+    await waitFor(() => expect(host.onLeave).toHaveBeenCalledTimes(1));
+    press('Close T1');
+    await waitFor(() => expect(host.onLeave).toHaveBeenCalledTimes(2));
+    expect(address()).toBe(BOARD);
+  });
+
+  it('waits for a save in flight before it closes (E9)', async () => {
+    bills.p1 = bill('p1');
+    await openPanel('p1');
+    const save = hold(cart.add);
+    press('Add Tea');
+    press('Tables');
+    await settle();
+    expect(host.onLeave).not.toHaveBeenCalled();
+    await act(async () => save.release());
+    await waitFor(() => expect(host.onLeave).toHaveBeenCalledTimes(1));
+    expect(bills.p1.items).toMatchObject([{ menuItemId: 'tea', quantity: 1 }]);
+  });
+
+  it('stays open and says why when that save fails', async () => {
+    bills.p1 = bill('p1');
+    await openPanel('p1');
+    const save = hold(cart.add);
+    press('Add Tea');
+    press('Tables');
+    await settle();
+    await act(async () => save.fail(new Error('No connection')));
+    await screen.findByText('No connection');
+    expect(host.onLeave).not.toHaveBeenCalled();
+  });
+
+  it('closes by itself after Send to kitchen and after a payment (E3)', async () => {
+    bills.p1 = bill('p1', { items: [line('cake')] });
+    await openPanel('p1');
+    press('KOT');
+    await act(async () => slot.table?.onDone());
+    expect(host.onLeave).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      slot.table?.onPaid();
+      slot.table?.onDone();
+    });
+    expect(host.onLeave).toHaveBeenCalledTimes(2);
+    expect(address()).toBe(BOARD);
+  });
+
+  it('Esc clears the search first, then closes the panel (E5)', async () => {
+    await openPanel();
+    // The key hint says what the next Esc does.
+    expect(esc()?.label).toBe('Tables');
+    fireEvent.change(searchBox(), { target: { value: 'pan' } });
+    await waitFor(() => expect(esc()?.label).toBe('Clear'));
+    await act(async () => esc()?.run());
+    expect(searchBox()).toHaveValue('');
+    expect(host.onLeave).not.toHaveBeenCalled();
+    await act(async () => esc()?.run());
+    await waitFor(() => expect(host.onLeave).toHaveBeenCalledTimes(1));
+  });
+
+  it('Esc closes the open customer block before the panel', async () => {
+    await openPanel();
+    typeGuest('');
+    expect(screen.getByLabelText('Guest name')).toBeInTheDocument();
+    await act(async () => esc()?.run());
+    expect(screen.queryByLabelText('Guest name')).toBeNull();
+    expect(host.onLeave).not.toHaveBeenCalled();
+    await act(async () => esc()?.run());
+    await waitFor(() => expect(host.onLeave).toHaveBeenCalledTimes(1));
+  });
+
+  it('New bill and Cancel bill go to the host', async () => {
+    bills.p1 = bill('p1', { items: [line('cake')] });
+    await openPanel('p1');
+    pressInMenu('New bill');
+    await waitFor(() => expect(host.onNewBill).toHaveBeenCalledTimes(1));
+    pressInMenu('Cancel bill');
+    press('Cancel bill');
+    await waitFor(() => expect(host.onLeave).toHaveBeenCalledTimes(1));
+    expect(cart.cancelQuotation).toHaveBeenCalledWith('p1');
+    expect(address()).toBe(BOARD);
+  });
+
+  it('closed by the Back button, it still lands its save and then tells the board', async () => {
+    bills.p1 = bill('p1');
+    const view = await openPanel('p1');
+    // The panel of the test before this one tells its host a moment after it was taken down.
+    host.onSettled.mockClear();
+    const save = hold(cart.add);
+    press('Add Tea');
+    await settle();
+    view.rerender(tree('p1', false));
+    await settle();
+    expect(host.onSettled).not.toHaveBeenCalled();
+    await act(async () => save.release());
+    await waitFor(() => expect(host.onSettled).toHaveBeenCalledTimes(1));
+    expect(bills.p1.items).toMatchObject([{ menuItemId: 'tea', quantity: 1 }]);
+    expect(host.onLeave).not.toHaveBeenCalled();
+  });
+
+  it("shows the board's slots: guest tabs, its block on the order side, its More lines (H1–H3)", async () => {
+    bills.p1 = bill('p1', { items: [sent('cake')], grandTotal: 860 });
+    const onMove = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={[BOARD]}>
+          <TableSellScreen
+            table={T1}
+            visit="t1:0"
+            purchaseId="p1"
+            {...host}
+            guestTabs={<Text>Guest tabs here</Text>}
+            orderTop={<Text>Phone order block here</Text>}
+            moreItems={[{ id: 'move', label: 'Move to another table', onSelect: onMove }]}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Pay ₹860' })).toBeEnabled());
+    expect(screen.getByText('Guest tabs here')).toBeInTheDocument();
+    expect(screen.getByText('Phone order block here')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'More for T1' }));
+    // The tabs offer "+ New guest", so New bill leaves the menu.
+    expect(screen.queryByRole('menuitem', { name: 'New bill' })).toBeNull();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Move to another table' }));
+    expect(onMove).toHaveBeenCalledTimes(1);
+  });
+
+  it('with adds locked, the menu adds nothing and the order says why (H1)', async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={[BOARD]}>
+          <TableSellScreen
+            table={T1}
+            visit="t1:0"
+            purchaseId={null}
+            {...host}
+            addsLocked="Send the phone order to the kitchen first; then add more dishes here."
+          />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(
+      await screen.findByText(
+        'Send the phone order to the kitchen first; then add more dishes here.',
+      ),
+    ).toBeInTheDocument();
+    const tea = await screen.findByRole('button', { name: 'Add Tea' });
+    fireEvent.click(tea);
     await settle();
     expect(cart.createQuotation).not.toHaveBeenCalled();
     expect(cart.add).not.toHaveBeenCalled();
@@ -746,6 +1143,35 @@ describe('ordinary Sell', () => {
     await waitFor(() => expect(cart.createQuotation).toHaveBeenCalledTimes(1));
     expect(cart.createQuotation.mock.calls[0][0]).not.toHaveProperty('cafeTableId');
     expect(screen.queryByRole('button', { name: 'Dine In' })).toBeNull();
+    // Nothing of the order panel either (cafe-dine-in-ux E8): a page, with the page's keys.
+    expect(screen.queryByRole('button', { name: 'Tables' })).toBeNull();
+    expect(vi.mocked(usePageShortcuts).mock.lastCall?.[1]).toEqual({ layer: false });
+  });
+
+  it('keeps its own buttons and keys: nothing of the table screen shows (C8)', async () => {
+    bills.c = bill('c', { items: [line('coke')], grandTotal: 10 });
+    cart.listQuotations.mockResolvedValue({
+      quotations: [{ purchaseId: 'c', status: 'CREATED', itemCount: 1, grandTotal: 10 }],
+    });
+    await open('/dashboard/menu-sell');
+    await screen.findByText('coke');
+    expect(screen.getByRole('button', { name: 'Process Payment' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Clear Cart' })).toBeEnabled();
+    for (const name of ['KOT', 'Pay ₹10', 'Add items', /^More for/]) {
+      expect(screen.queryByRole('button', { name })).toBeNull();
+    }
+    expect(slot.table).toBeUndefined();
+    expect(screen.queryByText('Take away tick')).toBeNull();
+    const keys = vi.mocked(usePageShortcuts).mock.lastCall?.[0] ?? [];
+    expect(keys.map((key) => `${key.desktop} ${key.label}`)).toEqual([
+      'F2 New bill',
+      'F4 Customer',
+      'F6 Price',
+      'F7 Qty',
+      'F8 Payment',
+      'F9 Clear cart',
+      'Esc Scan box',
+    ]);
   });
 
   const summary = (purchaseId: string, customerName: string, tableBill: boolean) => ({

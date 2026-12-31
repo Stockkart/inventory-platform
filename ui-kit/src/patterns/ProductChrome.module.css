@@ -930,6 +930,39 @@
   min-height: 2.75rem;
   white-space: nowrap;
 }
+/* Sell on a table: the Take away tick sits beside the one main button; the caption under the
+   button says how much of the bill is new. */
+.cafeCheckoutOptions {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+.cafeCheckoutOptions:empty,
+.cafeCheckoutOptions[hidden] {
+  display: none;
+}
+.cafeCheckoutOptions label {
+  min-height: 2.75rem;
+}
+.cafeCheckoutCaption {
+  margin-top: -0.3rem;
+  text-align: right;
+}
+/* The kitchen's part of the order column on a table: a message, and one line for the tickets
+   already sent, which opens their list. */
+.cafeKitchenBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sk-space-xs);
+  padding: 0 0.75rem 0.6rem;
+}
+button.cafeKitchenToggle {
+  align-self: flex-start;
+  color: var(--sk-color-text-secondary);
+}
+.cafeTableSellHeader {
+  flex-wrap: nowrap;
+}
 
 /* Cafe order lines are a little tighter than the retail cart's, so more of them fit above the
    total. */
@@ -1052,12 +1085,84 @@
   .cafeCheckoutActions > * {
     padding-inline: 0.7rem;
   }
+  .cafeCheckoutActions > .cafeCheckoutOptions {
+    padding-inline: 0;
+  }
+  .cafeCheckoutCaption {
+    flex: 1 0 100%;
+    margin-top: -0.25rem;
+    text-align: right;
+  }
+  /* The pinned bar is taller with the caption: the opened ticket list ends above it. */
+  .cafeKitchenBlock {
+    padding-bottom: 2rem;
+    scroll-margin-bottom: 6.5rem;
+  }
+  /* In px: the root font is smaller on a phone, and a finger needs the full 44. */
+  button.cafeKitchenToggle,
+  .cafeTableSellHeader button,
+  .cafeCheckoutOptions label,
+  .cafeCheckoutOptions ~ .cafeCheckoutPayBtn {
+    min-height: 44px;
+  }
 }
 /* No key strip on a phone, and the sidebar is an overlay there. */
 @media (max-width: 767.98px) {
   .cafeCheckoutBar {
     left: 0;
     bottom: 0;
+  }
+}
+/* The order panel over the Dine In board (cafe-dine-in-ux E6): the same screen inside a layer.
+   It fills the layer, not the window under the app's header; the menu and the order scroll
+   inside their panels as on the page, and the key hints close the layer at the bottom. */
+.cafePageShell.cafePanelShell {
+  --cafe-panel-pad: 1rem;
+  flex: 1;
+  max-width: none;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0 var(--cafe-panel-pad);
+}
+.cafeTableSellHeader.cafePanelHeader {
+  flex-shrink: 0;
+  width: auto;
+  margin: 0 calc(-1 * var(--cafe-panel-pad));
+  padding: 0.6rem var(--cafe-panel-pad);
+  border-bottom: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-surface);
+}
+.cafePanelKeys {
+  flex-shrink: 0;
+  margin: 0 calc(-1 * var(--cafe-panel-pad));
+}
+/* One pane at a time: the layer itself scrolls, and the total bar sticks to its bottom edge
+   (on the page it is pinned to the window, which a layer with margins is not). */
+@media (max-width: 899px) {
+  .cafePageShell.cafePanelShell {
+    --cafe-panel-pad: 0.75rem;
+    padding-bottom: 0;
+  }
+  .cafePanelShell .cafeSellWorkspace {
+    flex: 1 0 auto;
+  }
+  .cafePanelShell .cafePaneBar {
+    padding-top: 0;
+  }
+  .cafePanelShell .cafeCheckoutBar {
+    position: sticky;
+    left: auto;
+    right: auto;
+    bottom: 0;
+    margin: auto calc(-1 * var(--cafe-panel-pad)) 0;
+  }
+  .cafePanelShell .cafeKitchenBlock {
+    padding-bottom: 0.6rem;
+    scroll-margin-bottom: 6.5rem;
+  }
+  .cafePanelKeys {
+    display: none;
   }
 }
 .lineTotalAmount {
@@ -3425,7 +3530,7 @@
 
 .printOption:focus-visible {
   outline: none;
-  border-color: var(--sk-color-brand);
+  border-color: var(--sk-color-accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--sk-color-brand) 22%, transparent);
 }
 
@@ -3435,13 +3540,13 @@
 }
 
 .printOptionSelected {
-  border-color: var(--sk-color-brand);
+  border-color: var(--sk-color-accent);
   background: color-mix(in srgb, var(--sk-color-brand) 6%, var(--sk-color-bg-elevated));
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--sk-color-brand) 16%, transparent);
 }
 
 .printOptionSelected:hover:not(:disabled) {
-  border-color: var(--sk-color-brand);
+  border-color: var(--sk-color-accent);
   background: color-mix(in srgb, var(--sk-color-brand) 7%, var(--sk-color-bg-elevated));
 }
 
@@ -3494,8 +3599,8 @@
 }
 
 .printOptionSelected .printOptionRadio {
-  border-color: var(--sk-color-brand);
-  background: var(--sk-color-brand);
+  border-color: var(--sk-color-accent);
+  background: var(--sk-color-accent);
   box-shadow: inset 0 0 0 3px var(--sk-color-bg-elevated);
 }
 
@@ -3581,164 +3686,1002 @@
   opacity: 0.65;
 }
 
-/* Dine In: the table grid, with the tapped table's panel beside it, or above it on a small screen. */
-.cafeTableLayout {
-  display: grid;
-  gap: var(--sk-space-lg);
-  align-items: start;
-}
-
-@media (min-width: 1100px) {
-  .cafeTableLayoutOpen {
-    grid-template-columns: minmax(0, 1fr) minmax(360px, 440px);
-  }
-
-  .cafeTablePanel {
-    grid-column: 2;
-    grid-row: 1;
-  }
-}
-
+/* At most five cards a row, each at least 200px: five on a wide screen, four around 1280px,
+   three on a tablet; two on a phone (cafe-dine-in-ux G4). */
 .cafeTableGrid {
+  --cafe-grid-gap: var(--sk-space-lg);
+  --cafe-card-min: 236px;
   display: grid;
-  gap: var(--sk-space-md);
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  gap: var(--cafe-grid-gap);
+  /* Every card and free tile of a row is as tall as the row's tallest card (Part A follow-up). */
+  align-items: stretch;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(max(200px, calc((100% - 4 * var(--cafe-grid-gap)) / 5)), 1fr)
+  );
 }
 
-/* A free table. The tag in the selector wins over the Button's own layout whichever
-   stylesheet loads first. */
+@media (max-width: 599.98px) {
+  .cafeTableGrid {
+    --cafe-grid-gap: var(--sk-space-sm);
+    --cafe-card-min: 208px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* A free table: a quiet tile as tall as its row, its words in the middle; the whole tile is the
+   button (cafe-dine-in-ux A3). The tag in the selector wins over the Button's own layout
+   whichever stylesheet loads first. */
 button.cafeTableTile {
+  position: relative;
+  flex-direction: column;
   justify-content: center;
+  gap: 2px;
   min-width: 0;
-  min-height: 112px;
+  min-height: var(--cafe-card-min, 72px);
   height: auto;
-  padding: var(--sk-space-md);
+  padding: var(--sk-space-sm) var(--sk-space-md);
   border-radius: var(--sk-radius-lg);
-  background: var(--sk-color-bg-elevated);
+  border-style: dashed;
+  background: transparent;
+  color: var(--sk-color-text-secondary);
 }
 
 button.cafeTableTile:hover:not(:disabled) {
   border-color: var(--sk-color-accent);
-}
-
-.cafeTableTileName {
-  font-size: 1.25rem;
-  overflow-wrap: anywhere;
-}
-
-/* A taken table: a header in the accent the user picked, then its customers. */
-.cafeTableCard {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  overflow: hidden;
-  border: 1px solid var(--sk-color-border-default);
-  border-radius: var(--sk-radius-lg);
+  border-style: solid;
   background: var(--sk-color-bg-elevated);
 }
 
-.cafeTableCardOpen {
-  box-shadow: 0 0 0 2px var(--sk-color-accent);
-}
-
-button.cafeTableCardHead {
-  height: auto;
-  min-height: 48px;
-  border-radius: 0;
-  font-size: 1.25rem;
+.cafeTableTileName {
+  font-size: 1.1rem;
+  color: var(--sk-color-text-secondary);
   overflow-wrap: anywhere;
 }
 
-/* A table's own colour, one per theme accent; without one the header keeps the app's accent. */
-button.cafeTableCardHead.cafeTableHeadNavy,
-button.cafeTableCardHead.cafeTableHeadNavy:hover:not(:disabled) {
-  background: var(--sk-swatch-navy-fill);
-}
-button.cafeTableCardHead.cafeTableHeadTeal,
-button.cafeTableCardHead.cafeTableHeadTeal:hover:not(:disabled) {
-  background: var(--sk-swatch-teal-fill);
-}
-button.cafeTableCardHead.cafeTableHeadIndigo,
-button.cafeTableCardHead.cafeTableHeadIndigo:hover:not(:disabled) {
-  background: var(--sk-swatch-indigo-fill);
-}
-button.cafeTableCardHead.cafeTableHeadRose,
-button.cafeTableCardHead.cafeTableHeadRose:hover:not(:disabled) {
-  background: var(--sk-swatch-rose-fill);
-}
-button.cafeTableCardHead.cafeTableHeadAmber,
-button.cafeTableCardHead.cafeTableHeadAmber:hover:not(:disabled) {
-  background: var(--sk-swatch-amber-fill);
+.cafeTableTileAdd {
+  color: var(--sk-color-text-muted);
 }
 
-.cafeTableCardBody {
+/* A taken table: its state on the header, then its customers (A1, A5). Flat: the state is a
+   strong top border and a tinted header, never a filled card. */
+.cafeTableCard {
+  --cafe-state: var(--sk-color-border-strong);
+  --cafe-state-soft: var(--sk-color-bg-muted);
+  --cafe-state-text: var(--sk-color-text-secondary);
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--sk-space-xs);
-  padding: var(--sk-space-sm);
   min-width: 0;
-  overflow-wrap: anywhere;
-  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--sk-color-border-default);
+  border-top: 3px solid var(--cafe-state);
+  border-radius: var(--sk-radius-lg);
+  background: var(--sk-color-bg-elevated);
+  /* Roomy: a row of single-guest cards reads calmly; free tiles take the same height (G4). */
+  min-height: var(--cafe-card-min);
 }
 
-.cafeTableCardBody + .cafeTableCardBody {
-  border-top: 1px solid var(--sk-color-border-default);
+/* Needs you: a phone order waits, or items are not with the kitchen. */
+.cafeTableAttention {
+  --cafe-state: var(--sk-color-danger);
+  --cafe-state-soft: var(--sk-color-danger-soft);
+  --cafe-state-text: var(--sk-color-danger-text);
 }
 
-/* One line of a card: an icon and a value, as a button or as plain text. */
-.cafeTableCardRow,
-button.cafeTableCardRow {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
+/* Taken: everything is sent, money is due. */
+.cafeTableToPay {
+  --cafe-state: var(--sk-color-success);
+  --cafe-state-soft: var(--sk-color-success-soft);
+  --cafe-state-text: var(--sk-color-success-text);
+}
+
+/* Only paid orders hold the table: the same green, quieter. */
+.cafeTablePaid {
+  --cafe-state: color-mix(in srgb, var(--sk-color-success) 45%, var(--sk-color-border-default));
+  --cafe-state-text: var(--sk-color-success-text);
+}
+
+button.cafeTableCardHead,
+button.cafeTableCardHead:hover:not(:disabled) {
+  justify-content: space-between;
   gap: var(--sk-space-sm);
-  min-width: 0;
   height: auto;
-  padding: var(--sk-space-xs) var(--sk-space-sm);
+  min-height: 40px;
+  padding: var(--sk-space-xs) var(--sk-space-sm) var(--sk-space-xs) var(--sk-space-md);
+  border-radius: calc(var(--sk-radius-lg) - 3px) calc(var(--sk-radius-lg) - 3px) 0 0;
+  background: var(--cafe-state-soft);
+  color: var(--sk-color-text-primary);
   text-align: left;
 }
 
-/* A value that a tap changes. */
-.cafeTableCardPick {
-  border-bottom: 1px dashed currentColor;
+.cafeTableCardName {
+  min-width: 0;
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
 }
 
-/* Settled: the icon takes the button's colour, the word its own. */
-button.cafeTableCardRow.cafeTableCardPaid {
+.cafeTableCardWord {
+  flex: none;
+  font-size: 0.8125rem;
+  color: var(--cafe-state-text);
+  white-space: nowrap;
+}
+
+/* The table's own colour: a thin stripe down the left edge (A6). */
+.cafeTableStripe::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 3px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--cafe-stripe);
+  pointer-events: none;
+}
+.cafeTableStripeNavy {
+  --cafe-stripe: var(--sk-swatch-navy-fill);
+}
+.cafeTableStripeTeal {
+  --cafe-stripe: var(--sk-swatch-teal-fill);
+}
+.cafeTableStripeIndigo {
+  --cafe-stripe: var(--sk-swatch-indigo-fill);
+}
+.cafeTableStripeRose {
+  --cafe-stripe: var(--sk-swatch-rose-fill);
+}
+.cafeTableStripeAmber {
+  --cafe-stripe: var(--sk-swatch-amber-fill);
+}
+
+/* One customer at the table: who, how long and how much, then the one main button. */
+.cafeTableGuest {
+  display: flex;
+  flex-direction: column;
+  /* The bigger step: above the buttons. */
+  gap: 14px;
+  padding: 18px;
+  line-height: 1.4;
+  min-width: 0;
+  /* Guests share a stretched card's spare room. */
+  flex: 1 1 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The main button, and while food is in the kitchen Served beside it (F4), side by side on every
+   card (owner, G4): Pay the wider, both one height, words never wrapped; on a phone's narrow card
+   the two get smaller words and padding rather than stacking. */
+.cafeTableGuestActions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--sk-space-xs);
+}
+
+.cafeTableGuestActions > button.cafeTableCardMain {
+  flex: 1.7 1 0;
+  min-width: 0;
+  width: auto;
+}
+
+.cafeTableGuestActions > button.cafeTableCardMain:only-child {
+  flex-basis: 100%;
+}
+
+button.cafeTableServed {
+  flex: 1 1 0;
+  min-width: 0;
+  height: auto;
+  min-height: 44px;
+  padding-inline: var(--sk-space-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cafeTableGuestActions > button.cafeTableCardMain:not(:only-child) {
+  white-space: nowrap;
+}
+
+@media (max-width: 599.98px) {
+  .cafeTableGuest {
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .cafeTableGuestActions > button.cafeTableCardMain:not(:only-child),
+  button.cafeTableServed {
+    padding-inline: 4px;
+    font-size: 0.875rem;
+  }
+}
+
+/* The guest's name, then a small "Phone" mark when they ordered from their phone (F2). */
+.cafeTableGuestNameRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* The name's line is the Guest sheet's button (cafe-dine-in-ux I4): it looks like the line it
+   was, with a taller tap given back by the margins, so the card is no taller. */
+button.cafeTableGuestButton,
+button.cafeTableGuestButton:hover:not(:disabled) {
+  justify-content: flex-start;
+  width: 100%;
+  height: auto;
+  min-height: 32px;
+  margin-block: -5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.cafeTableGuestButton:hover:not(:disabled) .cafeTableGuestName {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.cafeTableGuestTime {
+  cursor: pointer;
+}
+
+/* "Captain: Ravi" / "Pick captain" (I5): one small, muted line that opens the picker. */
+button.cafeTableCaptain,
+button.cafeTableCaptain:hover:not(:disabled) {
+  justify-content: flex-start;
+  align-self: flex-start;
+  max-width: 100%;
+  height: 28px;
+  min-height: 28px;
+  margin-block: -4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sk-color-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.cafeTableCaptain:hover:not(:disabled) {
+  color: var(--sk-color-text-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+button.cafeTableCaptain.cafeTableCaptainNone,
+button.cafeTableCaptain.cafeTableCaptainNone:hover:not(:disabled) {
+  color: var(--sk-color-text-muted);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 767.98px) {
+  button.cafeTableCaptain,
+  button.cafeTableCaptain:hover:not(:disabled) {
+    height: 36px;
+    min-height: 36px;
+    margin-block: -8px;
+  }
+}
+
+/* The Guest sheet: label, value and its one action on a row each (I4). */
+.cafeGuestFacts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+.cafeGuestFact {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--sk-space-sm);
+  min-height: 36px;
+}
+
+.cafeGuestFact > dd {
+  margin: 0;
+}
+
+.cafeGuestFactValue {
+  overflow-wrap: anywhere;
+}
+
+button.cafeGuestAction {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 44px;
+}
+
+/* The captain picker: captain now, search, recent chips, then the staff list. The dialog body
+   scrolls, so the list takes the full height on a phone. */
+.cafeCaptainNow {
+  display: flex;
+  align-items: center;
+  gap: var(--sk-space-sm);
+  padding: 8px 12px;
+  border-radius: var(--sk-radius-md, 8px);
+  background: var(--sk-color-bg-subtle);
+}
+
+.cafeCaptainSearch {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.cafeCaptainSearch > svg {
+  position: absolute;
+  left: 12px;
+  color: var(--sk-color-text-secondary);
+  pointer-events: none;
+}
+
+.cafeCaptainSearch > input {
+  width: 100%;
+  padding-left: 36px;
+}
+
+.cafeCaptainHead {
+  padding: 0 4px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cafeCaptainChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sk-space-xs);
+}
+
+button.cafeCaptainChip {
+  gap: 6px;
+  min-height: 36px;
+  padding: 2px 12px 2px 4px;
+  border-radius: 999px;
+}
+
+button.cafeCaptainChip[aria-pressed='true'] {
+  border-color: var(--sk-color-accent);
+  background: var(--sk-color-bg-subtle);
+  font-weight: 600;
+}
+
+.cafeCaptainList {
+  display: flex;
+  flex-direction: column;
+}
+
+button.cafeCaptainRow {
+  justify-content: flex-start;
+  gap: var(--sk-space-sm);
+  width: 100%;
+  min-height: 48px;
+  padding-inline: 4px 8px;
+  text-align: left;
+  font-weight: 400;
+}
+
+button.cafeCaptainRow[aria-pressed='true'] {
+  background: var(--sk-color-bg-subtle);
+  font-weight: 600;
+}
+
+.cafeCaptainAvatar {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--sk-color-accent-soft);
+  color: var(--sk-color-accent-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+button.cafeCaptainChip .cafeCaptainAvatar {
+  width: 26px;
+  height: 26px;
+  font-size: 0.6875rem;
+}
+
+button.cafeCaptainRow[aria-pressed='true'] .cafeCaptainAvatar,
+button.cafeCaptainChip[aria-pressed='true'] .cafeCaptainAvatar {
+  background: var(--sk-color-accent);
+  color: var(--sk-color-on-accent);
+}
+
+.cafeCaptainName {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The order panel's header: the captain beside the table's name (I5). */
+button.cafePanelCaptain {
+  max-width: 14rem;
+  color: var(--sk-color-text-secondary);
+  font-weight: 400;
+}
+
+button.cafePanelCaptain > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cafeTableGuestNameRow > .cafeTableGuestName {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding-right: 0;
+}
+
+.cafeTablePhone {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--sk-color-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+/* "Food: In kitchen" and "Bill: ₹400 unpaid": one reading each (F1). */
+.cafeTableLines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+/* The label keeps its own column, so a long value wraps under itself, never under "Food:" (G4). */
+.cafeTableLine {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.3em;
+  min-width: 0;
+}
+
+.cafeTableLineLabel {
+  color: var(--sk-color-text-muted);
+}
+
+.cafeTableLineValue {
+  color: var(--sk-color-text-primary);
+  font-weight: 400;
+}
+
+.cafeTableLineValue.cafeTableLineNeeds {
+  color: var(--sk-color-danger-text);
+}
+
+.cafeTableLineValue.cafeTableLinePaid {
   color: var(--sk-color-success-text);
 }
 
-.cafeTablePanel:focus {
-  outline: none;
+/* The order panel's "Food: In kitchen · Served" line, under "Current order" (F-R4). */
+.cafePanelFood {
+  padding: var(--sk-space-xs) var(--sk-space-sm);
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-md);
+  background: var(--sk-color-bg-muted);
+  font-size: 0.875rem;
 }
 
-.cafeTableSession {
+/* The colour key above the grid (F7): one quiet line, hidden from the board's options. */
+.cafeBoardKey {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--sk-space-md);
+  row-gap: 2px;
+  color: var(--sk-color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.cafeBoardKeyItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.cafeBoardKeySwatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border-top: 3px solid var(--cafe-key);
+  background: color-mix(in srgb, var(--cafe-key) 18%, transparent);
+}
+
+.cafeBoardKeyRed {
+  --cafe-key: var(--sk-color-danger);
+}
+
+.cafeBoardKeyGreen {
+  --cafe-key: var(--sk-color-success);
+}
+
+button.cafeBoardKeyHide,
+button.cafeBoardKeyHide:hover:not(:disabled) {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 var(--sk-space-xs);
+  color: var(--sk-color-link);
+  font-size: 0.8125rem;
+}
+
+/* One guest: the main button sits at the bottom, in line with its neighbours' whatever tags the
+   cards carry. Several guests keep each button under its guest; the spare room is below it. */
+.cafeTableCardSingle .cafeTableGuestActions {
+  margin-top: auto;
+}
+
+/* Two guests at one table: a clear rule between them, and each is numbered (G5). */
+.cafeTableGuest + .cafeTableGuest {
+  border-top: 2px solid var(--sk-color-border-strong);
+}
+
+.cafeTableGuestNo {
+  color: var(--sk-color-text-secondary);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.cafeTableGuestTop {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.cafeTableGuestInfo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.cafeTableGuestName {
+  display: block;
+  overflow: hidden;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* "30 min · 5 items ›": the time, then the item count as a link to the items dialog. */
+.cafeTableGuestMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 2px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* The link is taller than its line for a finger; the margins give the height back, so the card
+   is no taller than its text. */
+button.cafeTableItems,
+button.cafeTableItems:hover:not(:disabled) {
+  height: 32px;
+  min-height: 32px;
+  /* Above the tags under it, which would take the lower edge of the tap. */
+  position: relative;
+  z-index: 1;
+  margin-block: -6px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--sk-color-link);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+button.cafeTableItems:hover:not(:disabled) {
+  color: var(--sk-color-link-hover);
+}
+
+@media (max-width: 767.98px) {
+  button.cafeTableItems,
+  button.cafeTableItems:hover:not(:disabled) {
+    height: 40px;
+    min-height: 40px;
+    /* 14px up and 8px down: the tap stops where the main button starts; the padding keeps the
+       words on the time's line. */
+    margin-block: -14px -8px;
+    padding-top: 6px;
+  }
+}
+
+/* The items dialog's buttons: one row when they fit, else the main action on its own row. */
+.cafeItemsActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sk-space-sm);
+  width: 100%;
+}
+
+.cafeItemsActions > button {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+.cafeTableTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sk-space-xs);
+  margin-top: var(--sk-space-xs);
+}
+
+.cafeTablePaidLine {
+  display: flex;
+  align-items: center;
+  gap: var(--sk-space-xs);
+  min-height: 28px;
+  color: var(--sk-color-success-text);
+}
+
+/* The main button: full width and tall enough for a thumb (A-R5); its words never wrap. */
+button.cafeTableCardMain {
+  width: 100%;
+  height: auto;
+  min-height: 44px;
+  padding-inline: var(--sk-space-xs);
+  font-size: 1rem;
+  font-weight: 700;
+  /* "Accept & send to kitchen" wraps to two lines on a narrow card rather than spilling out. */
+  white-space: normal;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+/* A "⋯" menu of the board: opens under its button, from the button's right edge, and is no
+   wider than a phone's card. */
+.cafeTableMenu {
+  flex: none;
+}
+
+.cafeTableMenu [role='menu'] {
+  right: 0;
+  min-width: 10rem;
+  margin-top: 2px;
+}
+
+.cafeTableMenu [role='menuitem'] {
+  white-space: nowrap;
+}
+
+button.cafeTableMenuDots {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0;
+  color: var(--sk-color-text-secondary);
+}
+
+/* The pay sheet: a long bill scrolls inside its own list, so the buttons stay in view. */
+.cafePayLines {
+  max-height: min(38vh, 18rem);
+  overflow-y: auto;
+}
+
+.cafePayTotal {
+  font-size: 2.5rem;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The amount first, centred, with one line that opens the receipt under it. */
+.cafePayHead {
   display: flex;
   flex-direction: column;
-  gap: var(--sk-space-sm);
-  padding: var(--sk-space-md) 0;
+  align-items: center;
+  gap: 2px;
+  padding-top: var(--sk-space-xs);
+  text-align: center;
 }
 
-.cafeTableSession + .cafeTableSession {
-  border-top: 1px solid var(--sk-color-border-default);
+button.cafePaySummary {
+  color: var(--sk-color-text-secondary);
+  font-weight: 400;
 }
 
-.cafeOrdersGrid {
-  display: grid;
-  gap: var(--sk-space-lg);
-  align-items: start;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
-}
-
-.cafeOrderTicket {
+/* The receipt: dishes, then subtotal and tax, in one quiet box. */
+.cafePayReceipt {
   display: flex;
   flex-direction: column;
-  gap: var(--sk-space-sm);
-  padding: var(--sk-space-md) 0;
+  gap: var(--sk-space-xs);
+  padding: var(--sk-space-xs) var(--sk-space-md) var(--sk-space-sm);
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-lg, 12px);
 }
 
-.cafeOrderTicket + .cafeOrderTicket {
+.cafePayReceipt .cafePayBreakdown {
+  padding: var(--sk-space-xs) 0 0;
   border-top: 1px dashed var(--sk-color-border-default);
+  border-radius: 0;
+  background: none;
+}
+
+/* The bill added up under the amount: subtotal, tax, charges, total (I10). */
+.cafePayBreakdown {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--sk-space-sm) var(--sk-space-md);
+  border-radius: var(--sk-radius-md, 8px);
+  background: var(--sk-color-bg-subtle);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cafePayBreakdownRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sk-space-sm);
+}
+
+.cafePayBreakdownRow dt,
+.cafePayBreakdownRow dd {
+  margin: 0;
+}
+
+.cafePayBreakdownStrong {
+  margin-top: 2px;
+  padding-top: 4px;
+  border-top: 1px solid var(--sk-color-border-default);
+  font-weight: 600;
+}
+
+/* Cash received: the box, quick notes, the change, then Back and Confirm. */
+.cafePayCash {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sk-space-sm);
+  padding: var(--sk-space-md);
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-lg, 12px);
+}
+
+.cafePayCash input {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cafePayQuick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sk-space-xs);
+}
+
+.cafePayQuick > button[aria-pressed='true'] {
+  border-color: var(--sk-color-accent);
+  background: var(--sk-color-accent-soft);
+  font-weight: 600;
+}
+
+.cafePayChange {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: var(--sk-space-sm) 0;
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cafePayChange > span:last-child {
+  font-size: 1.75rem;
+  line-height: 1.1;
+}
+
+.cafePayShort {
+  color: var(--sk-color-danger-text, var(--sk-color-danger));
+}
+
+.cafePayCashActions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--sk-space-sm);
+}
+
+.cafePayCashActions > button[type='submit'] {
+  min-height: 48px;
+}
+
+.cafePayFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sk-space-sm);
+  width: 100%;
+  padding-top: var(--sk-space-xs);
+}
+
+/* The dishes as Pay and Items both list them: quantity, dish, amount. */
+.cafeLineList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  max-height: min(40vh, 20rem);
+  overflow-y: auto;
+}
+
+.cafeLineRow {
+  display: grid;
+  grid-template-columns: 2.25rem 1fr auto;
+  align-items: start;
+  gap: var(--sk-space-sm);
+  padding: 8px 0;
+  border-bottom: 1px solid var(--sk-color-border-subtle, var(--sk-color-border-default));
+}
+
+.cafeLineRow:last-child {
+  border-bottom: 0;
+}
+
+.cafeLineQty {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.cafeLineQty::after {
+  content: ' ×';
+  color: var(--sk-color-text-secondary);
+  font-weight: 400;
+}
+
+.cafeLineName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--sk-space-xs);
+  min-width: 0;
+}
+
+.cafeLineDetail {
+  flex-basis: 100%;
+}
+
+.cafeLineAmount {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Plain Sell (cafe counter): order type and Print KOT on one row. */
+.cafeCounterKot {
+  display: flex;
+  align-items: center;
+  gap: var(--sk-space-sm);
+}
+
+button.cafeCounterKotButton {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* Counter: paid tokens waiting for food, each with Served (I8). */
+.cafeCounterWaiting {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--sk-space-sm) var(--sk-space-md);
+  border: 1px solid var(--sk-color-border-default);
+  border-left: 3px solid var(--sk-color-success, var(--sk-color-accent));
+  border-radius: var(--sk-radius-md, 8px);
+  background: var(--sk-color-bg-subtle);
+}
+
+.cafeCounterWaitingList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  max-height: 9.5rem;
+  overflow-y: auto;
+}
+
+.cafeCounterWaitingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sk-space-sm);
+  padding: 4px 0;
+}
+
+.cafeCounterWaitingRow + .cafeCounterWaitingRow {
+  border-top: 1px solid var(--sk-color-border-subtle, var(--sk-color-border-default));
+}
+
+.cafeCounterWaitingWho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--sk-space-xs);
+  min-width: 0;
+}
+
+/* Food and Bill under the Items dialog's title. */
+.cafeStatusChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sk-space-xs);
+}
+
+.cafeStatusChip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--sk-color-bg-subtle);
+}
+
+.cafePayTenders {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sk-space-sm);
+}
+
+/* Two equal tiles: the icon above the name. Cash is solid, Online outlined. */
+button.cafePayTender {
+  height: auto;
+  min-height: 92px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: var(--sk-space-sm) var(--sk-space-md);
+  border-radius: var(--sk-radius-lg, 12px);
+  text-align: center;
+}
+
+button.cafePayTender .cafePayTenderCaption {
+  opacity: 0.8;
+}
+
+/* The words take the button's own text colour in both themes, not the page's. */
+button.cafePayTender span {
+  color: inherit;
+}
+
+button.cafePayTender .cafePayTenderName {
+  font-size: 1.15rem;
+}
+
+/* A phone has no keys to press. */
+@media (max-width: 767.98px) {
+  .cafePayKeys {
+    display: none;
+  }
 }
 
 .cafeOrderLines {
@@ -3748,6 +4691,123 @@ button.cafeTableCardRow.cafeTableCardPaid {
   display: flex;
   flex-direction: column;
   gap: var(--sk-space-xs);
+}
+
+/* A guest's phone order at the top of the order panel's order side (cafe-dine-in-ux H2). */
+.cafePhoneBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sk-space-sm);
+  padding: var(--sk-space-sm) var(--sk-space-md);
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-md);
+  background: var(--sk-color-bg-surface);
+}
+
+.cafePhoneBlockShort {
+  gap: var(--sk-space-xs);
+  padding-block: var(--sk-space-xs);
+}
+
+.cafePhoneHead {
+  min-width: 0;
+}
+
+.cafePhoneTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sk-space-xs);
+  min-width: 0;
+  font-size: 0.9375rem;
+}
+
+/* Check payment: how and how much came in, then Confirm or Not received. */
+.cafePhoneCheck {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sk-space-sm);
+  padding: var(--sk-space-sm);
+  border-radius: var(--sk-radius-md);
+  background: var(--sk-color-bg-muted);
+}
+
+.cafePhoneCheckAmount {
+  width: 7rem;
+}
+
+/* Phone orders no table holds any more, above the grid (a rejected one still owing money). */
+.cafeLooseOrders {
+  display: grid;
+  gap: var(--sk-space-md);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+}
+
+/* One tab per guest under the panel's header (H3); they wrap on a narrow screen. */
+.cafeGuestTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sk-space-xs);
+}
+
+button.cafeGuestTab {
+  height: auto;
+  min-height: 36px;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* The tab's words take the button's colour, so the open tab reads on its filled background. */
+button.cafeGuestTab > span {
+  color: inherit;
+}
+
+.cafeGuestTabNo {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.cafeGuestTabName {
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cafeGuestTabWord {
+  font-size: 0.8125rem;
+  opacity: 0.85;
+}
+
+/* The board's row: state filters with counts, then Phone only, what to collect and the bell (H4–H6). */
+.cafeBoardBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sk-space-sm) var(--sk-space-md);
+}
+
+.cafeBoardFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sk-space-xs);
+}
+
+.cafeBoardTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sk-space-sm) var(--sk-space-md);
+}
+
+.cafeBoardBell {
+  color: var(--sk-color-text-secondary);
+}
+
+.cafeBoardBellOn {
+  color: var(--sk-color-accent);
 }
 
 .cafeOrderTotals {

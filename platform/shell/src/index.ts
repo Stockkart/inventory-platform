@@ -68,6 +68,7 @@ export { UpdateNotice, useDeviceUpdateStatus } from './lib/UpdateNotice';
 export {
   usePageShortcuts,
   usePageShortcutList,
+  PAGE_LAYER_ATTR,
   type PageShortcut,
   type ResolvedShortcut,
 } from './lib/pageShortcuts';

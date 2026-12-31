@@ -278,8 +278,14 @@ class ApiClient {
     return r.data;
   }
 
-  async delete<T>(endpoint: string): Promise<T> {
-    return this.axiosInstance.delete<T>(endpoint).then((r) => r.data);
+  async delete<T>(endpoint: string, options?: RequestOptions): Promise<T> {
+    return this.axiosInstance
+      .delete<T>(endpoint, {
+        signal: options?.signal,
+        headers: options?.headers,
+        params: options?.params,
+      })
+      .then((r) => r.data);
   }
 
   createSseConnection(path: string): EventSource {

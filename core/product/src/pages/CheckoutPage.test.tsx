@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useNotify } from '@inventory-platform/session';
+import { useNotify, useShopAccessStore } from '@inventory-platform/session';
 import { usePageShortcuts } from '@inventory-platform/shell';
 import { Button, Input, Text } from '@inventory-platform/ui-kit';
 import { tableCheckoutHref, tableSellHref } from '../lib/tableSell';
@@ -32,11 +32,6 @@ vi.mock('@inventory-platform/ui-kit', async (importOriginal) => {
 });
 const cart = vi.hoisted(() => ({ get: vi.fn(), updateStatus: vi.fn() }));
 vi.mock('../api/cart.api', () => ({ cartApi: cart }));
-const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
-vi.mock('@inventory-platform/api-client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@inventory-platform/api-client')>()),
-  apiClient: http,
-}));
 const shop = vi.hoisted(() => ({ sellSurface: 'MENU_LIST', features: ['CAFE_QR_ORDERING'] }));
 vi.mock('@inventory-platform/plan', () => ({
   planKeys: { shopEntitlements: (shopId: string) => ['plan', 'shop-entitlements', shopId] },
@@ -173,7 +168,6 @@ const cellLabels = (container: HTMLElement) =>
   Array.from(container.querySelectorAll('tbody td')).map((td) => td.getAttribute('data-label'));
 
 beforeEach(() => {
-  http.get.mockResolvedValue({ data: { tables: [], cooking: [] } });
   layout.value = 'grid';
   shop.sellSurface = 'MENU_LIST';
   shop.features = ['CAFE_QR_ORDERING'];
@@ -354,7 +348,7 @@ describe('CheckoutPage for a cafe table', () => {
     cart.get.mockResolvedValue(bill('REGULAR'));
     cart.updateStatus.mockResolvedValue({});
     renderPage(tableCheckoutHref(T1, 'p1'));
-    fireEvent.click(await screen.findByText('Go Back and Sell'));
+    fireEvent.click(await screen.findByText('Back to table'));
     await waitFor(() => expect(address()).toBe(tableSellHref(T1, 'p1')));
     expect(cart.updateStatus).toHaveBeenCalledWith(
       expect.objectContaining({ purchaseId: 'p1', status: 'CREATED' }),
@@ -392,112 +386,6 @@ describe('CheckoutPage for a cafe table', () => {
     fireEvent.click(await screen.findByText('Back to Dine In'));
     await waitFor(() => expect(address()).toBe(DINE_IN));
     expect(cart.updateStatus).not.toHaveBeenCalled();
-  });
-});
-
-describe('CheckoutPage asking whether the food is served', () => {
-  const T1 = { tableId: 't1', tableName: 'T1', multiple: true };
-  const QUESTION = 'Has all the food been served?';
-  const delivered = () => http.post.mock.calls.map(([url]) => url);
-  const sessions = [
-    { groupId: 'other', purchaseId: 'p2' },
-    { groupId: 'g1', purchaseId: 'p1' },
-  ];
-  const food = [
-    { id: 'counter', groupId: 'g1', tableBillPaid: true },
-    { id: 'phone', groupId: 'g1' },
-    { id: 'neighbour', groupId: 'other' },
-  ];
-  const pay = async (cooking: unknown[]) => {
-    cart.get.mockResolvedValue(bill('REGULAR'));
-    http.get.mockImplementation(async (url: string) => ({
-      data: url.endsWith('/board') ? { tables: [{ sessions }] } : { cooking },
-    }));
-    renderPage(tableCheckoutHref(T1, 'p1'));
-    fireEvent.click(await screen.findByText('Pick cash'));
-    await waitFor(() => expect(http.get).toHaveBeenCalledTimes(1));
-    fireEvent.click(screen.getByRole('button', { name: /Complete sale/ }));
-  };
-  /** Pays, and closes the success message the question waits behind. */
-  const paid = async (cooking: unknown[]) => {
-    await pay(cooking);
-    await screen.findByText('Order Successful!');
-    fireEvent.keyDown(document, { key: 'Escape' });
-  };
-  beforeEach(() => {
-    cart.updateStatus.mockResolvedValue({ purchaseId: 'p1', status: 'COMPLETED' });
-    http.post.mockResolvedValue({ data: null });
-  });
-
-  it("marks only this party's food, after the payment, the table bill's last", async () => {
-    await paid(food);
-    expect(await screen.findByText(QUESTION)).toBeTruthy();
-    expect(cart.updateStatus).toHaveBeenCalledTimes(1);
-    expect(http.post).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Yes, all served' }));
-    await waitFor(() => expect(screen.queryByText(QUESTION)).toBeNull());
-    expect(delivered()).toEqual([
-      '/cafe/table-orders/phone/delivered',
-      '/cafe/table-orders/counter/delivered',
-    ]);
-    expect(useNotify.success).toHaveBeenCalledWith('T1 is free.');
-  });
-
-  it('changes nothing on Not yet', async () => {
-    await paid(food);
-    fireEvent.click(await screen.findByRole('button', { name: 'Not yet' }));
-    expect(screen.queryByText(QUESTION)).toBeNull();
-    expect(http.post).not.toHaveBeenCalled();
-  });
-
-  it('keeps the payment and says so when marking fails', async () => {
-    http.post.mockRejectedValue(new Error('offline'));
-    await paid(food);
-    fireEvent.click(await screen.findByRole('button', { name: 'Yes, all served' }));
-    await waitFor(() =>
-      expect(useNotify.error).toHaveBeenCalledWith(expect.stringContaining('payment is saved')),
-    );
-    expect(await screen.findByText('Back to Dine In')).toBeTruthy();
-    expect(cart.updateStatus).toHaveBeenCalledTimes(1);
-  });
-
-  it('is asked even when the table was still being read as the payment went through', async () => {
-    let boardRead: (answer: unknown) => void = () => undefined;
-    cart.get.mockResolvedValue(bill('REGULAR'));
-    http.get.mockImplementation((url: string) =>
-      url.endsWith('/board')
-        ? new Promise((resolve) => (boardRead = resolve))
-        : Promise.resolve({ data: { cooking: food } }),
-    );
-    renderPage(tableCheckoutHref(T1, 'p1'));
-    fireEvent.click(await screen.findByText('Pick cash'));
-    fireEvent.click(screen.getByRole('button', { name: /Complete sale/ }));
-    await screen.findByText('Order Successful!');
-    boardRead({ data: { tables: [{ sessions }] } });
-    fireEvent.keyDown(document, { key: 'Escape' });
-    expect(await screen.findByText(QUESTION)).toBeTruthy();
-  });
-
-  it('is not asked when the payment fails', async () => {
-    cart.updateStatus.mockRejectedValue(new Error('declined'));
-    await pay(food);
-    await waitFor(() => expect(useNotify.error).toHaveBeenCalledWith('declined'));
-    expect(screen.queryByText(QUESTION)).toBeNull();
-    expect(http.get).toHaveBeenCalledTimes(1);
-  });
-
-  it('is not asked when this party has nothing in Cooking', async () => {
-    await paid([food[2]]);
-    await waitFor(() => expect(http.get).toHaveBeenCalledTimes(2));
-    expect(await screen.findByText('Back to Dine In')).toBeTruthy();
-    expect(screen.queryByText(QUESTION)).toBeNull();
-  });
-
-  it('reads no table for an ordinary bill', async () => {
-    cart.get.mockResolvedValue(bill('REGULAR'));
-    renderPage();
-    await screen.findByText('Paracetamol');
-    expect(http.get).not.toHaveBeenCalled();
   });
 });
 
@@ -546,5 +434,71 @@ describe('CheckoutPage without a table', () => {
   it('asks as before in a shop that is not a cafe', async () => {
     shop.sellSurface = 'SKU_SCAN';
     expect(await latest()).toEqual([undefined, { excludeTableBills: false }]);
+  });
+});
+
+describe('CheckoutPage title and profit (cafe-dine-in-ux D1, D2)', () => {
+  const T1 = { tableId: 't1', tableName: 'T1', multiple: true };
+  const withProfit = (invoiceNo: string | null) => ({
+    ...bill('REGULAR'),
+    invoiceNo,
+    totalCost: 60,
+    revenueAfterTax: 100,
+    totalProfit: 40,
+    marginPercent: 40,
+  });
+  const PROFIT_ROWS = ['Total Cost:', 'Revenue (after tax):', 'Profit:', 'Margin:'];
+  const signInAs = (role: string | null, owner = false) =>
+    useShopAccessStore.setState({
+      byShopId: role ? ({ s1: { role, owner } } as never) : {},
+    });
+  afterEach(() => signInAs(null));
+
+  it('never titles a bill "Invoice #null"', async () => {
+    cart.get.mockResolvedValue(withProfit(null));
+    renderPage(tableCheckoutHref(T1, 'p1'));
+    await screen.findByText('Paracetamol');
+    expect(screen.getByText('Bill')).toBeTruthy();
+    expect(screen.queryByText(/#null/)).toBeNull();
+  });
+
+  it('keeps the invoice number in the title when the bill has one', async () => {
+    cart.get.mockResolvedValue(withProfit('A12'));
+    renderPage();
+    await screen.findByText('Paracetamol');
+    expect(screen.getByText('Invoice #A12')).toBeTruthy();
+  });
+
+  it.each([
+    ['a cashier', 'CASHIER', false],
+    ['a login whose role is not known yet', null, false],
+  ])('hides cost and profit on a table bill from %s', async (_who, role, owner) => {
+    signInAs(role, owner);
+    cart.get.mockResolvedValue(withProfit(null));
+    renderPage(tableCheckoutHref(T1, 'p1'));
+    await screen.findByText('Paracetamol');
+    expect(screen.getByText('Grand Total:')).toBeTruthy();
+    for (const row of PROFIT_ROWS) expect(screen.queryByText(row)).toBeNull();
+  });
+
+  it.each([
+    ['the owner', 'OWNER', true],
+    ['an owner by relationship', 'CASHIER', true],
+    ['an admin', 'ADMIN', false],
+    ['a manager', 'MANAGER', false],
+  ])('shows cost and profit on a table bill to %s', async (_who, role, owner) => {
+    signInAs(role, owner);
+    cart.get.mockResolvedValue(withProfit(null));
+    renderPage(tableCheckoutHref(T1, 'p1'));
+    await screen.findByText('Paracetamol');
+    for (const row of PROFIT_ROWS) expect(screen.getByText(row)).toBeTruthy();
+  });
+
+  it('shows them to a cashier on a checkout without a table, as before', async () => {
+    signInAs('CASHIER');
+    cart.get.mockResolvedValue(withProfit('A12'));
+    renderPage();
+    await screen.findByText('Paracetamol');
+    for (const row of PROFIT_ROWS) expect(screen.getByText(row)).toBeTruthy();
   });
 });

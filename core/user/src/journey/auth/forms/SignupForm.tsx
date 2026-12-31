@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router';
 import { GoogleLogin, type CredentialResponse } from '@react-oauth/google';
-import { getDevice } from '@inventory-platform/device';
 import { useAuthStore } from '@inventory-platform/session';
 import { authApi } from '@inventory-platform/session/api';
 import {
@@ -22,6 +21,7 @@ import {
   journeyChrome,
 } from '@inventory-platform/ui-kit';
 import { rememberReferralCode } from '../../onboarding/referral';
+import { useExternalSignIn } from './useExternalSignIn';
 
 const DEFAULT_RESEND_SECONDS = 60;
 const NOT_TRADING_LABEL =
@@ -35,6 +35,7 @@ function maskEmail(email: string) {
 }
 
 export function SignupForm() {
+  const externalSignIn = useExternalSignIn();
   const navigate = useNavigate();
   const location = useLocation();
   const { signup, isAuthenticated, isLoading, error, clearError } = useAuthStore();
@@ -407,7 +408,7 @@ export function SignupForm() {
             </Button>
 
             {/* Google refuses sign-in inside embedded windows, so the desktop app hides it (device.externalSignIn). */}
-            {getDevice().externalSignIn ? (
+            {externalSignIn ? (
               <>
                 <Divider label="or" />
 

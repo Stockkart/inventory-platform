@@ -6,12 +6,15 @@ import type { CafeKot } from '../types/kot';
 import { CafeKotBar } from './CafeKotBar';
 
 // jsdom here has no localStorage and the api client reads it on import.
-vi.hoisted(() => {
+// A small store, so the bar's remembered Eat here / Take away can be read back.
+const stored = vi.hoisted(() => {
+  const values = new Map<string, string>();
   globalThis.localStorage = {
-    getItem: () => null,
-    setItem: () => undefined,
-    removeItem: () => undefined,
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => void values.set(key, value),
+    removeItem: (key: string) => void values.delete(key),
   } as unknown as Storage;
+  return values;
 });
 
 /**
@@ -31,6 +34,22 @@ vi.hoisted(() => {
 
 const punch = vi.fn();
 const getKotPdf = vi.fn();
+
+// On the counter the bar's messages are toasts.
+const notify = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock('@inventory-platform/session', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@inventory-platform/session')>()),
+  useNotify: notify,
+}));
+/** The toast that came up, success or error, whose words match. */
+async function toast(kind: 'success' | 'error', words: RegExp): Promise<string> {
+  let text = '';
+  await waitFor(() => {
+    text = notify[kind].mock.calls.map(([m]) => String(m)).find((m) => words.test(m)) ?? '';
+    expect(text).not.toBe('');
+  });
+  return text;
+}
 
 vi.mock('../api/cafe-kot.api', () => ({
   cafeKotApi: {
@@ -120,6 +139,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.clearAllMocks();
   window.sessionStorage.clear();
+  stored.clear();
 });
 
 describe('CafeKotBar', () => {
@@ -134,7 +154,6 @@ describe('CafeKotBar', () => {
   it('names the press for what it does when only a cancellation is unsent', async () => {
     await renderBar({ cancellationOnly: true });
     expect(screen.getByRole('button', { name: 'Send cancellation' })).toBeTruthy();
-    expect(screen.getByText('Cancellation not sent yet')).toBeTruthy();
   });
 
   it('punches the open cart with no body and prints the tickets the server created', async () => {
@@ -154,7 +173,7 @@ describe('CafeKotBar', () => {
     // the live wiring that gives the failure test's `not.toHaveBeenCalled()` its meaning.
     await waitFor(() => expect(getKotPdf).toHaveBeenCalledWith('k1'));
     expect(await screen.findByText(/KOT 12 · KITCHEN/)).toBeTruthy();
-    expect(await screen.findByText(/Sent 1 kitchen ticket/)).toBeTruthy();
+    expect(await toast('success', /Sent 1 kitchen ticket/)).toBeTruthy();
   });
 
   describe('unsaved items', () => {
@@ -187,8 +206,16 @@ describe('CafeKotBar', () => {
   });
 
   describe('Take away', () => {
-    const tick = () => screen.getByRole<HTMLInputElement>('checkbox', { name: 'Take away' });
-    const press = () => fireEvent.click(screen.getByRole('button', { name: 'Print KOT' }));
+    // "Eat here | Take away": the pressed half is the order type.
+    const tick = () => {
+      const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Take away' });
+      return {
+        checked: button.getAttribute('aria-pressed') === 'true',
+        disabled: button.disabled,
+        button,
+      };
+    };
+    const press = () => fireEvent.click(screen.getByRole('button', { name: /^Print KOT/ }));
     const lostAnswer = () =>
       Object.assign(new Error('Network Error'), { isAxiosError: true, code: 'ERR_NETWORK' });
     const park = (orderType: string) =>
@@ -209,12 +236,24 @@ describe('CafeKotBar', () => {
     it('sends the round as take away when ticked, and stays on for the next round', async () => {
       punch.mockResolvedValue([kot()]);
       await renderBar();
-      fireEvent.click(tick());
+      fireEvent.click(tick().button);
       press();
-      await screen.findByText(/Sent 1 kitchen ticket/);
+      await toast('success', /Sent 1 kitchen ticket/);
       expect(punch.mock.calls[0][2]).toBe('TAKE_AWAY');
       expect(tick().checked).toBe(true);
       expect(tick().disabled).toBe(false);
+    });
+
+    it('remembers Take away on this device for the next bill', async () => {
+      await renderBar();
+      fireEvent.click(tick().button);
+      cleanup();
+      await renderBar();
+      expect(tick().checked).toBe(true);
+      fireEvent.click(screen.getByRole('button', { name: 'Eat here' }));
+      cleanup();
+      await renderBar();
+      expect(tick().checked).toBe(false);
     });
 
     it('tells the take-away ticket apart when one press makes two for a station', async () => {
@@ -245,7 +284,7 @@ describe('CafeKotBar', () => {
       park('TAKE_AWAY');
       punch.mockRejectedValueOnce(lostAnswer()).mockResolvedValueOnce([kot()]);
       await renderBar();
-      await screen.findByRole('alert');
+      await toast('error', /./);
       expect(tick().checked).toBe(true);
       expect(tick().disabled).toBe(true);
       press();
@@ -259,11 +298,11 @@ describe('CafeKotBar', () => {
       punch.mockRejectedValueOnce(lostAnswer()).mockResolvedValueOnce([kot()]);
       await renderBar();
       press();
-      await screen.findByRole('alert');
+      await toast('error', /./);
       expect(tick().checked).toBe(false);
       expect(tick().disabled).toBe(true);
       press();
-      await screen.findByText(/Sent 1 kitchen ticket/);
+      await toast('success', /Sent 1 kitchen ticket/);
       expect(punch.mock.calls[1]).toEqual(['p1', punch.mock.calls[0][1], 'DINE_IN']);
       expect(tick().disabled).toBe(false);
     });
@@ -276,9 +315,9 @@ describe('CafeKotBar', () => {
     await renderBar();
     fireEvent.click(await screen.findByRole('button', { name: 'Print KOT' }));
 
-    expect(await screen.findByText(/Nothing new to send/)).toBeTruthy();
-    // Not an error: nothing here claims a failure, and nothing printed.
-    expect(screen.queryByRole('alert')).toBeNull();
+    // An error toast, as elsewhere in the app; not a failure that offers a retry.
+    expect(await toast('error', /Nothing new to send/)).toBeTruthy();
+    // Nothing printed.
     await act(async () => Promise.resolve());
     expect(getKotPdf).not.toHaveBeenCalled();
   });
@@ -293,8 +332,7 @@ describe('CafeKotBar', () => {
     await renderBar();
     fireEvent.click(await screen.findByRole('button', { name: 'Print KOT' }));
 
-    const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toContain('Kitchen printer unreachable');
+    expect(await toast('error', /Kitchen printer unreachable/)).toBeTruthy();
     // Nothing printed: no ticket fetched, and no print dialog opened. `printKot` is real in
     // this file, so an enqueue reaching the queue from the `catch` fails both of these.
     await act(async () => Promise.resolve());
@@ -357,8 +395,8 @@ describe('CafeKotBar', () => {
     // Those tickets reach the printer, and the cashier is told what happened rather than
     // watching paper appear for a round they do not remember pressing.
     await waitFor(() => expect(getKotPdf).toHaveBeenCalledWith('k1'));
-    expect(await screen.findByText(/Recovered an unfinished round/)).toBeTruthy();
-    expect(screen.getByText(/Nothing was ordered twice/)).toBeTruthy();
+    expect(await toast('success', /Recovered an unfinished round/)).toBeTruthy();
+    expect(await toast('success', /Nothing was ordered twice/)).toBeTruthy();
 
     // Settled, so the next press starts a fresh round rather than replaying this one.
     await waitFor(() => expect(window.sessionStorage.getItem('cafe.kot.punchKey:p1')).toBeNull());
@@ -396,9 +434,8 @@ describe('CafeKotBar', () => {
 
     await renderBar();
 
-    const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toContain('Could not recover an unfinished round');
-    expect(alert.textContent).toContain('Kitchen service down');
+    const text = await toast('error', /Could not recover an unfinished round/);
+    expect(text).toContain('Kitchen service down');
     expect(getKotPdf).not.toHaveBeenCalled();
     // A 5xx keeps the key: the round is still outstanding and still resumable.
     expect(window.sessionStorage.getItem('cafe.kot.punchKey:p1')).toContain('parked-key-1');

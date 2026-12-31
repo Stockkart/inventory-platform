@@ -1,26 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useNotify } from '@inventory-platform/session';
 import {
   Alert,
-  Badge,
-  Box,
   Button,
-  Card,
-  CardBody,
-  CardHeader,
-  CenteredLoader,
   ConfirmDialog,
-  EmptyState,
   FormField,
   Input,
   Modal,
   PageHeader,
   Select,
   Stack,
-  Switch,
-  Tabs,
   Text,
-  productChrome,
 } from '@inventory-platform/ui-kit';
 import { cafeTableOrdersApi } from '../api/cafe-table-orders.api';
 import {
@@ -30,15 +21,20 @@ import {
   useTableOrderKotMutation,
   useTableOrderQueueQuery,
 } from '../queries/tableOrders';
+import { preloadSellCatalog } from '@inventory-platform/product';
 import { NotPrintedError } from '@inventory-platform/product/print';
 import { printOrder, reprintBill, type PrintOrderOptions } from '../lib/printOrder';
-import { groupByTable, lineLabel, rupees, waitingIds } from '../lib/tableOrderView';
+import { lineLabel, rupees, waitingIds } from '../lib/tableOrderView';
 import { guestName } from '../lib/tableBoardView';
+import { useTableBoardQuery } from '../queries/tables';
+import { useBoardKey } from '../ui/BoardKey';
 import { useNewOrderSound } from '../lib/useNewOrderSound';
 import { PaymentDialog } from '../ui/PaymentDialog';
-import { TableBoard } from '../ui/TableBoard';
-import { TableOrderCard, type TableOrderAction } from '../ui/TableOrderCard';
+import { BoardMenu } from '../ui/BoardMenu';
+import { AddTableDialog, TableBoard } from '../ui/TableBoard';
+import type { TableOrderAction } from '../ui/boardActions';
 import type { PaymentMode, TableGroup, TableOrder, TableOrderPayInput } from '../types/tableOrders';
+import type { BoardSession, BoardTable } from '../types/tables';
 
 export function meta() {
   return [
@@ -57,40 +53,62 @@ const MODES: { value: PaymentMode; label: string }[] = [
   { value: 'BANK', label: 'Bank transfer' },
 ];
 
+/** Check payment → Not received: the reason the Reject dialog starts with (cafe-dine-in-ux H2). */
+const NOT_RECEIVED = 'Payment not received';
+
 type Dialog = {
-  action: Exclude<
-    TableOrderAction,
-    'kot' | 'merge' | 'close' | 'print' | 'delivered' | 'undo' | 'reprintKot' | 'reprintBill'
-  >;
+  action: 'pay' | 'refund' | 'edit' | 'reject' | 'move';
   order: TableOrder;
+  /** Reject: the reason it starts with. */
+  reason?: string;
 } | null;
 
-/** The session a merge takes away, from an order or from a table's panel. */
-interface MergeSource {
+/** A guest the cashier acts on as a whole: merge, move to another table, close the session. */
+interface GuestAt {
   groupId: string;
   tableId: string;
   tableName: string;
   name: string;
 }
 
+const guestAt = (session: BoardSession, table: BoardTable): GuestAt => ({
+  groupId: session.groupId,
+  tableId: table.id,
+  tableName: table.name,
+  name: guestName(session),
+});
+
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Try again.';
 }
 
+/** Tables & QR: where tables are named, coloured and their QR codes printed. */
+const TABLES_PATH = '/dashboard/cafe-tables';
+
 export function CafeOrdersPage() {
+  const navigate = useNavigate();
+  const [addingTable, setAddingTable] = useState(false);
   const notify = useNotify;
   const queue = useTableOrderQueueQuery();
   const orders = useMemo(() => queue.data ?? [], [queue.data]);
   const { soundOn, setSoundOn } = useNewOrderSound(queue.data ? waitingIds(orders) : undefined);
   const [dialog, setDialog] = useState<Dialog>(null);
-  const [merging, setMerging] = useState<MergeSource | null>(null);
-  const [closing, setClosing] = useState<TableOrder | null>(null);
+  const [merging, setMerging] = useState<GuestAt | null>(null);
+  const [moving, setMoving] = useState<GuestAt | null>(null);
+  const [closing, setClosing] = useState<GuestAt | null>(null);
   // Orders whose ticket was punched but did not print; "Print ticket again" prints them.
   const [unprinted, setUnprinted] = useState<Record<string, PrintOrderOptions>>({});
-  const [tab, setTab] = useState('tables');
+  const boardKey = useBoardKey();
+  // The menu is read while the cashier looks at the board, so the first table opens with its
+  // dishes on screen (cafe-dine-in-ux E7).
+  useEffect(() => {
+    void preloadSellCatalog();
+  }, []);
   const kitchen = useTableOrderKitchenQuery();
   const cooking = kitchen.data?.cooking ?? [];
   const delivered = kitchen.data?.delivered ?? [];
+  // Read by the board too; the same query, so no second request.
+  const board = useTableBoardQuery();
   const groups = useTableGroupsQuery(dialog?.action === 'move' || merging !== null);
   const otherSessions = (at: { tableId: string; groupId: string }) =>
     (groups.data ?? []).filter((g) => g.tableId === at.tableId && g.id !== at.groupId);
@@ -121,6 +139,9 @@ export function CafeOrdersPage() {
   const move = useTableOrderAction((v: { id: string; groupId: string }) =>
     cafeTableOrdersApi.move(v.id, v.groupId),
   );
+  const moveTable = useTableOrderAction((v: { groupId: string; tableId: string }) =>
+    cafeTableOrdersApi.moveToTable(v.groupId, v.tableId),
+  );
   const merge = useTableOrderAction((v: { groupId: string; intoGroupId: string }) =>
     cafeTableOrdersApi.mergeGroup(v.groupId, v.intoGroupId),
   );
@@ -135,19 +156,26 @@ export function CafeOrdersPage() {
     reject.isPending ||
     edit.isPending ||
     move.isPending ||
+    moveTable.isPending ||
     merge.isPending ||
     close.isPending ||
     markDelivered.isPending ||
     undoDelivered.isPending;
 
+  /** Runs an action and says how it went; true when it went through. */
   const attempt = (work: Promise<unknown>, done: string) =>
     work.then(
       () => {
         notify.success(done);
         setDialog(null);
         setMerging(null);
+        setMoving(null);
+        return true;
       },
-      (error: unknown) => notify.error(errorText(error)),
+      (error: unknown) => {
+        notify.error(errorText(error));
+        return false;
+      },
     );
 
   const print = async (order: TableOrder, done: string, options: PrintOrderOptions) => {
@@ -171,7 +199,8 @@ export function CafeOrdersPage() {
   const sendToKitchen = async (order: TableOrder) => {
     try {
       const result = await kot.mutateAsync(order.id);
-      const done = `Order #${order.orderNo} sent to the kitchen`;
+      // One message for every send (F8): "T5 sent to kitchen".
+      const done = `${order.tableName} sent to kitchen`;
       // Items can be set to print no ticket; then only a bill of its own is left to print.
       const ownBill = order.paid > 0 && order.balance <= 0 && !result.billError;
       if (result.tickets.length || ownBill) {
@@ -204,74 +233,68 @@ export function CafeOrdersPage() {
         );
       }
     } else if (action === 'delivered') {
-      void attempt(markDelivered.mutateAsync(order.id), `Order #${order.orderNo} delivered`);
+      void attempt(markDelivered.mutateAsync(order.id), `${order.tableName} served`);
     } else if (action === 'undo') {
-      void attempt(undoDelivered.mutateAsync(order.id), `Order #${order.orderNo} is cooking again`);
-    } else if (action === 'close') {
-      setClosing(order);
-    } else if (action === 'merge') {
-      const { groupId, tableId, tableName, customerName } = order;
-      setMerging({ groupId, tableId, tableName, name: customerName ?? 'Guest' });
+      void attempt(
+        undoDelivered.mutateAsync(order.id),
+        `${order.tableName}: food is in the kitchen again`,
+      );
+    } else if (action === 'notReceived') {
+      setDialog({ action: 'reject', order, reason: NOT_RECEIVED });
     } else {
       setDialog({ action, order });
     }
-  };
-
-  const grid = (list: TableOrder[]) => (
-    <Box className={productChrome.cafeOrdersGrid} aria-live="polite">
-      {groupByTable(list).map((table) => (
-        <Card key={table.tableName} role="region" aria-label={table.tableName}>
-          <CardHeader>
-            <Box className={productChrome.cafeQrCardHead}>
-              <Text as="h2" variant="title">
-                {table.tableName}
-              </Text>
-              <Badge>
-                {table.orders.length} {table.orders.length === 1 ? 'order' : 'orders'}
-              </Badge>
-            </Box>
-          </CardHeader>
-          <CardBody>
-            {table.orders.map((order) => (
-              <TableOrderCard
-                key={order.id}
-                order={order}
-                busy={busy}
-                printPending={order.id in unprinted}
-                onAction={onAction}
-              />
-            ))}
-          </CardBody>
-        </Card>
-      ))}
-    </Box>
-  );
-
-  const sentPanel = (list: TableOrder[], empty: string) => {
-    if (kitchen.isPending) return <CenteredLoader />;
-    if (kitchen.isError) return <Alert variant="danger">{errorText(kitchen.error)}</Alert>;
-    return list.length ? grid(list) : <EmptyState title={empty} />;
   };
 
   return (
     <Stack gap="lg">
       <PageHeader
         title="Dine In"
-        description="Tap a table to sell on it. An order from a guest's phone reaches the kitchen only when you print its ticket."
         actions={
-          <Switch
-            label="Sound for new orders"
-            checked={soundOn}
-            onChange={(e) => setSoundOn(e.target.checked)}
+          // Settings of the board, out of the way of selling (cafe-dine-in-ux A8, H6).
+          <BoardMenu
+            label="Board options"
+            text="Board options"
+            items={[
+              { id: 'add', label: 'Add table', onSelect: () => setAddingTable(true) },
+              { id: 'tables', label: 'Tables & QR', onSelect: () => navigate(TABLES_PATH) },
+              // A hidden key has no other way back (F7).
+              {
+                id: 'key',
+                label: `Colour key: ${boardKey.shown ? 'On' : 'Off'}`,
+                onSelect: () => boardKey.setShown(!boardKey.shown),
+              },
+            ]}
           />
         }
       />
+      {addingTable ? <AddTableDialog onClose={() => setAddingTable(false)} /> : null}
+
+      <TableBoard
+        orders={orders}
+        cooking={cooking}
+        delivered={delivered}
+        ordersError={queue.error ?? kitchen.error}
+        busy={busy}
+        printPending={(orderId) => orderId in unprinted}
+        onAction={onAction}
+        onConfirmPayment={(order, input) =>
+          attempt(pay.mutateAsync({ id: order.id, input }), 'Payment confirmed')
+        }
+        onMerge={(session, table) => setMerging(guestAt(session, table))}
+        onMoveTable={(session, table) => setMoving(guestAt(session, table))}
+        onFree={(groupId) => void attempt(close.mutateAsync(groupId), 'Table freed')}
+        onCloseSession={(session, table) => setClosing(guestAt(session, table))}
+        keyShown={boardKey.shown}
+        onHideKey={() => boardKey.setShown(false)}
+        soundOn={soundOn}
+        onSoundChange={setSoundOn}
+      />
+
       <ConfirmDialog
         open={closing !== null}
         title="Close session?"
-        message={
-          closing ? `Close ${closing.customerName}'s session? Waiting orders are rejected.` : ''
-        }
+        message={closing ? `Close ${closing.name}'s session? Waiting orders are rejected.` : ''}
         confirmLabel="Close session"
         loading={close.isPending}
         onCancel={() => setClosing(null)}
@@ -280,63 +303,6 @@ export function CafeOrdersPage() {
           setClosing(null);
         }}
       />
-      <Tabs
-        value={tab}
-        onChange={setTab}
-        items={[
-          {
-            value: 'tables',
-            label: 'Tables',
-            panel: (
-              <TableBoard
-                orders={orders}
-                cooking={cooking}
-                ordersError={queue.error}
-                busy={busy}
-                printPending={(orderId) => orderId in unprinted}
-                onAction={onAction}
-                onMerge={(session, table) =>
-                  setMerging({
-                    groupId: session.groupId,
-                    tableId: table.id,
-                    tableName: table.name,
-                    name: guestName(session),
-                  })
-                }
-                onFree={(groupId) => void attempt(close.mutateAsync(groupId), 'Table freed')}
-              />
-            ),
-          },
-          {
-            value: 'new',
-            label: `New (${orders.length})`,
-            panel: (
-              <Stack gap="md">
-                {queue.isPending ? <CenteredLoader /> : null}
-                {queue.isError ? <Alert variant="danger">{errorText(queue.error)}</Alert> : null}
-                {queue.isSuccess && !orders.length ? (
-                  <EmptyState
-                    title="No orders waiting"
-                    description="New orders from your tables appear here."
-                  />
-                ) : null}
-                {grid(orders)}
-              </Stack>
-            ),
-          },
-          {
-            value: 'cooking',
-            label: `Cooking (${cooking.length})`,
-            panel: sentPanel(cooking, 'Nothing cooking'),
-          },
-          {
-            value: 'delivered',
-            label: `Delivered (${delivered.length})`,
-            panel: sentPanel(delivered, 'Nothing delivered in the last 24 hours'),
-          },
-        ]}
-      />
-
       {dialog?.action === 'pay' ? (
         <PaymentDialog
           key={`pay${dialog.order.id}`}
@@ -363,6 +329,7 @@ export function CafeOrdersPage() {
       {dialog?.action === 'reject' ? (
         <ReasonDialog
           order={dialog.order}
+          initialReason={dialog.reason}
           pending={busy}
           onClose={() => setDialog(null)}
           onSubmit={(reason) =>
@@ -399,7 +366,7 @@ export function CafeOrdersPage() {
       ) : null}
       {merging ? (
         <GroupDialog
-          title={`Merge ${merging.name}'s session`}
+          title={`Merge ${merging.name} into another guest`}
           confirmLabel="Merge"
           tableName={merging.tableName}
           groups={otherSessions(merging)}
@@ -409,12 +376,93 @@ export function CafeOrdersPage() {
           onSubmit={(groupId) =>
             attempt(
               merge.mutateAsync({ groupId: merging.groupId, intoGroupId: groupId }),
-              'Sessions merged',
+              'Guests merged',
+            )
+          }
+        />
+      ) : null}
+      {moving ? (
+        <MoveTableDialog
+          guest={moving}
+          tables={board.data?.tables ?? []}
+          multiple={board.data?.multipleCustomers ?? true}
+          pending={busy}
+          onClose={() => setMoving(null)}
+          onSubmit={(table) =>
+            attempt(
+              moveTable.mutateAsync({ groupId: moving.groupId, tableId: table.id }),
+              `${moving.name} moved to ${table.name}`,
             )
           }
         />
       ) : null}
     </Stack>
+  );
+}
+
+interface MoveTableDialogProps {
+  guest: GuestAt;
+  tables: BoardTable[];
+  multiple: boolean;
+  pending: boolean;
+  onClose: () => void;
+  onSubmit: (table: BoardTable) => void;
+}
+
+/**
+ * Move to another table (cafe-dine-in-ux H3): free tables first. A shop with one customer per
+ * table lists only free ones; with several, a taken table is listed with its guests' count.
+ */
+function MoveTableDialog({
+  guest,
+  tables,
+  multiple,
+  pending,
+  onClose,
+  onSubmit,
+}: MoveTableDialogProps) {
+  const [tableId, setTableId] = useState('');
+  const choices = tables
+    .filter((t) => t.id !== guest.tableId && t.active && (multiple || !t.sessions.length))
+    .sort((a, b) => Number(a.sessions.length > 0) - Number(b.sessions.length > 0));
+  const options = choices.map((t) => ({
+    value: t.id,
+    label: t.sessions.length
+      ? `${t.name} · ${t.sessions.length} ${t.sessions.length === 1 ? 'guest' : 'guests'}`
+      : `${t.name} · Free`,
+  }));
+  const picked = choices.find((t) => t.id === tableId);
+  return (
+    <Modal open onClose={onClose} size="sm">
+      <Modal.Header title={`Move ${guest.name} to another table`} onClose={onClose} />
+      <Modal.Body>
+        <Stack gap="md">
+          {options.length ? (
+            <FormField label="To table" htmlFor="move-guest-table">
+              <Select
+                id="move-guest-table"
+                value={tableId}
+                options={[{ value: '', label: 'Pick a table' }, ...options]}
+                onChange={(e) => setTableId(e.target.value)}
+              />
+            </FormField>
+          ) : (
+            <Text>No other table is free.</Text>
+          )}
+          <Text variant="caption" color="secondary">
+            {`The bill and phone orders go with ${guest.name}. Kitchen tickets already printed keep ${guest.tableName}.`}
+          </Text>
+        </Stack>
+      </Modal.Body>
+      <Modal.Footer>
+        <Button variant="outline" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button loading={pending} disabled={!picked} onClick={() => picked && onSubmit(picked)}>
+          Move
+        </Button>
+      </Modal.Footer>
+    </Modal>
   );
 }
 
@@ -473,13 +521,21 @@ function MoneyDialog({ title, order, pending, onClose, onSubmit }: MoneyDialogPr
 
 interface ReasonDialogProps {
   order: TableOrder;
+  /** What the reason box starts with ("Payment not received"). */
+  initialReason?: string;
   pending: boolean;
   onClose: () => void;
   onSubmit: (reason: string) => void;
 }
 
-function ReasonDialog({ order, pending, onClose, onSubmit }: ReasonDialogProps) {
-  const [reason, setReason] = useState('');
+function ReasonDialog({
+  order,
+  initialReason = '',
+  pending,
+  onClose,
+  onSubmit,
+}: ReasonDialogProps) {
+  const [reason, setReason] = useState(initialReason);
   return (
     <Modal open onClose={onClose} size="sm">
       <Modal.Header title={`Reject order #${order.orderNo}`} onClose={onClose} />

@@ -44,7 +44,6 @@ import {
   SaleChargesFields,
   validatePaymentSplit,
 } from '../ui';
-import { FoodServedDialog } from '../ui/FoodServedDialog';
 import { schemeLabel } from '../lib/billedLineLabels';
 import { counterAmounts } from '../lib/counterAmounts';
 import { CASH_RECEIVED_INVALID, parseCashReceived } from '../lib/cashReceived';
@@ -55,10 +54,15 @@ import {
   tableSellHref,
   type TableContext,
 } from '../lib/tableSell';
+import { checkoutTitle } from '../lib/checkoutTitle';
 import { useNormalSellBills } from '../queries/tableBills.queries';
-import { useTableParty } from '../queries/tableFood.queries';
 import { usePageGuide, useResolvedSellPath } from '@inventory-platform/routing';
-import { useAuthStore, useNotify, useShopCapabilitiesStore } from '@inventory-platform/session';
+import {
+  useAuthStore,
+  useNotify,
+  useShopAccessStore,
+  useShopCapabilitiesStore,
+} from '@inventory-platform/session';
 import { usePageShortcuts, type PageShortcut } from '@inventory-platform/shell';
 import { CHECKOUT_GUIDE_ID, CHECKOUT_GUIDE_STEPS, CHECKOUT_MARKS } from '../lib/pageGuides';
 
@@ -102,6 +106,9 @@ function SummaryRow({ label, value, total }: { label: string; value: string; tot
   );
 }
 
+/** Shop roles that may see a bill's cost and profit on a cafe table's payment page (D2). */
+const PROFIT_ROLES = new Set(['OWNER', 'ADMIN', 'MANAGER']);
+
 export function CheckoutPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -112,6 +119,13 @@ export function CheckoutPage() {
   const { excludeTableBills } = useNormalSellBills();
   const { error: notifyError, success: notifySuccess, info: notifyInfo } = useNotify;
   const activeShopId = useAuthStore((s) => s.user?.shopId ?? null);
+  // A cafe table's bill: counter staff do not see cost and profit (D2). Every other checkout
+  // shows them as before; until the role is known a table's bill shows none.
+  const showProfit = useShopAccessStore((s) => {
+    if (!table) return true;
+    const access = activeShopId ? s.byShopId[activeShopId] : undefined;
+    return access?.owner === true || PROFIT_ROLES.has((access?.role ?? '').toUpperCase());
+  });
   const fetchCapabilities = useShopCapabilitiesStore((s) => s.fetchCapabilities);
   const shopCapabilities = useShopCapabilitiesStore((s) =>
     activeShopId ? s.byShopId[activeShopId] : undefined,
@@ -134,8 +148,6 @@ export function CheckoutPage() {
   const [showSuccess, setShowSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showPrintModal, setShowPrintModal] = useState(false);
-  /** The party that has just paid here, asked about its food once the success message is gone. */
-  const [paidParty, setPaidParty] = useState<string | null>(null);
   const cartLoadedRef = useRef(false);
   const mountedRef = useRef(false);
   useEffect(() => {
@@ -267,7 +279,6 @@ export function CheckoutPage() {
       (grandTotalNum > 0 || hasPrepaid) &&
       cashReceivedInput.kind !== 'invalid');
   const isCompleted = checkoutData?.status === 'COMPLETED';
-  const readParty = useTableParty(table && !isCompleted ? checkoutData?.purchaseId ?? null : null);
   const cashDueNow =
     !nothingToCollect && paymentMethod && paymentSplit.cashAmount > 0 ? paymentSplit.cashAmount : 0;
   const cashReceivedNum = cashReceivedInput.kind === 'amount' ? cashReceivedInput.amount : 0;
@@ -318,7 +329,7 @@ export function CheckoutPage() {
       },
       {
         id: 'checkout.back',
-        label: 'Back to selling',
+        label: table ? 'Back to table' : 'Back to selling',
         desktop: 'Esc',
         allowInInputs: true,
         run: () => handlersRef.current.back(),
@@ -326,7 +337,7 @@ export function CheckoutPage() {
     ],
     // pickTender closes over the latest state on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isCompleted, isProcessingPayment, isUpdating, grandTotalNum],
+    [isCompleted, isProcessingPayment, isUpdating, grandTotalNum, table],
   );
   usePageShortcuts(checkoutShortcuts);
 
@@ -429,8 +440,6 @@ export function CheckoutPage() {
         ...(cashDueNow > 0 && cashReceivedNum > 0 ? { cashReceived: cashReceivedNum } : {}),
       };
 
-      // Not awaited: the question about the food must never hold up a payment.
-      const party = readParty();
       const completed = await cartApi.updateStatus(statusPayload);
 
       setCheckoutData({
@@ -444,7 +453,6 @@ export function CheckoutPage() {
         creditAmount: split.creditAmount,
       });
 
-      void party.then(setPaidParty);
       setShowSuccess(true);
       setIsProcessingPayment(false);
 
@@ -539,9 +547,10 @@ export function CheckoutPage() {
 
   const statusBadgeVariant = checkoutData.status === 'COMPLETED' ? 'success' : 'warning';
 
-  const invoiceSubtitle = `Invoice #${checkoutData.invoiceNo}${
-    showTokenOnReceipt && checkoutData.tokenNo != null ? ` · Token #${checkoutData.tokenNo}` : ''
-  }`;
+  const invoiceSubtitle = checkoutTitle(
+    checkoutData.invoiceNo,
+    showTokenOnReceipt ? checkoutData.tokenNo : null,
+  );
 
   // Show success overlay
   if (showSuccess) {
@@ -863,36 +872,37 @@ export function CheckoutPage() {
                     ) : null}
                   </>
                 ) : null}
-                {(checkoutData.totalCost != null ||
-                  checkoutData.revenueAfterTax != null ||
-                  checkoutData.totalProfit != null ||
-                  checkoutData.marginPercent != null) && (
-                  <>
-                    <Box className={productChrome.sectionDivider} />
-                    <SummaryRow
-                      label="Total Cost:"
-                      value={`₹${(checkoutData.totalCost ?? 0).toFixed(2)}`}
-                    />
-                    {checkoutData.revenueAfterTax != null ? (
+                {showProfit &&
+                  (checkoutData.totalCost != null ||
+                    checkoutData.revenueAfterTax != null ||
+                    checkoutData.totalProfit != null ||
+                    checkoutData.marginPercent != null) && (
+                    <>
+                      <Box className={productChrome.sectionDivider} />
                       <SummaryRow
-                        label="Revenue (after tax):"
-                        value={`₹${checkoutData.revenueAfterTax.toFixed(2)}`}
+                        label="Total Cost:"
+                        value={`₹${(checkoutData.totalCost ?? 0).toFixed(2)}`}
                       />
-                    ) : null}
-                    {checkoutData.totalProfit != null ? (
-                      <SummaryRow
-                        label="Profit:"
-                        value={`₹${checkoutData.totalProfit.toFixed(2)}`}
-                      />
-                    ) : null}
-                    {checkoutData.marginPercent != null ? (
-                      <SummaryRow
-                        label="Margin:"
-                        value={`${checkoutData.marginPercent.toFixed(1)}%`}
-                      />
-                    ) : null}
-                  </>
-                )}
+                      {checkoutData.revenueAfterTax != null ? (
+                        <SummaryRow
+                          label="Revenue (after tax):"
+                          value={`₹${checkoutData.revenueAfterTax.toFixed(2)}`}
+                        />
+                      ) : null}
+                      {checkoutData.totalProfit != null ? (
+                        <SummaryRow
+                          label="Profit:"
+                          value={`₹${checkoutData.totalProfit.toFixed(2)}`}
+                        />
+                      ) : null}
+                      {checkoutData.marginPercent != null ? (
+                        <SummaryRow
+                          label="Margin:"
+                          value={`${checkoutData.marginPercent.toFixed(1)}%`}
+                        />
+                      ) : null}
+                    </>
+                  )}
               </Stack>
             </Stack>
           </CardBody>
@@ -970,6 +980,9 @@ export function CheckoutPage() {
               ? 'Updating...'
               : table && isCompleted
               ? 'Back to Dine In'
+              : table
+              ? // The table's order panel opens over the board (cafe-dine-in-ux F8).
+                'Back to table'
               : 'Go Back and Sell'}
           </Button>
         </Inline>
@@ -981,14 +994,6 @@ export function CheckoutPage() {
           </StickyActionBar>
         ) : null}
       </Stack>
-
-      {table && paidParty ? (
-        <FoodServedDialog
-          tableName={table.tableName}
-          groupId={paidParty}
-          onClose={() => setPaidParty(null)}
-        />
-      ) : null}
 
       {checkoutData?.purchaseId && (
         <PrintInvoiceModal

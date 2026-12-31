@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import {
   useMutation,
   useQuery,
+  useQueryClient,
   type UseMutationResult,
   type UseQueryResult,
 } from '@tanstack/react-query';
@@ -9,7 +10,7 @@ import { cafeKotApi } from '../api/cafe-kot.api';
 import { cafeKotKeys } from './keys';
 import { keyAfter, newKey } from '../lib/idempotencyAttempt';
 import { clearPunchKey, readPunchKey, writePunchKey } from '../lib/punchKeyStore';
-import type { CafeKot, CafeOrderType } from '../types/kot';
+import type { CafeCounterWaiting, CafeKot, CafeOrderType } from '../types/kot';
 import { outcomeOf } from './outcome';
 
 /**
@@ -130,6 +131,33 @@ export function useBillKotsQuery(purchaseId: string | null): UseQueryResult<Cafe
     // A round the cashier punched seconds ago must appear here, so this is not cached across
     // the gesture that would make it stale.
     staleTime: 0,
+  });
+}
+
+/** The counter's paid tokens waiting for food (I8), read again every 20 seconds. */
+export function useCounterWaitingQuery(
+  enabled = true,
+): UseQueryResult<CafeCounterWaiting[], unknown> {
+  return useQuery<CafeCounterWaiting[], unknown>({
+    queryKey: cafeKotKeys.counterWaiting(),
+    queryFn: () => cafeKotApi.counterWaiting(),
+    enabled,
+    staleTime: 0,
+    refetchInterval: 20_000,
+  });
+}
+
+/** Served on a counter bill, or its undo; the list is read again after either. */
+export function useCounterServedMutation(): UseMutationResult<
+  void,
+  unknown,
+  { purchaseId: string; undo?: boolean }
+> {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ purchaseId, undo }) =>
+      undo ? cafeKotApi.counterNotServed(purchaseId) : cafeKotApi.counterServed(purchaseId),
+    onSettled: () => client.invalidateQueries({ queryKey: cafeKotKeys.counterWaiting() }),
   });
 }
 

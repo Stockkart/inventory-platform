@@ -56,7 +56,9 @@ export {
   tableSellHref,
   invoiceHistory,
   type TableContext,
+  type TableSellHost,
 } from './lib/tableSell';
+export { preloadSellCatalog } from './lib/sellCatalogPreload';
 export { canPrintOnDevice } from './lib/printOnDevice';
 export { BarcodeLabelLayoutSection } from './ui/labelLayout/BarcodeLabelLayoutSection';
 export {
@@ -97,7 +99,7 @@ export { ProductSearchPage } from './pages/ProductSearchPage';
 export { StockCorrectionsPage } from './pages/StockCorrectionsPage';
 export { RestockPage } from './pages/RestockPage';
 export { VendorInvoicesPage } from './pages/VendorInvoicesPage';
-export { ScanSellPage } from './pages/ScanSellPage';
+export { ScanSellPage, TableSellScreen, type TableSellScreenProps } from './pages/ScanSellPage';
 export { EstimatesPage } from './pages/EstimatesPage';
 export { StockEntryEstimatesPage } from './pages/StockEntryEstimatesPage';
 export { CheckoutPage } from './pages/CheckoutPage';
