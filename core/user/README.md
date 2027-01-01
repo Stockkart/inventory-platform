@@ -61,9 +61,15 @@ A referrer shares `/signup?ref=CODE` (built by `core/plan` `referralShareLink`).
 
 Paid (CRM + Loyalty). `ui/ShopVoucherSettings` is the "Vouchers" profile tab. Customers apply vouchers on the cafe QR order page; the cashier does not. The tab is listed only when the API marks the viewer `manageable` (owner of a cafe with QR ordering).
 
+## Invoice settings: receipt roll
+
+The default printer can be a 3-inch (80mm) or a 2-inch (58mm) thermal roll. The API lays out both;
+this package only offers the choice and sizes the preview paper. In a cafe, kitchen tickets and
+table-order bills print on the 2-inch roll when it is the default, and on 3-inch otherwise.
+
 ## Invoice settings: token number
 
-"Token number (3-inch and A4 bills)" is listed only for a cafe (`verticalId` on the toggle in
+"Token number (thermal and A4 bills)" is listed only for a cafe (`verticalId` on the toggle in
 `model/invoice-settings.types.ts`). It saves as `showTokenNo`; the API prints the token.
 
 ### Access control: "Customise" under HR

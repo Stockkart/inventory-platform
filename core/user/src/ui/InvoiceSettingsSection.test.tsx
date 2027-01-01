@@ -158,6 +158,27 @@ afterEach(() => {
 
 // ---- Tests ------------------------------------------------------------------------------------
 
+describe('<InvoiceSettingsSection> printer', () => {
+  it('previews and saves the 2-inch roll', async () => {
+    api.updateInvoiceSettings.mockResolvedValue({
+      ...settings(),
+      defaultPrinterType: 'THERMAL_2INCH',
+    });
+    await mount();
+    fireEvent.click(screen.getByRole('radio', { name: /2-inch/ }));
+    await waitFor(
+      () => expect(lastPreviewRequest()?.previewPrinterType).toBe('THERMAL_2INCH'),
+      PREVIEW_WAIT,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(api.updateInvoiceSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ defaultPrinterType: 'THERMAL_2INCH' }),
+      ),
+    );
+  });
+});
+
 describe('<InvoiceSettingsSection> logo, signature and watermark', () => {
   it('leaves the card out when the server does not offer it', async () => {
     await mount();
@@ -573,7 +594,7 @@ describe('<InvoiceSettingsSection> logo, signature and watermark', () => {
 });
 
 describe('<InvoiceSettingsSection> token number', () => {
-  const TOKEN = { name: 'Token number (3-inch and A4 bills)' };
+  const TOKEN = { name: 'Token number (thermal and A4 bills)' };
 
   it('lets a cafe turn the token off', async () => {
     api.getActiveShop.mockResolvedValue({ name: 'Asha Cafe', verticalId: 'cafe' });

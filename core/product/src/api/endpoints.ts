@@ -60,7 +60,7 @@ export const GRID_LAYOUT_ENDPOINTS = {
 } as const;
 
 /** Invoice / credit-note printer layout for PDF generation. */
-export type PrinterType = 'NORMAL' | 'DOT_MATRIX' | 'THERMAL_3INCH';
+export type PrinterType = 'NORMAL' | 'DOT_MATRIX' | 'THERMAL_3INCH' | 'THERMAL_2INCH';
 
 /** Vendor purchase invoice paths. */
 export const VENDOR_PURCHASE_INVOICES_ENDPOINTS = {
