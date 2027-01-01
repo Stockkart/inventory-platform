@@ -58,7 +58,13 @@ const PRINTER_OPTIONS: Array<{
   {
     value: 'THERMAL_3INCH',
     title: 'Thermal (3-inch)',
-    description: 'Narrow 75mm receipt-roll format',
+    description: '80mm receipt roll',
+    icon: Receipt,
+  },
+  {
+    value: 'THERMAL_2INCH',
+    title: 'Thermal (2-inch)',
+    description: '58mm receipt roll',
     icon: Receipt,
   },
 ];

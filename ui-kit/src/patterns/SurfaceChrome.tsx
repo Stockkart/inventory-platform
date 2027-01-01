@@ -372,6 +372,7 @@ export const surfaceChrome = {
   invoicePreviewStage: styles.invoicePreviewStage,
   invoicePreviewPaper: styles.invoicePreviewPaper,
   invoicePreviewPaperThermal: styles.invoicePreviewPaperThermal,
+  invoicePreviewPaperThermalNarrow: styles.invoicePreviewPaperThermalNarrow,
   invoicePreviewPaperDotMatrix: styles.invoicePreviewPaperDotMatrix,
   invoicePreviewFrame: styles.invoicePreviewFrame,
   invoicePreviewBusy: styles.invoicePreviewBusy,

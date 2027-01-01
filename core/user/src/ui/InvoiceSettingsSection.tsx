@@ -81,8 +81,14 @@ const PRINTER_OPTIONS: Array<{
   },
   {
     value: 'THERMAL_3INCH',
-    title: 'Thermal',
-    description: '75mm receipt',
+    title: 'Thermal (3-inch)',
+    description: '80mm receipt roll',
+    icon: Receipt,
+  },
+  {
+    value: 'THERMAL_2INCH',
+    title: 'Thermal (2-inch)',
+    description: '58mm receipt roll',
     icon: Receipt,
   },
 ];
@@ -143,16 +149,22 @@ function shopFieldPresent(
   }
 }
 
+/** Preview width of each receipt roll; a printer not listed here takes sheets. */
+const ROLL_PREVIEW_WIDTH: Partial<Record<InvoicePrinterType, string>> = {
+  THERMAL_3INCH: '74mm',
+  THERMAL_2INCH: '48mm',
+};
+
 /** Soften iframe preview so thermal/A4 sit cleanly on the paper sheet. */
 function wrapPreviewHtml(html: string, printerType: InvoicePrinterType): string {
-  const isThermal = printerType === 'THERMAL_3INCH';
-  const previewCss = isThermal
+  const rollWidth = ROLL_PREVIEW_WIDTH[printerType];
+  const previewCss = rollWidth
     ? `
       html { background: #fff; }
       body {
         margin: 10px auto !important;
         padding: 0 4px !important;
-        width: 74mm !important;
+        width: ${rollWidth} !important;
         max-width: 100% !important;
         box-sizing: border-box !important;
       }
@@ -211,6 +223,13 @@ function fitDotMatrixPreview(doc: Document): void {
 function paperClassForPrinter(printerType: InvoicePrinterType): string {
   if (printerType === 'THERMAL_3INCH') {
     return cn(surfaceChrome.invoicePreviewPaper, surfaceChrome.invoicePreviewPaperThermal);
+  }
+  if (printerType === 'THERMAL_2INCH') {
+    return cn(
+      surfaceChrome.invoicePreviewPaper,
+      surfaceChrome.invoicePreviewPaperThermal,
+      surfaceChrome.invoicePreviewPaperThermalNarrow,
+    );
   }
   if (printerType === 'DOT_MATRIX') {
     return cn(surfaceChrome.invoicePreviewPaper, surfaceChrome.invoicePreviewPaperDotMatrix);
@@ -424,7 +443,7 @@ export function InvoiceSettingsSection() {
         (parseFloat(bodyStyle?.marginBottom ?? '') || 0);
       const height = Math.max(
         body ? Math.ceil(body.scrollHeight + bodyMargins) : doc.documentElement.scrollHeight,
-        defaultPrinterType === 'THERMAL_3INCH' ? 320 : 480,
+        ROLL_PREVIEW_WIDTH[defaultPrinterType] ? 320 : 480,
       );
       frame.style.height = `${height + 8}px`;
     } catch {
@@ -844,7 +863,9 @@ export function InvoiceSettingsSection() {
             className={surfaceChrome.invoicePreviewHint}
           >
             {defaultPrinterType === 'THERMAL_3INCH'
-              ? 'Shown as a 75mm receipt strip — same layout as thermal prints.'
+              ? 'Shown as a 3-inch receipt strip — same layout as thermal prints.'
+              : defaultPrinterType === 'THERMAL_2INCH'
+              ? 'Shown as a 2-inch receipt strip — same layout as thermal prints.'
               : defaultPrinterType === 'DOT_MATRIX'
               ? '8×12 in printable area (80-column head). 10×12 paper will still show tractor margins — print the .txt, not this PDF, on the printer.'
               : 'Shown as print-sized paper — same template as checkout PDFs.'}

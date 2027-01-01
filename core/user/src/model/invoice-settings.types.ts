@@ -1,5 +1,5 @@
 /** Sale invoice template / field-visibility settings for a shop. */
-export type InvoicePrinterType = 'NORMAL' | 'DOT_MATRIX' | 'THERMAL_3INCH';
+export type InvoicePrinterType = 'NORMAL' | 'DOT_MATRIX' | 'THERMAL_3INCH' | 'THERMAL_2INCH';
 
 export type InvoiceBillingModePreview = 'REGULAR' | 'BASIC';
 
@@ -38,7 +38,7 @@ export interface InvoiceFieldVisibility {
   showPaymentMethod: boolean;
   /** Customer Paid and Amount Refund under the payment line, when the cashier entered them. */
   showCashReceived: boolean;
-  /** Cafe: the daily order token on the 3-inch bill. */
+  /** Cafe: the daily order token on thermal and A4 bills. */
   showTokenNo: boolean;
   showTaxDetails: boolean;
   showAmountInWords: boolean;
@@ -213,7 +213,7 @@ export const INVOICE_FIELD_TOGGLES: Array<{
   { key: 'showPaymentMethod', label: 'Payment method', group: 'parties' },
   {
     key: 'showTokenNo',
-    label: 'Token number (3-inch and A4 bills)',
+    label: 'Token number (thermal and A4 bills)',
     group: 'parties',
     verticalId: 'cafe',
   },
