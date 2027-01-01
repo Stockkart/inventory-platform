@@ -32,8 +32,8 @@ export interface PrintPorts {
 const fault = (state: PrinterState) =>
   state.offline ? 'The printer is offline. Check that it is on and connected.' : state.problem;
 
-/** How many looks after sending before a silent driver counts as "sent". */
-const LOOKS_AFTER_SEND = 3;
+/** How many looks after sending before a job Windows still holds without a fault counts as "sent". */
+const LOOKS_AFTER_SEND = 6;
 
 export function createPrintService(ports: PrintPorts) {
   const running = new Map<string, Promise<PrintOutcome>>();
@@ -73,7 +73,9 @@ export function createPrintService(ports: PrintPorts) {
     for (let look = 0; look < LOOKS_AFTER_SEND; look += 1) {
       await ports.wait();
       const after = await ports.state(printer);
-      if (fault(after) && after.jobs.includes(request.title)) {
+      // Gone from the queue: the printer has it, so the next document need not wait.
+      if (!after.jobs.includes(request.title)) break;
+      if (fault(after)) {
         held.set(key, { printer, title: request.title });
         return { status: 'waiting', printer };
       }
