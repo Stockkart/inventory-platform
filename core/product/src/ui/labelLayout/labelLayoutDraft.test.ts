@@ -119,7 +119,8 @@ const arbCatalogAndDraft = arbCatalog.chain((catalog) =>
 
 const isNonBlank = (v: unknown): boolean => typeof v === 'string' && v.trim().length > 0;
 
-describe('labelLayoutDraft property tests', () => {
+// Some take about 0.6 s on a laptop but 5 s, vitest's default limit, on a busy CI runner.
+describe('labelLayoutDraft property tests', { timeout: 20_000 }, () => {
   // Feature: barcode-label-layout, Property 27: Sample label data is non-blank for every catalog field
   it('Property 27: buildSampleLabelData yields a non-blank value for every catalog field', () => {
     // **Validates: Requirements 5.4**
