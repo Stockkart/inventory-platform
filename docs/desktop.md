@@ -247,6 +247,8 @@ is absent (browser, Mac build) they print as before.
 
 - `apps/desktop/src/main/print/`: printer choice and state, one job at a time per printer, a hidden
   window per job, choices saved in `printers.json` in the app's data folder (per Windows login).
+- One PowerShell process stays open to answer questions about printers and jobs (`windows.ts`):
+  starting it for every question took seconds per document.
 - `apps/desktop/src/print-page/`: draws a PDF's pages for the printer. Narrow rolls are printed
   black and white with the blank top and bottom trimmed.
 - **Profile → Printers** picks a printer per document type; an unset type asks at its first print.

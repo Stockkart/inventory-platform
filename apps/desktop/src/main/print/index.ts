@@ -22,9 +22,12 @@ export function registerPrinting(ipcMain: Pick<IpcMain, 'handle'>) {
     state: async (printer) => readPrinterState(await queryPrinterState(printer)),
     send: (printer, request) =>
       sendToPrinter(printer, request, { pagePath, tempDir: app.getPath('temp') }),
-    wait: () => new Promise((resolve) => setTimeout(resolve, 1000)),
+    wait: () => new Promise((resolve) => setTimeout(resolve, 500)),
     timeoutMs: SEND_LIMIT_MS,
   });
+
+  // Starts PowerShell now, so the first print does not wait for it.
+  if (process.platform === 'win32') void queryPrinters();
 
   ipcMain.handle(IPC.printJob, (_event, payload: unknown) => {
     if (!isRequest(payload)) throw new Error('Not a print request');

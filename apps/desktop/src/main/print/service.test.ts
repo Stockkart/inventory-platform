@@ -61,6 +61,20 @@ describe('print service', () => {
     expect((await service.print(request)).status).toBe('sent');
     expect(send).toHaveBeenCalledTimes(2);
   });
+  it('stops looking once the job has left the queue', async () => {
+    const jobs = [[], ['INV-1'], []];
+    const state = vi.fn(async () => ({ ...ready, jobs: jobs.shift() ?? [] }));
+    expect((await createPrintService(ports({ state })).print(request)).status).toBe('sent');
+    expect(state).toHaveBeenCalledTimes(3);
+  });
+  it('still notices a fault that shows only at the last look', async () => {
+    let looks = 0;
+    const state = async () => {
+      looks += 1;
+      return looks === 1 ? ready : { ...ready, offline: looks === 7, jobs: ['INV-1'] };
+    };
+    expect((await createPrintService(ports({ state })).print(request)).status).toBe('waiting');
+  });
   it('knows a re-downloaded PDF by its name while Windows holds it', async () => {
     let sent = false;
     const send = vi.fn(async () => {
