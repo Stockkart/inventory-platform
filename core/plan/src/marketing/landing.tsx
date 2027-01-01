@@ -5,11 +5,11 @@ import { CampaignBanner } from '../campaign';
 
 export function meta() {
   return [
-    { title: 'StockKart - Complete Inventory Management Solution' },
+    { title: 'StockKart - ERP and POS Software for Shops and Businesses' },
     {
       name: 'description',
       content:
-        'Streamline your business operations with our comprehensive inventory management platform.',
+        'Billing, stock, purchases, GST, accounting and staff in one place. ERP and POS software for shops and businesses in India.',
     },
   ];
 }

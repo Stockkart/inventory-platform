@@ -40,6 +40,13 @@ describe('legal pages', () => {
     }
   });
 
+  it('describes the product as ERP and POS software', () => {
+    for (const document of [PRIVACY_POLICY, TERMS_OF_SERVICE, ABOUT_PAGE]) {
+      expect(document.intro[0]).toContain('ERP and POS software');
+      expect(allText(document)).not.toMatch(/inventory (management )?software/i);
+    }
+  });
+
   it('does not say prices include GST', () => {
     expect(allText(TERMS_OF_SERVICE)).not.toMatch(/GST at|include[s]? GST/i);
   });
