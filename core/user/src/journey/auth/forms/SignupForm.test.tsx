@@ -70,7 +70,7 @@ describe('SignupForm', () => {
 
   it('notTradingBoxStartsUnticked', () => {
     const box = screen.getByLabelText(
-      'I understand StockKart is an inventory and billing app for shops, not a stock market or trading app',
+      'I understand StockKart is ERP and POS software for businesses, not a stock market or trading app',
     ) as HTMLInputElement;
     expect(box.checked).toBe(false);
   });
@@ -78,7 +78,7 @@ describe('SignupForm', () => {
   it('refusesSignupUntilNotTradingBoxTicked', () => {
     fillDetails(false);
     expect(
-      screen.getByText('Please confirm StockKart is an inventory app, not a stock market app'),
+      screen.getByText('Please confirm StockKart is business software, not a stock market app'),
     ).toBeTruthy();
     expect(mocks.requestSignupOtp).not.toHaveBeenCalled();
     expect(mocks.signup).not.toHaveBeenCalled();

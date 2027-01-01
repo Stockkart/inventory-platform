@@ -269,7 +269,7 @@ export function Features() {
       <MarketingSection id="all-features" tone="canvas" density="snug">
         <SectionHeading
           title="All features"
-          lead="Everything your shop needs, in one app and one login."
+          lead="Everything your business needs, in one app and one login."
         />
         <FeatureGrid>
           {capabilities.map((item) => (

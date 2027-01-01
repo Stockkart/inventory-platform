@@ -37,7 +37,7 @@ import { OVERVIEW_GUIDE_ID, OVERVIEW_GUIDE_STEPS, OVERVIEW_MARKS } from './overv
 export function meta() {
   return [
     { title: 'Dashboard - StockKart' },
-    { name: 'description', content: 'Inventory management dashboard' },
+    { name: 'description', content: 'Sales, stock and orders at a glance' },
   ];
 }
 

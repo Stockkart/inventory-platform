@@ -5,7 +5,7 @@ export function Footer() {
   return (
     <MarketingFooter
       brand={<BrandLogo className={surfaceChrome.planFooterLogo} />}
-      tagline="Complete inventory management solution for modern businesses."
+      tagline="ERP and POS software for shops and businesses in India."
       copyright="© 2026 StockKart. All rights reserved."
       meta={
         <>
