@@ -636,21 +636,34 @@ describe('MenuAdminPage for a cashier', () => {
 
     expect(screen.queryByRole('button', { name: '+ Dish' })).toBeNull();
     expect(screen.queryByRole('button', { name: '+ Section' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Menu settings' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Edit / })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^More for / })).toBeNull();
     expect(screen.getByText('Masala Chai')).toBeTruthy();
+  });
+
+  it('shows the whole menu as the owner sees it: sections, prices and search', async () => {
+    await renderAsCashier([plainItem]);
+
+    expect(screen.getByRole('region', { name: 'Mains' })).toBeTruthy();
+    expect(screen.getByPlaceholderText('Search dishes or sections…')).toBeTruthy();
+    expect(screen.getByText(/1 dish/)).toBeTruthy();
   });
 
   it('marks a dish sold out through the availability call, not a menu save', async () => {
     setAvailability.mockResolvedValue({ revision: 4 });
     await renderAsCashier([plainItem]);
 
-    fireEvent.click(screen.getByLabelText('Masala Chai'));
+    fireEvent.click(screen.getByLabelText('Masala Chai on sale'));
 
     await waitFor(() =>
       expect(setAvailability).toHaveBeenCalledWith([{ id: 'm2', available: false }]),
     );
     expect(menuPut).not.toHaveBeenCalled();
     await waitFor(() =>
-      expect((screen.getByLabelText('Masala Chai') as HTMLInputElement).checked).toBe(false),
+      expect((screen.getByLabelText('Masala Chai on sale') as HTMLInputElement).checked).toBe(
+        false,
+      ),
     );
   });
 
@@ -658,10 +671,10 @@ describe('MenuAdminPage for a cashier', () => {
     setAvailability.mockRejectedValue(new Error('Not on the menu any more'));
     await renderAsCashier([plainItem]);
 
-    fireEvent.click(screen.getByLabelText('Masala Chai'));
+    fireEvent.click(screen.getByLabelText('Masala Chai on sale'));
 
     await waitFor(() => expect(notifyError).toHaveBeenCalledWith('Not on the menu any more'));
-    expect((screen.getByLabelText('Masala Chai') as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText('Masala Chai on sale') as HTMLInputElement).checked).toBe(true);
   });
 
   it('two dishes with one name each have their own switch', async () => {
@@ -691,13 +704,13 @@ describe('MenuAdminPage for a cashier', () => {
     );
     await screen.findByText(/Only the owner or a manager can change the menu/);
 
-    // The name is the label: tapping it must reach this dish's switch, not the first Naan's.
-    fireEvent.click(screen.getAllByText('Naan')[1]);
+    // Each dish has its own switch, even with the same name.
+    fireEvent.click(screen.getAllByLabelText('Naan on sale')[1]);
 
     await waitFor(() =>
       expect(setAvailability).toHaveBeenCalledWith([{ id: 'naan-2', available: false }]),
     );
-    expect((screen.getAllByLabelText('Naan')[0] as HTMLInputElement).checked).toBe(true);
+    expect((screen.getAllByLabelText('Naan on sale')[0] as HTMLInputElement).checked).toBe(true);
   });
 
   it('waits for the permissions instead of showing the cashier screen', async () => {
@@ -892,7 +905,7 @@ describe('MenuAdminPage shared extras', () => {
     expect(saveButton().disabled).toBe(false);
   });
 
-  it('a cashier sees no shared extras, only the availability list', async () => {
+  it('a cashier sees no shared extras, only the dishes', async () => {
     access.canApprove = false;
     menuGet.mockResolvedValue({ ...savedMenu([pizza]), extraGroups: [crust] });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

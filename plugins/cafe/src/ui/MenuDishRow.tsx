@@ -58,6 +58,8 @@ export interface MenuDishRowProps {
   onSale: (available: boolean) => void;
   /** The first dish of the first section carries the tour's marks. */
   guideFirst?: boolean;
+  /** A cashier's row: everything on show, only the On sale switch works. */
+  readOnly?: boolean;
 }
 
 /**
@@ -73,85 +75,99 @@ export function MenuDishRow({
   onOpen,
   onSale,
   guideFirst = false,
+  readOnly = false,
 }: MenuDishRowProps) {
   const onSaleNow = item.available !== false;
   const name = item.name.trim() || 'Stock item';
   const photo = useMenuPhotoThumbnail(item.photoKey);
   const food = item.foodType && item.foodType !== 'NONE' ? item.foodType : null;
   const description = item.description?.trim();
+  const body = (
+    <>
+      <Box
+        as="span"
+        aria-hidden
+        className={cn(productChrome.menuThumb, !photo.url && TILE_TONES[toneFor(name)])}
+      >
+        {photo.url ? (
+          <img src={photo.url} alt="" className={productChrome.menuThumbImg} />
+        ) : (
+          dishInitials(name)
+        )}
+      </Box>
+      <Box as="span" className={productChrome.menuDishText}>
+        <Box as="span" className={productChrome.menuDishTitle}>
+          {food ? (
+            <Box
+              as="span"
+              aria-hidden
+              className={cn(
+                productChrome.menuFoodDot,
+                food === 'VEG' && productChrome.menuFoodVeg,
+                food === 'EGG' && productChrome.menuFoodEgg,
+                food === 'NON_VEG' && productChrome.menuFoodNonVeg,
+              )}
+            />
+          ) : null}
+          <Text as="span" className={productChrome.menuDishName}>
+            {name}
+            {item.spicy ? ' 🌶' : ''}
+          </Text>
+          {!onSaleNow ? <Badge variant="neutral">Sold out</Badge> : null}
+        </Box>
+        {description || note ? (
+          <Text
+            as="span"
+            variant="caption"
+            color="secondary"
+            className={productChrome.menuDishMeta}
+          >
+            {[description, note].filter(Boolean).join(' · ')}
+          </Text>
+        ) : null}
+      </Box>
+      <Box as="span" className={productChrome.menuDishPrices}>
+        {prices.map((p) => (
+          <Box as="span" key={p.label || 'price'} className={productChrome.menuDishPrice}>
+            {p.label ? (
+              <Text as="span" variant="caption" color="secondary">
+                {p.label}
+              </Text>
+            ) : null}
+            <Text as="span" weight="semibold" className={productChrome.menuDishAmount}>
+              {p.amount}
+            </Text>
+          </Box>
+        ))}
+      </Box>
+    </>
+  );
   return (
     <Box
       as="li"
-      className={cn(productChrome.menuDishRow, !onSaleNow && productChrome.menuDishRowOff)}
+      className={cn(
+        productChrome.menuDishRow,
+        !onSaleNow && productChrome.menuDishRowOff,
+        readOnly && productChrome.menuDishRowReadOnly,
+      )}
       data-guide={guideFirst ? CAFE_MENU_MARKS.item : undefined}
     >
-      <Button
-        type="button"
-        variant="ghost"
-        className={productChrome.menuDishOpen}
-        aria-label={`Edit ${name}`}
-        disabled={disabled}
-        onClick={onOpen}
-        data-guide={guideFirst ? CAFE_MENU_MARKS.save : undefined}
-      >
-        <Box
-          as="span"
-          aria-hidden
-          className={cn(productChrome.menuThumb, !photo.url && TILE_TONES[toneFor(name)])}
+      {readOnly ? (
+        <Box className={productChrome.menuDishOpen}>{body}</Box>
+      ) : (
+        <Button
+          type="button"
+          variant="ghost"
+          className={productChrome.menuDishOpen}
+          aria-label={`Edit ${name}`}
+          disabled={disabled}
+          onClick={onOpen}
+          data-guide={guideFirst ? CAFE_MENU_MARKS.save : undefined}
         >
-          {photo.url ? (
-            <img src={photo.url} alt="" className={productChrome.menuThumbImg} />
-          ) : (
-            dishInitials(name)
-          )}
-        </Box>
-        <Box as="span" className={productChrome.menuDishText}>
-          <Box as="span" className={productChrome.menuDishTitle}>
-            {food ? (
-              <Box
-                as="span"
-                aria-hidden
-                className={cn(
-                  productChrome.menuFoodDot,
-                  food === 'VEG' && productChrome.menuFoodVeg,
-                  food === 'EGG' && productChrome.menuFoodEgg,
-                  food === 'NON_VEG' && productChrome.menuFoodNonVeg,
-                )}
-              />
-            ) : null}
-            <Text as="span" className={productChrome.menuDishName}>
-              {name}
-              {item.spicy ? ' 🌶' : ''}
-            </Text>
-            {!onSaleNow ? <Badge variant="neutral">Sold out</Badge> : null}
-          </Box>
-          {description || note ? (
-            <Text
-              as="span"
-              variant="caption"
-              color="secondary"
-              className={productChrome.menuDishMeta}
-            >
-              {[description, note].filter(Boolean).join(' · ')}
-            </Text>
-          ) : null}
-        </Box>
-        <Box as="span" className={productChrome.menuDishPrices}>
-          {prices.map((p) => (
-            <Box as="span" key={p.label || 'price'} className={productChrome.menuDishPrice}>
-              {p.label ? (
-                <Text as="span" variant="caption" color="secondary">
-                  {p.label}
-                </Text>
-              ) : null}
-              <Text as="span" weight="semibold" className={productChrome.menuDishAmount}>
-                {p.amount}
-              </Text>
-            </Box>
-          ))}
-        </Box>
-        <Icon icon={ChevronRight} size="sm" aria-hidden />
-      </Button>
+          {body}
+          <Icon icon={ChevronRight} size="sm" aria-hidden />
+        </Button>
+      )}
       <Box
         className={productChrome.menuDishSale}
         data-guide={guideFirst ? CAFE_MENU_MARKS.available : undefined}
