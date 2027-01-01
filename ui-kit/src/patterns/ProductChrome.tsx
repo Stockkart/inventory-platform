@@ -242,6 +242,7 @@ export const productChrome = {
   menuDishRow: styles.menuDishRow,
   menuDishRowOff: styles.menuDishRowOff,
   menuDishOpen: styles.menuDishOpen,
+  menuDishRowReadOnly: styles.menuDishRowReadOnly,
   menuDishText: styles.menuDishText,
   menuDishName: styles.menuDishName,
   menuDishMeta: styles.menuDishMeta,

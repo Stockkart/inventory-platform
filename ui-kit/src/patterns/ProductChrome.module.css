@@ -5097,7 +5097,8 @@ button.menuListSectionToggle {
   opacity: 0.5;
 }
 
-button.menuDishOpen {
+button.menuDishOpen,
+div.menuDishOpen {
   flex: 1 1 auto;
   justify-content: flex-start;
   gap: var(--sk-space-md);
@@ -5111,6 +5112,16 @@ button.menuDishOpen {
 }
 
 button.menuDishOpen:hover {
+  background: none;
+}
+
+/* A cashier's row: the same card, not a button (they cannot open the dish). */
+div.menuDishOpen {
+  display: flex;
+  align-items: center;
+}
+
+.menuDishRowReadOnly:hover {
   background: none;
 }
 
@@ -5270,7 +5281,8 @@ button.menuDishOpen:hover {
     white-space: normal;
   }
 
-  button.menuDishOpen {
+  button.menuDishOpen,
+  div.menuDishOpen {
     flex-wrap: wrap;
     gap: var(--sk-space-sm);
     min-height: 64px;

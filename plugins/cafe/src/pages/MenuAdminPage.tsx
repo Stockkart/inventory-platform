@@ -41,7 +41,6 @@ import { LinkedStockRow } from '../ui/LinkedStockRow';
 import { StockItemPicker } from '../ui/StockItemPicker';
 import { DishDetailsFields } from '../ui/DishDetailsFields';
 import { ExtraGroupsEditor } from '../ui/ExtraGroupsEditor';
-import { MenuAvailabilityList } from '../ui/MenuAvailabilityList';
 import { MenuDishRow, type RowPrice } from '../ui/MenuDishRow';
 import { DishPhotoTile, FoodTypeChips } from '../ui/DishPanelParts';
 import { useSellDirectLotsQuery } from '../queries/sellDirectLots';
@@ -577,27 +576,6 @@ export function MenuAdminPage() {
     );
   }
 
-  if (!canApprove) {
-    // A cashier cannot save the menu (the API refuses it); they can still mark a dish sold out.
-    return (
-      <Stack gap="md" className={productChrome.menuAdminShell}>
-        <PageHeader description="Mark a dish sold out, or available again." />
-        <MenuAvailabilityList
-          sections={sections.filter((s) => s.items.some((i) => i.name.trim()))}
-          onChanged={(itemId, available, revision) => {
-            setSections((prev) =>
-              prev.map((s) => ({
-                ...s,
-                items: s.items.map((i) => (i.id === itemId ? { ...i, available } : i)),
-              })),
-            );
-            setMenu((prev) => (prev ? { ...prev, revision } : prev));
-          }}
-        />
-      </Stack>
-    );
-  }
-
   const findItem = (sectionId: string, itemId: string) =>
     sections.find((x) => x.id === sectionId)?.items.find((i) => i.id === itemId) ?? null;
 
@@ -975,36 +953,42 @@ export function MenuAdminPage() {
   return (
     <Stack gap="md" className={productChrome.menuAdminShell}>
       <PageHeader
-        description="Your dishes and prices for Counter and Dine In. Tap a dish to change it."
+        description={
+          canApprove
+            ? 'Your dishes and prices for Counter and Dine In. Tap a dish to change it.'
+            : 'Turn the switch off when a dish runs out. Only the owner or a manager can change the menu.'
+        }
         actions={
-          <Inline gap="sm" flexWrap>
-            <Button
-              type="button"
-              variant="ghost"
-              leftIcon={<Icon icon={Settings} size="sm" aria-hidden />}
-              onClick={() => setSettingsOpen({ pricesIncludeGst, extraGroups })}
-            >
-              Menu settings
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setSectionDialog({ kind: 'new', sectionId: null, title: '' })}
-            >
-              + Section
-            </Button>
-            <Button
-              type="button"
-              variant="solid"
-              disabled={!sections.length || editing !== null}
-              onClick={() => {
-                const first = displaySections[0] ?? sections[0];
-                if (first) openDish(first.id, null);
-              }}
-            >
-              + Dish
-            </Button>
-          </Inline>
+          !canApprove ? undefined : (
+            <Inline gap="sm" flexWrap>
+              <Button
+                type="button"
+                variant="ghost"
+                leftIcon={<Icon icon={Settings} size="sm" aria-hidden />}
+                onClick={() => setSettingsOpen({ pricesIncludeGst, extraGroups })}
+              >
+                Menu settings
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setSectionDialog({ kind: 'new', sectionId: null, title: '' })}
+              >
+                + Section
+              </Button>
+              <Button
+                type="button"
+                variant="solid"
+                disabled={!sections.length || editing !== null}
+                onClick={() => {
+                  const first = displaySections[0] ?? sections[0];
+                  if (first) openDish(first.id, null);
+                }}
+              >
+                + Dish
+              </Button>
+            </Inline>
+          )
         }
       />
 
@@ -1081,15 +1065,21 @@ export function MenuAdminPage() {
       {sections.length === 0 ? (
         <EmptyState
           title="No menu sections yet"
-          description="Make a section like Main course or Drinks, then add its dishes."
+          description={
+            canApprove
+              ? 'Make a section like Main course or Drinks, then add its dishes.'
+              : 'The owner or a manager adds the dishes.'
+          }
           action={
-            <Button
-              type="button"
-              variant="solid"
-              onClick={() => setSectionDialog({ kind: 'new', sectionId: null, title: '' })}
-            >
-              Create first section
-            </Button>
+            !canApprove ? undefined : (
+              <Button
+                type="button"
+                variant="solid"
+                onClick={() => setSectionDialog({ kind: 'new', sectionId: null, title: '' })}
+              >
+                Create first section
+              </Button>
+            )
           }
         />
       ) : hasActiveSearch && displaySections.length === 0 ? (
@@ -1141,52 +1131,57 @@ export function MenuAdminPage() {
                       {shown.length}
                     </Text>
                   </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={editing !== null}
-                    onClick={() => openDish(section.id, null)}
-                    data-guide={si === 0 ? CAFE_MENU_MARKS.add : undefined}
-                    aria-label={`Add dish to ${sectionTitle}`}
-                  >
-                    + Dish
-                  </Button>
-                  <DotsMenu
-                    label={`More for ${sectionTitle}`}
-                    items={[
-                      {
-                        id: 'rename',
-                        label: 'Rename section',
-                        onSelect: () =>
-                          setSectionDialog({
-                            kind: 'rename',
-                            sectionId: section.id,
-                            title: section.title,
-                          }),
-                      },
-                      {
-                        id: 'station',
-                        label: 'Kitchen station for all its dishes',
-                        onSelect: () =>
-                          setSectionDialog({
-                            kind: 'station',
-                            sectionId: section.id,
-                            station: shown[0]?.department ?? '',
-                          }),
-                      },
-                      {
-                        id: 'stock',
-                        label: 'Add a stock item',
-                        onSelect: () => setPickerSectionId(section.id),
-                      },
-                      {
-                        id: 'delete',
-                        label: 'Delete section',
-                        onSelect: () => setSectionDialog({ kind: 'delete', sectionId: section.id }),
-                      },
-                    ]}
-                  />
+                  {canApprove ? (
+                    <>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={editing !== null}
+                        onClick={() => openDish(section.id, null)}
+                        data-guide={si === 0 ? CAFE_MENU_MARKS.add : undefined}
+                        aria-label={`Add dish to ${sectionTitle}`}
+                      >
+                        + Dish
+                      </Button>
+                      <DotsMenu
+                        label={`More for ${sectionTitle}`}
+                        items={[
+                          {
+                            id: 'rename',
+                            label: 'Rename section',
+                            onSelect: () =>
+                              setSectionDialog({
+                                kind: 'rename',
+                                sectionId: section.id,
+                                title: section.title,
+                              }),
+                          },
+                          {
+                            id: 'station',
+                            label: 'Kitchen station for all its dishes',
+                            onSelect: () =>
+                              setSectionDialog({
+                                kind: 'station',
+                                sectionId: section.id,
+                                station: shown[0]?.department ?? '',
+                              }),
+                          },
+                          {
+                            id: 'stock',
+                            label: 'Add a stock item',
+                            onSelect: () => setPickerSectionId(section.id),
+                          },
+                          {
+                            id: 'delete',
+                            label: 'Delete section',
+                            onSelect: () =>
+                              setSectionDialog({ kind: 'delete', sectionId: section.id }),
+                          },
+                        ]}
+                      />
+                    </>
+                  ) : null}
                 </Box>
 
                 {!isCollapsed ? (
@@ -1202,6 +1197,7 @@ export function MenuAdminPage() {
                         onOpen={() => openDish(section.id, item.id)}
                         onSale={(available) => void setOnSale(item.id, available)}
                         guideFirst={si === 0 && item.id === firstDishId}
+                        readOnly={!canApprove}
                       />
                     ))}
                     {!shown.length ? (
