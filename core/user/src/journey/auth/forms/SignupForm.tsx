@@ -25,8 +25,8 @@ import { useExternalSignIn } from './useExternalSignIn';
 
 const DEFAULT_RESEND_SECONDS = 60;
 const NOT_TRADING_LABEL =
-  'I understand StockKart is an inventory and billing app for shops, not a stock market or trading app';
-const NOT_TRADING_ERROR = 'Please confirm StockKart is an inventory app, not a stock market app';
+  'I understand StockKart is ERP and POS software for businesses, not a stock market or trading app';
+const NOT_TRADING_ERROR = 'Please confirm StockKart is business software, not a stock market app';
 
 /** `asha@example.com` -> `a***@example.com`. */
 function maskEmail(email: string) {

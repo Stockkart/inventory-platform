@@ -136,7 +136,8 @@ export function HrRolePermissionsCard() {
             <Text variant="caption" color="muted">
               You, the owner, can always do everything. Changes apply the next time a person opens a
               page; nobody needs to sign in again. Anyone linked to an employee can always see their
-              own attendance, leave and payslips.
+              own attendance, leave and payslips. To give one person different access, use Customise
+              on the Access control page.
             </Text>
           </Stack>
 

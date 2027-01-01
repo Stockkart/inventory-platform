@@ -117,7 +117,7 @@ checkTours([
     files: ['../pages/ProfilePage.tsx'],
   },
   {
-    name: 'Shop Users',
+    name: 'Users',
     id: g.SHOP_USERS_GUIDE_ID,
     idName: 'SHOP_USERS_GUIDE_ID',
     marks: g.SHOP_USERS_MARKS,

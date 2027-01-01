@@ -10,6 +10,7 @@ import type {
   LeaveTypeResponse,
   SaveHolidayRequest,
   SaveLeaveTypeRequest,
+  UpdateHrMemberPermissionsRequest,
   UpdateHrRolePermissionsRequest,
   PayslipTemplate,
   UpdateHrSettingsRequest,
@@ -66,6 +67,18 @@ export const hrSettingsApi = {
       HR_ENDPOINTS.ROLE_PERMISSIONS,
       body,
     );
+    return response.data;
+  },
+
+  /** Owner only; `body` null puts the person back on their role's permissions. */
+  updateMemberPermissions: async (
+    userId: string,
+    body: UpdateHrMemberPermissionsRequest | null,
+  ): Promise<HrRolePermissionsResponse> => {
+    const url = HR_ENDPOINTS.MEMBER_PERMISSIONS(userId);
+    const response = body
+      ? await apiClient.put<ApiResponse<HrRolePermissionsResponse>>(url, body)
+      : await apiClient.delete<ApiResponse<HrRolePermissionsResponse>>(url);
     return response.data;
   },
 

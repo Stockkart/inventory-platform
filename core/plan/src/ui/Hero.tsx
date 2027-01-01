@@ -50,8 +50,8 @@ export function Hero() {
     <>
       <MarketingHero
         screenshot={screenshot}
-        headline="Inventory that scales with your business"
-        support="Everything you need to manage stock, sales, and operations in one place."
+        headline="ERP and POS that grow with your business"
+        support="Billing, stock, purchases, GST, accounting and staff in one place."
         actions={
           <>
             <Button

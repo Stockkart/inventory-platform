@@ -417,6 +417,22 @@ export interface HrRolePermissionsResponse {
   requires: Partial<Record<HrPermission, HrPermission[]>>;
   /** null = never saved (all rows are the defaults). */
   updatedAt?: string | null;
+  /** People with their own permissions; missing on a backend without per-person permissions. */
+  members?: HrMemberPermissions[];
+}
+
+/** One person's own permissions; they count only while the person still has `role`. */
+export interface HrMemberPermissions {
+  userId: string;
+  role: HrGridRole;
+  permissions: HrPermission[];
+}
+
+/** `UpdateHrMemberPermissionsRequest`; both lists are required. */
+export interface UpdateHrMemberPermissionsRequest {
+  permissions: HrPermission[];
+  /** Every permission the screen shows, so an unticked one is a decision. */
+  knownPermissions: HrPermission[];
 }
 
 /** `UpdateHrRolePermissionsRequest`: a role left out keeps its current row. */

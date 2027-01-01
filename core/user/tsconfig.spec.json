@@ -30,6 +30,7 @@
       "@inventory-platform/schema/types": ["../../platform/schema/src/types/index.ts"],
       "@inventory-platform/session/types": ["../../platform/session/src/model/index.ts"],
       "@inventory-platform/user/types": ["./src/model/index.ts"],
+      "@inventory-platform/hr/types": ["../hr/src/model/index.ts"],
       "@inventory-platform/analytics/types": ["../analytics/src/model/index.ts"],
       "@inventory-platform/reminders/types": ["../reminders/src/model/index.ts"],
       "@inventory-platform/credit/types": ["../credit/src/model/index.ts"],

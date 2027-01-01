@@ -6,7 +6,7 @@ export function CTA() {
   const navigate = useNavigate();
   return (
     <MarketingCtaBand
-      title="Run your whole shop from one place"
+      title="Run your whole business from one place"
       lead="Start with a free trial, then pick the plan that fits."
       actions={
         <Button

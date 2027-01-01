@@ -5,7 +5,7 @@
  * (service providers, sign-in limits, referral numbers) and bump LEGAL_LAST_UPDATED on any change.
  */
 
-export const LEGAL_LAST_UPDATED = '8 December 2026';
+export const LEGAL_LAST_UPDATED = '1 January 2027';
 export const LEGAL_CONTACT_EMAIL = 'stockkartofficial@gmail.com';
 export const LEGAL_CONTACT_PHONES = ['+91-9828606899', '+91-8800107393'] as const;
 
@@ -32,7 +32,7 @@ export const PRIVACY_POLICY: LegalDocument = {
   title: 'Privacy Policy',
   description: 'What StockKart collects, why, who it is shared with and your rights over it.',
   intro: [
-    'StockKart is business and inventory management software operated by its founders. This policy explains what information StockKart collects when you use our website, web app and related services, why we collect it, how we protect it, and your rights over it.',
+    'StockKart is ERP and POS software for businesses, operated by its founders. This policy explains what information StockKart collects when you use our website, web app and related services, why we collect it, how we protect it, and your rights over it.',
     'We handle personal data in line with applicable Indian law, including the Digital Personal Data Protection Act, 2023, as its provisions apply and come into force.',
   ],
   sections: [
@@ -42,6 +42,9 @@ export const PRIVACY_POLICY: LegalDocument = {
         'Account details: name, email, phone number, and your password (stored only as a one-way hash), or your Google account email if you sign in with Google.',
         'Shop details: shop name, address, GSTIN, drug licence number and expiry, logo and invoice settings.',
         'Business records you enter: products, stock, purchases, sales, invoices, returns, customers, vendors, staff, attendance, payroll and accounting entries.',
+        'Staff attendance from the Stockkart Team app: check-in and check-out times, distance from the shop and phone model. If the business turns on Away alerts and the worker agrees, also when the phone leaves and comes back to the shop area while checked in. We do not store fingerprints, face data or exact location. The app has its own privacy policy at /privacy/team-app.',
+        'Cafe guests who order from a table QR code: name, phone number and what they ordered.',
+        'Brokers who sell StockKart: name, contact details, address, qualification, Aadhaar number and bank details. Aadhaar and bank account numbers are stored encrypted.',
         'Invoice images: photos or PDFs you upload to scan bills.',
         'Payment details: for StockKart purchases, the amount, order and payment ids, and payment method type. Card, UPI and bank details are handled by Razorpay; we never see or store them.',
         'Technical data: device and browser type, IP address, pages used, error logs and performance data.',
@@ -52,6 +55,8 @@ export const PRIVACY_POLICY: LegalDocument = {
       items: [
         'To provide the service: billing, stock, GST reports, accounting, HR and the other features you use.',
         'To process plan purchases, add-ons, vouchers, wallet credit and referral rewards.',
+        'To pass cafe guest orders to the cafe.',
+        'To verify brokers and pay their commission.',
         'To send service emails such as sign-in, password reset, receipts and important notices.',
         'To keep the service secure, fix problems and improve it.',
         'To meet legal obligations.',
@@ -102,6 +107,12 @@ export const PRIVACY_POLICY: LegalDocument = {
       ],
     },
     {
+      title: 'If a business holds your details',
+      paragraphs: [
+        'A business that uses StockKart decides what it records about its own customers, guests and staff, and can see those records. If you are one of them, please ask that business first; you can also write to us.',
+      ],
+    },
+    {
       title: 'Browser storage',
       paragraphs: [
         'We use browser storage to keep you signed in and to remember settings such as your theme. We do not use advertising or tracking cookies.',
@@ -133,14 +144,15 @@ export const TERMS_OF_SERVICE: LegalDocument = {
   description:
     'The terms for using StockKart: accounts, trial, plans, payments, referrals and liability.',
   intro: [
-    'These Terms govern your access to and use of StockKart, business and inventory management software operated by its founders. By creating an account or using StockKart, you agree to these Terms and our Privacy Policy.',
+    'These Terms govern your access to and use of StockKart, ERP and POS software for businesses, operated by its founders. By creating an account or using StockKart, you agree to these Terms and our Privacy Policy.',
     'If you use StockKart for a shop or business, you confirm that you are authorised to accept these Terms on its behalf.',
   ],
   sections: [
     {
       title: 'The service',
       paragraphs: [
-        'StockKart helps shops manage billing, stock, purchases, GST records, accounting and staff. The features you can use depend on your plan.',
+        'StockKart is ERP and POS software. The POS part covers billing at the counter, cafe tables and ordering by QR code. The ERP part covers stock, purchases, GST records, accounting, customers, vendors and staff. A business that needs only staff management can use the HR part on its own. The features you can use depend on your plan.',
+        'Goods, food and services sold through StockKart are sold by the business using it, not by StockKart. Orders, payments, returns and complaints are between that business and its customer.',
       ],
     },
     {
@@ -165,6 +177,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
         'Plans do not renew automatically; you choose when to renew.',
         'All payments are final and non-refundable. See the Refund and Cancellation Policy.',
         'You can upgrade to a higher plan during your term. The unused value of your current plan is credited against the new one. A lower plan can be chosen once the current plan ends.',
+        'A plan may cover a set number of staff, shown with the plan. To add more, you need an extra staff add-on or a higher plan.',
         'Add-ons end with your plan term, except OCR scan credits, which do not expire.',
         'Prices may change. A change does not affect a plan you have already paid for.',
       ],
@@ -172,9 +185,18 @@ export const TERMS_OF_SERVICE: LegalDocument = {
     {
       title: 'Vouchers, wallet credit and referrals',
       items: [
-        'Vouchers apply only to the plan or add-on they name, within their dates and limits, and have no cash value.',
+        'StockKart vouchers apply only to the plan or add-on they name, within their dates and limits, and have no cash value.',
+        'Vouchers that a business gives its own customers are offers of that business, which is responsible for honouring them.',
         'Wallet credit can be used only on StockKart purchases. It cannot be withdrawn, exchanged for cash or transferred.',
-        'Referral rewards: when a shop you referred buys a plan, you earn 10% of that purchase as wallet credit, added to your wallet as soon as the payment succeeds. Rewards are limited to 20 per year. We may cancel rewards gained through fake accounts or abuse.',
+        'Referral rewards: when a shop you referred buys a plan, you earn 10% of that purchase as wallet credit, added to your wallet as soon as the payment succeeds. Rewards are limited to 20 per year. If the purchase is later refunded or reversed, we may take the reward back from your wallet. We may cancel rewards gained through fake accounts or abuse.',
+      ],
+    },
+    {
+      title: 'Brokers',
+      items: [
+        'Brokers sell StockKart only after we approve them. Commission earned and the balance are shown in the broker account.',
+        'A broker must complete KYC before withdrawing commission. A minimum withdrawal amount applies.',
+        'Commission on a purchase that is later refunded or reversed is taken back, including from future commission if it was already paid out.',
       ],
     },
     {
@@ -241,7 +263,7 @@ export const SECURITY_POLICY: LegalDocument = {
         "Shop separation: every request is checked against the shop you belong to, so one shop cannot see another shop's data.",
         'Roles and permissions: owners control what each staff member can see and do.',
         'Separate admin access: StockKart staff use separate admin accounts. Admin sign-ins are rate-limited with temporary lockout, and admin actions are recorded in an audit log.',
-        'Payments: handled by Razorpay. We never store card, UPI or bank details.',
+        'Payments: plan purchases are handled by Razorpay. We never store the card, UPI or bank details you pay with.',
         'Monitoring: we monitor errors and performance to find problems early.',
       ],
     },
@@ -289,22 +311,23 @@ export const ABOUT_PAGE: LegalDocument = {
   path: '/about',
   title: 'About StockKart',
   description:
-    'StockKart is billing and inventory software for shops in India, run by its founders.',
+    'StockKart is ERP and POS software for shops and businesses in India, run by its founders.',
   hideLastUpdated: true,
   intro: [
-    'StockKart is billing and inventory software for shops in India: medical stores, groceries, cafes, sports shops and other retailers.',
-    'It brings billing, stock, purchases, GST records, accounting and staff into one place, so a shop can run its day from one screen. StockKart is built and run by its founders.',
+    'StockKart is ERP and POS software for shops and businesses in India: medical stores, groceries, cafes, sports shops and other retailers, and any business that needs only staff management.',
+    'It brings billing, stock, purchases, GST records, accounting and staff into one place, so a business can run its day from one screen. StockKart is built and run by its founders.',
   ],
   sections: [
     {
       title: 'What StockKart does',
       items: [
         'Billing: fast invoices on thermal, A4 and dot-matrix printers.',
+        'Cafes: tables, kitchen tickets and ordering by QR code.',
         'Stock: batches, expiry dates, low-stock and expiry alerts.',
         'Purchases: vendor bills, returns, and scanning printed invoices into stock.',
         'GST: GSTR-1 and other return reports ready to file.',
         'Accounting: ledgers, journal entries and reports.',
-        'Staff: roles and permissions, attendance and payroll.',
+        'Staff: roles and permissions, attendance, leave and payroll. Also available on its own.',
       ],
     },
     {

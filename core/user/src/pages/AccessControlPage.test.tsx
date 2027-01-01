@@ -6,6 +6,10 @@ const mocks = vi.hoisted(() => ({ hrShop: false, getAdmin: vi.fn(), updateMember
 vi.mock('../api/shop-access.api', () => ({
   shopAccessApi: { getAdmin: mocks.getAdmin, updateMember: mocks.updateMember },
 }));
+vi.mock('@inventory-platform/hr', () => ({
+  HrMemberPermissionsModal: ({ name, role }: { name: string; role: string }) =>
+    `HR window: ${name}, ${role}`,
+}));
 vi.mock('@inventory-platform/routing', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@inventory-platform/routing')>()),
   usePageGuide: vi.fn(),
@@ -88,5 +92,17 @@ describe('<AccessControlPage>', () => {
     expect(columns()).toHaveLength(11);
     expect(screen.getByText('Product search editing')).toBeTruthy();
     expect(screen.getByText(/stock corrections/)).toBeTruthy();
+  });
+
+  it('opens the HR pages of a person whose HR switch is on', async () => {
+    render(<AccessControlPage />);
+    const customise = (await screen.findByRole('button', {
+      name: 'Customise HR for Asha',
+    })) as HTMLButtonElement;
+    fireEvent.click(customise);
+    expect(await screen.findByText(/HR window: Asha, MANAGER/)).toBeTruthy();
+
+    fireEvent.click(screen.getByLabelText('HR for Asha'));
+    expect(customise.disabled).toBe(true);
   });
 });

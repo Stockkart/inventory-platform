@@ -9,6 +9,10 @@ export {
   type HrPermissionGridEditorProps,
 } from './HrRolePermissionsCard';
 export {
+  HrMemberPermissionsModal,
+  type HrMemberPermissionsModalProps,
+} from './HrMemberPermissionsModal';
+export {
   HrGetStartedCard,
   HR_SETTINGS_PROFILE_PATH,
   type HrGetStartedCardProps,

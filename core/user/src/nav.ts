@@ -32,7 +32,7 @@ export const userTeamNav: NavContribution = {
       icon: 'inbox',
     },
     { path: '/dashboard/join-requests', label: 'Join Requests', icon: 'handshake' },
-    { path: '/dashboard/shop-users', label: 'Shop Users', icon: 'users' },
+    { path: '/dashboard/shop-users', label: 'Users', icon: 'users' },
   ],
 };
 

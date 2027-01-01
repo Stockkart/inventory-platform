@@ -279,6 +279,7 @@ export type HrAuditAction =
   | 'EMPLOYEE_EMAIL_CHANGED'
   | 'SETTINGS_CHANGED'
   | 'ROLE_PERMISSIONS_CHANGED'
+  | 'MEMBER_PERMISSIONS_CHANGED'
   /** Attendance app pairing (R2.17, R3.1, R3.6, R3.9); payloads never hold a key or installation id. */
   | 'PAIRING_CODE_CREATED'
   | 'DEVICE_PAIRED'
