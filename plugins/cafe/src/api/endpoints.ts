@@ -27,6 +27,11 @@ export const CAFE_TABLE_ENDPOINTS = {
   QR_SETTINGS: '/cafe/qr-settings',
   /** The shop's table-less QR (cafe Shop QR); made by the server on first read. */
   SHOP_QR: '/cafe/shop-qr',
+  /** The guest menu's logo goes up like a dish photo, in the logo's smaller size (cafe menu logo). */
+  MENU_LOGO_UPLOAD: '/shops/me/menu/photos?kind=logo',
+  /** The shop's invoice settings and logo, to copy the invoice logo to the menu. */
+  INVOICE_SETTINGS: '/shops/active-shop/invoice-settings',
+  INVOICE_LOGO: '/shops/active-shop/invoice-settings/branding/logo',
   REGENERATE_SHOP_QR: '/cafe/shop-qr/regenerate',
 } as const;
 

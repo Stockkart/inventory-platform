@@ -3894,6 +3894,15 @@ button.cafeQrPanelHead {
   gap: var(--sk-space-md);
 }
 
+.cafeQrLogoImg {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: 14px;
+  background: var(--sk-color-bg-surface);
+}
+
 .cafeQrScannerImg {
   width: 88px;
   height: 88px;

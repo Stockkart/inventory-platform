@@ -513,6 +513,7 @@ export const productChrome = {
   cafeQrPanelBody: styles.cafeQrPanelBody,
   cafeQrUpi: styles.cafeQrUpi,
   cafeQrScanner: styles.cafeQrScanner,
+  cafeQrLogoImg: styles.cafeQrLogoImg,
   cafeQrScannerImg: styles.cafeQrScannerImg,
   cafeTablesForm: styles.cafeTablesForm,
   cafeTablesRange: styles.cafeTablesRange,

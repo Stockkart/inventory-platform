@@ -40,6 +40,29 @@ export const cafeTablesApi = {
   regenerateShopQr: async (): Promise<CafeTable> =>
     (await apiClient.post<ApiResponse<CafeTable>>(CAFE_TABLE_ENDPOINTS.REGENERATE_SHOP_QR)).data,
 
+  /** Stores the guest menu's logo (shrunk by the server to 512 px) and answers with its key. */
+  uploadMenuLogo: async (file: Blob, name = 'logo'): Promise<{ photoKey: string }> => {
+    const form = new FormData();
+    form.append('file', file, name);
+    return (
+      await apiClient.put<ApiResponse<{ photoKey: string }>>(
+        CAFE_TABLE_ENDPOINTS.MENU_LOGO_UPLOAD,
+        form,
+        { headers: { 'Content-Type': 'multipart/form-data' } },
+      )
+    ).data;
+  },
+
+  /** Whether the shop has an invoice logo to copy; false on a server without bill images. */
+  hasInvoiceLogo: async (): Promise<boolean> =>
+    (
+      await apiClient.get<ApiResponse<{ branding?: { logo?: { present?: boolean } } }>>(
+        CAFE_TABLE_ENDPOINTS.INVOICE_SETTINGS,
+      )
+    ).data.branding?.logo?.present === true,
+
+  invoiceLogo: (): Promise<Blob> => apiClient.getBlob(CAFE_TABLE_ENDPOINTS.INVOICE_LOGO),
+
   getSettings: async (): Promise<CafeQrSettings> =>
     (await apiClient.get<ApiResponse<CafeQrSettings>>(CAFE_TABLE_ENDPOINTS.QR_SETTINGS)).data,
 

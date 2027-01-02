@@ -35,6 +35,11 @@ export interface CafeQrSettings {
   upiQrImageUrl: string | null;
   /** The scanner picture uploaded like a menu photo; shown to guests instead of the link. */
   upiQrPhotoKey?: string | null;
+  /**
+   * The shop's logo on the guest menu, uploaded like a menu photo (cafe menu logo). On a save,
+   * left out or null keeps it and empty removes it.
+   */
+  logoPhotoKey?: string | null;
   /** Missing from an older API, which means allowed. */
   multipleCustomersPerTable?: boolean;
   updatedAt: string | null;
