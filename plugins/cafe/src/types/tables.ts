@@ -1,6 +1,7 @@
 import type { ThemeAccent } from '@inventory-platform/ui-kit';
 
-export type CafePaymentTiming = 'PAY_FIRST' | 'PAY_LAST';
+/** Before cooking, after eating, or any time (the guest or cashier picks). */
+export type CafePaymentTiming = 'PAY_FIRST' | 'PAY_LAST' | 'PAY_ANY';
 
 export interface CafeTable {
   id: string;
@@ -111,4 +112,6 @@ export interface BoardTable {
 export interface TableBoard {
   multipleCustomers: boolean;
   tables: BoardTable[];
+  /** The server's clock when the board was read; cards count minutes from it. Missing on an older API. */
+  serverTime?: string;
 }

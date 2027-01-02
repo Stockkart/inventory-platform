@@ -81,4 +81,30 @@ describe('tableMainAction (cafe-dine-in-ux C1)', () => {
       'Send cancellation',
     );
   });
+
+  describe('pay first (QR ordering "Before cooking")', () => {
+    it('pays first while items are unsent, and the pay sheet sends them', () => {
+      expect(tableMainAction(true, { items: [line(2), line(1)], grandTotal: 300 }, true)).toEqual({
+        kind: 'pay',
+        label: 'Pay ₹300',
+        caption: 'Pay first: the kitchen ticket prints after payment',
+        amount: 300,
+        sends: true,
+      });
+    });
+
+    it('still sends new items when nothing is left to collect', () => {
+      const prepaid = { items: [line(1)], grandTotal: 200, prepaidAmount: 200, amountToCollect: 0 };
+      expect(tableMainAction(true, prepaid, true)?.kind).toBe('send');
+    });
+
+    it('keeps Add items on an empty bill and Pay once everything is sent', () => {
+      expect(tableMainAction(true, null, true)?.kind).toBe('add');
+      expect(tableMainAction(true, { items: [line(1, 1)], grandTotal: 120 }, true)).toMatchObject({
+        kind: 'pay',
+        label: 'Pay ₹120',
+        caption: null,
+      });
+    });
+  });
 });

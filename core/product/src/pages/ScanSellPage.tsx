@@ -4249,7 +4249,7 @@ function SellScreen({ forceEstimateMode, table, visit, host }: SellScreenProps) 
     : 'Counter';
 
   // The one main button of a table's Sell (C1); null on plain Sell, which keeps its own buttons (C8).
-  const mainAction = tableMainAction(table !== null, cartData);
+  const mainAction = tableMainAction(table !== null, cartData, table?.payFirst === true);
   const mainActionBusy = isUpdatingCart || isLoadingCart || tableActionRunning || kitchenBusy;
   const runMainAction = () => {
     if (!table || !mainAction || mainActionBusy) return;
@@ -4302,17 +4302,43 @@ function SellScreen({ forceEstimateMode, table, visit, host }: SellScreenProps) 
             <Box
               ref={setSellOptionsHost}
               className={productChrome.cafeCheckoutOptions}
-              hidden={mainAction.kind === 'pay' || mainAction.kind === 'close'}
+              hidden={
+                (mainAction.kind === 'pay' && !mainAction.sends) || mainAction.kind === 'close'
+              }
             />
-            <Button
-              type="button"
-              variant="solid"
-              className={cafeCheckoutPayBtnStyle}
-              onClick={runMainAction}
-              disabled={mainAction.kind === 'add' || mainActionBusy}
-            >
-              {kitchenBusy ? 'Sending…' : isSavingCart ? 'Updating…' : mainAction.label}
-            </Button>
+            {/* Any time: Pay and KOT on one row; the pay sheet sends the new items first. */}
+            {table?.payAny && mainAction.kind === 'send' && calculateTotal() > 0 ? (
+              <Box className={productChrome.cafeCheckoutPair}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className={cafeCheckoutPayBtnStyle}
+                  onClick={() => table && void openTablePaySheet(table)}
+                  disabled={mainActionBusy}
+                >
+                  {`Pay ₹${calculateTotal().toFixed(2).replace(/\.00$/, '')}`}
+                </Button>
+                <Button
+                  type="button"
+                  variant="solid"
+                  className={cafeCheckoutPayBtnStyle}
+                  onClick={runMainAction}
+                  disabled={mainActionBusy}
+                >
+                  {kitchenBusy ? 'Sending…' : isSavingCart ? 'Updating…' : mainAction.label}
+                </Button>
+              </Box>
+            ) : (
+              <Button
+                type="button"
+                variant="solid"
+                className={cafeCheckoutPayBtnStyle}
+                onClick={runMainAction}
+                disabled={mainAction.kind === 'add' || mainActionBusy}
+              >
+                {kitchenBusy ? 'Sending…' : isSavingCart ? 'Updating…' : mainAction.label}
+              </Button>
+            )}
           </Box>
           {mainAction.caption ? (
             <Text variant="caption" color="secondary" className={productChrome.cafeCheckoutCaption}>

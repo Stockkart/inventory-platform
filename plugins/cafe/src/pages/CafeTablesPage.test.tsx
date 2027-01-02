@@ -291,6 +291,18 @@ describe('CafeTablesPage', () => {
     });
   });
 
+  it('offers Any time beside After eating and Before cooking', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /QR ordering/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Any time' }));
+    await waitFor(() =>
+      expect(api.saveSettings).toHaveBeenLastCalledWith(
+        expect.objectContaining({ paymentTiming: 'PAY_ANY' }),
+      ),
+    );
+    expect(screen.getByText(/Guests can pay before or after eating/)).toBeTruthy();
+  });
+
   it('closes Add tables on Esc', async () => {
     renderPage();
     await screen.findByText('Garden');

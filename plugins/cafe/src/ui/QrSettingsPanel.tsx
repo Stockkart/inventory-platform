@@ -51,7 +51,11 @@ export function qrSummary(s: CafeQrSettingsInput): string {
   if (!s.enabled) return 'Off: guests cannot order from their phone';
   return [
     'On',
-    s.paymentTiming === 'PAY_FIRST' ? 'Pay first' : 'Pay last',
+    s.paymentTiming === 'PAY_FIRST'
+      ? 'Pay first'
+      : s.paymentTiming === 'PAY_ANY'
+      ? 'Pay any time'
+      : 'Pay last',
     s.multipleCustomersPerTable ? 'Many guests a table' : 'One guest a table',
     s.showUpi ? 'UPI shown' : 'UPI hidden',
   ].join(' · ');
@@ -293,11 +297,14 @@ export function QrSettingsPanel({ saved }: { saved: CafeQrSettings }) {
               options={[
                 { value: 'PAY_LAST', label: 'After eating' },
                 { value: 'PAY_FIRST', label: 'Before cooking' },
+                { value: 'PAY_ANY', label: 'Any time' },
               ]}
             />
             <Text variant="caption" color="secondary">
               {draft.paymentTiming === 'PAY_FIRST'
                 ? 'The kitchen ticket waits until you confirm the payment.'
+                : draft.paymentTiming === 'PAY_ANY'
+                ? 'Orders go to the kitchen at once. Guests can pay before or after eating.'
                 : 'Guests pay at the counter after eating.'}
             </Text>
           </Stack>

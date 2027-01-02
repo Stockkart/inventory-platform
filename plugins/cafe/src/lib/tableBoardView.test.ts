@@ -553,3 +553,24 @@ describe('board header numbers', () => {
     expect(toCollectText(0)).toBe('');
   });
 });
+
+describe('pay first (QR ordering "Before cooking")', () => {
+  const notSent = session({
+    unsentCount: 3,
+    cookingCount: 0,
+    inKitchenCount: 0,
+    phoneOrderCount: 0,
+    amountDue: 579,
+    itemCount: 4,
+  });
+
+  it("makes an unsent, unpaid bill's main button Pay instead of KOT", () => {
+    expect(guestStatus(notSent).main).toEqual({ kind: 'send', label: 'KOT' });
+    expect(guestStatus(notSent, [], true).main).toEqual({ kind: 'pay', label: 'Pay ₹579' });
+  });
+
+  it('still sends when the bill is already paid', () => {
+    const paid = { ...notSent, amountDue: 0, amountPaid: 579 };
+    expect(guestStatus(paid, [], true).main?.kind).not.toBe('pay');
+  });
+});

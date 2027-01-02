@@ -37,7 +37,11 @@ import {
   type BoardSection,
 } from '../lib/tableBoardView';
 import { cafeTableKeys, cafeTableOrderKeys } from '../queries/keys';
-import { useCreateCafeTableMutation, useTableBoardQuery } from '../queries/tables';
+import {
+  useCafeQrSettingsQuery,
+  useCreateCafeTableMutation,
+  useTableBoardQuery,
+} from '../queries/tables';
 import type { BoardSession, BoardTable } from '../types/tables';
 import type { TableOrderActions } from './boardActions';
 import { BoardKey } from './BoardKey';
@@ -89,6 +93,13 @@ export function TableBoard({
   const tables = allTables.filter((t) => !t.shopQr);
   const noTable = shopQr?.sessions ?? [];
   const multiple = board.data?.multipleCustomers ?? true;
+  // "When do guests pay? Before cooking" (Tables & QR): the cashier takes the money first too.
+  const timing = useCafeQrSettingsQuery().data?.paymentTiming;
+  const payFirst = timing === 'PAY_FIRST';
+  // "Any time": Pay sits beside KOT, so the money can come first or last.
+  const payAny = timing === 'PAY_ANY';
+  // Minutes are counted on the server's clock: a till with a wrong time zone must not add hours.
+  const now = board.data?.serverTime ? Date.parse(board.data.serverTime) : board.dataUpdatedAt;
   const totals = boardTotals(allTables);
   const phoneOrders = [...actions.orders, ...actions.cooking, ...actions.delivered];
   const waitingOf = (s: BoardSession) => waitingOrders(actions.orders, s.groupId);
@@ -272,9 +283,11 @@ export function TableBoard({
                   id={tileId(`${shopQr.id}-${session.groupId}`)}
                   table={guest}
                   multiple={multiple}
-                  now={board.dataUpdatedAt}
+                  now={now}
                   onOpen={() => openGuest(shopQr, session)}
                   onPay={() => setPaying({ table: guest, session })}
+                  payFirst={payFirst}
+                  payAny={payAny}
                   {...actions}
                 />
               );
@@ -344,9 +357,11 @@ export function TableBoard({
               table={table}
               multiple={multiple}
               // The poll's own time: a card counts minutes only while its data is fresh.
-              now={board.dataUpdatedAt}
+              now={now}
               onOpen={(session) => openGuest(table, session ?? urgentGuest(table, waitingOf))}
               onPay={(session) => setPaying({ table, session })}
+              payFirst={payFirst}
+              payAny={payAny}
               {...actions}
             />
           ) : (
@@ -382,6 +397,8 @@ export function TableBoard({
           table={orderTable}
           tables={allTables}
           multiple={multiple}
+          payFirst={payFirst}
+          payAny={payAny}
           {...actions}
         />
       ) : null}
