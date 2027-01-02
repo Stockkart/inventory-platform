@@ -2,7 +2,7 @@
   "name": "@inventory-platform/desktop",
   "productName": "StockKart",
   "description": "StockKart for Windows and Mac: the shell around the live website",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "type": "module",
   "main": "dist/main/index.cjs",
