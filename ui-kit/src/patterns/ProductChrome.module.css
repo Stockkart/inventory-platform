@@ -3712,6 +3712,68 @@ button.cafeKitchenToggle {
   padding: var(--sk-space-sm) var(--sk-space-md) var(--sk-space-md);
 }
 
+.cafeShopQrCard {
+  display: flex;
+  align-items: center;
+  gap: var(--sk-space-md);
+  padding: var(--sk-space-sm) var(--sk-space-md);
+}
+
+.cafeShopQrCode {
+  display: inline-flex;
+  flex: none;
+  line-height: 0;
+}
+
+.cafeShopQrCode svg {
+  /* A QR code needs a light ground to scan, in dark mode too. */
+  --cafe-qr-paper: #fff;
+  border-radius: 6px;
+  background: var(--cafe-qr-paper);
+  padding: 6px;
+}
+
+.cafeShopQrOff .cafeShopQrCode {
+  opacity: 0.35;
+}
+
+.cafeShopQrText {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.cafeShopQrTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sk-space-xs) var(--sk-space-sm);
+}
+
+.cafeShopQrActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sk-space-xs);
+}
+
+@media (max-width: 640px) {
+  .cafeShopQrCard {
+    flex-wrap: wrap;
+  }
+
+  .cafeShopQrText {
+    flex-basis: calc(100% - 84px - 12px - var(--sk-space-md));
+  }
+
+  .cafeShopQrActions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
 .cafeQrTableTileOff .cafeQrTileCode {
   opacity: 0.35;
 }

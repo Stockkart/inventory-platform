@@ -25,6 +25,7 @@ export const cafeTableKeys = {
   list: () => [...tablesBase.all, 'list'] as const,
   settings: () => [...tablesBase.all, 'settings'] as const,
   board: () => [...tablesBase.all, 'board'] as const,
+  shopQr: () => [...tablesBase.all, 'shop-qr'] as const,
 };
 
 const ordersBase = createQueryKeyFactory('cafe-table-orders');

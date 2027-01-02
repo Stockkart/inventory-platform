@@ -15,6 +15,10 @@ export function useCafeQrSettingsQuery() {
   });
 }
 
+export function useCafeShopQrQuery() {
+  return useQuery({ queryKey: cafeTableKeys.shopQr(), queryFn: () => cafeTablesApi.shopQr() });
+}
+
 export function useTableBoardQuery() {
   return useQuery({
     queryKey: cafeTableKeys.board(),
@@ -34,6 +38,7 @@ function useTableWrite<TVariables>(write: (variables: TVariables) => Promise<unk
       Promise.all([
         queryClient.invalidateQueries({ queryKey: cafeTableKeys.list() }),
         queryClient.invalidateQueries({ queryKey: cafeTableKeys.board() }),
+        queryClient.invalidateQueries({ queryKey: cafeTableKeys.shopQr() }),
       ]),
   });
 }
@@ -54,6 +59,10 @@ export function useDeleteCafeTableMutation() {
 
 export function useRegenerateCafeQrMutation() {
   return useTableWrite((tableId: string) => cafeTablesApi.regenerateQr(tableId));
+}
+
+export function useRegenerateShopQrMutation() {
+  return useTableWrite(() => cafeTablesApi.regenerateShopQr());
 }
 
 export function useSaveCafeQrSettingsMutation() {

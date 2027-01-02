@@ -9,6 +9,8 @@ export interface CafeTable {
   sortOrder: number;
   /** The card's colour on Dine In; missing or null keeps the app's own. */
   color?: ThemeAccent | null;
+  /** The shop's table-less QR (cafe Shop QR); missing from an older API. */
+  shopQr?: boolean;
   /** Secret in the printed QR. Regenerating it kills the old printed code. */
   qrToken: string;
   /** The full address the table's QR opens, built by the server. */
@@ -86,6 +88,8 @@ export interface BoardSession {
   lastPaymentAmount?: number | null;
   /** When a guest said they paid, on an order the cashier has not checked yet (G5). */
   paidClaimedAt?: string | null;
+  /** A Shop QR guest's token (cafe Shop QR); null at a table, missing from an older API. */
+  tokenNo?: string | null;
 }
 
 export interface BoardTable {
@@ -93,6 +97,8 @@ export interface BoardTable {
   name: string;
   active: boolean;
   color?: ThemeAccent | null;
+  /** The Shop QR: its sessions are the guests with no table yet (cafe Shop QR). */
+  shopQr?: boolean;
   /** Oldest first; none means the table is free. */
   sessions: BoardSession[];
 }
