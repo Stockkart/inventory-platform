@@ -390,7 +390,9 @@ export function CafeOrdersPage() {
           onSubmit={(table) =>
             attempt(
               moveTable.mutateAsync({ groupId: moving.groupId, tableId: table.id }),
-              `${moving.name} moved to ${table.name}`,
+              board.data?.tables.some((t) => t.id === moving.tableId && t.shopQr)
+                ? `${moving.tableName} is at ${table.name}`
+                : `${moving.name} moved to ${table.name}`,
             )
           }
         />
@@ -421,8 +423,12 @@ function MoveTableDialog({
   onSubmit,
 }: MoveTableDialogProps) {
   const [tableId, setTableId] = useState('');
+  // From the Shop QR this is giving the guest a table (cafe Shop QR); nobody moves onto it.
+  const fromShopQr = tables.some((t) => t.id === guest.tableId && t.shopQr);
   const choices = tables
-    .filter((t) => t.id !== guest.tableId && t.active && (multiple || !t.sessions.length))
+    .filter(
+      (t) => t.id !== guest.tableId && !t.shopQr && t.active && (multiple || !t.sessions.length),
+    )
     .sort((a, b) => Number(a.sessions.length > 0) - Number(b.sessions.length > 0));
   const options = choices.map((t) => ({
     value: t.id,
@@ -433,11 +439,14 @@ function MoveTableDialog({
   const picked = choices.find((t) => t.id === tableId);
   return (
     <Modal open onClose={onClose} size="sm">
-      <Modal.Header title={`Move ${guest.name} to another table`} onClose={onClose} />
+      <Modal.Header
+        title={fromShopQr ? `Give ${guest.name} a table` : `Move ${guest.name} to another table`}
+        onClose={onClose}
+      />
       <Modal.Body>
         <Stack gap="md">
           {options.length ? (
-            <FormField label="To table" htmlFor="move-guest-table">
+            <FormField label={fromShopQr ? 'Table' : 'To table'} htmlFor="move-guest-table">
               <Select
                 id="move-guest-table"
                 value={tableId}
@@ -449,7 +458,9 @@ function MoveTableDialog({
             <Text>No other table is free.</Text>
           )}
           <Text variant="caption" color="secondary">
-            {`The bill and phone orders go with ${guest.name}. Kitchen tickets already printed keep ${guest.tableName}.`}
+            {fromShopQr
+              ? `The bill and phone orders go to that table. ${guest.name} keeps ${guest.tableName} on the bill.`
+              : `The bill and phone orders go with ${guest.name}. Kitchen tickets already printed keep ${guest.tableName}.`}
           </Text>
         </Stack>
       </Modal.Body>
@@ -458,7 +469,7 @@ function MoveTableDialog({
           Cancel
         </Button>
         <Button loading={pending} disabled={!picked} onClick={() => picked && onSubmit(picked)}>
-          Move
+          {fromShopQr ? 'Assign' : 'Move'}
         </Button>
       </Modal.Footer>
     </Modal>

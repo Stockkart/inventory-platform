@@ -1440,4 +1440,86 @@ describe('one screen for every table (cafe-dine-in-ux Part H)', () => {
     fireEvent.click(within(loose).getByRole('button', { name: 'Hand back money' }));
     expect(onAction).toHaveBeenCalledWith('refund', rejected);
   });
+
+  describe('Shop QR (no table yet)', () => {
+    const shopQr = (...sessions: BoardSession[]): BoardTable => ({
+      id: 'sq',
+      name: 'Shop QR',
+      active: true,
+      shopQr: true,
+      sessions,
+    });
+
+    it('shows Shop QR guests under their token in their own row, not as a table', async () => {
+      showMany(
+        table('T1'),
+        shopQr(session({ groupId: 'g9', purchaseId: 'p9', tokenNo: '12', customerName: 'Asha' })),
+      );
+      renderBoard();
+
+      const row = within(await screen.findByRole('region', { name: 'No table yet' }));
+      expect(row.getByText('No table yet · 1')).toBeTruthy();
+      expect(row.getByRole('group', { name: 'Token 12' })).toBeTruthy();
+      expect(row.getByText('Asha')).toBeTruthy();
+      // Not a table on the grid, and not a free tile.
+      expect(screen.queryByRole('button', { name: 'Shop QR, Free' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'T1, Free' })).toBeTruthy();
+      // The tables follow under their own heading.
+      const tablesRegion = screen.getByRole('region', { name: 'Table orders · 1' });
+      expect(within(tablesRegion).getByRole('button', { name: 'T1, Free' })).toBeTruthy();
+    });
+
+    it('picks one part at the top, and the state filters count Shop QR guests too', async () => {
+      showMany(
+        table('T1'),
+        table('T2', session({ groupId: 'g2', purchaseId: 'p2' })),
+        shopQr(session({ groupId: 'g9', purchaseId: 'p9', tokenNo: '12' })),
+      );
+      renderBoard();
+      const parts = within(await screen.findByRole('group', { name: 'Show part' }));
+      expect(parts.getByRole('button', { name: 'No table yet 1' })).toBeTruthy();
+      expect(parts.getByRole('button', { name: 'Table orders 2' })).toBeTruthy();
+      // To pay: T2 and Token 12 both owe money.
+      expect(screen.getByRole('button', { name: 'To pay 2' })).toBeTruthy();
+
+      fireEvent.click(parts.getByRole('button', { name: 'No table yet 1' }));
+      expect(where()).toContain('where=noTable');
+      expect(screen.getByRole('group', { name: 'Token 12' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'T1, Free' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'To pay 1' })).toBeTruthy();
+
+      fireEvent.click(parts.getByRole('button', { name: 'Table orders 2' }));
+      expect(screen.queryByRole('region', { name: 'No table yet' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'T1, Free' })).toBeTruthy();
+    });
+
+    it('has no row while nobody waits on the Shop QR', async () => {
+      showMany(table('T1'), shopQr());
+      renderBoard();
+      await screen.findByRole('button', { name: 'T1, Free' });
+      expect(screen.queryByRole('region', { name: 'No table yet' })).toBeNull();
+      expect(screen.queryByText(/^Table orders/)).toBeNull();
+    });
+
+    it('opens the guest alone under their token, with Assign table and no New guest', async () => {
+      showMany(
+        table('T1'),
+        shopQr(
+          session({ groupId: 'g9', purchaseId: 'p9', tokenNo: '12' }),
+          session({ groupId: 'g8', purchaseId: 'p8', tokenNo: '13' }),
+        ),
+      );
+      renderBoard([], [], '/dashboard/cafe-orders?tableId=sq&purchaseId=p9');
+
+      await waitFor(() => expect(screens.length).toBeGreaterThan(0));
+      const last = screens[screens.length - 1] as unknown as {
+        table: { tableName: string };
+        guestTabs?: unknown;
+        moreItems?: { id: string; label: string }[];
+      };
+      expect(last.table.tableName).toBe('Token 12');
+      expect(last.guestTabs).toBeUndefined();
+      expect(last.moreItems?.find((m) => m.id === 'move-table')?.label).toBe('Assign table');
+    });
+  });
 });

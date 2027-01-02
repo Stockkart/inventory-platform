@@ -332,7 +332,7 @@ function CardSession({
       ? [
           {
             id: 'move-table',
-            label: 'Move to another table',
+            label: table.shopQr ? 'Assign table' : 'Move to another table',
             onSelect: fromSheet(() => onMoveTable(session, table)),
             disabled: stopped,
           },

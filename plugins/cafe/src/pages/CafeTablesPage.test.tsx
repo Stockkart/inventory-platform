@@ -11,6 +11,8 @@ const api = vi.hoisted(() => ({
   update: vi.fn(),
   remove: vi.fn(),
   regenerateQr: vi.fn(),
+  shopQr: vi.fn(),
+  regenerateShopQr: vi.fn(),
   getSettings: vi.fn(),
   saveSettings: vi.fn(),
 }));
@@ -62,6 +64,7 @@ describe('CafeTablesPage', () => {
   beforeEach(() => {
     api.list.mockResolvedValue([table('1', 'T1'), table('2', 'T2'), table('3', 'Garden')]);
     api.getSettings.mockResolvedValue(settings);
+    api.shopQr.mockResolvedValue({ ...table('sq', 'Shop QR'), shopQr: true });
     api.create.mockImplementation(async ({ name }: { name: string }) => table(name, name));
     api.update.mockResolvedValue(table('1', 'T1'));
     api.saveSettings.mockImplementation(async (input: CafeQrSettings) => ({
@@ -246,5 +249,27 @@ describe('CafeTablesPage', () => {
     await screen.findByRole('dialog', { name: 'Add tables' });
     fireEvent.keyDown(document, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  describe('Shop QR', () => {
+    it('shows the Shop QR above the tables with Print, and keeps it out of the tables', async () => {
+      renderPage();
+      const card = within(await screen.findByRole('group', { name: 'Shop QR' }));
+      expect(card.getByText('Shop QR')).toBeTruthy();
+      expect(card.getByText('Taking phone orders')).toBeTruthy();
+      fireEvent.click(card.getByRole('button', { name: 'Print the Shop QR' }));
+      expect(printer.print).toHaveBeenCalledWith([expect.objectContaining({ id: 'sq' })], null);
+    });
+
+    it('stops phone orders on the Shop QR and makes a new code after a question', async () => {
+      api.regenerateShopQr.mockResolvedValue({ ...table('sq', 'Shop QR'), shopQr: true });
+      renderPage();
+      await menu('the Shop QR', 'Stop phone orders');
+      await waitFor(() => expect(api.update).toHaveBeenCalledWith('sq', { active: false }));
+
+      await menu('the Shop QR', 'New QR code');
+      fireEvent.click(screen.getByRole('button', { name: 'Make new code' }));
+      await waitFor(() => expect(api.regenerateShopQr).toHaveBeenCalled());
+    });
   });
 });

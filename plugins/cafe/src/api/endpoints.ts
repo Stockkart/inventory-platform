@@ -25,6 +25,9 @@ export const CAFE_TABLE_ENDPOINTS = {
   TABLE: (tableId: string) => `/cafe/tables/${id(tableId)}`,
   REGENERATE_QR: (tableId: string) => `/cafe/tables/${id(tableId)}/qr/regenerate`,
   QR_SETTINGS: '/cafe/qr-settings',
+  /** The shop's table-less QR (cafe Shop QR); made by the server on first read. */
+  SHOP_QR: '/cafe/shop-qr',
+  REGENERATE_SHOP_QR: '/cafe/shop-qr/regenerate',
 } as const;
 
 /** `reprint` left out lets the server stamp what it has handed out before. */

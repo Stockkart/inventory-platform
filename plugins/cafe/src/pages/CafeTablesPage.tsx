@@ -30,6 +30,7 @@ import type { CafeTable } from '../types/tables';
 import { AddTablesDialog } from '../ui/AddTablesDialog';
 import { EditTableDialog } from '../ui/EditTableDialog';
 import { QrSettingsPanel } from '../ui/QrSettingsPanel';
+import { ShopQrCard } from '../ui/ShopQrCard';
 import { STRIPE } from '../ui/TableCard';
 
 export function meta() {
@@ -100,6 +101,8 @@ export function CafeTablesPage() {
       <PageHeader description="Each table has a QR code. Guests scan it to see the menu and order." />
 
       {settings.data ? <QrSettingsPanel saved={settings.data} /> : null}
+
+      <ShopQrCard />
 
       <Box className={productChrome.cafeTablesBar}>
         <Text as="h2" variant="title">

@@ -66,9 +66,14 @@ function lockOf(
   session: BoardSession | null,
   multiple: boolean,
   waiting: number,
+  shopQr = false,
 ): string | undefined {
   if (!session || openBillOf(session)) return undefined;
   const name = session.customerName?.trim() || 'This guest';
+  // A Shop QR guest has no table to open a new bill at (cafe Shop QR).
+  if (shopQr && !(waiting > 0 || session.waitingCount > 0)) {
+    return `${name} has no table yet. Assign a table for a new order.`;
+  }
   const paidBill = session.billStatus === 'COMPLETED' || session.paidNotServed === true;
   if (paidBill) {
     return multiple
@@ -146,7 +151,7 @@ export function OrderPanel({
   const sessionBill = session ? openBillOf(session) : null;
   const sellBill = purchaseId ?? sessionBill;
   const waiting = session ? waitingOrders(actions.orders, session.groupId) : [];
-  const locked = lockOf(session, multiple, waiting.length);
+  const locked = lockOf(session, multiple, waiting.length, table?.shopQr === true);
 
   // Accepting a phone order made the guest's bill: the screen opens on it, so dishes go there.
   const openedWith = useRef<{ round: number; bill: string | null }>({ round, bill: sellBill });
@@ -217,7 +222,7 @@ export function OrderPanel({
             ? [
                 {
                   id: 'move-table',
-                  label: 'Move to another table',
+                  label: table.shopQr ? 'Assign table' : 'Move to another table',
                   onSelect: () => actions.onMoveTable(session, table),
                   disabled: busy,
                 },
@@ -279,8 +284,11 @@ export function OrderPanel({
         ]
       : [];
 
+  // A Shop QR guest is shown alone: no other guests, no new guest at a table that is not one.
   const guestTabs =
-    table && (table.sessions.length > 1 || (multiple && table.active && table.sessions.length)) ? (
+    table &&
+    !table.shopQr &&
+    (table.sessions.length > 1 || (multiple && table.active && table.sessions.length)) ? (
       <GuestTabs
         table={table}
         current={session}

@@ -28,10 +28,13 @@ import {
   guestTarget,
   isPhoneGuest,
   readBoardFilter,
+  readBoardSection,
+  shopQrGuestTable,
   toCollectText,
   urgentGuest,
   waitingOrders,
   type BoardFilter,
+  type BoardSection,
 } from '../lib/tableBoardView';
 import { cafeTableKeys, cafeTableOrderKeys } from '../queries/keys';
 import { useCreateCafeTableMutation, useTableBoardQuery } from '../queries/tables';
@@ -76,27 +79,51 @@ export function TableBoard({
   const orderGuestId = params.get('guest');
   const filter = readBoardFilter(params.get('show'));
   const phoneOnly = params.get('phone') === '1';
+  const where = readBoardSection(params.get('where'));
   // Held here, not on the card: a paid table's card is gone before its bill has printed.
   const [paying, setPaying] = useState<{ table: BoardTable; session: BoardSession } | null>(null);
 
-  const tables = board.data?.tables ?? [];
+  const allTables = board.data?.tables ?? [];
+  // The Shop QR is not a table: its guests wait in their own row (cafe Shop QR).
+  const shopQr = allTables.find((t) => t.shopQr) ?? null;
+  const tables = allTables.filter((t) => !t.shopQr);
+  const noTable = shopQr?.sessions ?? [];
   const multiple = board.data?.multipleCustomers ?? true;
-  const totals = boardTotals(tables);
+  const totals = boardTotals(allTables);
   const phoneOrders = [...actions.orders, ...actions.cooking, ...actions.delivered];
   const waitingOf = (s: BoardSession) => waitingOrders(actions.orders, s.groupId);
-  const { shown, counts } = boardView(tables, {
+  const viewOptions = {
     filter,
     phoneOnly,
-    isPhone: (s) => isPhoneGuest(s, phoneOrders),
+    isPhone: (s: BoardSession) => isPhoneGuest(s, phoneOrders),
     waitingOf,
+  };
+  const tableView = boardView(tables, viewOptions);
+  // Each Shop QR guest is filtered like a table of one (cafe Shop QR).
+  const guestView = boardView(
+    shopQr ? noTable.map((s) => shopQrGuestTable(shopQr, s)) : [],
+    viewOptions,
+  );
+  const showTables = where !== 'noTable';
+  const showNoTable = where !== 'tables';
+  const shown = showTables ? tableView.shown : [];
+  const shownNoTable = showNoTable ? guestView.shown : [];
+  const counts = { ...tableView.counts };
+  (Object.keys(counts) as BoardFilter[]).forEach((f) => {
+    counts[f] = (showTables ? tableView.counts[f] : 0) + (showNoTable ? guestView.counts[f] : 0);
   });
+  // The section pills count what the state filter leaves (the page's other choices stand).
+  const sectionCounts = { noTable: guestView.shown.length, tables: tableView.shown.length };
   const toCollect = toCollectText(totals.toCollect);
 
   /** The board's own choices, kept in the address without a new history entry. */
-  const choose = (next: { show?: BoardFilter; phone?: boolean }) => {
+  const choose = (next: { show?: BoardFilter; phone?: boolean; where?: BoardSection }) => {
     const at = new URLSearchParams(params);
     const show = next.show ?? filter;
     const phone = next.phone ?? phoneOnly;
+    const section = next.where ?? where;
+    if (section === 'all') at.delete('where');
+    else at.set('where', section);
     if (show === 'all') at.delete('show');
     else at.set('show', show);
     if (phone) at.set('phone', '1');
@@ -123,8 +150,22 @@ export function TableBoard({
     document.getElementById(tileId(closed))?.focus();
   }, [orderTableId, queryClient]);
 
-  // An address naming a table the board does not have (deleted, another shop's link).
-  const orderTable = tables.find((t) => t.id === orderTableId) ?? null;
+  // An address naming a table the board does not have (deleted, another shop's link). A Shop QR
+  // guest opens alone, under their token.
+  const shopQrGuest =
+    shopQr && orderTableId === shopQr.id
+      ? noTable.find(
+          (s) =>
+            (orderGuestId && s.groupId === orderGuestId) ||
+            (orderBillId && s.purchaseId === orderBillId),
+        ) ?? null
+      : null;
+  const orderTable =
+    shopQr && orderTableId === shopQr.id
+      ? shopQrGuest
+        ? shopQrGuestTable(shopQr, shopQrGuest)
+        : { ...shopQr, sessions: [] }
+      : tables.find((t) => t.id === orderTableId) ?? null;
   const unknownTable = orderTableId !== null && board.data !== undefined && !orderTable;
   useEffect(() => {
     if (!unknownTable) return;
@@ -135,7 +176,7 @@ export function TableBoard({
   // Phone orders whose guest no longer holds a table: a rejected one that still owes the guest
   // money, a sent one whose bill did not finish. No card reaches them, so they stay in sight here
   // (the old Phone orders view listed them). A brand-new order waits for its card instead.
-  const seated = new Set(tables.flatMap((t) => t.sessions.map((s) => s.groupId)));
+  const seated = new Set(allTables.flatMap((t) => t.sessions.map((s) => s.groupId)));
   const loose = board.data
     ? actions.orders.filter(
         (o) => (o.status === 'REJECTED' || o.status === 'SENT') && !seated.has(o.groupId),
@@ -146,6 +187,28 @@ export function TableBoard({
 
   return (
     <Stack gap="md">
+      {/* Shop QR guests and tables: pick one part, or see both (cafe Shop QR). */}
+      {shopQr && noTable.length ? (
+        <Box role="group" aria-label="Show part" className={productChrome.cafeBoardFilters}>
+          {(
+            [
+              { value: 'all', label: 'All' },
+              { value: 'noTable', label: `No table yet ${sectionCounts.noTable}` },
+              { value: 'tables', label: `Table orders ${sectionCounts.tables}` },
+            ] as const
+          ).map((s) => (
+            <Button
+              key={s.value}
+              size="sm"
+              variant={where === s.value ? 'solid' : 'outline'}
+              aria-pressed={where === s.value}
+              onClick={() => choose({ where: s.value })}
+            >
+              {s.label}
+            </Button>
+          ))}
+        </Box>
+      ) : null}
       <Box className={productChrome.cafeBoardBar}>
         <Box role="group" aria-label="Show tables" className={productChrome.cafeBoardFilters}>
           {BOARD_FILTERS.map((f) => (
@@ -195,7 +258,32 @@ export function TableBoard({
 
       {board.isPending ? <CenteredLoader /> : null}
       {board.isError ? <Alert variant="danger">{board.error.message}</Alert> : null}
-      {board.data && !shown.length ? (
+      {shopQr && shownNoTable.length ? (
+        <Stack gap="sm" role="region" aria-label="No table yet">
+          <Text as="h2" weight="semibold">
+            {`No table yet · ${shownNoTable.length}`}
+          </Text>
+          <Box className={productChrome.cafeTableGrid}>
+            {shownNoTable.map((guest) => {
+              const session = guest.sessions[0];
+              return (
+                <TableCard
+                  key={session.groupId}
+                  id={tileId(`${shopQr.id}-${session.groupId}`)}
+                  table={guest}
+                  multiple={multiple}
+                  now={board.dataUpdatedAt}
+                  onOpen={() => openGuest(shopQr, session)}
+                  onPay={() => setPaying({ table: guest, session })}
+                  {...actions}
+                />
+              );
+            })}
+          </Box>
+        </Stack>
+      ) : null}
+
+      {board.data && !shown.length && !shownNoTable.length ? (
         <EmptyState
           title={!tables.length ? 'No tables yet' : phoneOnly ? `${empty} · Phone only` : empty}
           description={
@@ -235,7 +323,19 @@ export function TableBoard({
         </Stack>
       ) : null}
 
-      <Box className={productChrome.cafeTableGrid}>
+      {/* With guests waiting on the Shop QR, the tables get their own heading below them. */}
+      {shopQr && shownNoTable.length && shown.length ? (
+        <Text as="h2" weight="semibold" id="cafe-table-orders">
+          {`Table orders · ${shown.length}`}
+        </Text>
+      ) : null}
+      <Box
+        className={productChrome.cafeTableGrid}
+        role={shopQr && shownNoTable.length && shown.length ? 'region' : undefined}
+        aria-labelledby={
+          shopQr && shownNoTable.length && shown.length ? 'cafe-table-orders' : undefined
+        }
+      >
         {shown.map((table) =>
           table.sessions.length ? (
             <TableCard
@@ -280,7 +380,7 @@ export function TableBoard({
           purchaseId={orderBillId}
           guestId={orderGuestId}
           table={orderTable}
-          tables={tables}
+          tables={allTables}
           multiple={multiple}
           {...actions}
         />

@@ -33,6 +33,13 @@ export const cafeTablesApi = {
     (await apiClient.post<ApiResponse<CafeTable>>(CAFE_TABLE_ENDPOINTS.REGENERATE_QR(tableId)))
       .data,
 
+  /** The Shop QR: guests order with no table and get a token; staff assign a table later. */
+  shopQr: async (): Promise<CafeTable> =>
+    (await apiClient.get<ApiResponse<CafeTable>>(CAFE_TABLE_ENDPOINTS.SHOP_QR)).data,
+
+  regenerateShopQr: async (): Promise<CafeTable> =>
+    (await apiClient.post<ApiResponse<CafeTable>>(CAFE_TABLE_ENDPOINTS.REGENERATE_SHOP_QR)).data,
+
   getSettings: async (): Promise<CafeQrSettings> =>
     (await apiClient.get<ApiResponse<CafeQrSettings>>(CAFE_TABLE_ENDPOINTS.QR_SETTINGS)).data,
 

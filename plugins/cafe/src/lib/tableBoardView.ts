@@ -23,7 +23,7 @@ export function openBillOf(session: BoardSession): string | null {
 }
 
 /** The board's own choices in the address (H4), kept while the order panel is open over it. */
-const BOARD_PARAMS = ['show', 'phone'] as const;
+const BOARD_PARAMS = ['show', 'phone', 'where'] as const;
 
 /**
  * Where a tap on a table or a guest goes (cafe-dine-in-ux H1): the order panel on that guest,
@@ -68,6 +68,19 @@ export function panelGuest(
   if (address.guest) return sessions.find((s) => s.groupId === address.guest) ?? null;
   if (address.purchaseId) return sessions.find((s) => s.purchaseId === address.purchaseId) ?? null;
   return multiple ? null : sessions[0] ?? null;
+}
+
+/** What a Shop QR guest is called on the board: their token (cafe Shop QR). */
+export function shopQrLabel(session: Pick<BoardSession, 'tokenNo'>): string {
+  return session.tokenNo ? `Token ${session.tokenNo}` : 'No table';
+}
+
+/**
+ * The Shop QR as the board draws one of its guests (cafe Shop QR): that guest alone, under their
+ * token, so the card and the order panel read like a table of one.
+ */
+export function shopQrGuestTable(shopQr: BoardTable, session: BoardSession): BoardTable {
+  return { ...shopQr, name: shopQrLabel(session), sessions: [session] };
 }
 
 /** The customer's name, or "Guest, opened 7:42 PM" for a session without one. */
@@ -377,6 +390,14 @@ export const BOARD_FILTERS: { value: BoardFilter; label: string; empty: string }
   { value: 'paid', label: 'Paid', empty: 'No paid tables' },
   { value: 'free', label: 'Free', empty: 'No table is free' },
 ];
+
+/** Which part of the board is shown (cafe Shop QR): both, the Shop QR guests, or the tables. */
+export type BoardSection = 'all' | 'noTable' | 'tables';
+
+/** A section named in the address (`?where=`); anything else is both. */
+export function readBoardSection(value: string | null): BoardSection {
+  return value === 'noTable' || value === 'tables' ? value : 'all';
+}
 
 /** A filter named in the address (`?show=`); anything else is All. */
 export function readBoardFilter(value: string | null): BoardFilter {
