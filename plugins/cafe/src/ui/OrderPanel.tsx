@@ -49,6 +49,10 @@ interface OrderPanelProps extends TableOrderActions {
   /** Every table, to follow a guest who was moved to another one. */
   tables: BoardTable[];
   multiple: boolean;
+  /** The shop takes payment before cooking: the table's main button pays, and paying sends. */
+  payFirst?: boolean;
+  /** The shop takes payment any time: Pay sits beside KOT. */
+  payAny?: boolean;
 }
 
 function errorText(error: unknown): string {
@@ -100,6 +104,8 @@ export function OrderPanel({
   table,
   tables,
   multiple,
+  payFirst = false,
+  payAny = false,
   ...actions
 }: OrderPanelProps) {
   const navigate = useNavigate();
@@ -196,7 +202,7 @@ export function OrderPanel({
   };
 
   const busy = actions.busy || working;
-  const status = session ? guestStatus(session, waiting) : null;
+  const status = session ? guestStatus(session, waiting, payFirst) : null;
   const name = session ? guestName(session) : '';
   const paidBill = session?.billStatus === 'COMPLETED' || session?.paidNotServed === true;
   const others = table ? table.sessions.filter((s) => s.groupId !== session?.groupId) : [];
@@ -327,7 +333,13 @@ export function OrderPanel({
     <ScreenPanel label={table ? `Order for ${table.name}` : 'Order'}>
       {table ? (
         <TableSellScreen
-          table={{ tableId, tableName: table.name, multiple }}
+          table={{
+            tableId,
+            tableName: table.name,
+            multiple,
+            ...(payFirst ? { payFirst } : {}),
+            ...(payAny ? { payAny } : {}),
+          }}
           visit={`${tableId}:${round}`}
           purchaseId={sellBill}
           onBillOpened={stay}

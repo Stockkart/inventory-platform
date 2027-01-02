@@ -269,6 +269,7 @@ function mainOf(
   food: FoodState,
   bill: BillState,
   waiting: Waiting,
+  payFirst: boolean,
 ): GuestStatus['main'] {
   const due = payAmountText(session.amountDue);
   if (food === 'waiting') {
@@ -282,6 +283,10 @@ function mainOf(
       : { kind: 'checkPayment', label: 'Check payment' };
   }
   if (bill === 'claim') return { kind: 'checkPayment', label: 'Check payment' };
+  // Pay first (QR ordering "Before cooking"): money is taken, then the pay sheet sends the items.
+  if (payFirst && food === 'notSent' && bill === 'unpaid' && session.amountDue > 0) {
+    return { kind: 'pay', label: `Pay ${due}` };
+  }
   if (food === 'notFinished' || food === 'notSent') return { kind: 'send', label: 'KOT' };
   if (bill === 'unpaid') return { kind: 'pay', label: `Pay ${due}` };
   if (bill === 'return') {
@@ -302,10 +307,14 @@ function mainOf(
  * the guest's phone orders still with the cashier, from the queue. An older API (no
  * `inKitchenCount`) gets no Served step: "Sent to kitchen", and Free table as before.
  */
-export function guestStatus(session: BoardSession, waiting: Waiting = []): GuestStatus {
+export function guestStatus(
+  session: BoardSession,
+  waiting: Waiting = [],
+  payFirst = false,
+): GuestStatus {
   const food = foodOf(session);
   const bill = billOf(session, waiting);
-  const main = mainOf(session, food, bill, waiting);
+  const main = mainOf(session, food, bill, waiting, payFirst);
   const attention =
     food === 'waiting' || food === 'notFinished' || food === 'notSent' || bill === 'claim';
   const state = attention ? 'attention' : bill === 'unpaid' || bill === 'return' ? 'toPay' : 'paid';

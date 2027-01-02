@@ -930,6 +930,20 @@
   min-height: 2.75rem;
   white-space: nowrap;
 }
+/* Pay any time: Pay and KOT share one row under the Take away tick. */
+.cafeCheckoutPair {
+  display: flex;
+  flex: 1 1 100%;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.cafeCheckoutPair .cafeCheckoutPayBtn.cafeCheckoutPayBtn {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.cafeCheckoutActions:has(> .cafeCheckoutPair) {
+  flex-wrap: wrap;
+}
 /* Sell on a table: the Take away tick sits beside the one main button; the caption under the
    button says how much of the bill is new. */
 .cafeCheckoutOptions {
@@ -4118,6 +4132,23 @@ button.cafeTableServed {
   white-space: nowrap;
 }
 
+.cafeTableGuestActions.cafeTableGuestActionsStacked {
+  flex-direction: column;
+}
+
+.cafeTableGuestActions.cafeTableGuestActionsStacked > button.cafeTableCardMain.cafeTableCardMain,
+.cafeTableGuestActions.cafeTableGuestActionsStacked > button.cafeTablePayBeside.cafeTablePayBeside {
+  flex: none;
+  width: 100%;
+}
+
+.cafeTableGuestActions:has(> button.cafeTablePayBeside)
+  > button.cafeTableCardMain.cafeTableCardMain,
+.cafeTableGuestActions > button.cafeTablePayBeside.cafeTablePayBeside {
+  /* KOT and Pay side by side (pay any time): two equal halves, so the amount always fits. */
+  flex: 1 1 0;
+}
+
 .cafeTableGuestActions > button.cafeTableCardMain:not(:only-child) {
   white-space: nowrap;
 }
@@ -4470,7 +4501,10 @@ button.cafeBoardKeyHide:hover:not(:disabled) {
 
 /* One guest: the main button sits at the bottom, in line with its neighbours' whatever tags the
    cards carry. Several guests keep each button under its guest; the spare room is below it. */
-.cafeTableCardSingle .cafeTableGuestActions {
+/* Buttons sit at the bottom: of the card for one guest, of each guest's part for several, so
+   the last guest's line up with the card's bottom edge like every other card in the row. */
+.cafeTableCardSingle .cafeTableGuestActions,
+.cafeTableGuest > .cafeTableGuestActions {
   margin-top: auto;
 }
 

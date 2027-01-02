@@ -9,7 +9,7 @@ import { TableBoard } from './TableBoard';
 import type { TableOrder } from '../types/tableOrders';
 import type { BoardSession, BoardTable } from '../types/tables';
 
-const api = vi.hoisted(() => ({ board: vi.fn(), create: vi.fn() }));
+const api = vi.hoisted(() => ({ board: vi.fn(), create: vi.fn(), getSettings: vi.fn() }));
 const cart = vi.hoisted(() => ({ get: vi.fn(), add: vi.fn(), updateStatus: vi.fn() }));
 const kot = vi.hoisted(() => ({ punch: vi.fn() }));
 const print = vi.hoisted(() => ({ kot: vi.fn(), bill: vi.fn() }));
@@ -1521,5 +1521,61 @@ describe('one screen for every table (cafe-dine-in-ux Part H)', () => {
       expect(last.guestTabs).toBeUndefined();
       expect(last.moreItems?.find((m) => m.id === 'move-table')?.label).toBe('Assign table');
     });
+  });
+
+  describe('when guests pay', () => {
+    const unsent = session({
+      unsentCount: 2,
+      cookingCount: 0,
+      inKitchenCount: 0,
+      itemCount: 2,
+      amountDue: 300,
+    });
+
+    it('pay first: the card pays instead of KOT', async () => {
+      api.getSettings.mockResolvedValue({ paymentTiming: 'PAY_FIRST' });
+      show(table('T1', unsent));
+      renderBoard();
+      const card = within(await screen.findByRole('group', { name: 'T1' }));
+      expect(await card.findByRole('button', { name: 'Pay ₹300' })).toBeTruthy();
+      expect(card.queryByRole('button', { name: 'KOT' })).toBeNull();
+    });
+
+    it('any time: KOT stays the main button with Pay beside it', async () => {
+      api.getSettings.mockResolvedValue({ paymentTiming: 'PAY_ANY' });
+      show(table('T1', unsent));
+      renderBoard();
+      const card = within(await screen.findByRole('group', { name: 'T1' }));
+      expect(await card.findByRole('button', { name: /^Pay ₹300, T1/ })).toBeTruthy();
+      expect(card.getByRole('button', { name: 'KOT' })).toBeTruthy();
+    });
+
+    it('after eating: KOT alone', async () => {
+      api.getSettings.mockResolvedValue({ paymentTiming: 'PAY_LAST' });
+      show(table('T1', unsent));
+      renderBoard();
+      const card = within(await screen.findByRole('group', { name: 'T1' }));
+      expect(await card.findByRole('button', { name: 'KOT' })).toBeTruthy();
+      expect(card.queryByRole('button', { name: /^Pay ₹/ })).toBeNull();
+    });
+  });
+
+  it("counts minutes on the server's clock, not the till's", async () => {
+    // The till thinks it is 13 h 30 min later than it is (a wrong time zone).
+    const real = Date.now;
+    Date.now = () => real() + (13 * 60 + 30) * 60_000;
+    try {
+      const opened = new Date(real() - 5 * 60_000).toISOString();
+      api.board.mockResolvedValue({
+        multipleCustomers: false,
+        serverTime: new Date(real()).toISOString(),
+        tables: [table('T1', session({ openedAt: opened }))],
+      });
+      renderBoard();
+      const card = within(await screen.findByRole('group', { name: 'T1' }));
+      expect(card.getByText(/^5 min ·$/)).toBeTruthy();
+    } finally {
+      Date.now = real;
+    }
   });
 });

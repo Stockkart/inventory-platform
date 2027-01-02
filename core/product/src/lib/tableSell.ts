@@ -7,6 +7,13 @@ export interface TableContext {
   tableName: string;
   /** The shop allows several customers at one table, so another bill may be started there. */
   multiple: boolean;
+  /**
+   * The shop takes payment before cooking (QR ordering "Before cooking"): the table's main button
+   * pays, and paying sends the new items to the kitchen first.
+   */
+  payFirst?: boolean;
+  /** The shop takes payment any time: Pay sits beside KOT, and paying sends the new items first. */
+  payAny?: boolean;
 }
 
 export function readTableContext(params: URLSearchParams): TableContext | null {

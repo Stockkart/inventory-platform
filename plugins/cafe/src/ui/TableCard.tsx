@@ -53,6 +53,10 @@ interface TableCardProps extends TableOrderActions {
   onOpen: (session?: BoardSession) => void;
   /** Opens the pay sheet for a session's bill (cafe-dine-in-ux B1). */
   onPay: (session: BoardSession) => void;
+  /** The shop takes payment before cooking: an unsent bill's main button pays (and sends). */
+  payFirst?: boolean;
+  /** The shop takes payment any time: Pay sits beside KOT while money is due. */
+  payAny?: boolean;
 }
 
 /** The table's own colour, a thin stripe on the card's left edge (A6). */
@@ -158,6 +162,8 @@ function CardSession({
   onFree,
   onMerge,
   onMoveTable,
+  payFirst = false,
+  payAny = false,
 }: CardSessionProps) {
   const navigate = useNavigate();
   const notify = useNotify;
@@ -176,7 +182,7 @@ function CardSession({
   const ofSession = (o: TableOrder) => o.groupId === session.groupId && o.status !== 'REJECTED';
   const waiting = waitingOrders(orders, session.groupId);
   const sentAlone = purchaseId ? [] : cooking.filter(ofSession);
-  const status = guestStatus(session, waiting);
+  const status = guestStatus(session, waiting, payFirst);
   const phone = isPhoneGuest(session, [...orders, ...cooking]);
   const time = openFor(session.openedAt, now);
   const kind = status.main?.kind;
@@ -521,7 +527,18 @@ function CardSession({
       </Box>
 
       {main ? (
-        <Box className={productChrome.cafeTableGuestActions} data-tap={session.groupId}>
+        <Box
+          className={cn(
+            productChrome.cafeTableGuestActions,
+            // "Accept & KOT" is too long to share a row with Pay: one above the other.
+            payAny &&
+              kind === 'accept' &&
+              session.amountDue > 0 &&
+              !status.served &&
+              productChrome.cafeTableGuestActionsStacked,
+          )}
+          data-tap={session.groupId}
+        >
           <Button
             variant={main.variant}
             className={productChrome.cafeTableCardMain}
@@ -530,6 +547,18 @@ function CardSession({
           >
             {main.label}
           </Button>
+          {/* Any time: the money can come before the kitchen, so Pay sits beside KOT. */}
+          {payAny && sends && session.amountDue > 0 && !status.served ? (
+            <Button
+              variant="outline"
+              className={cn(productChrome.cafeTableServed, productChrome.cafeTablePayBeside)}
+              aria-label={`Pay ${payAmountText(session.amountDue)}, ${table.name}, ${name}`}
+              disabled={stopped}
+              onClick={() => void pay()}
+            >
+              {`Pay ${payAmountText(session.amountDue)}`}
+            </Button>
+          ) : null}
           {/* Food in the kitchen while money is due: Served beside Pay, on every card (F4, G4). */}
           {status.served ? (
             <Button
