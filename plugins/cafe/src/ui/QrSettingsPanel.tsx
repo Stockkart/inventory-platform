@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { cafeTablesApi } from '../api/cafe-tables.api';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { compressInvoiceImage, pickedImageProblem } from '@inventory-platform/product';
 import { shopMenuApi } from '@inventory-platform/product/api';
@@ -14,7 +15,10 @@ import {
   Card,
   FormField,
   Icon,
+  ImageCropper,
+  Inline,
   Input,
+  Modal,
   SegmentedControl,
   Stack,
   Switch,
@@ -36,6 +40,7 @@ function inputOf(saved: CafeQrSettings): CafeQrSettingsInput {
     upiId: saved.upiId,
     upiQrImageUrl: saved.upiQrImageUrl,
     upiQrPhotoKey: saved.upiQrPhotoKey ?? null,
+    logoPhotoKey: saved.logoPhotoKey ?? null,
     // Missing means allowed, the server's default.
     multipleCustomersPerTable: saved.multipleCustomersPerTable ?? true,
   };
@@ -70,6 +75,23 @@ export function QrSettingsPanel({ saved }: { saved: CafeQrSettings }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const lastGood = useRef(draft);
   const scanner = useMenuPhotoThumbnail(draft.upiQrPhotoKey);
+  const logo = useMenuPhotoThumbnail(draft.logoPhotoKey);
+  const logoRef = useRef<HTMLInputElement>(null);
+  // A picked logo waits in the edit dialog (trim, turn, zoom), as the invoice logo does.
+  const [pickedLogo, setPickedLogo] = useState<File | null>(null);
+  const [logoBusy, setLogoBusy] = useState(false);
+  const [invoiceLogo, setInvoiceLogo] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    cafeTablesApi.hasInvoiceLogo().then(
+      (has) => live && setInvoiceLogo(has),
+      () => live && setInvoiceLogo(false),
+    );
+    return () => {
+      live = false;
+    };
+  }, [open]);
 
   const apply = (patch: Partial<CafeQrSettingsInput>, said = 'Saved') => {
     const next = { ...draft, ...patch };
@@ -119,6 +141,48 @@ export function QrSettingsPanel({ saved }: { saved: CafeQrSettings }) {
     }
   };
 
+  const pickLogo = (file: File) => {
+    const problem =
+      invoiceBrandingFileProblem({ name: file.name, type: file.type, size: file.size }) ??
+      pickedImageProblem(file, 'Logo');
+    if (problem) {
+      notify.error(problem);
+      return;
+    }
+    setPickedLogo(file);
+  };
+
+  /** Sends the logo (the server shrinks it to 512 px) and puts it on the guest menu. */
+  const sendLogo = async (file: Blob, done: string, name?: string) => {
+    setLogoBusy(true);
+    try {
+      const { photoKey } = await cafeTablesApi.uploadMenuLogo(file, name);
+      setPickedLogo(null);
+      apply({ logoPhotoKey: photoKey }, done);
+    } catch (error) {
+      notify.error(error instanceof Error ? error.message : 'The logo could not be uploaded');
+    } finally {
+      setLogoBusy(false);
+    }
+  };
+
+  const copyInvoiceLogo = async () => {
+    setLogoBusy(true);
+    let blob: Blob;
+    try {
+      blob = await cafeTablesApi.invoiceLogo();
+    } catch (error) {
+      setLogoBusy(false);
+      notify.error(error instanceof Error ? error.message : 'Could not read the invoice logo');
+      return;
+    }
+    await sendLogo(
+      blob,
+      'Invoice logo is on the menu',
+      blob.type === 'image/png' ? 'logo.png' : 'logo.jpg',
+    );
+  };
+
   return (
     <Card className={productChrome.cafeQrPanel}>
       <Button
@@ -150,6 +214,64 @@ export function QrSettingsPanel({ saved }: { saved: CafeQrSettings }) {
       </Button>
       {open ? (
         <Box id="cafe-qr-settings" className={productChrome.cafeQrPanelBody}>
+          <Stack gap="xs">
+            <Text weight="semibold">Shop logo on the guest menu</Text>
+            <Box className={productChrome.cafeQrScanner}>
+              {logo.url ? (
+                <img src={logo.url} alt="Your shop logo" className={productChrome.cafeQrLogoImg} />
+              ) : (
+                <Text variant="caption" color="secondary">
+                  None
+                </Text>
+              )}
+              <Inline gap="xs" align="center" flexWrap>
+                <Input
+                  ref={logoRef}
+                  type="file"
+                  accept={INVOICE_BRANDING_ACCEPT}
+                  aria-label="Shop logo"
+                  className={fileDropzone.fileInput}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (file) pickLogo(file);
+                  }}
+                />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  loading={logoBusy && !pickedLogo}
+                  disabled={logoBusy}
+                  onClick={() => logoRef.current?.click()}
+                >
+                  {draft.logoPhotoKey ? 'Change logo' : 'Upload logo'}
+                </Button>
+                {invoiceLogo ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={logoBusy || save.isPending}
+                    onClick={() => void copyInvoiceLogo()}
+                  >
+                    Use my invoice logo
+                  </Button>
+                ) : null}
+                {draft.logoPhotoKey ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={logoBusy || save.isPending}
+                    onClick={() => apply({ logoPhotoKey: '' }, 'Logo removed from the menu')}
+                  >
+                    Remove
+                  </Button>
+                ) : null}
+              </Inline>
+            </Box>
+            <Text variant="caption" color="secondary">
+              Shown beside your shop's name on the guest's phone. A square logo looks best.
+            </Text>
+          </Stack>
           <Switch
             label="Guests can order from their phone"
             checked={draft.enabled}
@@ -287,6 +409,27 @@ export function QrSettingsPanel({ saved }: { saved: CafeQrSettings }) {
           </Text>
         </Box>
       ) : null}
+      {/* Not closed by a click outside: a corner dragged past the dialog's edge would count as one. */}
+      <Modal
+        open={pickedLogo !== null}
+        size="md"
+        closeOnBackdrop={false}
+        onClose={logoBusy ? undefined : () => setPickedLogo(null)}
+      >
+        <Modal.Header title="Edit logo" />
+        <Modal.Body>
+          {pickedLogo ? (
+            <ImageCropper
+              file={pickedLogo}
+              label="logo"
+              maxBytes={2 * 1024 * 1024}
+              busy={logoBusy}
+              onConfirm={(file) => void sendLogo(file, 'Logo is on the menu', file.name)}
+              onCancel={() => setPickedLogo(null)}
+            />
+          ) : null}
+        </Modal.Body>
+      </Modal>
     </Card>
   );
 }

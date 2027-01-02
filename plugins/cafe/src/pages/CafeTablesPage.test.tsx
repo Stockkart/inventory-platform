@@ -13,6 +13,9 @@ const api = vi.hoisted(() => ({
   regenerateQr: vi.fn(),
   shopQr: vi.fn(),
   regenerateShopQr: vi.fn(),
+  uploadMenuLogo: vi.fn(),
+  hasInvoiceLogo: vi.fn(),
+  invoiceLogo: vi.fn(),
   getSettings: vi.fn(),
   saveSettings: vi.fn(),
 }));
@@ -65,6 +68,7 @@ describe('CafeTablesPage', () => {
     api.list.mockResolvedValue([table('1', 'T1'), table('2', 'T2'), table('3', 'Garden')]);
     api.getSettings.mockResolvedValue(settings);
     api.shopQr.mockResolvedValue({ ...table('sq', 'Shop QR'), shopQr: true });
+    api.hasInvoiceLogo.mockResolvedValue(false);
     api.create.mockImplementation(async ({ name }: { name: string }) => table(name, name));
     api.update.mockResolvedValue(table('1', 'T1'));
     api.saveSettings.mockImplementation(async (input: CafeQrSettings) => ({
@@ -240,6 +244,51 @@ describe('CafeTablesPage', () => {
       ),
     );
     expect(notify.success).toHaveBeenCalledWith('Scanner picture saved');
+  });
+
+  describe('shop logo on the guest menu', () => {
+    it('opens a picked logo in the edit dialog before anything is sent', async () => {
+      renderPage();
+      fireEvent.click(await screen.findByRole('button', { name: /QR ordering/ }));
+      const file = new File(['x'], 'logo.png', { type: 'image/png' });
+      fireEvent.change(screen.getByLabelText('Shop logo'), { target: { files: [file] } });
+      expect(await screen.findByRole('dialog', { name: 'Edit logo' })).toBeTruthy();
+      expect(api.uploadMenuLogo).not.toHaveBeenCalled();
+    });
+
+    it('copies the invoice logo to the menu in one tap', async () => {
+      api.hasInvoiceLogo.mockResolvedValue(true);
+      api.invoiceLogo.mockResolvedValue(new Blob(['png'], { type: 'image/png' }));
+      api.uploadMenuLogo.mockResolvedValue({ photoKey: 'shops/s1/menu/dish-logo.png' });
+      upload.photoBlob.mockResolvedValue(new Blob());
+      renderPage();
+      fireEvent.click(await screen.findByRole('button', { name: /QR ordering/ }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Use my invoice logo' }));
+      await waitFor(() =>
+        expect(api.saveSettings).toHaveBeenCalledWith(
+          expect.objectContaining({ logoPhotoKey: 'shops/s1/menu/dish-logo.png' }),
+        ),
+      );
+      expect(api.uploadMenuLogo).toHaveBeenCalledWith(expect.any(Blob), 'logo.png');
+      expect(notify.success).toHaveBeenCalledWith('Invoice logo is on the menu');
+    });
+
+    it('removes the logo by saving it empty, and offers no copy without an invoice logo', async () => {
+      api.getSettings.mockResolvedValue({
+        ...settings,
+        logoPhotoKey: 'shops/s1/menu/dish-logo.png',
+      });
+      upload.photoBlob.mockResolvedValue(new Blob());
+      renderPage();
+      fireEvent.click(await screen.findByRole('button', { name: /QR ordering/ }));
+      expect(screen.queryByRole('button', { name: 'Use my invoice logo' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+      await waitFor(() =>
+        expect(api.saveSettings).toHaveBeenCalledWith(
+          expect.objectContaining({ logoPhotoKey: '' }),
+        ),
+      );
+    });
   });
 
   it('closes Add tables on Esc', async () => {
