@@ -146,6 +146,7 @@ if (!app.requestSingleInstanceLock()) {
       });
       win.on('closed', () => {
         offline.stop();
+        if (process.platform === 'win32') printing.close();
         if (mainWindow === win) mainWindow = null;
       });
 
@@ -183,7 +184,7 @@ if (!app.requestSingleInstanceLock()) {
     });
   });
 
-  // The hidden print window counts as a window, so closing the app window quits by itself.
+  // A window that is printing still counts, so the app quits after that job.
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit();
   });
